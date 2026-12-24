@@ -1,0 +1,8 @@
+# Lake dependencies and generated build artifacts.
+.lake/
+
+# Lean artifacts produced outside Lake's build directory.
+*.olean
+*.olean.private
+*.olean.server
+*.ilean

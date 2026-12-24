@@ -1,0 +1,211 @@
+# Working on Gnosis
+
+## Scope and layout
+
+- Use plain ASCII throughout source, examples and documentation. Avoid LaTeX
+  commands and math markup. Write tensor as `A ** B`, linear implication as
+  `A -o B`, additive conjunction as `A & B`, additive disjunction as `A + B`
+  and sequents as `G |- C`. Use `one`, `top` and `zero` for the units in Lean.
+  Write the exponential as `!A`. Parenthesize it in Lean before an infix
+  operator, as in `(!A) -o B`, to avoid the Boolean negation parser.
+- Work in the directory of the component being changed. The root Makefile is the
+  toolkit entry point. Keep independent components buildable without unrelated tools.
+- Lake manages Lean code from the repository root. Keep the pinned toolchain and
+  manifest in sync. Do not edit generated files under `.lake/`.
+- Lucifer implements propositional, typed first-order and typed higher-order
+  term-quantified calculi with multiplicatives, additives and the exponential.
+  `HigherOrder.Nominal.Inductive.Kernel` combines these with shared nominal
+  worlds, equality/freshness and positive fixed-point formulas. Keep its
+  closed-nesting restriction distinct from proposed impredicative features.
+  `Kernel.Predicate` provides typed formula-valued templates and replacement;
+  its instances use the existing kernel. Do not describe its metatheorems over
+  assignments as object predicate quantification.
+  `Kernel.Predicate.Family` checks simultaneous semantics and kernel invariant
+  obligations. It adds no family-call inference rule; obligation normalization
+  is not cut elimination for a new simultaneous calculus.
+  `Kernel.Predicate.Candidates` supplies cut-independent template transport
+  and family invariant continuations. General intersection unfolding requires
+  representation; concrete solutions do not discharge this for arbitrary
+  families. Keep the dependency-graph audit free of cut theorems.
+  `HigherOrder.Nominal.Inductive.Mutual` adds actual heterogeneous family
+  calls, simultaneous induction, independent soundness and cut elimination.
+  Its bodies are strictly positive and nested families remain closed over
+  outer recursive slots. `Mutual.Single` embeds the old kernel preserving
+  proof mode; full conservativity is checked over the non-inductive core.
+  `Mutual.Nested` compiles arbitrary finite hierarchies of strictly positive
+  blocks with dependent outer capture. Its derived rules may use the checked
+  simultaneous cut theorem; its resource semantics must not. Do not equate
+  this encoding with a translation of all older predicate templates or with
+  object predicate quantification. `Mutual.Template` accepts every existing
+  template constructor at arbitrary new formula assignments, with checked
+  proof transport and independent resource agreement. This does not compile
+  every positive template into a primitive recursive family body.
+  `Mutual.Lowering` checks direct recursive-family compilation, positive
+  supplied parameters, and a separate captured local binder at the root of
+  a singleton equation. Keep its rejection cases explicit. The checked
+  double-negative obstruction concerns literal body filling, not semantic
+  non-definability. Source derived rules may use established cut; compiler
+  semantic agreement must remain independent of object proofs and cut.
+  `Mutual.Lowering.Extraction` extends this to explicitly grouped local
+  definitions in supported equation contexts. Its local bodies capture the
+  outer family and their own recursion, not sibling local slots. Do not
+  describe this structured-source pass as automatic extraction from every
+  arbitrary template tree. Keep semantic presentation independence separate
+  from the derived proof comparison.
+  `Mutual.Lowering.Automatic` discovers local binders in existing equation
+  trees and proves literal reconstruction of every original family equation.
+  Its supported-domain test still requires each encountered local body to
+  pass the existing local-body checker. Do not claim recursive extraction
+  of deeper captured bodies or support for non-strict positive recursion.
+  Keep the executable compiler independent of object proofs and resource
+  semantics, and retain its explicit rejection cases.
+  `Mutual.Lowering.Dependent` represents typed acyclic dependencies among
+  extracted local declarations, each with its own recurrence. Its sequential
+  source leastness and independent semantic leastness are separate proofs.
+  `Mutual.Lowering.Deep` recursively extracts captured bodies to arbitrary
+  finite depth in its supported grammar, reconstructs the original equations
+  exactly, and includes every old automatic input. It does not add non-strict
+  positive recursion or object predicate binders. Keep compiler, semantic and
+  source-rule dependency audits separate.
+  `HigherOrder.Nominal.Inductive.Positive` extends the judgment to general
+  signed positive bodies, including non-strict occurrences under implication
+  domains. Its independent soundness and cut proof must remain separate.
+  `Positive.Strict` embeds old derivations with their proof modes and resource
+  meanings; full conservativity is checked only for the non-inductive core.
+  `Positive.Expression` and `Positive.Specification` check exact signed source
+  elaboration. `Positive.Nested` checks arbitrary finite dependent block
+  nesting with the larger grammar. The old Deep compiler retains its strict accepted domain; the separate
+  `Induction.Source` pass below now handles every existing positive template
+  System directly. Do not conflate
+  this milestone with object predicate quantifiers or combined completeness.
+  `HigherOrder.Nominal.PredicateWorld` checks shared term/predicate/name
+  histories, supported environment maps and predicate-binding semantics.
+  Its original semantic layer adds no object formula or derivability constructors. Fresh lifting needs
+  the stated map-support condition; the concrete counterexamples prohibit
+  unrestricted lifting and predicate-universal/nabla exchange. Keep this
+  semantic infrastructure independent of object soundness and cut.
+  `PredicateWorld.Binding` now adds deep binder syntax, captured predicate
+  replacement and syntactic world actions with independent semantic agreement.
+  Its syntax layer is distinct from the development judgment below. `PredicateParameters`
+  is an explicit additional signature-support condition for legal fresh lifting;
+  it is inhabited by the bag model and refuted in the old unrestricted class.
+  Do not silently impose it on old soundness statements. Term substitution,
+  renaming, captured predicate replacement and world action have literal
+  composition. Eigenvariable and principal-instantiation equations are checked
+  for syntax, not derivations. `SameSubstitution` compares extracted maps, not
+  equality of world-map syntax trees. Keep these proofs independent of semantics
+  and cut. Fixed-point leaves are closed over the new slots.
+  `Binding.Quantified` now has an explicit propositional/term/predicate core,
+  derivation substitution, independent soundness and general cut elimination.
+  Its world-indexed candidate interpretation, captured substitution, arbitrary
+  represented parameters, fundamental lemma and reflection are checked. Fixed
+  leaves remain opaque except units and equality/freshness tests. Shared-name
+  generic block rules and history-generated facts have independent soundness
+  and candidate cut elimination. Candidate assignments must preserve the source
+  history via a syntactic action; represented values are arbitrary subject to
+  formal-argument equality with fixed captures. Fact
+  candidates saturate finite pure contexts with explicit equational entailment;
+  their representation does not assume object cut. Finite assumed-fact
+  entailment, contradiction, pure-test contraction and promotion are checked.
+  `Reusable` includes boxes and pure tests, never arbitrary linear predicates.
+  `AssumedFacts.World` is a derived pure-prefix interface with conditional
+  soundness, shared-side-context cut and transport. Its derived transport may
+  use core cut; its resource soundness must not. Equality rewriting now has
+  explicit term-instance certificates, independent soundness and candidate
+  cut elimination. Preserve the equality law in Parameter and Assignment;
+  interpretation witnesses must satisfy it without assuming object cut.
+  `Quantified.Induction` now derives signed-positive single-predicate induction
+  using an impredicative encoding. Captured predicates, every existing binder
+  and nested outer capture are supported. Keep candidate variance independent
+  of cut and semantics, and semantic minimality independent of candidates,
+  derivation soundness and cut. Derived constructor/unfolding and semantic
+  fixed-point agreement may use established quantified core cut. No primitive
+  fixed-point rule is added. `Induction.Family` now derives simultaneous rules
+  for arbitrary finite heterogeneous families, including nested captures.
+  Legacy signed equations translate with supported resource meanings preserved;
+  keep semantic minimality and equation interpretation independent of object
+  proofs. The least-point comparison may use core soundness and cut but no
+  legacy cut theorem. Its shallow Legacy translation retains opaque leaves.
+  `Induction.Family.Deep` now expands every old formula and transports every
+  old positive derivation to a cut-free quantified proof. Its literal filling
+  laws and expansion guarantee are separate from resource agreement. The
+  existing recursive compiler now emits deep formulas with checked source
+  meanings and exactly its earlier accepted domain. Do not claim full
+  conservativity or signed source-tree discovery from this bridge. Keep its
+  proof transport independent of resource semantics and legacy cut. Deep
+  meaning equality may use core soundness and cut, but no legacy soundness
+  or cut theorem. `CutElimination` covers every rule of this quantified core
+  with only `propext` and `Quot.sound`. Keep its candidate proof independent
+  of resource semantics and all pre-existing cut theorems. `universalInstance`
+  and `existentialInstance` remain the separate principal substitution lemmas.
+  `Induction.Source` now elaborates every existing Template and Definition
+  tree, including arbitrary finite nesting with captured double-negative
+  occurrences. Its signed compiler accepts every old positive System and
+  preserves original source resource meanings. Exact filling and derived
+  source fold/unfold/induction rules are checked; the latter may use core cut.
+  Keep compilation and positivity independent of proofs and resource semantics.
+  Semantic agreement may use core soundness/cut, never legacy soundness/cut.
+  Local self-recursion still follows the old strictly positive Definition
+  grammar; do not claim new source constructors for predicate quantifiers or
+  general signed local self-recursion. The direct core API supports those.
+  `Induction.Check` now decides core syntactic variance exactly, including
+  predicate binders and general signed local operators. `Family.Check` checks
+  direct quantified families with arbitrary captures; `CheckedRules` and
+  `CheckedSemantics` justify the actual returned formulas. Do not confuse
+  exact syntactic positivity checking with decidability of semantic monotonicity.
+  `Source.Checked` proves literal agreement of source and core positivity
+  tests and compiler outputs, including rejected inputs.
+  `Quantified.Algebraic` now proves combined soundness/completeness for an
+  independently specified mixed-history linear doctrine class. Its canonical
+  quotient model and completeness must remain independent of soundness and
+  cut elimination; algebraic soundness must remain independent of canonical
+  models, completeness and cut elimination. Only the cut-free corollary uses
+  the existing candidate cut theorem. Model laws must not assume logical
+  derivability. Pure-theory congruence acts on arbitrary algebra elements.
+  Encoded family fixed-point equations and leastness against formula-denoted
+  invariants are checked in each model. Do not claim completeness for the old
+  pointwise resource class, a nominal-set representation theorem, arbitrary
+  non-denotable invariant leastness, or full legacy conservativity from this.
+  Full executable normalization remains open.
+  Keep research proposals in `docs/` distinct from checked results. Update the
+  roadmap when a milestone changes.
+- Keep the logic independent of particular programs, compilers or runtime layouts.
+  Keep Belial's type system independent of verification conditions.
+
+## Lean standards
+
+- Lean is the metalogic. Define object syntax and inference rules explicitly.
+  Separate syntax, judgments, interpretations and metatheorems. Use the smallest
+  relevant imports so that syntactic results do not depend on semantic validity.
+- No `sorry`, `admit`, project axioms, unchecked proof shortcuts or assumptions of
+  the desired result. State model laws as fields and provide concrete inhabitants.
+- For each new rule, explain context usage and the principal and commuting cut cases.
+  Prove soundness and cut elimination incrementally. When a proof fails, investigate
+  the statement, rule and model before changing the design. Record the rationale.
+- Prefer general statements with explicit hypotheses. Preserve multiplicity under
+  exchange. Test both positive derivations and failures of plausible invalid rules.
+- Use descriptive names and document non-obvious proof invariants. Keep executable
+  certificates and proof search separate from derivability in `Prop`.
+
+## Current proof priority
+
+- Use Girard's reducibility-candidate method for impredicative predicate
+  quantification. Follow the obligations in `docs/reducibility-candidates.md`.
+- Prioritize an explicit quantified judgment, independent resource soundness,
+  candidate adequacy and cut elimination. Tie supporting work to named proof
+  obligations; do not report syntax or substitution milestones as completion.
+- Quantify over arbitrary admissible candidate families, not only candidate
+  interpretations already constructed from formulas. Prove the candidate
+  substitution lemma and the final bridge to cut-free derivability.
+- Keep proof-existence cut elimination distinct from strong normalization of
+  a specified reduction relation. Neither may be assumed in candidate laws.
+
+## Verification
+
+Run `make check` from the root. For build changes, also run a clean `lake build`.
+Keep Lean warnings enabled. Extend `lucifer/Tests/Regression.lean` with examples
+and `lucifer/Tests/Axioms.lean` with both a `#print axioms` entry and a checked
+dependency bound for each principal theorem. Review new dependencies explicitly.
+
+Report the commands run, their results, axiomatic dependencies and any remaining
+unverified claims. A successful example is evidence for that sequent only.

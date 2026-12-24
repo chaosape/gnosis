@@ -1,0 +1,23 @@
+[
+  [
+    {
+      "atom": {
+        "index": 0
+      }
+    }
+  ],
+  {
+    "tensor": {
+      "left": {
+        "atom": {
+          "index": 0
+        }
+      },
+      "right": {
+        "atom": {
+          "index": 0
+        }
+      }
+    }
+  }
+]

@@ -1,0 +1,14 @@
+name = "gnosis"
+version = "0.1.0"
+defaultTargets = ["Lucifer", "lucifer-check"]
+
+[[lean_lib]]
+name = "Lucifer"
+srcDir = "lucifer"
+leanOptions = { autoImplicit = false, warningAsError = true }
+
+[[lean_exe]]
+name = "lucifer-check"
+root = "CheckMain"
+srcDir = "lucifer"
+leanOptions = { autoImplicit = false, warningAsError = true }

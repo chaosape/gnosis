@@ -1,0 +1,468 @@
+# Architecture
+
+Gnosis has six component directories. The root Makefile coordinates builds. A
+component can use its own construction tools behind a Make target. Today only
+`lucifer` has buildable sources, and the root Lake package locates them under
+`lucifer/`. The other directories reserve names and describe intended interfaces.
+
+## Current library
+
+Import `Lucifer` for the complete public fragment. For smaller dependencies use
+the following modules, relative to `lucifer/Lucifer/`.
+
+| Module | Responsibility | Direct project imports |
+| --- | --- | --- |
+| Syntax | Formulas, list contexts and the promotion condition | None |
+| Derivation | Sequent rules and the two derivability judgments | Syntax |
+| Semantics.Partial | Partial composition, exact predicates and residuation | Syntax |
+| Semantics.Resource | Discardable resources, persistence, resource validity and exact embedding | Semantics.Partial |
+| Semantics.Algebra | Ordered algebraic models and validity | Syntax |
+| Semantics.ResourceAlgebra | Stable predicates as an algebra | Semantics.Algebra, Semantics.Resource |
+| Semantics.Diamond | Six-element countermodel to additive distributivity | Semantics.Algebra |
+| Semantics | Exact total models and their embedding in exact partial models | Semantics.Resource |
+| Semantics.Budget | Disposable and strictly accounted token counts | Semantics |
+| Semantics.Slots | Exclusive resources under disjoint union | Semantics.Partial |
+| Metatheory.Occurrence | Decomposition of a permuted context | Syntax |
+| Metatheory.Exponential | Reusable contexts and simultaneous substitution | Derivation |
+| Metatheory.Cut | Cut admissibility and elimination | Derivation, Metatheory.Occurrence, Metatheory.Exponential |
+| Metatheory.Additives | Inversion of the two shared-context rules | Metatheory.Cut |
+| Metatheory.AlgebraSoundness | Algebraic soundness for both modes | Derivation, Semantics.Algebra |
+| Metatheory.Lindenbaum | Canonical algebra of formulas modulo mutual derivability | Derivation, Semantics.Algebra |
+| Metatheory.Completeness | Reflection, completeness and canonical countermodels | Metatheory.AlgebraSoundness, Metatheory.Lindenbaum, Metatheory.Cut |
+| Metatheory.Soundness | Resource soundness and its exact specializations | Metatheory.AlgebraSoundness, Semantics, Semantics.ResourceAlgebra |
+| Metatheory.Distribution | Incompleteness of pointwise resource semantics | Metatheory.Soundness, Semantics.Diamond |
+| Countermodels | Tokens, separation of model classes and underivability | Metatheory.Soundness, Semantics.Slots, Semantics.Budget |
+| Metatheory.Exactness | Incompleteness of exact models with the exponential | Countermodels, Metatheory.Cut |
+
+Tests import the library. No library module imports tests. In particular, the cut
+proof can be checked without choosing any resource model. Soundness handles cut
+directly, so a flaw in the semantic treatment of cut would surface independently.
+The algebraic model laws are independent of the inference rules. Only the
+construction of the canonical algebra needs the derivability relation.
+
+The [first-order indexed semantics](first-order-completeness.md) supplies
+algebraic completeness and embeds the pointwise resource models.
+The [nominal prefix](nominal-prefix.md) and [mutual datatype](positive-declarations.md#mutually-recursive-datatypes)
+libraries are separate extensions of Lucifer. Prefix soundness interprets
+typed ordered histories in first-order resource models. The mutual calculus
+uses the positive declaration semantics with sort-indexed constructor trees.
+
+The [higher-order term library](higher-order-terms.md) is another independent
+foundation. It separates typed syntax and substitution from conversion,
+reduction, confluence and full function-space interpretation. Reducibility
+proves strong normalization without semantic assumptions, and supports a
+total executable beta normalizer. An exact beta-equivalence checker combines
+normalization with proved-injective finite encodings. Full beta/eta checking
+remains open.
+
+The [higher-order linear formula layer](higher-order-linear.md) uses explicit
+beta/eta conversion classes as atom labels. `Labelled` supplies an inductive
+propositional calculus over arbitrary labels and transports the established
+cut theorem through a faithful finite atom abstraction. Its algebraic
+semantics and completeness are separate modules. `HigherOrder.Linear`
+provides term substitution, theorem application and soundness in models
+combining higher-order values with stable resource predicates.
+`HigherOrder.Quantified` adds nested typed universal/existential binders, with
+separate substitution, derivation, resource semantics, soundness and cut
+modules. Its bang-cut proof restores reusable omissions when crossing binders.
+A conservative embedding connects it to `HigherOrder.Linear`. Its `Indexed`
+modules separate algebraic model laws, soundness, canonical algebras,
+completeness, resource embedding and the resource-incompleteness separation.
+Uniform observation replacement separates syntactic proof transport from
+resource and algebraic revaluation. The later combined kernel integrates
+nominal and inductive rules, and its predicate templates support general
+formula-valued substitution. Object predicate quantification remains open.
+See [higher-order quantification](higher-order-quantifiers.md).
+
+## Using a specification theorem
+
+A future Mephisto tactic can build proof steps from Lucifer admissibility
+theorems. For example, to apply a saved proof of `[] |- A -o B` to a goal
+`D |- B`, it suffices to prove `D |- A`. If the saved proof itself requires
+linear assumptions G, the result requires `G ++ D`. Each invocation must
+supply those assumptions. Typed substitution instantiates the saved proof
+and its assumptions together. The checked first-order
+[application rule](../lucifer/Lucifer/FirstOrder/Apply.lean) proves this
+operation produces a cut-free derivable sequent using implication left and
+cut admissibility. The [nominal application theorem](../lucifer/Lucifer/Nominal/Entailment.lean)
+also composes prefix theorems and removes cuts on generic middle formulas.
+
+A tactic can record a theorem reference, an instantiation, a context split
+and an argument certificate. The [propositional and first-order reference checkers](certificates.md) resolve each reference
+to a previously checked theorem and validates its premise sequents.
+Derivability lives in Lean's Prop, while certificates are executable data.
+First-order checking validates the variable scope of every premise, including
+eigenvariable scopes. Both ASCII JSON checkers bind acceptance to an
+independently supplied expected sequent, with text acceptance theorems checked
+in Lean. First-order decoding checks raw variable indices, argument counts
+and sorts before producing typed syntax. Verified tree-to-reference export
+preserves acceptance and cut flags for both calculi. The command-line IO
+wrapper and compiled execution are tested and remain outside the kernel
+proof. General typed-to-raw first-order round trips and preservation of raw
+document acceptance are now checked. General JSON text round-trip proofs
+remain open.
+
+[Propositional certificate normalization](certificate-normalization.md)
+reconstructs executable evidence from checked trees or references, performs
+Gentzen cut reduction, and exports accepted cut-free certificates of the exact
+input claim. Its evidence datatype erases to the existing object judgment;
+the logic and its semantic metatheory do not depend on the normalizer.
+Normalized theorem application preserves both premise contexts. The API is
+total on finite data, with rejection exactly matching the existing checker.
+[First-order normalization](first-order-normalization.md) extends this path
+to quantified evidence. Substitution lifts through binders, and the cut
+algorithm retains its invariant for every target substitution. Saved theorems
+can be instantiated into another variable scope and applied while preserving
+all substituted assumptions. Higher-order, nominal and inductive executable
+certificate normalization remain open.
+
+The [inductive checker](inductive-certificates.md) composes the same component
+checkers for positive and mutually recursive datatype induction. Its caller
+fixes the declaration, family and result sort. A certificate supplies the
+invariants and all branch obligations. Soundness and certificate completeness
+are checked for the existing induction calculus. Raw declaration parsing and
+inductive JSON support remain open.
+
+The [nominal prefix checker](nominal-certificates.md) reuses first-order
+certificates while keeping the shared history explicit. Its separate freshness
+certificates encode the existing side-condition rules. Checked proof plans
+retain source certificates for theorem application and legal instantiation,
+substituting their linear contexts together with their goals. The plans have
+soundness and completeness proofs. A [reference checker](nominal-reference-certificates.md)
+exports their full evidence into a shared table whose judgment matching
+includes each ordered history. Direct reference-table application, composition
+and instantiation preserve acceptance and the required linear contexts.
+Reference soundness, completeness and cut-free certificate existence are
+checked; raw nominal input and an interactive frontend remain open.
+
+## Planned interfaces
+
+- **Lucifer** owns the object calculus and model theory. Its long-term target is
+  higher-order nominal intuitionistic linear logic. Nominal types should work for
+  any class of names.
+- **Mephisto** consumes Lucifer judgments. It will separate interactive proof
+  construction from checking. Lucifer now provides verified propositional,
+  first-order, nominal prefix and positive/mutual induction checkers that
+  Mephisto can use. Its interactive UI
+  and proof-search strategies remain unimplemented.
+- **Belial** owns syntax, typing and operational semantics. The language plan
+  includes Hindley-Milner inference, parametric polymorphism, algebraic data
+  types, pattern matching, higher-order functions, general recursion, mutable
+  references and eventually modules. The selection of a sound generalization
+  discipline for polymorphism with mutation remains open. Verification should
+  require no linear types, dependent types or ownership restrictions in Belial.
+- **Azazel** consumes Belial semantics and Lucifer. A candidate is a weakest
+  precondition calculus with a proof that generated conditions suffice for the
+  relevant operational guarantee. Keep absence of faults, partial correctness,
+  termination and resource usage separate. Neither proof search nor a compiler
+  optimization may supply a missing semantic argument.
+- **Samael** consumes Belial semantics and targets a specified subset of LLVM IR
+  through one or more intermediate languages. Each pass needs a preservation
+  statement covering observable behavior and runtime calls. The intended Lean
+  proof ends at LLVM IR. Clang and the LLVM backend initially remain outside it.
+- **Beelzebub** supplies runtime services. Specify its interface independently
+  of runtime implementation, including conditions for allocation and free.
+  A compiler proof relative to that interface will still require a separate
+  argument that the linked runtime meets it.
+
+## Memory boundary
+
+Belial must give allocation, aliasing and deallocation operational meanings.
+Distinguish an allocation's identity from an address that might later be reused.
+A typed view should describe a range and interpretation of bytes within an
+allocation. Multiple aliases and overlapping views may describe the same bytes.
+An additional view must not silently create a second independent permission to
+mutate or free those bytes. Layout, compatibility and permission rules remain open.
+
+Azazel should relate live allocations to ownership resources. For example, a
+function can transfer ownership to a caller in its postcondition. A compositional
+leak-freedom theorem must account for retained, returned and released resources
+across calls. For suitable terminating closed systems the target is an empty live
+allocation set at exit. This needs an adequacy argument connecting the logical
+accounting to the entire operational heap. The token countermodel alone says
+nothing about Belial executions.
+
+## Generic connective integration
+
+The [generic connective calculus](nominal-connectives.md) shares typed
+first-order terms and gives `nabla` unrestricted formula positions. Its
+simultaneous rules choose one name for a finite group of linear assumptions.
+A separate checked single-assumption subcalculus records the underivability
+that motivated these rules. The revised calculus has independent soundness,
+cut elimination, conservativity and completeness-boundary theorems. The
+[equational nominal calculus](equational-nominal-logic.md) combines generic
+rules, ordered histories and formula-level equality/freshness. Worlds pair
+histories with explicit reusable facts; their legal maps preserve history
+and syntactically transport those facts. Side-theory cut and formula-level
+cut elimination are proved independently of semantic validity. General
+equality transport is derived for every formula constructor. Conservativity
+uses test-free cut-free proofs instead of erasing contradictory tests to
+`one`. The [supported higher-order model](nominal-higher-order-model.md) now
+supplies finite-permutation spaces, supported arrows, lambda interpretation,
+ordered histories and stable resource assertions. A higher-order equational
+side theory and world maps have checked soundness and assumption cut. The
+[combined judgment](higher-order-nominal-logic.md) now has independent
+soundness, cut elimination, equality transport, consistency and
+propositional conservativity. Syntactic cut proofs do not import the
+combined model or its soundness theorem. Supported least fixed points form
+separate [semantic infrastructure](supported-fixed-points.md) for future
+inductive binders; they add no rules to this judgment.
+
+The [typed predicate foundation](predicate-induction-foundation.md) keeps
+syntax and proof transport under `HigherOrder/Nominal/Inductive` separate
+from its interpretation and supported fixed points. Formal predicate
+arguments use ordinary histories and may be instantiated in nominal
+worlds. Predicate-body substitution, functoriality, invariant soundness
+and finite principal reductions are checked. Actual inductive rules and
+cut elimination are now checked in `Inductive.Kernel`; these earlier
+foundation modules remain independent of that extension.
+
+## Positive fixed-point proof kernel
+
+`Lucifer.Inductive.General` is a separate propositional extension with
+positive least-fixed-point formulas, arbitrary invariant induction and a
+checked phase-candidate cut theorem. Syntax and derivability, independent
+model semantics, continuation semantics and metatheory are separate modules.
+It includes native bang and is conservative over the existing propositional
+calculus. Its completeness theorem covers admissible Henkin models, with
+ordinary complete resource algebras as a concrete subclass. See
+[fixed-point cut elimination](fixed-point-cut-elimination.md) for the rules,
+proof, dependency bounds and exact restrictions. The
+[combined inductive kernel](combined-inductive-kernel.md) now supplies a separate
+typed nominal extension with actual rules and its own cut theorem.
+
+## World-indexed induction candidates
+
+`HigherOrder.Nominal.Inductive.Phase` implements continuation closure indexed
+by typed arguments and shared legal worlds. Candidate preservation covers
+all existing positive-body constructors, with interpretation substitution
+and composition laws. A conditional fixed-point candidate theorem exposes
+exactly the fold/induction rule evidence needed by a future object binder.
+It neither adds those rules to the combined calculus nor assumes its cut
+theorem. See [world-indexed candidates](world-indexed-candidates.md) for the
+checked claims and remaining integration.
+
+[Structural equality conversion](equality-conversion.md) now transports
+arbitrary derivations across same-shape formula equality, including all
+ordinary/generic binders and reusable test assumptions. The proof is by
+induction on the derivation generalized over legal world maps; it does not
+use cut admissibility. Equality-respecting candidate operators commute
+with substitution and predicate composition, and their conditional least
+candidate theorem is checked. The
+[combined inductive kernel](combined-inductive-kernel.md) now adds actual
+typed fixed-point formulas, independent soundness, cut elimination and
+conservativity. Its candidate proof uses rule constructors directly; the
+earlier conditional interface remains available as a separate foundation.
+
+
+## Combined typed nominal inductive kernel
+
+`HigherOrder.Nominal.Inductive.Kernel` separates mutual formula/body syntax,
+explicit rule constructors, independent supported resource semantics,
+world-indexed continuation semantics and metatheory. It reuses the existing
+typed terms, ordered histories and equational side theory. All current core
+rules and positive fixed-point rules share one judgment. Core embedding and
+reflection prove conservativity, and the inherited additive-distribution
+counterexample rules out completeness for pointwise supported resource models.
+See [combined inductive kernel](combined-inductive-kernel.md) for the exact
+rules, principal/commuting cut argument, dependency audit and remaining gaps.
+
+
+## Typed predicate templates
+
+`Kernel.Predicate` provides explicit predicate slots and mutually defined
+formula templates and parameterized positive definitions. Syntax, term
+substitution, predicate replacement, scope lifting, variance checking,
+proof transport and supported semantics are separate modules. Instances
+are formulas of the existing combined kernel, so no new derivability rule
+is assumed. The semantic variance and candidate proof-transport theorems have transitive
+dependency checks excluding cut theorems. See [predicate templates](predicate-templates.md)
+for checked statements and the remaining predicate-quantifier obligations.
+
+
+## Simultaneous definition semantics
+
+`Nominal.Sets` now supplies heterogeneous finite sums, packing/unpacking of
+supported relation families, simultaneous least fixed points and checked Bekic
+decomposition. `Kernel.Predicate.Family` separates positive family syntax,
+kernel invariant obligations, joint supported interpretation, semantic
+induction and obligation normalization. Its invariant-soundness proof is
+independent of the cut theorem; normalization uses that theorem explicitly.
+These modules add no family-call constructor to the kernel. See
+[simultaneous definitions](simultaneous-definitions.md) for the remaining
+object-rule and candidate obligations.
+
+
+## Predicate candidates and family continuations
+
+`Kernel.Predicate.Candidates` separates interpretation, representation,
+substitution, variance, proof application, family intersections, invariant
+continuations and solution criteria. The public `Predicate.Proof` API delegates
+to its cut-independent transport proof. Candidate application uses the existing
+kernel's `candidateSoundness`, whose proof graph excludes all cut theorems;
+resource semantics remains separate.
+
+General intersection representation is unresolved. Explicit solution proofs
+supply it for concrete cyclic families, and a checked counterexample shows
+that an upper invariant alone is insufficient. These modules add no new
+inference rules. See [predicate candidates](predicate-candidates.md) for the
+exact unfolding hypothesis and the remaining family-call proof obligations.
+
+
+## Simultaneous inductive calculus
+
+`HigherOrder.Nominal.Inductive.Mutual` generalizes the checked single-definition
+kernel to heterogeneous finite families. Syntax/body operations, judgments,
+legal-world and equality transport, supported resource semantics, continuation
+candidates and metatheory remain separate modules. `Single` provides a
+proof-mode-preserving embedding from the old kernel. The existing component
+build entry points include the new calculus.
+
+The family candidate theorem now uses actual object fold and simultaneous
+induction constructors; its graph contains no earlier cut theorem. Resource
+soundness has a separate graph with no candidates or cut. Primitive family
+declarations remain closed. `Mutual.Nested` now compiles dependent nested
+blocks into these declarations using typed outer capture, with syntactic
+Bekic equivalence, nested induction and independent semantic agreement for
+arbitrary finite hierarchies. Predicate quantifiers are not implemented. See
+[the simultaneous kernel](mutual-inductive-kernel.md) and
+[dependent nesting](dependent-nesting.md).
+
+
+`Mutual.Template` bridges the existing explicit predicate-template syntax to
+arbitrary new formula assignments. Syntax/substitution, derived proof
+transport/variance, singleton semantic compatibility and full supported
+template agreement are separate modules. This bridge accepts nested family
+solutions as parameters without adding predicate quantifiers or relaxing
+primitive recursive-body positivity. See the
+[template bridge](simultaneous-template-bridge.md).
+
+`Mutual.Lowering` separates executable acceptance/translation, source-derived
+rules, arbitrary-valuation semantic correctness, examples and boundary
+theorems. Direct heterogeneous families, positive supplied parameters and
+one captured local fixed point at the root of a singleton equation compile
+to the existing kernel. No new judgment constructor or parser is added.
+The compiler's success is proved correct; unsupported inputs return `none`.
+See [specification lowering](specification-lowering.md) for exact coverage.
+
+`Mutual.Lowering.Extraction` adds a structured source of equation contexts
+and finite groups of captured local definitions. Syntax, derived rules,
+proof comparison, evaluation, diagonal least-point decomposition and full
+semantic correctness remain separate modules. The pass targets the same
+existing family syntax and introduces no new derivability constructor. See
+[contextual extraction](contextual-extraction.md).
+
+`Mutual.Lowering.Automatic` supplies typed catalogue construction, structural
+template and family traversal, literal source reconstruction, coverage and
+compatibility theorems, derived source rules and independent semantic
+agreement in separate modules. It accepts the old template-family input
+directly and targets the existing contextual extraction pass. No parser or
+new proof judgment is introduced. See [automatic extraction](automatic-extraction.md).
+
+`Mutual.Lowering.Dependent` represents local declarations with typed references
+to earlier locals, external predicates and their own recurrence. Syntax,
+source expansion, chain merging, derived leastness and arbitrary-valuation
+semantic leastness are separate modules. `Mutual.Lowering.Deep` recursively
+extracts the existing source templates and local bodies into these chains.
+Its mutually recursive support checks and preparation functions have exact
+reconstruction proofs; family compilation has original-source rules,
+independent semantic agreement and compatibility with the previous pass.
+No new derivability constructor is added. See
+[recursive extraction](recursive-extraction.md) for the checked scope.
+
+`HigherOrder.Nominal.Inductive.Positive` is the larger simultaneous calculus
+with polarity-indexed recursive patterns. Syntax, world-indexed derivations,
+signed proof transport, resource semantics and candidate cut elimination
+remain separate. `Positive.Strict` embeds the previous calculus, with
+independent semantic agreement. `Positive.Expression` checks signed source
+syntax and `Positive.Specification` compiles whole families with original
+source rules and semantics. `Positive.Nested` supports finite dependent
+block hierarchies with non-strict bodies, reusing the generic slot and
+semantic Bekic infrastructure. The earlier strict calculus remains available
+with its original boundary results. See [general positive fixed points](positive-fixed-points.md).
+
+`HigherOrder.Nominal.PredicateWorld` supplies the semantic foundation for
+predicate eigenvariables in shared nominal scopes. `History` interleaves term,
+predicate and name declarations; `Substitution` proves preservation for concrete
+supported environment maps. `Equivariance` proves renaming invariance of legal
+environments. `Quantification` constructs supported predicate binders and proves
+substitution and entailment adjunctions. `Separation` supplies inhabited models
+and counterexamples to scope erasure, unrestricted lifting and binder exchange.
+The dependency audit excludes object derivability, soundness and cut from this
+layer. No predicate-quantified object calculus is introduced. See
+[predicate worlds](predicate-worlds.md) for the remaining proof obligations.
+
+`PredicateWorld.Binding` adds a separate syntax layer for typed predicate
+binders and captured formula replacement. Its fixed leaves embed the signed
+positive calculus. `WorldMap` gives syntactic shared-scope substitutions;
+`WorldAction` extracts executable replacements, and `WorldCorrectness` proves
+agreement with independent environment-map semantics. `ArgumentLaws`,
+`ReplacementNaturality` and `ReplacementComposition` prove the literal
+substitution algebra. `EigenSubstitution` proves the binder-instantiation
+equations; `WorldLaws` proves associativity and identities of the extracted
+substitutions. These modules are independent of semantics and cut. `Signature` proves
+uniform support for all existing positive formulas under an explicit predicate
+signature law; `SignatureModels` proves an inhabitant and refutes deriving that
+law from individual finite support. The source layer has no new derivability
+constructors and does not yet admit the new slots inside fixed-point bodies.
+See [predicate binding](predicate-binding.md) for the exact checked boundary.
+
+`PredicateWorld.Binding.Quantified` is a development sequent calculus for the
+propositional and typed term/predicate core with shared generic blocks and
+history-generated equality/freshness facts. `Transport` preserves proof mode;
+`Soundness` checks the independent resource interpretation. `CandidateExpression`
+and `CandidateRepresentation` construct arbitrary represented-candidate
+interpretations; `CandidateReplacement` proves impredicative substitution.
+`CandidateJudgment`, `CandidateBindingJudgment`, `CandidateGenericJudgment`
+and `CandidateFactJudgment` cover their logical and fact rules, and
+`CutElimination` supplies the fundamental lemma, reflection and general cut
+theorems. `CandidateAdmissibility` preserves source-history scope while leaving
+represented predicate candidates arbitrary subject to formal-argument
+equality with fixed captures. Assumed pure facts now have
+finite entailment and contradiction rules; `FactWorld` gives their derived
+side-world interface. `FactWorldRules` uses established core cut, while
+`FactWorldSoundness` proves conditional resource soundness independently.
+`InstanceEquality` defines rewrite certificates; `CandidateEquality` and
+`CandidateFactRelation` establish their candidate laws. `CandidateCongruence`
+proves interpretation equality and witness respectfulness through all binders;
+`CandidateRewrite` completes the new fundamental-lemma case. Resource agreement
+and rewrite soundness are separate in `Soundness`.
+`Quantified.Induction.Encoding` represents least predicates using the existing
+impredicative binders. `VarianceSoundness` proves cut-independent signed candidate
+transport; `Positive`, `FixedPoint` and `Nesting` derive source rules and nested
+parameter variance. `Semantics` proves independent semantic minimality and
+`Agreement` combines it with derived fold/unfold soundness to obtain a supported
+least fixed point. `Induction.Family` extends these results to finite heterogeneous blocks. Its
+`Binding`, `Bundle` and `Encoding` modules construct quantified invariant
+families; `Variance`, `Rules` and `FixedPoint` derive simultaneous source rules.
+`Semantics` proves independent minimality and `Agreement` proves supported
+leastness. `Legacy` translates signed equations and proves resource agreement;
+it retains opaque leaves. `Family.Deep` now separately expands all old
+formulas, preserves every old positive proof as a cut-free quantified proof,
+and proves full formula-meaning agreement. Its `Compiler` connects existing
+recursive compiler outputs without broadening their accepted source grammar.
+`Induction.Source` separately elaborates every existing Template and Definition
+constructor directly. Its signed checker accepts every old positive System,
+including arbitrarily nested captured non-strict recursion. Syntax, variance,
+family compilation, resource comparison and derived rules occupy separate
+modules. The rules use core cut; compilation uses neither proofs nor semantics.
+See [signed source elaboration](signed-source-elaboration.md).
+`Induction.Check` separately decides the core's syntactic variance judgment.
+`Family.Check` uses it for exact acceptance of arbitrary quantified families;
+`CheckedRules` and `CheckedSemantics` connect returned formulas to cut-free
+induction and supported leastness. See [quantified positivity checking](quantified-positivity-checking.md).
+See [deep integration](deep-legacy-embedding.md),
+[quantified families](quantified-families.md) and
+[quantified induction](quantified-induction.md). See [equality congruence](quantified-equality.md), [quantified core](quantified-core.md)
+and [generic blocks and facts](quantified-nominal-facts.md).
+
+The [combined algebraic layer](combined-algebraic-completeness.md) lives in
+`Binding/Quantified/Algebraic/`. `Model` specifies linear algebra fibers over
+mixed histories, reindexing, quantifier adjoints, generic discharge and pure
+equational laws without logical derivability. `Soundness` checks every rule.
+`Fiber`, `Binders` and `Canonical` construct the quotient model independently;
+`Completeness` reflects its interpretation. `CutFree` adds the existing
+candidate cut theorem only for the cut-free corollary. `Induction` establishes
+encoded family fixed-point equations and leastness against formula-denoted
+invariants in each model, and `Facts` covers explicit pure-prefix worlds.
+The earlier resource semantics remains separate and unchanged.

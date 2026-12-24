@@ -1,0 +1,5695 @@
+import Lucifer
+
+namespace Lucifer.Tests
+open Formula
+
+variable (A B C D : Formula)
+
+-- Tensor binds most tightly, then &, then +, then linear implication.
+example : (A ** B -o C) = lolli (tensor A B) C := rfl
+example : (A -o B -o C) = lolli A (lolli B C) := rfl
+example : (A ** B ** C) = tensor A (tensor B C) := rfl
+example : (A ** B & C + D -o A) = lolli (plus (conj (tensor A B) C) D) A := rfl
+example : (A & B & C) = conj A (conj B C) := rfl
+example : (A + B + C) = plus (plus A B) C := rfl
+example : ((!A) -o B) = lolli (bang A) B := rfl
+
+theorem swapTensor {m : Mode} : Derives m [A ** B] (B ** A) :=
+  .tensorL (.exchange (.swap A B []) (.tensorR (G := [B]) (D := [A]) .id .id))
+
+theorem application {m : Mode} : Derives m [A -o B, A] B :=
+  .lolliL (G := [A]) (D := []) .id .id
+
+example : CutFree [] (A -o A) := .lolliR .id
+
+example : CutFree [A ** one] A := by
+  apply Derives.tensorL
+  exact .exchange (.swap _ _ _) (.oneL .id)
+
+example : CutFree [A -o B, B -o C] (A -o C) := by
+  apply Derives.lolliR
+  apply Derives.exchange (.swap _ _ _)
+  apply Derives.lolliL (G := [A]) (D := [B -o C]) .id
+  exact .exchange (.swap _ _ _) (application B C)
+
+-- Both copies must survive in distinct branches after substituting for one.
+example : CutFree [A ** one, A] (A ** A) := by
+  have d : CutFree [A ** one] A := .tensorL (.exchange (.swap _ _ _) (.oneL .id))
+  exact cutAdmissible (D := [A]) d (.tensorR (G := [A]) (D := [A]) .id .id)
+
+-- A principal implication cut with an empty producer context.
+example : CutFree [A] A :=
+  cutAdmissible (G := []) (.lolliR .id) (application A A)
+
+-- A unit cut nested inside a tensor cut, followed by exchange.
+theorem nestedCuts : Provable [B, A] (B ** A) := by
+  have d : Provable [A] A := .cut (G := []) rfl .oneR (.oneL .id)
+  have e : Provable [A, B] (A ** B) := .tensorR (D := [B]) d .id
+  exact .exchange (.swap _ _ _) (.cut (D := []) rfl e (swapTensor A B))
+
+example : CutFree [B, A] (B ** A) := cutElimination (nestedCuts A B)
+example (M : Model) : M.Valid [B, A] (B ** A) := soundness (nestedCuts A B) M
+
+-- Additive choice permits either use of one assumption.
+example : CutFree [A] (A & A) := .withR .id .id
+example : CutFree [A & B] (B & A) := .withR (.withL2 .id) (.withL1 .id)
+example : CutFree [A + B] (B + A) := .plusL (.plusR2 .id) (.plusR1 .id)
+example : CutFree [A, B] top := .topR
+example : CutFree [zero, B] C := .zeroL
+example : CutFree [A] (A & top) := .withR .id .topR
+example : CutFree [A + zero] A := .plusL .id .zeroL
+
+-- Project an injection, then cut it into a case split. Both alternatives
+-- must preserve the extra C, which is consumed by the tensor rule.
+theorem choiceCuts : Provable [A, C] ((B + A) ** C) := by
+  have pair : Provable [A] ((A + B) & (B + A)) :=
+    .withR (.plusR1 .id) (.plusR2 .id)
+  have first : Provable [A] (A + B) := .cut (D := []) rfl pair (.withL1 .id)
+  have casesProof : Provable [A + B, C] ((B + A) ** C) :=
+    .plusL (.tensorR (G := [A]) (D := [C]) (.plusR2 .id) .id)
+           (.tensorR (G := [B]) (D := [C]) (.plusR1 .id) .id)
+  exact .cut (D := [C]) rfl first casesProof
+
+example : CutFree [A, C] ((B + A) ** C) := cutElimination (choiceCuts A B C)
+example (M : Model) : M.Valid [A, C] ((B + A) ** C) := soundness (choiceCuts A B C) M
+
+-- Inversion works even with a nonempty common context.
+example (h : CutFree [A + B, C] (C & D)) : CutFree [B, C] D :=
+  (withRightIff.mp (plusLeftIff.mp h).right).right
+
+-- The two alternatives cannot be spent simultaneously.
+example : Not (Provable [atom 0 & atom 0] (atom 0 ** atom 0)) := by
+  intro d
+  exact noDuplication 0 (.cut (G := [atom 0]) (D := []) rfl (.withR .id .id) d)
+
+-- A disjunction cannot be projected just because one branch has a proof.
+example : Not (Provable [one + atom 0] one) := by
+  intro d
+  exact noDiscard 0 (.cut (G := [atom 0]) (D := []) rfl (.plusR2 .id) d)
+
+example : Not (Provable [] zero) := zeroConsistency
+
+example : Not (Provable [top] one) :=
+  fun d => noDiscard 0 (.cut (G := [atom 0]) (D := []) rfl .topR d)
+
+-- A closed identity is valid, but none of these structural principles is general.
+example : Not (Provable [] (atom 0)) := consistency 0
+example : Not (Provable [atom 0] (atom 0 ** atom 0)) := noDuplication 0
+example : Not (Provable [atom 0] one) := noDiscard 0
+
+example : Not (forall (G : Context) (X Y : Formula), Provable G Y -> Provable (X :: G) Y) :=
+  fun weaken => noDiscard 0 (weaken [] (atom 0) one .oneR)
+
+example : Not (forall (G : Context) (X Y : Formula),
+    Provable (X :: X :: G) Y -> Provable (X :: G) Y) :=
+  fun contract => noDuplication 0 (contract [] (atom 0) _
+    (.tensorR (G := [atom 0]) (D := [atom 0]) .id .id))
+
+-- Empty and all-bang contexts permit promotion.
+example : CutFree [] (!(A -o A)) := .promote Reusable.nil (.lolliR .id)
+example : CutFree [!A] A := .derelict .id
+example : CutFree [!A] one := .weaken .oneR
+example : CutFree [!A] (!!A) := .promote Reusable.nil.cons .id
+example : CutFree [!A, B] B := .weaken .id
+
+theorem twice {m : Mode} : Derives m [!A] (A ** A) :=
+  .contract (.tensorR (G := [!A]) (D := [!A]) (.derelict .id) (.derelict .id))
+
+-- Reusable additive choice and a pair of reusable assumptions imply each other.
+example : CutFree [!(A & B)] ((!A) ** (!B)) :=
+  .contract (.tensorR (G := [!(A & B)]) (D := [!(A & B)])
+    (.promote Reusable.nil.cons (.derelict (.withL1 .id)))
+    (.promote Reusable.nil.cons (.derelict (.withL2 .id))))
+
+example : CutFree [(!A) ** (!B)] (!(A & B)) :=
+  .tensorL (.promote (Reusable.cons Reusable.nil.cons)
+    (.withR (.exchange (.swap _ _ _) (.weaken (.derelict .id))) (.weaken (.derelict .id))))
+
+-- A reusable proof can be promoted from two assumptions. The consumer then
+-- contracts its result across a multiplicative split.
+theorem promotedTwice : Provable [!(A -o B), !A] (B ** B) := by
+  have body : Provable [!(A -o B), !A] B :=
+    .derelict (.lolliL (G := [!A]) (D := []) (.derelict .id) .id)
+  exact .cut (D := []) rfl (.promote (Reusable.cons Reusable.nil.cons) body) (twice B)
+
+example : CutFree [!(A -o B), !A] (B ** B) := cutElimination (promotedTwice A B)
+example (M : PartialModel) : M.Valid [!(A -o B), !A] (B ** B) :=
+  partialSoundness (promotedTwice A B) M
+
+-- The cut occurrence, an equal residual occurrence and the producer's
+-- assumption are syntactically identical. The output keeps both assumptions.
+example : CutFree [!A, !A] (A ** A) := by
+  have d : CutFree [!A] (!A) := .promote Reusable.nil.cons (.derelict .id)
+  exact cutAdmissible (D := [!A]) d (.weaken (twice A))
+
+-- Repeated use of a reusable hypothesis leaves the linear B intact.
+example : CutFree [!A, B] ((A ** A) ** B) :=
+  .tensorR (G := [!A]) (D := [B]) (twice A) .id
+
+-- Promotion, weakening and contraction cannot be applied to an arbitrary atom.
+example : Not (Provable [atom 0] (!(atom 0))) := noPromotion 0
+example : Not (Provable [!one, atom 0] (!(atom 0))) := by
+  intro d
+  exact noPromotion 0 (.cut (G := []) rfl (.promote Reusable.nil .oneR) d)
+example : Not (Provable [!one, atom 0] (atom 0 ** atom 0)) := by
+  intro d
+  exact noDuplication 0 (.cut (G := []) rfl (.promote Reusable.nil .oneR) d)
+example : Not (Provable [!one, atom 0] one) := by
+  intro d
+  exact noDiscard 0 (.cut (G := []) rfl (.promote Reusable.nil .oneR) d)
+
+-- In the exact subclass, non-unit resources never satisfy the exponential.
+example (M : PartialModel) : M.interp (!one) M.unit := And.intro rfl rfl
+example (M : Model) : M.toPartial.interp (!(A -o B)) = M.interp (!(A -o B)) :=
+  M.toPartial_interp _
+example (M : PartialModel) (r : M.Resource) (ne : Not (r = M.unit)) :
+    Not (M.interp (!A) r) := fun h => ne (And.left h)
+
+-- The old equivalence is specific to exact models.
+example (M : PartialModel) : M.Valid [one & A] (!A) := bangFromWithValid M A
+example (M : PartialModel) : M.asResource.Valid [one & A] (!A) :=
+  (M.asResource_valid _ _).mpr (bangFromWithValid M A)
+
+-- In resource models, discarding a resource does not license duplication.
+example : Not (Valid [one & atom 0] (!(atom 0))) := invalidBangFromWith 0
+example : Not (Valid [one & atom 0] (atom 0 ** atom 0)) := invalidDuplicationFromWith 0
+example : Not (Provable [one & atom 0] (!(atom 0))) := noBangFromWith 0
+example : Not (Provable [one & atom 0] (atom 0 ** atom 0)) := noDuplicationFromWith 0
+example : Valid [!A] (one & A) :=
+  resourceSoundness (m := .free) (.withR (.weaken .oneR) (.derelict .id))
+example : Valid [!A] (A ** A) := resourceSoundness (twice (m := .free) A)
+example : Valid [!(A -o B), !A] (B ** B) := resourceSoundness (promotedTwice A B)
+
+-- The same model admits surplus disposable tokens and rejects surplus strict ones.
+example : (Budget.model 0).interp (!one) ((1, 0) : Budget.Stock) :=
+  (Budget.model 0).bangGreatest (Budget.model 0).discardPersistent (fun _ h => h) _ rfl
+example : Not ((Budget.model 0).interp one ((0, 1) : Budget.Stock)) := Nat.one_ne_zero
+example : (Budget.model 0).interp (atom 1) ((1, 1) : Budget.Stock) := rfl
+example : Not ((Budget.model 0).interp (atom 0) ((1, 1) : Budget.Stock)) :=
+  fun h => Nat.one_ne_zero (And.right h)
+
+-- The same derivations work for arbitrary partial models, in both modes.
+example (M : PartialModel) : M.Valid [A -o B, A] B :=
+  partialSoundness (application (m := .free) A B) M
+
+example (M : PartialModel) : M.Valid [A, C] ((B + A) ** C) :=
+  partialSoundness (choiceCuts A B C) M
+
+-- Total models retain the original meaning, including nested implications.
+example (M : Model) : M.toPartial.Valid [A & B, C] (A -o B -o C) <->
+    M.Valid [A & B, C] (A -o B -o C) := M.toPartial_valid _ _
+
+example : tokens.toPartial.Compatible (1 : Nat) (1 : Nat) := .intro (2 : Nat) rfl
+
+example : Slots.model.interp (atom 0 ** atom 1)
+    (Slots.union (Slots.single 0) (Slots.single 1)) :=
+  (Slots.tensor 0 1 _).mpr (.intro (by decide) rfl)
+
+example (i : Nat) (r : Slots.Resource) : Not (Slots.model.interp (atom i ** atom i) r) :=
+  fun h => ((Slots.tensor i i r).mp h).left rfl
+
+-- An occupied slot blocks extension by that slot alone.
+example : Slots.model.interp (atom 0 -o zero) (Slots.single 0) :=
+  (Slots.wandZero 0 _).mpr rfl
+
+example : Not (Slots.model.interp (atom 0 -o zero) (Slots.single 1)) :=
+  fun h => Bool.false_ne_true ((Slots.wandZero 0 _).mp h)
+
+-- Total models validate this sequent, but the slot model refutes it.
+example (M : Model) : M.Valid [A & (A -o zero)] zero := totalClash M A
+example : Not (Provable [atom 0 & (atom 0 -o zero)] zero) := noSelfClash 0
+
+-- Recover proofs from order inequalities, including empty and repeated contexts.
+example : CutFree [A] ((A -o B) -o B) := by
+  apply algebraValid_iff_cutFree.mp
+  intro M
+  unfold AlgebraModel.Valid
+  rw [M.singleton, AlgebraModel.interp, <- M.residual, M.comm]
+  exact M.evalHom _ _
+
+example : Provable [] (!one) := completeness (fun M => M.boxUnit)
+
+example : CutFree [A, A] (A ** A) := by
+  apply algebraValid_iff_cutFree.mp
+  intro M
+  unfold AlgebraModel.Valid
+  rw [AlgebraModel.context, M.singleton]
+  exact M.refl _
+
+example : AlgebraValid [!(A -o B), !A] (B ** B) :=
+  algebraSoundness (promotedTwice A B)
+example : Not (AlgebraValid [one & atom 0] (!(atom 0))) :=
+  fun v => invalidBangFromWith 0 (algebraToResource v)
+
+-- Pointwise additives validate distributivity. Both algebras below refute it.
+example : Valid [A & (B + C)] ((A & B) + (A & C)) := resourceDistribution A B C
+example : Not (AlgebraValid [atom 0 & (atom 1 + atom 2)] ((atom 0 & atom 1) + (atom 0 & atom 2))) :=
+  fun v => Diamond.refutesDistribution (v Diamond.model)
+example : Not (Lindenbaum.model.Valid [atom 0 & (atom 1 + atom 2)]
+    ((atom 0 & atom 1) + (atom 0 & atom 2))) := countermodel noDistribution
+
+end Lucifer.Tests
+
+namespace Lucifer.FirstOrder.CutTests
+
+-- The promoted assumption crosses an eigenvariable binder and is used twice.
+example {H : List Ty} (s : Ty) {G : Context H} {A : Formula H}
+    (g : Reusable G) (d : Provable G A) :
+    CutFree G (.all s (.tensor (weakenFormula s A) (weakenFormula s A))) := by
+  apply cutElimination
+  have uses : Provable [Formula.bang A] (.all s (.tensor (weakenFormula s A)
+      (weakenFormula s A))) := by
+    apply Derives.allR
+    exact .contract (.tensorR (Gamma := [Formula.bang (weakenFormula s A)])
+      (Delta := [Formula.bang (weakenFormula s A)]) (.derelict .id) (.derelict .id))
+  simpa only [List.append_nil] using Derives.cut (Delta := []) rfl (.promote g d) uses
+
+-- Cut a witness introduction directly against existential elimination.
+example {H : List Ty} {s : Ty} {G D : Context H} {A : Formula (s :: H)} {C : Formula H}
+    (t : Term H s) (p : CutFree G (instantiate s t A))
+    (q : CutFree (instantiate s (freshTerm s) (weakenFormula s A) :: weakenContext s D)
+      (weakenFormula s C)) : CutFree (G ++ D) C :=
+  cutAdmissible (A := Formula.ex s A) (.exR p) (.exL q)
+
+end Lucifer.FirstOrder.CutTests
+
+namespace Lucifer.FirstOrder.Lists.Tests
+
+-- A non-identity element transformation, with the same list parameter on both sides.
+example {G : List Ty} {s : Ty} (P : Formula (s :: G)) :
+    Proof .free [.listOf P .param] (.listOf (.conj P .top) .param) :=
+  mapList (.allR (.lolliR (.withR .id .topR)))
+
+-- Two equal head terms still require two occurrences of the head resource.
+example {G : List Ty} {s : Ty} (P : Formula (s :: G)) (t : Term G s) :
+    Proof .free [.base (instantiate s t P), .base (instantiate s t P)]
+      (.listOf P (.cons t (.cons t .nil))) := by
+  have head : Proof (s := s) .free [.base (instantiate s t P)] (.base (instantiate s t P)) :=
+    .cases (fun _ _ => .id)
+  exact consRight (V := [_]) (D := [_]) head
+    (consRight (V := [_]) (D := []) head (nilRight P))
+
+example : Not (Proof .full [Countermodel.owned] (.tensor Countermodel.owned Countermodel.owned)) :=
+  Countermodel.noDuplication
+
+-- Normalize a displayed cut with an induction derivation as its producer.
+example {G : List Ty} {s : Ty} (P : Formula (s :: G)) :
+    Proof .free [.listOf P .param] (.listOf P .param) := by
+  have inductionProof : Proof .full [.listOf P .param] (.listOf P .param) := by
+    apply Proof.inductionList
+    . intro H sigma
+      exact .oneR
+    . intro H sigma t ts
+      exact Derives.tensorR (Gamma := [_]) (Delta := [_]) .id .id
+  exact cutElimination (Proof.cut (D := []) rfl inductionProof (.cases (fun _ _ => .id)))
+
+-- Moving one occurrence past its neighbor keeps the other copy of A.
+example {G : List Ty} {s : Ty} (A B C : Assertion G s) (p : Proof .free [A, B, A] C) :
+    Proof .free [B, A, A] C := exchange (.swap _ _ _) p
+
+end Lucifer.FirstOrder.Lists.Tests
+
+namespace Lucifer.Finitary.Tests
+open FirstOrder (Ty)
+
+-- Fuse two distinct inductions on an unknown list. Neither input supplies
+-- cases for individual lists, and the result is in the same finite calculus.
+example {G : List Ty} {s : Ty} (P Q R : FirstOrder.Formula (s :: G))
+    (pq : FirstOrder.Provable [] (.all s (.lolli P Q)))
+    (qr : FirstOrder.Provable [] (.all s (.lolli Q R))) :
+    Derivation [Entry.listOf P, .listOf Q, .listOf R] .free [.atom 0] (.atom 2) :=
+  cutAdmissible (D := []) (mapAt 0 1 rfl rfl pq) (mapAt 1 2 rfl rfl qr)
+
+-- Normalize a primitive cut between two nontrivial finite induction proofs.
+example {G : List Ty} {s : Ty} (P : FirstOrder.Formula (s :: G)) :
+    Derivation [Entry.listOf P, .listOf (.conj P .top)] .free [.atom 0] (.atom 0) := by
+  let S := [Entry.listOf P, .listOf (.conj P .top)]
+  have buildPair : Derivation S .full [.atom 0] (.atom 1) :=
+    mapHead 0 1 rfl rfl (.lolliR (.withR .id .topR))
+  have project : Derivation S .full [.atom 1] (.atom 0) :=
+    mapHead 1 0 rfl rfl (.lolliR (.withL1 .id))
+  exact cutElimination (.cut (D := []) rfl buildPair project)
+
+-- An explicit full cut and a full local branch cut both disappear.
+example {G s} (S : Signature G s) (A : Formula) : Derivation S .free [A] A := by
+  have localProof : Lucifer.Provable [A] A := .cut (D := []) rfl .id .id
+  exact cutElimination (.cut (D := []) rfl (propositional localProof) (propositional localProof))
+
+-- Keep both occurrences, even when a fixed atom and a list atom commute.
+example {G s} (S : Signature G s) (A B C : Formula) (p : Derivation S .free [A,B,A] C) :
+    Derivation S .free [B,A,A] C := exchange (.swap _ _ _) p
+
+end Lucifer.Finitary.Tests
+
+namespace Lucifer.Positive.Tests
+
+-- The producer uses both child hypotheses at a fork. Normalize its cut
+-- against a consumer with a disjunctive conclusion in the same signature.
+example {G s} (P Q : FirstOrder.Formula (s :: G)) (f : FirstOrder.Provable [] (.lolli P Q)) :
+    Derivation (trees P Q) .free [.atom 0] (.plus (.atom 1) .zero) :=
+  cutElimination (.cut (D := []) rfl (treeMap P Q f) (propositional (.plusR1 .id)))
+
+example {G s} (P : FirstOrder.Formula (s :: G)) :
+    Derivation (lists P (.conj P .top)) .free [.atom 0] (.atom 1) :=
+  listMap _ _ (.lolliR (.withR .id .topR))
+
+-- Exchange is on resources. It also applies to mutually recursive predicates.
+example (G : List FirstOrder.Ty) (s : FirstOrder.Ty) {C}
+    (p : Derivation (parity G s) .free [.atom 0, .atom 1, .atom 0] C) :
+    Derivation (parity G s) .free [.atom 1, .atom 0, .atom 0] C :=
+  exchange (.swap _ _ _) p
+
+end Lucifer.Positive.Tests
+
+namespace Lucifer.Nominal.Tests
+
+-- x, #a, y in chronological order. The later variable may denote a.
+example : Admissible [.ordinary, .fresh, .ordinary] [7, 7, 2] :=
+  .ordinary _ (.fresh _ (by intro h; cases h with | tail _ h => cases h) (.ordinary _ .nil))
+
+example (n : Name) : Not (Admissible [.fresh, .ordinary] [n, n]) := by
+  intro env
+  cases env with
+  | fresh _ h _ => exact h (.head _)
+
+-- Two occurrences of one name cannot be reinterpreted as two distinct names.
+example {a b : Name} (h : Not (a = b)) :
+    Not (Bag.model.interp (.tensor (.atom a) (.atom b)) (Bag.add (Bag.single a) (Bag.single a))) := by
+  intro p
+  have eq := congrArg (fun r : Bag => r.count a) ((Bag.tensorSingles a b _).mp p)
+  simp [Bag.add, Bag.single, h] at eq
+
+example (a : Name) :
+    Bag.model.interp (.tensor (.atom a) (.atom a)) (Bag.add (Bag.single a) (Bag.single a)) :=
+  (Bag.tensorSingles _ _ _).mpr rfl
+
+example (n : Name) : Cofinite (fun a => Not (a = n)) :=
+  .intro [n] (fun a ha => by rintro rfl; exact ha (.head _))
+
+end Lucifer.Nominal.Tests
+
+namespace Lucifer.FirstOrder.Tests
+
+-- A saved implication with a primitive cut can be used twice. Its empty
+-- linear context contributes no assumptions to either application.
+example {H K : List Ty} (A B : Formula H) (sigma : Substitution H K) :
+    CutFree [substituteFormula sigma (.conj A B), substituteFormula sigma (.conj A B)]
+      (.tensor (substituteFormula sigma A) (substituteFormula sigma A)) := by
+  have project : Provable [] (.lolli (.conj A B) A) :=
+    .cut (Gamma := []) (Delta := []) rfl (.lolliR (.withL1 .id)) .id
+  have useOnce := applyTheorem project sigma (D := [substituteFormula sigma (.conj A B)]) .id
+  exact .tensorR (Gamma := [_]) (Delta := [_]) useOnce useOnce
+
+-- An open lemma contributes its linear assumption as well as the argument.
+example {H K : List Ty} (A B : Formula H) (sigma : Substitution H K) :
+    CutFree [substituteFormula sigma (.lolli A B), substituteFormula sigma A]
+      (substituteFormula sigma B) :=
+  applyTheorem (G := [.lolli A B]) .id sigma (D := [substituteFormula sigma A]) .id
+
+end Lucifer.FirstOrder.Tests
+
+namespace Lucifer.Nominal.Prefix.Tests
+open FirstOrder
+
+-- A later ordinary variable can be instantiated by an earlier fresh name.
+example (k : Ty) :
+    History.Map (.ordinary k (.fresh (.empty : History k []))) (.fresh .empty) :=
+  .assignVar (freshTerm k) (.id _)
+
+-- Fresh for any old typed term, including applications with many inputs.
+example {k G s} (g : History k G) (t : Term G s) :
+    Derivation .free g [] (.nabla (.fresh (freshTerm k) (weaken k t))) :=
+  .nablaR (.freshR (.newest g t) .oneR)
+
+-- Repeated occurrences refer to one binder. A cut consuming one commutes
+-- through both generic introductions before it reaches reflexivity.
+example (k : Ty) : Derivation .free (.empty : History k []) []
+    (.nabla (.nabla (.equal (freshTerm k) (freshTerm k)))) := by
+  apply cutElimination
+  apply Derivation.cut (V := []) (D := []) (A := .one) rfl .oneR
+  apply Derivation.nablaR
+  apply Derivation.nablaR
+  apply Derivation.reflR
+  exact .id
+
+-- Open both sides together twice. The middle sequent has a double
+-- generic prefix; the principal cut reduces to implication-free FO proofs.
+example {k G} (g : History k G) (A B : FirstOrder.Formula (k :: k :: G)) :
+    Entails .free g (.nabla (.nabla (.fo (.conj A B)))) []
+      (.nabla (.nabla (.fo (.plus A B)))) := by
+  apply Entails.cutElimination
+  apply Entails.cut (V := []) (D := []) (B := .nabla (.nabla (.fo A))) rfl
+  . exact .generic (.generic (.foL (.fo (.withL1 .id))))
+  . exact .generic (.generic (.foL (.fo (.plusR1 .id))))
+
+-- A theorem requiring an extra token and its consumer each retain one copy.
+example {k G} (g : History k G) (A : FirstOrder.Formula G) :
+    Derivation .free g [A, A] (.nabla (.fo (.tensor (weakenFormula k A) (weakenFormula k A)))) := by
+  apply applyTheorem (V := [A]) (D := [A]) (A := .nabla (.fo (weakenFormula k A)))
+  . exact .nablaR (.fo .id)
+  . exact .generic (.foL (.fo (.tensorR (Gamma := [_]) (Delta := [_]) .id .id)))
+
+end Lucifer.Nominal.Prefix.Tests
+
+namespace Lucifer.Nominal.Prefix.Tests
+open FirstOrder
+
+-- The equality can be spent rewriting just the second of two occurrences.
+-- The unchanged occurrence must still be supplied to tensor right.
+example {k G s} (g : History k G) (t u : Term G s) (F : FirstOrder.Formula (s :: G)) :
+    Entails .free g (.equal t u) [instantiate s t F, instantiate s t F]
+      (.fo (.tensor (instantiate s t F) (instantiate s u F))) :=
+  .rewriteL (.forward F) (.swap _ _ [])
+    (.fo (.exchange (.swap _ _ []) (.tensorR (Gamma := [_]) (Delta := [_]) .id .id)))
+
+-- A reflexivity introduction cut against a backward rewrite reduces to the
+-- original proof, with the unit used to pay for the equality still present.
+example {k G s} (g : History k G) (t : Term G s) (F : FirstOrder.Formula (s :: G)) :
+    Derivation .free g [.one, instantiate s t F] (.fo (instantiate s t F)) :=
+  applyTheorem (V := [.one]) (D := [instantiate s t F])
+    (.reflR t .id) (.rewriteL (.backward F) (.refl _) (.fo .id))
+
+-- Genuinely dependent input binder, absent from the output. The following
+-- cut must remove the opened name while crossing the output's own binder.
+example {k G s} (g : History k G) (t : Term G s) :
+    Derivation .free g [] (.nabla (.fresh (freshTerm k) (weaken k t))) := by
+  let C : Goal k G := .nabla (.fresh (freshTerm k) (weaken k t))
+  have paid : Derivation .full (.fresh g) [.one] (C.subst (weakeningSubstitution k)) := by
+    apply Derivation.nablaR
+    apply Derivation.freshR
+    . exact .transport (.liftFresh (.dropFresh g)) (.newest g t)
+    . exact .id
+  exact applyTheorem (V := []) (D := [])
+    (Derivation.nablaR (.reflR (freshTerm k) .oneR))
+    (.nablaL (.equalL paid))
+
+-- A full cut in which the producer itself opens a generic assumption.
+example {k G} (g : History k G) (A : FirstOrder.Formula G) :
+    Entails .free g (.nabla (.fo (weakenFormula k A))) [] (.fo (.conj A A)) := by
+  apply Entails.cutElimination
+  exact .cut (V := []) (D := []) (B := .fo A) rfl
+    (.nablaL (.foL (.fo .id))) (.foL (.fo (.withR .id .id)))
+
+end Lucifer.Nominal.Prefix.Tests
+
+namespace Lucifer.Mutual.Tests
+
+-- The tree and forest computations share code, but their invariants differ.
+-- Normalize a cut between a forest induction and a second use of that rule.
+example {G s} (P : FirstOrder.Formula (s :: G)) :
+    Derivation (treeForest P) .free 1 [] (.atom 1) := by
+  have producer := treeForestTags (m := .full) P 1
+  have consumer : Derivation (treeForest P) .full 1 [.atom 1] (.atom 1) := by
+    apply Derivation.inductionFamily (fun _ => .one) (fun _ => .one)
+    . exact fun _ => .oneR
+    . intro k
+      change Fin 3 at k
+      cases k using Fin.cases with
+      | zero => exact .id
+      | succ j =>
+        cases j using Fin.cases with
+        | zero => exact .oneL .id
+        | succ l =>
+          cases l using Fin.cases with
+          | zero => exact .oneL (.oneL .id)
+          | succ z => exact Fin.elim0 z
+    . exact .oneL .id
+  exact cutElimination (.cut (V := []) (D := []) rfl producer consumer)
+
+example : Not (Derivation (treeForest label) .full 0 [] .zero) := consistency leaf
+example : Not (Derivation (treeForest label) .full 1 [] .zero) := consistency emptyForest
+
+end Lucifer.Mutual.Tests
+
+namespace Lucifer.FirstOrder.Indexed.Tests
+
+-- The quantifier adjoints and a witness retraction validate this sequent
+-- for an arbitrary typed body. Reflection produces a cut-free proof.
+example {G s} (A : Formula (s :: G)) (t : Term G s) :
+    CutFree [.all s A] (.ex s A) := by
+  apply valid_iff_cutFree.mp
+  intro M
+  let L := M.fiber G
+  change L.le (L.mul (M.all s (M.interp A)) L.unit) (M.ex s (M.interp A))
+  rw [L.comm, L.leftId]
+  exact L.trans (M.allInstance s t _) (M.exInstance s t _)
+
+-- In a nonconstant doctrine, a single named token can witness an
+-- existential, while the universal ranges over names absent from the bag.
+example (k : Ty) :
+    let body : Formula [k] := .atom {arity := 1, domain := fun _ => k} (fun _ => freshTerm k)
+    Not (Valid [.ex k body] (.all k body)) := by
+  intro body v
+  let M := Nominal.NameModel.model
+  have h := (Resource.validAgrees M _ _).mp (v (Resource.doctrine M)) Fin.elim0 (Nominal.Bag.single 1)
+  rw [interpContextSingleton M (.ex k body) Fin.elim0] at h
+  have eq : Nominal.Bag.single 1 = Nominal.Bag.single 2 := h (.intro (1 : Nat) rfl) (2 : Nat)
+  have counts := congrArg (fun x : Nominal.Bag => x.count 1) eq
+  contradiction
+
+end Lucifer.FirstOrder.Indexed.Tests
+
+namespace Lucifer.Certificate.Tests
+open Formula
+
+private def p : Formula := .atom 0
+private def q : Formula := .atom 1
+private def ident (A : Formula) : Tree := .node (.identity A) []
+
+-- Reusing a proof still requires two occurrences of its linear assumption.
+private def reused : List Entry :=
+  [.mk (.identity p) [], .mk (.tensorR [p] [p] p p) [0,0]]
+
+example : checkReferences reused ([p,p], p ** p) = true := by cbv
+example : checkReferences reused ([p], p ** p) = false := by cbv
+
+-- Exchange checks multisets, including the count of repeated resources.
+example : accepts (.node (.exchange [p] [p,p] p) [ident p]) ([p,p],p) = false := by cbv
+example : accepts (.node (.exchange [p,p] [p] (p ** p))
+    [.node (.tensorR [p] [p] p p) [ident p,ident p]]) ([p],p ** p) = false := by cbv
+
+-- Premise count, order, and exact conclusion are checked.
+example : (Tree.node (.identity p) [ident p]).check = false := by cbv
+example : (Tree.node (.tensorR [p] [q] p q) [ident q,ident p]).check = false := by cbv
+example : accepts (ident p) ([q],q) = false := by cbv
+example : (Tree.node (.withR [p] p q) [ident p,ident q]).check = false := by cbv
+example : (Tree.node (.promote [p] p) [ident p]).check = false := by cbv
+
+-- A bang assumption permits duplication and promotion.
+private def reusableIdentity : Tree := .node (.derelict [] p p) [ident p]
+example : accepts (.node (.promote [!p] p) [reusableIdentity]) ([!p],!p) = true := by cbv
+private def twice : Tree :=
+  .node (.contract [] p (p ** p))
+    [.node (.tensorR [!p] [!p] p p) [reusableIdentity,reusableIdentity]]
+example : accepts twice ([!p],p ** p) = true := by cbv
+
+-- A reference must designate a previous checked conclusion.
+example : checkReferences [.mk (.oneL [] one) [0]] ([one],one) = false := by cbv
+example : checkReferences [.mk (.oneR) [], .mk (.oneL [] one) [1]] ([one],one) = false := by cbv
+example : checkReferences [] ([],one) = false := by cbv
+
+private def useImplication : Tree := .node (.lolliL [p] [] p q q) [ident p,ident q]
+example : accepts useImplication ([p -o q,p],q) = true := by cbv
+example : applyTheorem (ident (p -o q)) useImplication =
+    some (.node (.cut [p -o q] [p] (p -o q) q) [ident (p -o q),useImplication]) := by cbv
+example : applyTheorem (ident q) useImplication = none := by cbv
+example : (applyTheorem (ident q) (.node .oneR [])).isNone = true := by cbv
+
+-- Kernel theorem use of an actual accepted certificate.
+example : CutFree [!p] (p ** p) := Certificate.cutFree (t := twice) (claim := ([!p],p ** p)) (by cbv)
+
+-- Run the executable evaluator as well as the kernel reductions.
+#guard checkReferences reused ([p,p], p ** p)
+#guard !(checkReferences reused ([p], p ** p))
+#guard twice.check
+
+end Lucifer.Certificate.Tests
+
+namespace Lucifer.Certificate.Tests
+open Formula
+
+-- Soundness rejects every possible certificate for these invalid sequents.
+example (t : Tree) (i : Nat) : accepts t ([atom i], atom i ** atom i) = false := by
+  cases h : accepts t ([atom i], atom i ** atom i) with
+  | false => rfl
+  | true => exact False.elim (noDuplication i (Certificate.sound h))
+
+example (es : List Entry) (i : Nat) : checkReferences es ([atom i],one) = false := by
+  cases h : checkReferences es ([atom i],one) with
+  | false => rfl
+  | true => exact False.elim (noDiscard i (referencesSound h))
+
+end Lucifer.Certificate.Tests
+
+namespace Lucifer.FirstOrder.Certificate.Tests
+
+private def symbol : PredicateSymbol := { arity := 1, domain := fun _ => 0 }
+private def body : Formula [0] := .atom symbol (fun _ => freshTerm 0)
+private def witness : Term [] 0 :=
+  .apply {arity := 0, domain := Fin.elim0, result := 0} (fun i => nomatch i)
+
+private def identity (A : Formula []) : Tree := .node (.identity A) []
+private def instanceProof : Tree := identity (instantiate 0 witness body)
+private def universalElimination : Tree :=
+  .node (.allL [] 0 body witness (instantiate 0 witness body)) [instanceProof]
+private def universalToExistential : Tree :=
+  .node (.exR [.all 0 body] 0 body witness) [universalElimination]
+
+example : accepts universalToExistential (.mk [] [.all 0 body] (.ex 0 body)) = true := by cbv
+example : (universalToExistential.hasCut) = false := by cbv
+
+-- A universal introduction raises every side assumption into the body scope.
+private def dependentIdentity : Tree :=
+  .node (.lolliR [] body body) [.node (.identity body) []]
+private def quantifiedIdentity : Tree :=
+  .node (.allR [] 0 (.lolli body body)) [dependentIdentity]
+example : accepts quantifiedIdentity (.mk [] [] (.all 0 (.lolli body body))) = true := by cbv
+
+-- A closed term proof cannot masquerade as the eigenvariable premise.
+example : (Tree.node (.allR [instantiate 0 witness body] 0 body) [instanceProof]).check = false := by cbv
+
+-- A proof in a different variable context is rejected, even for a closed formula.
+example : accepts (.node (.identity (H := [1]) .one) []) (.mk [0] [.one] .one) = false := by cbv
+
+private def existentialIdentity : Tree :=
+  .node (.exL [] 0 body (.ex 0 body))
+    [.node (.exR [instantiate 0 (freshTerm 0) (weakenFormula 0 body)] 0
+        (substituteFormula (liftSubstitution 0 (weakeningSubstitution 0)) body) (freshTerm 0))
+      [.node (.identity body) []]]
+example : accepts existentialIdentity (.mk [] [.ex 0 body] (.ex 0 body)) = true := by cbv
+
+-- Saved references can cross scopes only when the rule explicitly requires it.
+private def saved : List Entry :=
+  [.mk [0] (.identity body) [],
+   .mk [0] (.lolliR [] body body) [0],
+   .mk [] (.allR [] 0 (.lolli body body)) [0]]
+example : checkReferences saved (.mk [] [] (.all 0 (.lolli body body))) = true := by cbv
+
+example : (applyTheorem [.all 0 body] [] (.ex 0 body) (.ex 0 body)
+    universalToExistential existentialIdentity).isSome = true := by cbv
+
+-- Extensional equality checks both argument values of an application.
+private def binary : FunctionSymbol := {arity := 2, domain := fun _ => 0, result := 0}
+example : (Term.apply binary (fun _ => witness)) =
+    Term.apply binary (Fin.cases witness (fun _ => witness)) := by decide
+example : decide ((Term.var (context := [0,0]) 0 rfl) =
+    Term.var (context := [0,0]) 1 rfl) = false := by cbv
+
+example : CutFree [.all 0 body] (.ex 0 body) :=
+  Certificate.cutFree (t := universalToExistential)
+    (claim := .mk [] [.all 0 body] (.ex 0 body)) (by cbv)
+
+#guard quantifiedIdentity.check
+#guard existentialIdentity.check
+#guard checkReferences saved (.mk [] [] (.all 0 (.lolli body body)))
+
+end Lucifer.FirstOrder.Certificate.Tests
+
+namespace Lucifer.Certificate.FormatTests
+
+private def p : Formula := .atom 0
+private def q : Formula := .atom 1
+private def identity : Tree := .node (.identity p) []
+private def document : Document := .mk 1 ([p],p) (.tree identity)
+
+#guard checkText (write document) ([p],p)
+#guard !(checkText (write document) ([q],q))
+#guard !(checkText (write {document with version := 2}) ([p],p))
+#guard !(checkText "{" ([p],p))
+#guard !(checkText (write document ++ " false") ([p],p))
+#guard !(checkText (String.singleton (Char.ofNat 955)) ([p],p))
+
+private def saved : Document :=
+  .mk 1 ([p,p],.tensor p p) (.references
+    [.mk (.identity p) [], .mk (.tensorR [p] [p] p p) [0,0]])
+#guard checkText (write saved) ([p,p],.tensor p p)
+#guard !(checkText (write {saved with claim := ([p],.tensor p p)}) ([p],.tensor p p))
+#guard !(checkText (write (.mk 1 ([p],p) (.references [.mk (.identity p) [0]]))) ([p],p))
+#guard !(checkText (write (.mk 1 ([p],.bang p) (.tree (.node (.promote [p] p) [identity]))))
+    ([p],.bang p))
+
+-- Exercise every formula tag, every rule tag, and both payload formats.
+private def composite : Formula :=
+  .tensor (.lolli (.conj p .one) (.plus q .zero)) (.bang .top)
+private def rules : List Rule :=
+  [.identity composite, .exchange [p,q] [q,p] p, .oneR, .oneL [p] p,
+   .tensorR [p] [q] p q, .tensorL [] p q (.tensor p q), .lolliR [p] q p,
+   .lolliL [p] [] p q q, .withR [p] p q, .withL1 [] p q p, .withL2 [] p q q,
+   .plusR1 [p] p q, .plusR2 [q] p q, .plusL [] p q .top,
+   .topR [p], .zeroL [p] q, .promote [.bang p] p,
+   .derelict [] p p, .weaken [p] q p, .contract [] p p, .cut [p] [] p p]
+
+private def roundTrips (d : Document) : Bool :=
+  (read (write d)).toOption.map write == some (write d)
+
+#guard rules.all (fun r => roundTrips (.mk 1 r.conclusion (.tree (.node r []))))
+#guard roundTrips document && roundTrips saved
+
+-- No text can certify contraction or weakening of an arbitrary atom.
+example (source : String) (i : Nat) : checkText source ([.atom i], .tensor (.atom i) (.atom i)) = false := by
+  cases h : checkText source ([.atom i], .tensor (.atom i) (.atom i)) with
+  | false => rfl
+  | true => exact False.elim (noDuplication i (textSound h))
+
+example (source : String) (i : Nat) : checkText source ([.atom i], .one) = false := by
+  cases h : checkText source ([.atom i], .one) with
+  | false => rfl
+  | true => exact False.elim (noDiscard i (textSound h))
+
+end Lucifer.Certificate.FormatTests
+
+namespace Lucifer.Certificate.Tests
+
+-- Export uses suffix offsets, even when sibling proofs have different sizes.
+private def unequalBranches : Tree :=
+  .node (.tensorR [p] [.one,q] p q) [ident p, .node (.oneL [q] q) [ident q]]
+example : checkReferences unequalBranches.entries ([p,.one,q],.tensor p q) = true := by cbv
+example : (unequalBranches.entries.getLast?).map Entry.premises = some [2,0] := by cbv
+example : unequalBranches.entries.any (fun e => e.rule.isCut) = false := by cbv
+#guard checkReferences twice.entries ([.bang p],.tensor p p)
+
+private def cutIdentity : Tree := .node (.cut [p] [] p p) [ident p,ident p]
+example : cutIdentity.entries.any (fun e => e.rule.isCut) = true := by cbv
+#guard checkReferences cutIdentity.entries ([p],p)
+
+end Lucifer.Certificate.Tests
+
+namespace Lucifer.FirstOrder.Certificate.Tests
+
+example : checkReferences quantifiedIdentity.entries (.mk [] [] (.all 0 (.lolli body body))) = true := by cbv
+#guard checkReferences universalToExistential.entries (.mk [] [.all 0 body] (.ex 0 body))
+#guard checkReferences existentialIdentity.entries (.mk [] [.ex 0 body] (.ex 0 body))
+
+private def claim : Sequent := .mk [] [] (.all 0 (.lolli body body))
+private def document : Document :=
+  .mk 1 (Raw.Sequent.encode claim) (.tree (Raw.Tree.encode quantifiedIdentity))
+private def referenceDocument : Document :=
+  .mk 1 (Raw.Sequent.encode claim) (.references (quantifiedIdentity.entries.map Raw.Entry.encode))
+
+#guard checkText (write document) claim
+#guard checkText (write referenceDocument) claim
+#guard (readClaim (writeClaim claim)).toOption = some claim
+#guard !(checkText (write {document with version := 2}) claim)
+#guard !(checkText (write document) (.mk [] [] (.ex 0 body)))
+#guard !(checkText "{" claim)
+#guard !(checkText (write document ++ " false") claim)
+#guard !(checkText (String.singleton (Char.ofNat 955)) claim)
+
+-- Scope and sort failures are caught before a typed certificate is constructed.
+example : (Raw.Term.var 0).infer [] = none := by cbv
+example : (Raw.Term.var 1).infer [0] = none := by cbv
+example : (Raw.Term.var 0).decode [0] 1 = none := by cbv
+example : (Raw.Term.app (.mk [0] 0) []).infer [] = none := by cbv
+example : (Raw.Term.app (.mk [] 0) [.app (.mk [] 0) []]).infer [] = none := by cbv
+example : (Raw.Term.app (.mk [1] 0) [.app (.mk [] 0) []]).infer [] = none := by cbv
+example : (Raw.Formula.atom [1] [.var 0]).decode [0] = none := by cbv
+example : (Raw.Formula.all 1 (.atom [0] [.var 0])).decode [] = none := by cbv
+example : (Raw.Rule.exR [] 0 (.atom [0] [.var 0]) (.app (.mk [] 1) [])).decode [] = none := by cbv
+
+-- Both arguments and their positions survive a mixed-sort, nested application.
+private def mixed : Raw.Term :=
+  .app (.mk [0,1] 2) [.app (.mk [] 0) [], .var 0]
+#guard ((mixed.decode [1] 2).map Raw.Term.encode).isSome
+example : mixed.decode [0] 2 = none := by cbv
+
+-- All quantifier rules round-trip through raw data and JSON.
+private def serializable : List Tree :=
+  [quantifiedIdentity, universalToExistential, existentialIdentity]
+#guard serializable.all (fun t =>
+  checkText (write (.mk 1 (Raw.Sequent.encode t.conclusion) (.tree (Raw.Tree.encode t)))) t.conclusion)
+#guard serializable.all (fun t =>
+  checkText (write (.mk 1 (Raw.Sequent.encode t.conclusion)
+    (.references (t.entries.map Raw.Entry.encode)))) t.conclusion)
+
+-- Wrong eigenvariable scopes remain rejected after serialization.
+private def wrongScope : Tree :=
+  .node (.allR [instantiate 0 witness body] 0 body) [instanceProof]
+#guard !(checkText (write (.mk 1 (Raw.Sequent.encode wrongScope.conclusion)
+  (.tree (Raw.Tree.encode wrongScope)))) wrongScope.conclusion)
+
+end Lucifer.FirstOrder.Certificate.Tests
+
+namespace Lucifer.FirstOrder.Certificate.Tests
+
+private def p : Formula [] := instantiate 0 witness body
+private def q : Formula [] := .bang (.plus .one .zero)
+private def rules : List (Rule []) :=
+  [.identity (.tensor (.lolli p q) (.conj .top q)),
+   .exchange [p,q] [q,p] p, .oneR, .oneL [p] p, .tensorR [p] [q] p q,
+   .tensorL [] p q (.tensor p q), .lolliR [p] q p, .lolliL [p] [] p q q,
+   .withR [p] p q, .withL1 [] p q p, .withL2 [] p q q,
+   .plusR1 [p] p q, .plusR2 [q] p q, .plusL [] p q .top,
+   .topR [p], .zeroL [p] q, .promote [.bang p] p,
+   .derelict [] p p, .weaken [p] q p, .contract [] p p,
+   .allR [] 0 body, .allL [] 0 body witness p, .exR [p] 0 body witness,
+   .exL [] 0 body p, .cut [p] [] p p]
+
+-- Exercise the external encoding and typed reconstruction of every rule tag.
+#guard rules.all (fun r =>
+  let t := Tree.node r []
+  let d := Document.mk 1 (Raw.Sequent.encode t.conclusion) (.tree (Raw.Tree.encode t))
+  (read (write d)).toOption.map write == some (write d))
+#guard rules.all (fun r =>
+  let raw := Raw.Rule.encode r
+  (raw.decode []).map (fun decoded => (Lean.toJson (Raw.Rule.encode decoded)).compress) ==
+    some (Lean.toJson raw).compress)
+#guard (mixed.decode [1] 2).map (fun t => (Lean.toJson (Raw.Term.encode t)).compress) ==
+  some (Lean.toJson mixed).compress
+
+end Lucifer.FirstOrder.Certificate.Tests
+
+namespace Lucifer.FirstOrder.Certificate.Tests
+
+-- Generic reconstruction theorems apply without reducing the input term.
+example {G s} (t : FirstOrder.Term G s) :
+    (Raw.Term.encode t).decode G s = some t := Raw.Term.decodeEncode t
+example {G} (a : FirstOrder.Formula G) :
+    (Raw.Formula.encode a).decode G = some a := Raw.Formula.decodeEncode a
+example (t : Tree) : (Raw.Tree.encode t).decode = some t := Raw.Tree.decodeEncode t
+example (es : List Entry) : (es.map Raw.Entry.encode).mapM Raw.Entry.decode = some es :=
+  Raw.entriesRoundTrip es
+
+example : (Document.ofTree claim quantifiedIdentity).check claim = true := by
+  rw [Document.ofTreeCheck]
+  cbv
+example : (Document.ofTree wrongScope.conclusion wrongScope).check wrongScope.conclusion = false := by
+  rw [Document.ofTreeCheck]
+  cbv
+example : (Document.ofReferences claim quantifiedIdentity.entries).check claim = true :=
+  exportedReferencesAccepted (by cbv)
+
+-- Three distinct sorts remain distinct across two binders and a free variable.
+private def mixedBinders : Raw.Formula :=
+  .all 0 (.ex 1 (.atom [0,1,2] [.var 1,.var 0,.var 2]))
+#guard (mixedBinders.decode [2]).map (fun a => (Lean.toJson (Raw.Formula.encode a)).compress) ==
+  some (Lean.toJson mixedBinders).compress
+#guard (mixedBinders.decode [1]).isNone
+
+end Lucifer.FirstOrder.Certificate.Tests
+
+namespace Lucifer.Mutual.Certificate.Tests
+
+private def ident (A : Formula) : Lucifer.Certificate.Tree := .node (.identity A) []
+private def localFacts (k : Fin 3) : FirstOrder.Certificate.Tree :=
+  .node (H := (treeClauses label).constructors[k].fields ++ []) .oneR []
+private def localSteps : Fin 3 -> Lucifer.Certificate.Tree :=
+  Fin.cases (ident .one)
+    (Fin.cases (.node (.oneL [.atom 3] (.atom 3)) [ident (.atom 3)])
+      (Fin.cases
+        (.node (.oneL [.atom 1,.atom 5] (.tensor (.atom 1) (.atom 5)))
+          [.node (.tensorR [.atom 1] [.atom 5] (.atom 1) (.atom 5))
+            [ident (.atom 1),ident (.atom 5)]]) Fin.elim0))
+
+private def tag (s : Fin 2) : Tree (treeForest label) s :=
+  .inductionFamily [] (.atom s.val) (fun j => .atom j.val) (fun _ => .one)
+    localFacts localSteps (ident (.atom s.val))
+
+private theorem factsAccepted (k : Fin 3) :
+    FirstOrder.Certificate.accepts (localFacts k)
+      (.mk _ [] (Finitary.interpretFO (Positive.observation (treeClauses label) k) .one)) = true :=
+  FirstOrder.Certificate.nodeAccepted .oneR [] rfl .nil
+
+private theorem stepsAccepted (k : Fin 3) :
+    Lucifer.Certificate.accepts (localSteps k)
+      (Positive.branchPremises (treeClauses label).constructors[k]
+        (slots (treeForest label) k .one (fun j => .atom j.val)),
+       Finitary.replace (Positive.unfoldAtom (treeClauses label) k)
+         (.atom ((treeForest label).result k).val)) = true := by
+  cases k using Fin.cases with
+  | zero =>
+    change Lucifer.Certificate.accepts (localSteps 0) ([.one],.one) = true
+    cbv
+  | succ k =>
+    cases k using Fin.cases with
+    | zero =>
+      change Lucifer.Certificate.accepts (localSteps 1) ([.one,.atom 3],.atom 3) = true
+      cbv
+    | succ k =>
+      cases k using Fin.cases with
+      | zero =>
+        change Lucifer.Certificate.accepts (localSteps 2)
+          ([.one,.atom 1,.atom 5],.tensor (.atom 1) (.atom 5)) = true
+        cbv
+      | succ k => exact Fin.elim0 k
+
+private theorem tagAccepted (s : Fin 2) : accepts (tag s) ([],.atom s.val) = true :=
+  inductionAccepted factsAccepted stepsAccepted
+    (Lucifer.Certificate.nodeAccepted (.identity (.atom s.val)) [] rfl .nil)
+
+-- One invariant per sort proves both halves of the tree/forest family.
+example : accepts (tag 0) ([],.atom 0) = true := tagAccepted 0
+example : accepts (tag 1) ([],.atom 1) = true := tagAccepted 1
+example : (tag 0).hasCut = false := by cbv
+#guard (tag 0).check && (tag 1).check
+example : Derivation (treeForest label) .free 0 [] (.atom 0) :=
+  Certificate.cutFree (tagAccepted 0)
+
+-- Reject a missing recursive resource and an incorrect ordinary-field scope.
+private def badSteps : Tree (treeForest label) 0 :=
+  .inductionFamily [] (.atom 0) (fun j => .atom j.val) (fun _ => .one)
+    localFacts (fun _ => ident .one) (ident (.atom 0))
+private def badScopes : Tree (treeForest label) 0 :=
+  .inductionFamily [] (.atom 0) (fun j => .atom j.val) (fun _ => .one)
+    (fun _ => .node (H := []) .oneR []) localSteps (ident (.atom 0))
+private def discardedInvariant : Tree (treeForest label) 0 :=
+  .inductionFamily [] .one (fun j => .atom j.val) (fun _ => .one)
+    localFacts localSteps (.node .oneR [])
+#guard !badSteps.check
+#guard !badScopes.check
+#guard !discardedInvariant.check
+#guard !(accepts (tag 0) ([],.atom 1))
+
+-- The single-sort format covers positive declarations as well.
+private def units : Nat -> Lucifer.Certificate.Tree
+  | 0 => .node .oneR []
+  | n + 1 => .node (.oneL (List.replicate n .one) .one) [units n]
+private def positiveUnit : Tree (singleSort (treeClauses label)) 0 :=
+  .inductionFamily [] .one (fun _ => .one) (fun _ => .one)
+    localFacts (fun k => units ((treeClauses label).constructors[k].children + 1)) (units 1)
+example : accepts positiveUnit ([],.one) = true := by cbv
+example : Positive.Derivation (treeClauses label) .full [] .one :=
+  positiveSound (t := positiveUnit) (claim := ([],.one)) (by cbv)
+#guard positiveUnit.check
+
+-- Cuts compose checked inductions; both linear contexts remain in the claim.
+private def tagUse : Tree (treeForest label) 0 :=
+  .inductionFamily [.atom 0] (.tensor (.atom 0) (.atom 0))
+    (fun j => .atom j.val) (fun _ => .one) localFacts localSteps
+    (.node (.tensorR [.atom 0] [.atom 0] (.atom 0) (.atom 0))
+      [ident (.atom 0),ident (.atom 0)])
+private def composed : Tree (treeForest label) 0 :=
+  .cut [] [] (.atom 0) (.tensor (.atom 0) (.atom 0)) (tag 0) tagUse
+example : accepts composed ([],.tensor (.atom 0) (.atom 0)) = true := by
+  apply cutAccepted (tagAccepted 0)
+  apply inductionAccepted (f := treeForest label) (s := 0) factsAccepted stepsAccepted
+  change Lucifer.Certificate.accepts
+    (.node (.tensorR [.atom 0] [.atom 0] (.atom 0) (.atom 0))
+      [ident (.atom 0),ident (.atom 0)])
+    ([.atom 0,.atom 0],.tensor (.atom 0) (.atom 0)) = true
+  cbv
+example : composed.hasCut = true := by cbv
+#guard (applyTheorem [] [] (.atom 0) (.tensor (.atom 0) (.atom 0)) (tag 0) tagUse).isSome
+#guard (applyTheorem [] [] (.atom 1) (.tensor (.atom 0) (.atom 0)) (tag 0) tagUse).isNone
+
+-- A cut inside a component proof is counted even when induction is the root.
+private def embeddedCut : Tree (treeForest label) 0 :=
+  .inductionFamily [] (.atom 0) (fun j => .atom j.val) (fun _ => .one)
+    localFacts localSteps
+    (.node (.cut [.atom 0] [] (.atom 0) (.atom 0))
+      [ident (.atom 0),ident (.atom 0)])
+#guard embeddedCut.check && embeddedCut.hasCut
+
+-- Tags are freely provable properties. Owned label resources are not duplicable.
+example (t : Tree (treeForest label) 0) :
+    accepts t ([.atom 2],.tensor (.atom 2) (.atom 2)) = false := by
+  cases h : accepts t ([.atom 2],.tensor (.atom 2) (.atom 2)) with
+  | false => rfl
+  | true => exact False.elim (noTreeDuplication (Certificate.sound h))
+
+example (t : Tree (treeForest label) 0) : accepts t ([],.zero) = false := by
+  cases h : accepts t ([],.zero) with
+  | false => rfl
+  | true => exact False.elim (consistency leaf (Certificate.sound h))
+
+end Lucifer.Mutual.Certificate.Tests
+
+namespace Lucifer.Nominal.Prefix.Certificate.Tests
+open FirstOrder
+
+private def old : History 0 [0] := .ordinary 0 .empty
+private def shared : History 0 [0,0] := .fresh old
+private def name : Term [0,0] 0 := freshTerm 0
+private def earlier : Term [0,0] 0 := weaken 0 (freshTerm 0)
+private def evidence : FreshTree shared := .newest old (freshTerm 0)
+private def pay (G : List Ty) : FirstOrder.Certificate.Tree := .node (H := G) .oneR []
+private def ident {G} (A : FirstOrder.Formula G) : FirstOrder.Certificate.Tree := .node (.identity A) []
+
+example : evidence.accepts (.mk 0 name earlier) = true := by cbv
+example : evidence.accepts (.mk 0 name name) = false := by cbv
+private def transported : FreshTree (.ordinary 1 shared) := .transport (.dropOrdinary 1 shared) evidence
+example : transported.accepts (.mk 0 (weaken 1 name) (weaken 1 earlier)) = true := by cbv
+private def restricted : FreshTree shared :=
+  .restrict (.here shared) name earlier (.transport (.dropFresh shared) evidence)
+example : restricted.accepts (.mk 0 name earlier) = true := by cbv
+private def badRestriction : FreshTree shared :=
+  .restrict (.here shared) earlier name (.transport (.dropFresh shared) evidence)
+#guard !badRestriction.check
+
+private def freshGoal : Tree old :=
+  .nablaR [] (.fresh name earlier) (.freshR [] name earlier evidence (pay [0,0]))
+example : accepts freshGoal ([],.nabla (.fresh name earlier)) = true := by cbv
+example : freshGoal.hasCut = false := by cbv
+
+private def nested : Tree (.empty : History 0 []) :=
+  .nablaR [] (.nabla (.equal (freshTerm 0) (freshTerm 0)))
+    (.nablaR [] (.equal (freshTerm 0) (freshTerm 0)) (.reflR [] (freshTerm 0) (pay [0,0])))
+#guard nested.check
+
+-- A true test cannot consume an unrelated ordinary linear token.
+private def unpaid : Tree shared := .reflR [NameModel.token] name (pay [0,0])
+example : unpaid.check = false := by cbv
+private def wrongScope : Tree shared := .reflR [] name (pay [])
+example : wrongScope.check = false := by cbv
+
+-- Both occurrences of the binary predicate's argument denote the same name.
+private def repeated : FirstOrder.Formula [0] :=
+  .atom (.mk 2 (fun _ => 0)) (fun _ => freshTerm 0)
+private def projection : UseTree (.empty : History 0 []) :=
+  .generic (.fo (.conj repeated .top)) (.fo repeated) []
+    (.foL (.conj repeated .top) [] (.fo repeated)
+      (.fo [.conj repeated .top] repeated
+        (.node (.withL1 [] repeated .top repeated) [ident repeated])))
+example : projection.accepts (.nabla (.fo (.conj repeated .top)),[],.nabla (.fo repeated)) = true := by cbv
+#guard projection.check && !projection.hasCut
+
+private def openUnit : UseTree (.empty : History 0 []) :=
+  .nablaL (.fo .one) [] (.fo .one) (.foL .one [] (.fo .one) (.fo [.one] .one (ident (G := [0]) .one)))
+private def genericUnit : Tree (.empty : History 0 []) :=
+  .nablaR [] (.fo .one) (.fo [] .one (pay [0]))
+private def applied : Application (.empty : History 0 []) := .mk genericUnit openUnit
+example : applied.accepts ([],.fo .one) = true := by cbv
+example : Derivation .free (.empty : History 0 []) [] (.fo .one) :=
+  Application.acceptedSound (a := applied) (claim := ([],.fo .one)) (by cbv)
+#guard (compose (.nabla (.fo (.conj repeated .top))) (.nabla (.fo repeated))
+    (.nabla (.fo repeated)) [] [] projection (.identity (.nabla (.fo repeated)))).isSome
+
+private def ordinary : History 0 [0,0] := .ordinary 0 (.ordinary 0 .empty)
+private def template : FirstOrder.Formula [0,0,0] :=
+  .atom (.mk 2 (fun _ => 0)) (fun _ => freshTerm 0)
+private def before : FirstOrder.Formula [0,0] := instantiate 0 name template
+private def after : FirstOrder.Formula [0,0] := instantiate 0 earlier template
+private def rewrite : UseTree ordinary :=
+  .rewriteForward name earlier template [before] [] (.fo after) (.fo [after] after (ident after))
+private def reverseRewrite : UseTree ordinary :=
+  .rewriteBackward name earlier template [after] [] (.fo before) (.fo [before] before (ident before))
+#guard rewrite.check && reverseRewrite.check
+example : rewrite.accepts (.equal name earlier,[before],.fo after) = true := by cbv
+private def lostOccurrence : UseTree ordinary :=
+  .rewriteForward name earlier template [before,before] [] (.fo after) (.fo [after] after (ident after))
+example : lostOccurrence.check = false := by cbv
+private def wrongDirection : UseTree ordinary :=
+  .rewriteForward name earlier template [before] [] (.fo before) (.fo [before] before (ident before))
+#guard !wrongDirection.check
+
+private def freshLeft : UseTree shared := .freshL name earlier [] (.fo .one)
+  (.fo [.one] .one (ident (G := [0,0]) .one))
+private def equalLeft : UseTree ordinary := .equalL name earlier [] (.fo .one)
+  (.fo [.one] .one (ident (G := [0,0]) .one))
+#guard freshLeft.check && equalLeft.check
+
+-- A template can rewrite a free occurrence underneath an ordinary binder.
+private def boundTemplate : FirstOrder.Formula [0,0,0] :=
+  .all 0 (.atom (.mk 2 (fun _ => 0)) (Fin.cases (weaken 0 (freshTerm 0)) (fun _ => freshTerm 0)))
+private def boundBefore : FirstOrder.Formula [0,0] := instantiate 0 name boundTemplate
+private def boundAfter : FirstOrder.Formula [0,0] := instantiate 0 earlier boundTemplate
+private def boundRewrite : UseTree ordinary :=
+  .rewriteForward name earlier boundTemplate [boundBefore] [] (.fo boundAfter)
+    (.fo [boundAfter] boundAfter (ident boundAfter))
+#guard boundRewrite.check
+
+private def cutGoal : Tree (.empty : History 0 []) :=
+  .cut [] [] .one (.nabla (.equal (freshTerm 0) (freshTerm 0))) (pay [])
+    (.nablaR [.one] (.equal (freshTerm 0) (freshTerm 0))
+      (.reflR [.one] (freshTerm 0) (ident (G := [0]) .one)))
+#guard cutGoal.check && cutGoal.hasCut
+private def useChain : UseTree (.empty : History 0 []) :=
+  .cut (.nabla (.fo (.conj repeated .top))) (.nabla (.fo repeated))
+    (.nabla (.fo repeated)) [] [] projection (.identity (.nabla (.fo repeated)))
+#guard useChain.check && useChain.hasCut
+
+example (c : FreshTree (.fresh (.empty : History 0 []))) :
+    c.accepts (.mk 0 (freshTerm 0) (freshTerm 0)) = false := by
+  cases h : c.accepts (.mk 0 (freshTerm 0) (freshTerm 0)) with
+  | false => rfl
+  | true =>
+    exact False.elim (NameModel.noSelfFresh 0 (.nablaR (.freshR (c.acceptedSound h) .oneR)))
+
+-- These rejection statements quantify over every possible certificate.
+example (t : Tree (.empty : History 0 [])) :
+    accepts t ([],.nabla (.fresh (freshTerm 0) (freshTerm 0))) = false := by
+  cases h : accepts t ([],.nabla (.fresh (freshTerm 0) (freshTerm 0))) with
+  | false => rfl
+  | true => exact False.elim (NameModel.noSelfFresh 0 (Certificate.sound h))
+example (t : Tree shared) : accepts t ([NameModel.token],.equal name name) = false := by
+  cases h : accepts t ([NameModel.token],.equal name name) with
+  | false => rfl
+  | true => exact False.elim (NameModel.noDiscardAtEquality shared name (Certificate.sound h))
+example {k G} (g : History k G) (t : Tree g) : accepts t ([],.fo .zero) = false := by
+  cases h : accepts t ([],.fo .zero) with
+  | false => rfl
+  | true => exact False.elim (NameModel.consistency g (Certificate.sound h))
+
+end Lucifer.Nominal.Prefix.Certificate.Tests
+
+namespace Lucifer.Nominal.Prefix.Certificate.Tests
+
+-- A later ordinary variable may denote an earlier fresh declaration.
+private def later : Tree (.ordinary 0 shared) :=
+  .reflR [] (FirstOrder.freshTerm 0) (pay [0,0,0])
+private def instantiated : Plan shared :=
+  .instantiate (.assignVar name (.id shared)) (.proof later)
+example : instantiated.accepts ([],.equal name name) = true := by cbv
+
+private def testUse : UseTree shared := .equalL name name [] (.fo .one)
+  (.fo [.one] .one (ident (G := [0,0]) .one))
+private def chained : Plan shared := .apply instantiated testUse
+example : chained.accepts ([],.fo .one) = true := by cbv
+example : Derivation .free shared [] (.fo .one) :=
+  Plan.acceptedSound (p := chained) (claim := ([],.fo .one)) (by cbv)
+#guard chained.check
+
+-- A composed plan retains both stages and checks the matching specification.
+private def wrongUse : UseTree shared := .equalL name earlier [] (.fo .one)
+  (.fo [.one] .one (ident (G := [0,0]) .one))
+#guard !(Plan.apply instantiated wrongUse).check
+#guard !(Plan.apply (.proof unpaid) testUse).check
+#guard !(chained.accepts ([NameModel.token],.fo .one))
+
+-- The producer's linear context survives application and instantiation.
+private def tokenProof : Tree shared := .fo [NameModel.token] NameModel.token (ident (G := [0,0]) NameModel.token)
+private def tokenPlan : Plan shared := .apply (.proof tokenProof) (.identity (.fo NameModel.token))
+example : tokenPlan.accepts ([NameModel.token],.fo NameModel.token) = true := by cbv
+example : tokenPlan.accepts ([],.fo NameModel.token) = false := by cbv
+
+end Lucifer.Nominal.Prefix.Certificate.Tests
+
+namespace Lucifer.HigherOrder.Tests
+open Examples
+
+-- Type-constructor arity and type-scheme instantiation are part of the syntax.
+example : TypeExpr.subst (fun _ : Fin 1 => nat)
+    (TypeExpr.arrow (.param 0) (.con 1 (fun _ => .param 0))) = .arrow nat (list nat) := rfl
+example : model.types.interp (list nat) = List Nat := rfl
+example : model.types.interp (.arrow nat nat) = (Nat -> Nat) := rfl
+example : eval model (polymorphicIdentity (G := []) nat) emptyEnv (7 : Nat) = (7 : Nat) := rfl
+example : eval model (polymorphicIdentity (G := []) (list nat)) emptyEnv ([1,2,3] : List Nat) = ([1,2,3] : List Nat) := rfl
+example : eval model (polymorphicIdentity (G := []) (.arrow nat nat)) emptyEnv Nat.succ (4 : Nat) = (5 : Nat) := rfl
+
+private def redex : Term signature [] nat := .app (identity nat) (numeral 7)
+example : reduce redex = some (numeral 7) := rfl
+example : (normalizeFuel 0 redex).finished = false := rfl
+example : (normalizeFuel 1 redex).finished = true := rfl
+example : (normalizeFuel 1 redex).term = numeral 7 := rfl
+example : Convert redex (numeral 7) := (normalizeFuelCorrect 1 redex).1
+example : BetaNormal (normalizeFuel 1 redex).term := (normalizeFuelCorrect 1 redex).2 rfl
+example : (normalizeFuel 0 (numeral (G := []) 7)).finished = true := rfl
+
+-- An older free variable stays free when substitution enters a new binder.
+private def captureTest : Term signature [nat] (.arrow nat nat) :=
+  .app (.lam (.lam (.var (.there .here)))) (.var .here)
+example : reduce captureTest = some (.lam (.var (.there .here))) := rfl
+example : Not (Convert (.lam (S := signature) (G := [nat]) (A := nat) (.var (.there .here)))
+    (.lam (.var .here))) := captureChangesMeaning
+example : Not (Convert (identity (G := []) nat) (.lam (numeral 0))) := identityNotConstant
+example : Not (Convert (numeral (G := []) 0) (numeral 1)) := numeralSeparation (by decide)
+
+-- Higher-order application uses a function-valued argument twice. This is
+-- ordinary lambda-term usage, not duplication of a linear formula assumption.
+private def twice : Term signature [] (.arrow (.arrow nat nat) (.arrow nat nat)) :=
+  .lam (.lam (.app (.var (.there .here)) (.app (.var (.there .here)) (.var .here))))
+private def twiceIdentity : Term signature [] nat :=
+  .app (.app twice (identity nat)) (numeral 7)
+example : (normalizeFuel 3 twiceIdentity).finished = false := rfl
+example : (normalizeFuel 4 twiceIdentity).finished = true := rfl
+example : (normalizeFuel 4 twiceIdentity).term = numeral 7 := rfl
+example : (normalizeFuel 4 twiceIdentity).term = (normalizeFuel 20 twiceIdentity).term :=
+  normalizeFuelUnique 4 20 twiceIdentity rfl rfl
+example : Convert twiceIdentity redex := convertOfReductionEq twiceIdentity redex 4 1 rfl
+example : eval model (normalizeFuel 2 twiceIdentity).term emptyEnv = eval model twiceIdentity emptyEnv :=
+  normalizeFuelSound 2 twiceIdentity model emptyEnv
+
+-- Reduction also visits lambda bodies and neutral application arguments.
+private def underLambda : Term signature [] (.arrow nat nat) :=
+  .lam (.app (identity nat) (.var .here))
+example : reduce underLambda = some (identity nat) := rfl
+private def inArgument : Term signature [.arrow nat nat] nat :=
+  .app (.var .here) (.app (identity nat) (numeral 2))
+example : reduce inArgument = some (.app (.var .here) (numeral 2)) := rfl
+
+-- Eta conversion is available, but the beta evaluator does not eta-reduce.
+private def etaForm : Term signature [.arrow nat nat] (.arrow nat nat) :=
+  .lam (.app (.var (.there .here)) (.var .here))
+example : Convert etaForm (.var .here) := Convert.eta (S := signature) (G := [.arrow nat nat]) (A := nat) (B := nat) (.var .here)
+example : reduce etaForm = none := rfl
+example : BetaNormal etaForm := (reduceNone_iff etaForm).mp rfl
+
+-- Signature constants remain opaque to beta reduction, even when the
+-- concrete model assigns identity to one of them.
+example : reduce (.app (polymorphicIdentity (G := []) nat) (numeral 3)) = none := rfl
+
+-- Two different redex choices have a common reduct; no evaluation strategy
+-- is assumed in the confluence theorem.
+private def twoRedexes : Term signature [] nat :=
+  .app (identity nat) (.app (identity nat) (numeral 5))
+example : Step twoRedexes (.app (identity nat) (numeral 5)) := .beta _ _
+example : Step twoRedexes (.app (identity nat) (numeral 5)) :=
+  .appRight (identity nat) (.beta _ _)
+example : BetaSteps twoRedexes (numeral 5) :=
+  .cons (.beta _ _) (.single (.beta _ _))
+private def branching : Term signature [] nat :=
+  .app (.lam (numeral 0)) (.app (identity nat) (numeral 5))
+example : Step branching (numeral 0) := .beta _ _
+example : Step branching (.app (.lam (numeral 0)) (numeral 5)) :=
+  .appRight (.lam (numeral 0)) (.beta _ _)
+example : Exists fun w => BetaSteps (numeral (G := []) 0) w /\
+    BetaSteps (.app (.lam (numeral 0)) (numeral 5)) w :=
+  betaConfluence (t := branching) (.single (.beta _ _))
+    (.single (.appRight (.lam (numeral 0)) (.beta _ _)))
+example {S G A} {t u v : Term S G A} (p : BetaSteps t u) (q : BetaSteps t v)
+    (hu : BetaNormal u) (hv : BetaNormal v) : u = v := betaNormalUnique p q hu hv
+
+end Lucifer.HigherOrder.Tests
+
+namespace Lucifer.HigherOrder.Tests
+open Examples
+
+-- Strong normalization quantifies over every signature, open context and type.
+example {S G A} (t : Term S G A) : StronglyNormalizing t := strongNormalization t
+example {S G A} : WellFounded (fun u t : Term S G A => Step t u) := betaWellFounded
+example {S G A} (t : Term S G A) : Exists fun n => (normalizeFuel n t).finished = true :=
+  sufficientFuel t
+example {S G A} (t : Term S G A) : BetaNormal (normalize t) := (normalizeCorrect t).2
+example {S G A} (t : Term S G A) : normalize (normalize t) = normalize t := normalizeIdempotent t
+
+-- Computation agrees with previously checked finite reductions.
+example : normalize twiceIdentity = numeral 7 := (normalizeFuelAgrees twiceIdentity 4 rfl).symm
+example : normalize redex = numeral 7 := (normalizeFuelAgrees redex 1 rfl).symm
+example : normalize captureTest = .lam (.var (.there .here)) :=
+  (normalizeFuelAgrees captureTest 1 rfl).symm
+example : checkBeta twiceIdentity redex = true := by
+  rw [checkBeta, <- normalizeFuelAgrees twiceIdentity 4 rfl, <- normalizeFuelAgrees redex 1 rfl]
+  decide
+example : BetaEquivalent twiceIdentity redex :=
+  (betaEquivalent_iff_normalize_eq _ _).mpr
+    ((normalizeFuelAgrees twiceIdentity 4 rfl).symm.trans (normalizeFuelAgrees redex 1 rfl))
+example : checkBeta (numeral (G := []) 0) (numeral 1) = false := by
+  rw [checkBeta, normalizeOfNormal ((reduceNone_iff _).mp rfl),
+    normalizeOfNormal ((reduceNone_iff _).mp rfl)]
+  decide
+
+-- Equality encodings retain binder types and polymorphic type instances.
+example : identity (G := []) nat = identity nat := by decide
+example : Not (identity (G := []) nat = .lam (numeral 0)) := by decide
+example : Not ((polymorphicIdentity (G := []) nat).encode =
+    (polymorphicIdentity (G := []) (list nat)).encode) := by decide
+example : Not ((identity (G := []) nat).encode = (identity (G := []) (list nat)).encode) := by decide
+example {a n} (A B : TypeExpr a n) (h : A.encode = B.encode) : A = B := A.encodeInjective B h
+
+-- Beta-normal eta expansions remain distinct for the beta-only checker.
+example : checkBeta etaForm (.var .here) = false := by
+  rw [checkBeta, normalizeOfNormal ((reduceNone_iff etaForm).mp rfl),
+    normalizeOfNormal ((reduceNone_iff _).mp rfl)]
+  decide
+example : Not (BetaEquivalent etaForm (.var .here)) :=
+  (checkBetaRejects _ _).mp (by
+    rw [checkBeta, normalizeOfNormal ((reduceNone_iff etaForm).mp rfl),
+      normalizeOfNormal ((reduceNone_iff _).mp rfl)]
+    decide)
+example : Convert etaForm (.var .here) :=
+  Convert.eta (S := signature) (G := [.arrow nat nat]) (A := nat) (B := nat) (.var .here)
+
+-- Opaque polymorphic constants do not acquire a delta rule from their model.
+example : checkBeta (polymorphicIdentity (G := []) nat) (identity nat) = false := by
+  rw [checkBeta, normalizeOfNormal ((reduceNone_iff _).mp rfl),
+    normalizeOfNormal ((reduceNone_iff _).mp rfl)]
+  decide
+example {S G A} {t u : Term S G A} (p : BetaEquivalent t u) (sigma : Substitution S G G) :
+    BetaEquivalent (subst sigma t) (subst sigma u) := p.substitution sigma
+example {S G A} (t : Term S G A) (M : Model S) (env : Environment M G) :
+    eval M (normalize t) env = eval M t env := normalizeSound t M env
+
+private def iteratedTwice : Nat -> Term signature [] (.arrow nat nat)
+  | 0 => identity nat
+  | n + 1 => .app twice (iteratedTwice n)
+
+-- Compiled execution is regression evidence, separate from the kernel proofs.
+#eval do
+  unless checkBeta twiceIdentity (numeral 7) do
+    throw (IO.userError "higher-order beta normalization failed")
+  unless checkBeta (.app (iteratedTwice 5) (numeral 9)) (numeral 9) do
+    throw (IO.userError "higher-order repeated application failed")
+  if checkBeta etaForm (.var .here) then
+    throw (IO.userError "beta checker incorrectly included eta")
+  if checkBeta (numeral (G := []) 0) (numeral 1) then
+    throw (IO.userError "beta checker identified distinct constants")
+  IO.println "Higher-order normalization runtime regressions passed."
+
+end Lucifer.HigherOrder.Tests
+
+namespace Lucifer.Labelled.Tests
+
+-- Empty label types and repeated occurrences are both supported.
+example : Derives (Atom := Empty) .free [] .one := .oneR
+example (a b : Bool) : Derives .free [.atom a, .atom b, .atom a]
+    (.tensor (.atom a) (.tensor (.atom b) (.atom a))) :=
+  .tensorR (G := [.atom a]) (D := [.atom b, .atom a]) .id
+    (.tensorR (G := [.atom b]) (D := [.atom a]) .id .id)
+example (a : Bool) : Not (Derives .full [.atom a] (.tensor (.atom a) (.atom a))) := noDuplication a
+example : Formula.ofNat (decodeLabel [true,false,true])
+    ((Formula.tensor (.atom true) (.atom false)).toNat (labelIndex [true,false,true])) =
+      .tensor (.atom true) (.atom false) := by decide
+
+end Lucifer.Labelled.Tests
+
+namespace Lucifer.HigherOrder.Linear.Tests
+open Lucifer.HigherOrder.Examples
+
+private def P : Formula signature nat [] := atom (numeral 0)
+private def Q : Formula signature nat [] := atom (numeral 1)
+private def betaTerm : Term signature [] nat := .app (identity nat) (numeral 0)
+
+example : atom betaTerm = P := (atom_eq_iff _ _).mpr (.beta _ _)
+example : Derives .free [P,Q] (.tensor (atom betaTerm) Q) := by
+  rw [(atom_eq_iff betaTerm (numeral 0)).mpr (.beta _ _)]
+  exact .tensorR (G := [P]) (D := [Q]) .id .id
+example : Derives .free [P] (.conj P P) := .withR .id .id
+example : Derives .free [P] (.plus P Q) := .plusR1 .id
+example : Derives .free [P,Q] .top := .topR
+example : Derives .free [.zero] P := .zeroL
+example : Derives .free [.bang P] (.tensor P P) :=
+  .contract (.derelict (.exchange (List.Perm.swap _ _ _) (.derelict
+    (.tensorR (G := [P]) (D := [P]) .id .id))))
+example : Not (Derives .full [P] (.tensor P P)) := noDuplication (numeral 0)
+example : Not (Derives .full [P] .one) := noDiscard (numeral 0)
+example : Not (Derives .full [P] (.bang P)) := noPromotion (numeral 0)
+example : Not (Derives .full [] P) := consistency (numeral 0)
+example : Not (Derives (S := signature) (p := nat) (G := []) .full [] .zero) := zeroConsistency
+
+private theorem fullCut : Derives .full [P,Q] (.tensor P Q) :=
+  .cut (G := [P]) (D := [Q]) rfl .id
+    (.tensorR (G := [P]) (D := [Q]) .id .id)
+example : Derives .free [P,Q] (.tensor P Q) := cutElimination fullCut
+example : Derives .free [.one,P] P :=
+  applyTheorem (V := [.one]) (D := [P]) (.oneL (.lolliR .id)) .id
+example : Derives .free [P,Q] (.tensor P Q) :=
+  cutAdmissible (V := [P]) (D := [Q]) .id
+    (.tensorR (G := [P]) (D := [Q]) .id .id)
+
+-- Eta conversion is usable inside an atomic higher-order application.
+-- The function argument is a free variable in the same shared term context.
+private def vars := [TypeExpr.arrow (.arrow nat nat) nat, TypeExpr.arrow nat nat]
+private def function : Term signature vars (.arrow nat nat) := .var (.there .here)
+private def predicate : Term signature vars (.arrow (.arrow nat nat) nat) := .var .here
+private def etaArgument : Term signature vars (.arrow nat nat) :=
+  .lam (.app (weaken nat function) (.var .here))
+private def leftAtom : Formula signature nat vars := atom (.app predicate etaArgument)
+private def rightAtom : Formula signature nat vars := atom (.app predicate function)
+private theorem etaAtomic : leftAtom = rightAtom :=
+  (atom_eq_iff _ _).mpr (.app (.refl predicate) (.eta function))
+example : Derives .free [.bang leftAtom] (.bang rightAtom) := by rw [etaAtomic]; exact .id
+example : Derives .free [.tensor leftAtom rightAtom] (.tensor rightAtom rightAtom) := by
+  rw [etaAtomic]; exact .id
+example : checkBeta (.app predicate etaArgument) (.app predicate function) = false := by
+  rw [checkBeta, normalizeOfNormal ((reduceNone_iff _).mp rfl),
+    normalizeOfNormal ((reduceNone_iff _).mp rfl)]
+  decide
+
+-- Instantiation changes both assumptions and conclusion and preserves mode.
+private def variableAtom : Formula signature nat [nat] := atom (.var .here)
+private theorem openProof : Derives .free [variableAtom, atom (numeral 1)]
+    (.tensor variableAtom (atom (numeral 1))) :=
+  .tensorR (G := [variableAtom]) (D := [atom (numeral 1)]) .id .id
+example : Derives .free [atom (numeral 7),Q] (.tensor (atom (numeral 7)) Q) :=
+  substituteDerivation openProof (Substitution.single (numeral 7))
+example (A : Formula signature nat [nat]) :
+    substituteFormula (Substitution.single betaTerm) A =
+      substituteFormula (Substitution.single (numeral 0)) A := by
+  apply substituteFormulaCongruence
+  intro B v
+  cases v with
+  | here => exact .beta _ _
+  | there v => cases v
+example {S G p} (A : Formula S p G) : substituteFormula Term.var A = A := substituteFormulaIdentity A
+example {S G p} {V : Context S p G} {A} (h : Labelled.AlgebraValid V A) : Derives .free V A :=
+  algebraValid_iff_cutFree.mp h
+
+-- Concrete resource semantics distinguishes an observed numeral from one.
+example : (tokenInterpretation.interp P emptyEnv).val (1 : Nat) := rfl
+example : Not (tokenInterpretation.Valid [P] .one) := tokenNoDiscard (numeral 0) emptyEnv
+example : Not (tokenInterpretation.Valid [P] (.tensor P P)) := tokenNoDuplication (numeral 0) emptyEnv
+example : tokenInterpretation.Valid [P,Q] (.tensor P Q) := resourceSoundness fullCut tokenInterpretation
+example {S p G D} (M : ResourceInterpretation S p) (sigma : Substitution S G D)
+    (A : Formula S p G) (env : Environment M.terms D) :
+    M.interp (substituteFormula sigma A) env = M.interp A (fun v => eval M.terms (sigma v) env) :=
+  interpSubstitution M sigma A env
+
+end Lucifer.HigherOrder.Linear.Tests
+
+namespace Lucifer.HigherOrder.Quantified.Tests
+open Lucifer.HigherOrder.Examples
+
+private def P : Formula signature nat [] := atom (numeral 0)
+private def Q : Formula signature nat [] := atom (numeral 1)
+private def variableAtom : Formula signature nat [nat] := atom (.var .here)
+private def identityBody : Formula signature nat [nat] := .lolli variableAtom variableAtom
+private def quantifiedIdentity : Formula signature nat [] := .all nat identityBody
+private theorem identityProof : CutFree [] quantifiedIdentity := .allR (.lolliR .id)
+
+example : CutFree [] quantifiedIdentity := universalIdentity nat (.var .here)
+example : CutFree [.all nat variableAtom] (.ex nat variableAtom) :=
+  universalToExistential nat variableAtom (numeral 3)
+example : CutFree [.bang (.all nat variableAtom)]
+    (.tensor (atom (numeral 3)) (atom (numeral 3))) :=
+  duplicateUniversalInstance nat variableAtom (numeral 3)
+example : CutFree (G := []) [] (.all (.arrow nat nat)
+    (.lolli (atom (.app (.var .here) (numeral 0)))
+      (atom (.app (.var .here) (numeral 0))))) :=
+  universalIdentity (.arrow nat nat) (.app (.var .here) (numeral 0))
+
+-- Quantification over the observation type is ordinary typed term binding.
+-- The observation is an atom; it does not identify p with Lean's Prop.
+example {S : Signature} {p : Ty S.arity} :
+    CutFree (S := S) (p := p) (G := []) []
+      (.all p (.lolli (atom (.var .here)) (atom (.var .here)))) :=
+  universalIdentity p (.var .here)
+
+-- The two principal quantifier cuts, using genuinely bound bodies.
+example : CutFree [] (instantiate nat (numeral 4) identityBody) := by
+  have consumer : CutFree [quantifiedIdentity] (instantiate nat (numeral 4) identityBody) :=
+    .allL (t := numeral 4) .id
+  exact cutAdmissible (D := []) identityProof consumer
+example : CutFree [] .one (S := signature) (p := nat) (G := []) := by
+  have producer : CutFree [] (.ex nat (.one : Formula signature nat [nat])) :=
+    .exR (t := numeral 4) .oneR
+  have consumer : CutFree [.ex nat (.one : Formula signature nat [nat])] .one :=
+    .exL (.oneL .oneR)
+  exact cutAdmissible (D := []) producer consumer
+
+-- Exponential cuts commute through both eigenvariable rules. These regress
+-- restoration of omissions under weakening, with no fresh constant assumed.
+example {S : Signature} {p s : Ty S.arity} {G : List (Ty S.arity)}
+    {A : Formula S p G} (d : CutFree [] A) :
+    CutFree [] (.all s (weakenFormula s A)) := by
+  have promoted : CutFree [] (.bang A) := .promote (fun _ h => nomatch h) d
+  have consumer : CutFree [.bang A] (.all s (weakenFormula s A)) :=
+    .allR (.derelict .id)
+  exact cutAdmissible (D := []) promoted consumer
+example {S : Signature} {p s : Ty S.arity} {G : List (Ty S.arity)}
+    {A : Formula S p G} (d : CutFree [] A) : CutFree [.ex s .one] A := by
+  have promoted : CutFree [] (.bang A) := .promote (fun _ h => nomatch h) d
+  have consumer : CutFree [.bang A, .ex s .one] A :=
+    .exchange (.swap _ _ _) (.exL (.oneL (.derelict .id)))
+  exact cutAdmissible promoted consumer
+
+-- Nested additives, bang, and quantifiers participate in ordinary cuts.
+private theorem fullProof : Provable [.one] (.conj quantifiedIdentity quantifiedIdentity) :=
+  .cut (Gamma := [.one]) (Delta := []) rfl
+    (.oneL (identityProof.ofCutFree .full)) (.withR .id .id)
+example : CutFree [.one] (.conj quantifiedIdentity quantifiedIdentity) := cutElimination fullProof
+example : Valid [.one] (.conj quantifiedIdentity quantifiedIdentity) := resourceSoundness fullProof
+example : CutFree [.one,P] P :=
+  applyTheorem (V := [.one]) (D := [P]) (.oneL (.lolliR .id)) .id
+example : CutFree [.one,P] P :=
+  applyTheoremAt (V := [.one]) (D := [P])
+    (.oneL (.lolliR (.id (A := variableAtom)))) (Substitution.single (numeral 0)) .id
+
+-- Convertible substitutions stay equal under nested formula binders.
+example (A : Formula signature nat [nat]) :
+    substituteFormula (Substitution.single (.app (identity nat) (numeral 0))) A =
+      substituteFormula (Substitution.single (numeral 0)) A := by
+  apply substituteFormulaCongruence
+  intro B v
+  cases v with
+  | here => exact .beta _ _
+  | there v => cases v
+example : atom (.app (identity nat) (numeral (G := []) 0)) = P :=
+  (atom_eq_iff _ _).mpr (.beta _ _)
+example (f : Term signature [] (.arrow nat nat)) :
+    atom (.app (.lam (.app (weaken nat f) (.var .here))) (numeral 0)) =
+      atom (.app f (numeral 0)) :=
+  (atom_eq_iff _ _).mpr (.app (.eta f) (.refl _))
+
+example : Not (Provable [P] (.tensor P P)) := noDuplication (numeral 0)
+example : Not (Provable [P] .one) := noDiscard (numeral 0)
+example : Not (Provable [P] (.bang P)) := noPromotion (numeral 0)
+example : Not (Provable [] P) := consistency (numeral 0)
+example : Not (Provable (S := signature) (p := nat) (G := []) [] .zero) := zeroConsistency
+example : Not (Provable [.all nat variableAtom]
+    (.tensor (.all nat variableAtom) (.all nat variableAtom))) := universalNoDuplication
+example : Not (Provable [.ex nat variableAtom] .one) := existentialNoDiscard
+example : Not (Provable [.ex nat variableAtom] P) := noArbitraryExistentialWitness
+example : Not (Provable [P] (.all nat variableAtom)) := noDependentGeneralization
+example : Not (Valid [.all nat variableAtom] .one) :=
+  tokenNoDiscard _ (tokenEnvironment []) tokenUniversal
+
+-- Existing higher-order propositional theorems retain their rule mode.
+example (A : Linear.Formula signature nat []) :
+    CutFree [embed A] (.conj (embed A) (embed A)) :=
+  embedDerivation (Labelled.Derives.withR .id .id)
+example (M : ResourceInterpretation signature nat) (A : Linear.Formula signature nat [])
+    (env : Environment M.terms []) : interp M (embed A) env = (M.interp A env).val :=
+  interpEmbed M A env
+
+example (V : Linear.Context signature nat []) (A : Linear.Formula signature nat [])
+    (d : Provable (V.map embed) (embed A)) : Linear.Derives .free V A := conservative d
+example (V : Linear.Context signature nat []) (A : Linear.Formula signature nat []) :
+    Provable (V.map embed) (embed A) <-> Linear.Derives .full V A := provableEmbedIff
+
+example : Not (Provable (S := sparseSignature) (p := .base 0) (G := [])
+    [.all (.base 1) .one] (.ex (.base 1) .one)) := noWitnessFreeExistence
+
+end Lucifer.HigherOrder.Quantified.Tests
+
+namespace Lucifer.HigherOrder.Quantified.Indexed.Tests
+open Lucifer.HigherOrder.Examples
+
+private def P : Formula signature nat [] := atom (numeral 0)
+private def bound : Formula signature nat [nat] := atom (.var .here)
+private def identityGoal : Formula signature nat [] := .all nat (.lolli bound bound)
+
+example : Valid [] identityGoal := soundness (universalIdentity nat (.var .here))
+example : Provable [] identityGoal := completeness (soundness (universalIdentity nat (.var .here)))
+example : CutFree [] identityGoal := valid_iff_cutFree.mp (soundness (universalIdentity nat (.var .here)))
+example {S : Signature} {p : Ty S.arity} {G : List (Ty S.arity)}
+    (V : Context S p G) (A : Formula S p G) : Valid V A <-> Provable V A := valid_iff_provable
+example {S : Signature} {p : Ty S.arity} {G : List (Ty S.arity)}
+    (A : Formula S p G) : Canonical.doctrine.interp A = Canonical.denote A := Canonical.truth A
+example : Not (Canonical.doctrine.Valid [P] (.tensor P P)) := countermodel (noDuplication (numeral 0))
+example : Not (Canonical.doctrine.Valid [.ex nat bound] P) := countermodel noArbitraryExistentialWitness
+example : Not ((Canonical.doctrine (S := sparseSignature) (p := .base 0)).Valid
+    [.all (.base 1) (.one : Formula sparseSignature (.base 0) [.base 1])]
+    (.ex (.base 1) .one)) := countermodel noWitnessFreeExistence
+
+-- Reindexing must respect conversion on every algebra element, not just atoms.
+example (M : Doctrine signature nat) (x : (M.fiber [nat]).Carrier) :
+    (M.reindex (Substitution.single (.app (identity nat) (numeral 0)))).map x =
+      (M.reindex (Substitution.single (numeral 0))).map x := by
+  apply M.conversion
+  intro A v
+  cases v with
+  | here => exact .beta _ _
+  | there v => cases v
+example (M : Doctrine signature nat)
+    (f : Term signature [] (.arrow nat nat)) (x : (M.fiber [.arrow nat nat]).Carrier) :
+    (M.reindex (Substitution.single (.lam (.app (weaken nat f) (.var .here))))).map x =
+      (M.reindex (Substitution.single f)).map x := by
+  apply M.conversion
+  intro A v
+  cases v with
+  | here => exact .eta f
+  | there v => cases v
+
+example (M : ResourceInterpretation signature nat) (A : Formula signature nat [])
+    (env : Environment M.terms []) :
+    (((Resource.doctrine M).interp A) env).val = Quantified.interp M A env := Resource.interpAgrees M A env
+example (M : ResourceInterpretation signature nat) (V : Context signature nat [])
+    (A : Formula signature nat []) :
+    (Resource.doctrine M).Valid V A <-> forall env r,
+      interpContext M V env r -> Quantified.interp M A env r := Resource.validAgrees M V A
+example : Not (Provable [distributionInput] distributionOutput) := noDistribution
+example : Quantified.Valid [distributionInput] distributionOutput := resourceDistribution _ _ _
+example : Not (Valid [distributionInput] distributionOutput) := resourceDoctrineSeparation.2
+example : forall M : ResourceInterpretation signature nat,
+    (Resource.doctrine M).Valid [distributionInput] distributionOutput := resourceDoctrineSeparation.1
+example : Not (forall {G} (V : Context signature nat G) (A : Formula signature nat G),
+    Quantified.Valid V A -> Provable V A) := resourceIncomplete
+
+end Lucifer.HigherOrder.Quantified.Indexed.Tests
+
+namespace Lucifer.HigherOrder.Quantified.ObservationSubstitution.Tests
+open Lucifer.HigherOrder.Examples
+
+private def P : Formula signature nat [] := atom (numeral 0)
+private def Q : Formula signature nat [] := atom (numeral 1)
+private def parameterAtom : Formula signature nat [nat] := atom (.var .here)
+private def pairTemplate : Formula signature nat [nat] := .tensor parameterAtom parameterAtom
+private def pairs := template pairTemplate
+private def universalTemplate : Formula signature nat [nat] :=
+  .all nat (.lolli (atom (.var .here)) (atom (.var (.there .here))))
+private def universals := template universalTemplate
+
+example : pairs.onFormula P = .tensor P P := rfl
+example : pairs.onFormula (.all nat (.lolli parameterAtom parameterAtom)) =
+    .all nat (.lolli (.tensor parameterAtom parameterAtom) (.tensor parameterAtom parameterAtom)) := rfl
+example : CutFree [.tensor P P, .tensor Q Q] (.tensor (.tensor P P) (.tensor Q Q)) :=
+  pairs.derivation (.tensorR (Gamma := [P]) (Delta := [Q]) .id .id)
+example : Not (Provable [P] (pairs.onFormula P)) := noDuplication (numeral 0)
+example : CutFree [] (pairs.onFormula (.all nat (.lolli parameterAtom parameterAtom))) :=
+  pairs.derivation (universalIdentity nat (.var .here))
+
+-- Template-local binding does not capture its observation parameter.
+example : universals.onFormula P =
+    .all nat (.lolli (atom (.var .here)) (atom (numeral 0))) := rfl
+example : universals.onFormula (atom (.var (G := [nat]) .here)) =
+    .all nat (.lolli (atom (.var .here)) (atom (.var (.there .here)))) := rfl
+example (A : Formula signature nat [nat]) :
+    pairs.onFormula (instantiate nat (numeral 0) (weakenFormula nat A)) =
+      instantiate nat (numeral 0) (pairs.onFormula (weakenFormula nat A)) :=
+  pairs.instantiation nat (numeral 0) (weakenFormula nat A)
+example (A : Formula signature nat []) : identity.onFormula A = A := identityFormula A
+example (A : Formula signature nat []) :
+    (pairs.compose universals).onFormula A = universals.onFormula (pairs.onFormula A) :=
+  compositionFormula pairs universals A
+
+-- Formula replacement can increase cut rank but adds no primitive cut rule.
+private theorem saved : Provable [.one] (.lolli parameterAtom parameterAtom) := .oneL (.lolliR .id)
+example : CutFree [.one, .tensor P P] (.tensor P P) :=
+  pairs.applyTheoremAt saved (Substitution.single (numeral 0)) .id
+example : CutFree [.tensor P P] (.conj (.tensor P P) (.tensor P P)) :=
+  pairs.cutFreeReplacement (.cut (Gamma := [P]) (Delta := []) rfl .id (.withR .id .id))
+example : CutFree [.bang (pairs.onFormula P)] (pairs.onFormula P) :=
+  pairs.derivation (.derelict (.id (A := P)))
+
+-- Interpretation is simultaneous replacement, not repeated rewriting of images.
+example (M : ResourceInterpretation signature nat) (A : Formula signature nat [])
+    (env : Environment M.terms []) :
+    Quantified.interp M (pairs.onFormula A) env =
+      Quantified.interp (resourceTemplate M pairTemplate) A env := interpTemplate M pairTemplate A env
+example (A B C : Formula signature nat []) :
+    Quantified.Valid (pairs.onContext [.conj A (.plus B C)])
+      (pairs.onFormula (.plus (.conj A B) (.conj A C))) :=
+  validTemplate pairTemplate (Indexed.resourceDistribution A B C)
+example (M : Indexed.Doctrine signature nat) (A : Formula signature nat []) :
+    M.interp (pairs.onFormula A) = (M.replaceObservations pairs).interp A := M.interpReplacement pairs A
+example (A : Formula signature nat []) :
+    Indexed.Valid [pairs.onFormula A] (pairs.onFormula (.conj A A)) :=
+  Indexed.validReplacement pairs (Indexed.soundness (.withR (.id (A := A)) .id : CutFree [A] (.conj A A)))
+
+example (theta : ObservationSubstitution signature nat) (A : Formula signature nat []) :
+    (template (theta.onFormula parameterAtom)).onFormula A = theta.onFormula A :=
+  theta.templateRepresentation A
+example (theta : ObservationSubstitution signature nat) (A B C : Formula signature nat []) :
+    Quantified.Valid (theta.onContext [.conj A (.plus B C)])
+      (theta.onFormula (.plus (.conj A B) (.conj A C))) :=
+  validReplacement theta (Indexed.resourceDistribution A B C)
+
+end Lucifer.HigherOrder.Quantified.ObservationSubstitution.Tests
+
+namespace Lucifer.Nominal.Prefix.Certificate.Reference.Tests
+open FirstOrder
+
+private def old : History 0 [0] := .ordinary 0 .empty
+private def shared : History 0 [0,0] := .fresh old
+private def ordinary : History 0 [0,0] := .ordinary 0 old
+private def name : Term [0,0] 0 := freshTerm 0
+private def earlier : Term [0,0] 0 := weaken 0 (freshTerm 0)
+private def unitProof (G : List Ty) : FirstOrder.Certificate.Tree := .node (H := G) .oneR []
+private def ident {G} (A : FirstOrder.Formula G) : FirstOrder.Certificate.Tree := .node (.identity A) []
+
+-- All four judgment kinds can occur in the same table. Indices count back
+-- from the most recent entry. Freshness evidence is checked before payment.
+private def genericFresh : List Entry := [
+  .mk (.newest old (freshTerm 0)) [],
+  .mk (.fo (G := [0,0]) .oneR) [],
+  .mk (.freshR shared [] name earlier) [1,0],
+  .mk (.nablaR old [] (.fresh name earlier)) [0]]
+example : checkReferences genericFresh (.goal old ([],.nabla (.fresh name earlier))) = true := by cbv
+#guard !(genericFresh.any (fun e => e.rule.isCut))
+example : Prefix.Valid old [] (.nabla (.fresh name earlier)) := goalValid (es := genericFresh) (by cbv)
+
+-- Same term indices and sort list do not make ordinary and fresh histories equal.
+private def wrongHistory : List Entry := [
+  .mk (.newest old (freshTerm 0)) [],
+  .mk (.fo (G := [0,0]) .oneR) [],
+  .mk (.freshR ordinary [] name earlier) [1,0]]
+#guard !checkReferences wrongHistory (.goal ordinary ([],.fresh name earlier))
+#guard !checkReferences genericFresh (.goal (.ordinary 0 (.empty : History 1 [])) ([],.fo .one))
+#guard !checkReferences [] (.goal old ([],.fo .one))
+
+-- Missing, forward and wrong-kind references all reject.
+#guard !checkReferences [.mk (.goalFo old [] .one) [0]] (.goal old ([],.fo .one))
+#guard !checkReferences [.mk (.fo (G := [0]) .oneR) [], .mk (.goalFo old [] .one) [4]]
+  (.goal old ([],.fo .one))
+#guard !checkReferences [.mk (.fo (G := []) .oneR) [], .mk (.goalFo old [] .one) [0]]
+  (.goal old ([],.fo .one))
+#guard !checkReferences [.mk (.fo (G := [0]) .oneR) [], .mk (.goalFo old [] .one) [0],
+  .mk (.goalFo old [] .one) [0]] (.goal old ([],.fo .one))
+
+private def token : FirstOrder.Formula [] := NameModel.token
+private def repeatedProof : List Entry := [
+  .mk (.fo (.identity token)) [],
+  .mk (.fo (.tensorR [token] [token] token token)) [0,0]]
+example : checkReferences repeatedProof (.fo (.mk [] [token,token] (.tensor token token))) = true := by cbv
+#guard !checkReferences repeatedProof (.fo (.mk [] [token] (.tensor token token)))
+#guard !checkReferences [.mk (.fo (.identity token)) [],
+  .mk (.fo (.tensorR [token] [] token token)) [0,0]] (.fo (.mk [] [token] (.tensor token token)))
+-- Additive conjunction legitimately shares the same assumptions in both branches.
+example : checkReferences [.mk (.fo (.identity token)) [],
+    .mk (.fo (.withR [token] token token)) [0,0]] (.fo (.mk [] [token] (.conj token token))) = true := by cbv
+
+private def evidence : FreshTree shared := .newest old (freshTerm 0)
+private def restricted : FreshTree shared :=
+  .restrict (.here shared) name earlier (.transport (.dropFresh shared) evidence)
+private def freshGoal : Certificate.Tree old :=
+  .nablaR [] (.fresh name earlier) (.freshR [] name earlier restricted (unitProof [0,0]))
+example : checkReferences (exportFresh restricted).entries (.fresh shared (.mk 0 name earlier)) = true := by cbv
+example : checkReferences (exportGoal freshGoal).entries (.goal old ([],.nabla (.fresh name earlier))) = true := by cbv
+example : (exportGoal freshGoal).entries.any (fun e => e.rule.isCut) = false := by cbv
+
+private def later : Certificate.Tree (.ordinary 0 shared) := .reflR [] (freshTerm 0) (unitProof [0,0,0])
+private def instantiated : Plan shared := .instantiate (.assignVar name (.id shared)) (.proof later)
+private def consumer : UseTree shared := .equalL name name [] (.fo .one)
+  (.fo [.one] .one (ident (G := [0,0]) .one))
+private def chained : Plan shared := .apply instantiated consumer
+example : checkReferences (exportPlan chained).entries (.goal shared ([],.fo .one)) = true := by cbv
+example : Derivation .free shared [] (.fo .one) := referencesCutFree (j := .goal shared ([],.fo .one)) (es := (exportPlan chained).entries) (by cbv)
+#guard (exportPlan chained).entries.any (fun e => e.rule.isCut)
+#guard !checkReferences (exportPlan chained).entries (.goal shared ([NameModel.token],.fo .one))
+private def wrongConsumer : UseTree shared := .equalL name earlier [] (.fo .one)
+  (.fo [.one] .one (ident (G := [0,0]) .one))
+#guard !checkReferences (exportPlan (.apply instantiated wrongConsumer)).entries (.goal shared ([],.fo .one))
+
+-- Both rewrite directions and generic focused rules are exported explicitly.
+private def template : FirstOrder.Formula [0,0,0] :=
+  .atom (.mk 1 (fun _ => 0)) (fun _ => freshTerm 0)
+private def before : FirstOrder.Formula [0,0] := instantiate 0 name template
+private def after : FirstOrder.Formula [0,0] := instantiate 0 earlier template
+private def rewrite : UseTree ordinary := .rewriteForward name earlier template [before] [] (.fo after)
+  (.fo [after] after (ident after))
+example : checkReferences (exportUse rewrite).entries (.use ordinary (.equal name earlier,[before],.fo after)) = true := by cbv
+private def backwards : UseTree ordinary := .rewriteBackward name earlier template [after] [] (.fo before)
+  (.fo [before] before (ident before))
+#guard checkReferences (exportUse backwards).entries (.use ordinary (.equal name earlier,[after],.fo before))
+private def openUnit : UseTree (.empty : History 0 []) :=
+  .nablaL (.fo .one) [] (.fo .one) (.foL .one [] (.fo .one) (.fo [.one] .one (ident (G := [0]) .one)))
+#guard checkReferences (exportUse openUnit).entries (.use (.empty : History 0 []) (.nabla (.fo .one),[],.fo .one))
+private def genericUnit : UseTree (.empty : History 0 []) := .generic (.fo .one) (.fo .one) [] (.identity (.fo .one))
+#guard checkReferences (exportUse genericUnit).entries (.use (.empty : History 0 []) (.nabla (.fo .one),[],.nabla (.fo .one)))
+
+-- Kernel-proved rejection quantifies over every possible reference sequence.
+example (es : List Entry) :
+    checkReferences es (.goal (.empty : History 0 []) ([],.nabla (.fresh (freshTerm 0) (freshTerm 0)))) = false :=
+  rejectUnprovable (.goal (.empty : History 0 []) ([],.nabla (.fresh (freshTerm 0) (freshTerm 0)))) (NameModel.noSelfFresh 0) es
+example (es : List Entry) : checkReferences es (.goal shared ([NameModel.token],.equal name name)) = false :=
+  rejectUnprovable (.goal shared ([NameModel.token],.equal name name)) (NameModel.noDiscardAtEquality shared name) es
+example {k G} (g : History k G) (es : List Entry) : checkReferences es (.goal g ([],.fo .zero)) = false :=
+  rejectUnprovable (.goal g ([],.fo .zero)) (NameModel.consistency g) es
+example {j : Judgment} (h : j.Provable) : Exists fun es => checkReferences es j = true := referencesComplete h
+example {j : Judgment} (h : j.Provable) :
+    Exists fun es => checkReferences es j = true /\ es.any (fun e => e.rule.isCut) = false := existsCutFreeReferences h
+example {j : Judgment} : (Exists fun es => checkReferences es j = true) <-> j.Provable := existsReferences_iff
+
+private def sourceReferences := (exportGoal later).entries
+private def instantiatedReferences :=
+  instantiation (.assignVar name (.id shared)) ([],.equal (freshTerm 0) (freshTerm 0)) sourceReferences
+private def applicationReferences :=
+  application shared [] [] (.equal name name) (.fo .one) instantiatedReferences (exportUse consumer).entries
+example : checkReferences instantiatedReferences (.goal shared ([],.equal name name)) = true := by cbv
+example : checkReferences applicationReferences (.goal shared ([],.fo .one)) = true := by cbv
+example : checkReferences applicationReferences (.goal shared ([],.fo .one)) = true :=
+  applicationAccepted shared [] [] (.equal name name) (.fo .one) (by cbv) (by cbv)
+#guard !checkReferences (application shared [] [] (.equal name name) (.fo .one)
+  instantiatedReferences (exportUse wrongConsumer).entries) (.goal shared ([],.fo .one))
+private def identityUse := (exportUse (UseTree.identity (g := shared) (.fo NameModel.token))).entries
+example : checkReferences (composition shared (.fo NameModel.token) (.fo NameModel.token)
+    (.fo NameModel.token) [] [] identityUse identityUse)
+    (.use shared (.fo NameModel.token,[],.fo NameModel.token)) = true := by cbv
+private def tokenSource := (exportGoal (Certificate.Tree.fo (g := shared)
+  [NameModel.token] NameModel.token (ident (G := [0,0]) NameModel.token))).entries
+example : checkReferences (application shared [NameModel.token] [] (.fo NameModel.token)
+    (.fo NameModel.token) tokenSource identityUse) (.goal shared ([NameModel.token],.fo NameModel.token)) = true := by cbv
+#guard !checkReferences (application shared [NameModel.token] [] (.fo NameModel.token)
+  (.fo NameModel.token) tokenSource identityUse) (.goal shared ([],.fo NameModel.token))
+
+private def cutGoal : Certificate.Tree old :=
+  .cut [] [] .one (.fo .one) (unitProof [0]) (.fo [.one] .one (ident (G := [0]) .one))
+#guard checkReferences (exportGoal cutGoal).entries (.goal old ([],.fo .one))
+#guard (exportGoal cutGoal).entries.any (fun e => e.rule.isCut)
+
+#eval do
+  unless checkReferences applicationReferences (.goal shared ([],.fo .one)) do
+    throw (IO.userError "Nominal reference application rejected valid evidence")
+  unless checkReferences repeatedProof (.fo (.mk [] [token,token] (.tensor token token))) do
+    throw (IO.userError "Nominal reference sharing rejected two resource occurrences")
+  if checkReferences wrongHistory (.goal ordinary ([],.fresh name earlier)) then
+    throw (IO.userError "Nominal reference checker confused ordered histories")
+  if checkReferences repeatedProof (.fo (.mk [] [token] (.tensor token token))) then
+    throw (IO.userError "Nominal reference sharing duplicated a linear resource")
+  IO.println "Nominal reference runtime regressions passed."
+
+end Lucifer.Nominal.Prefix.Certificate.Reference.Tests
+
+namespace Lucifer.Certificate.Normalization.Tests
+open Formula
+
+private def p : Formula := .atom 0
+private def q : Formula := .atom 1
+private theorem reusableP : Reusable [!p] := Reusable.cons Reusable.nil
+
+private structure Sample where
+  label : String
+  tree : Tree
+  claim : Sequent
+
+private def cutSample {G D A C} (label : String) (producer : Full G A)
+    (consumer : Full (A :: D) C) : Sample :=
+  .mk label (Proof.cut rfl producer consumer).toTree (G ++ D,C)
+
+private def pairProducer : Full [p] (p & p) := .withR .id .id
+private def promoted : Full [!p] (!p) := .promote reusableP (.derelict .id)
+private def useTwice : Full [!p] (p ** p) :=
+  .contract (.tensorR (.derelict .id) (.derelict .id))
+private def tensorConsumer : Full [p ** q] (q ** p) :=
+  .tensorL (.exchange (.swap _ _ _) (.tensorR .id .id))
+private def plusConsumer : Full [p + p] p := .plusL .id .id
+private def underBinder : Full [p & p] (q -o (p ** q)) :=
+  .lolliR (.exchange (.swap _ _ _) (.tensorR (.withL1 .id) .id))
+private def underPlus : Full [p & p, q + q] (q ** p) :=
+  .exchange (.swap _ _ _) (.plusL (.tensorR .id (.withL1 .id)) (.tensorR .id (.withL2 .id)))
+
+-- Principal reductions, commuting reductions, and exponential multicut.
+private def samples : List Sample := [
+  cutSample "unit" (.oneR) (.oneL (.id (A := p))),
+  cutSample "tensor" (.tensorR (.id (A := p)) (.id (A := q))) tensorConsumer,
+  cutSample "implication" (.lolliR (.id (A := p))) (.lolliL .id .id),
+  cutSample "with-left" pairProducer (.withL1 .id),
+  cutSample "with-right" pairProducer (.withL2 .id),
+  cutSample "plus-left" (.plusR1 (.id (A := p))) plusConsumer,
+  cutSample "plus-right" (.plusR2 (.id (A := p))) plusConsumer,
+  cutSample "top" (.topR (G := [p])) .id,
+  cutSample "zero" (.zeroL (G := []) (C := zero)) (.zeroL (G := []) (C := q)),
+  cutSample "promotion-contraction" promoted useTwice,
+  cutSample "promotion-weakening" promoted (.weaken .oneR),
+  cutSample "promotion-dereliction" promoted (.derelict .id),
+  cutSample "promotion-promotion" promoted (.promote reusableP (.withR (.derelict .id) (.derelict .id))),
+  cutSample "retain-other-bang" promoted (.tensorR (.derelict .id) (.derelict (.id (A := p)))),
+  cutSample "tensor-left-branch" pairProducer (.tensorR (.withL1 .id) (.id (A := q))),
+  cutSample "tensor-right-branch" pairProducer
+    (.exchange (.swap _ _ _) (.tensorR (.id (A := q)) (.withL2 .id))),
+  cutSample "under-implication-binder" pairProducer underBinder,
+  cutSample "under-with" pairProducer (.withR (.withL1 .id) (.withL2 .id)),
+  cutSample "under-plus" pairProducer underPlus,
+  cutSample "producer-unit-left" (.oneL (.id (A := p))) .id,
+  cutSample "producer-tensor-left" tensorConsumer .id,
+  cutSample "producer-implication-left" (.lolliL (.id (A := p)) (.id (A := q))) .id,
+  cutSample "producer-with-left" (.withL1 (B := q) (.id (A := p))) .id,
+  cutSample "producer-with-right" (.withL2 (A := q) (.id (A := p))) .id,
+  cutSample "producer-plus-left" plusConsumer .id,
+  cutSample "producer-dereliction" (.derelict (.id (A := p))) .id,
+  cutSample "producer-weakening" (.weaken (A := p) (.id (A := q))) .id,
+  cutSample "producer-contraction" useTwice .id,
+  cutSample "nested-cuts" (.cut rfl promoted (.derelict .id)) (.withR .id .id)]
+
+-- Uniform guarantees quantify over arbitrary executable derivations and
+-- arbitrary untrusted trees, not just the concrete samples above.
+example {G A} (proof : Full G A) : (normalize proof.toTree (G,A)).isSome = true :=
+  (normalizeSucceeds_iff _ _).mpr proof.toTreeAccepted
+example {t claim u} (h : normalize t claim = some u) :
+    accepts u claim = true /\ u.hasCut = false := normalizeCorrect h
+example {t claim u} (h : normalize t claim = some u) : normalize u claim = some u :=
+  normalizeIdempotent h
+example {es claim u} (h : normalizeReferences es claim = some u) :
+    Lucifer.Valid claim.1 claim.2 := normalizeReferencesValid h
+example {G D A C} (left : Free G A) (right : Free (A :: D) C) :
+    Lucifer.CutFree (G ++ D) C := (cutAdmissible left right).derivation
+example {G C} (proof : Full G C) : Lucifer.CutFree G C := (cutElimination proof).derivation
+example {t claim} (h : accepts t claim = true) (free : t.hasCut = false) :
+    normalize t claim = some t := normalizeOfCutFree h free
+
+private def identity : Tree := .node (.identity p) []
+private def hiddenCut : Tree := .node (.cut [p] [] p p) [identity,identity]
+example : (normalize hiddenCut ([p],p)).isSome = true := by cbv
+example : (normalize hiddenCut ([p],p)).map Tree.hasCut = some false := by cbv
+
+-- General impossibility results survive the transformation interface.
+example (t : Tree) : normalize t ([p],p ** p) = none := by
+  apply (normalizeRejects_iff _ _).mpr
+  cases h : accepts t ([p],p ** p) with
+  | false => rfl
+  | true => exact False.elim (Lucifer.noDuplication 0 (Certificate.sound h))
+example (t : Tree) : normalize t ([p],one) = none := by
+  apply (normalizeRejects_iff _ _).mpr
+  cases h : accepts t ([p],one) with
+  | false => rfl
+  | true => exact False.elim (Lucifer.noDiscard 0 (Certificate.sound h))
+
+private def sharedReferences : List Entry := [
+  .mk (.identity p) [],
+  .mk (.tensorR [p] [p] p p) [0,0],
+  .mk (.identity (p ** p)) [],
+  .mk (.cut [p,p] [] (p ** p) (p ** p)) [1,0]]
+private def selfReference : List Entry := [.mk (.oneL [] one) [0]]
+private def invalidPromotion : Tree := .node (.promote [p] p) [identity]
+private def invalidExchange : Tree := .node (.exchange [p] [p,p] p) [identity]
+
+#eval do
+  for sample in samples do
+    let sample : Sample := sample
+    unless sample.tree.hasCut do
+      throw (IO.userError (sample.label ++ ": test contains no cut"))
+    let some result := normalize sample.tree sample.claim
+      | throw (IO.userError (sample.label ++ ": accepted proof failed to normalize"))
+    unless accepts result sample.claim && !result.hasCut do
+      throw (IO.userError (sample.label ++ ": invalid normalized tree"))
+    unless checkReferences result.entries sample.claim do
+      throw (IO.userError (sample.label ++ ": normalized reference export rejected"))
+    let some fromReferences := normalizeReferences sample.tree.entries sample.claim
+      | throw (IO.userError (sample.label ++ ": reference normalization failed"))
+    unless accepts fromReferences sample.claim && !fromReferences.hasCut do
+      throw (IO.userError (sample.label ++ ": invalid normalized reference proof"))
+  let some shared := normalizeReferences sharedReferences ([p,p],p ** p)
+    | throw (IO.userError "Shared-reference cut failed to normalize")
+  unless accepts shared ([p,p],p ** p) && !shared.hasCut do
+    throw (IO.userError "Shared-reference normalization lost multiplicity")
+  if (normalizeReferences sharedReferences ([p],p ** p)).isSome then
+    throw (IO.userError "Shared references duplicated a linear resource")
+  if (normalizeReferences selfReference ([],one)).isSome then
+    throw (IO.userError "Forward reference survived normalization")
+  if (normalize invalidPromotion ([p],!p)).isSome then
+    throw (IO.userError "Illegal promotion survived normalization")
+  if (normalize invalidExchange ([p,p],p)).isSome then
+    throw (IO.userError "Invalid exchange survived normalization")
+  if (normalize hiddenCut ([],p)).isSome then
+    throw (IO.userError "Normalization ignored the requested claim")
+  let some applied := applyNormalized promoted.toTree useTwice.toTree [!p] [] (!p) (p ** p)
+    | throw (IO.userError "Normalized theorem application failed")
+  unless accepts applied ([!p],p ** p) && !applied.hasCut do
+    throw (IO.userError "Normalized theorem application changed its context")
+  if (applyNormalized identity identity [] [] p p).isSome then
+    throw (IO.userError "Theorem application discarded its producer context")
+  IO.println ("Executable cut normalization passed " ++ toString samples.length ++ " tree/reference cases.")
+
+end Lucifer.Certificate.Normalization.Tests
+
+namespace Lucifer.FirstOrder.Certificate.Normalization.Tests
+local infixr:70 " ** " => Formula.tensor
+local infixr:66 " & " => Formula.conj
+local infixr:60 " -o " => Formula.lolli
+local prefix:max "!" => Formula.bang
+local instance {H} : Add (Formula H) := .mk Formula.plus
+private def p : Formula [] := .atom (.mk 0 (fun i => nomatch i)) (fun i => nomatch i)
+private def q : Formula [] := .all 2 .one
+private def zero : Formula [] := .zero
+private theorem reusableP : Reusable [!p] := by
+  intro A h
+  cases h with
+  | head => exact .intro p rfl
+  | tail _ h => cases h
+
+private structure Sample where
+  label : String
+  tree : Tree
+  claim : Sequent
+
+private def cutSample {H} {G D : Context H} {A C : Formula H} (label : String)
+    (producer : Full G A) (consumer : Full (A :: D) C) : Sample :=
+  .mk label (Proof.cut rfl producer consumer).toTree (.mk H (G ++ D) C)
+
+private def pairProducer : Full [p] (p & p) := .withR .id .id
+private def promoted : Full [!p] (!p) := .promote reusableP (.derelict .id)
+private def useTwice : Full [!p] (p ** p) :=
+  .contract (.tensorR (.derelict .id) (.derelict .id))
+private def tensorConsumer : Full [p ** q] (q ** p) :=
+  .tensorL (.exchange (.swap _ _ _) (.tensorR .id .id))
+private def plusConsumer : Full [p + p] p := .plusL .id .id
+private def underBinder : Full [p & p] (q -o (p ** q)) :=
+  .lolliR (.exchange (.swap _ _ _) (.tensorR (.withL1 .id) .id))
+private def underPlus : Full [p & p, q + q] (q ** p) :=
+  .exchange (.swap _ _ _) (.plusL (.tensorR .id (.withL1 .id)) (.tensorR .id (.withL2 .id)))
+
+-- Principal reductions, commuting reductions, and exponential multicut.
+private def propositionalSamples : List Sample := [
+  cutSample "unit" (.oneR) (.oneL (.id (A := p))),
+  cutSample "tensor" (.tensorR (.id (A := p)) (.id (A := q))) tensorConsumer,
+  cutSample "implication" (.lolliR (.id (A := p))) (.lolliL .id .id),
+  cutSample "with-left" pairProducer (.withL1 .id),
+  cutSample "with-right" pairProducer (.withL2 .id),
+  cutSample "plus-left" (.plusR1 (.id (A := p))) plusConsumer,
+  cutSample "plus-right" (.plusR2 (.id (A := p))) plusConsumer,
+  cutSample "top" (.topR (Gamma := [p])) .id,
+  cutSample "zero" (.zeroL (Gamma := []) (C := zero)) (.zeroL (Gamma := []) (C := q)),
+  cutSample "promotion-contraction" promoted useTwice,
+  cutSample "promotion-weakening" promoted (.weaken .oneR),
+  cutSample "promotion-dereliction" promoted (.derelict .id),
+  cutSample "promotion-promotion" promoted (.promote reusableP (.withR (.derelict .id) (.derelict .id))),
+  cutSample "retain-other-bang" promoted (.tensorR (.derelict .id) (.derelict (.id (A := p)))),
+  cutSample "tensor-left-branch" pairProducer (.tensorR (.withL1 .id) (.id (A := q))),
+  cutSample "tensor-right-branch" pairProducer
+    (.exchange (.swap _ _ _) (.tensorR (.id (A := q)) (.withL2 .id))),
+  cutSample "under-implication-binder" pairProducer underBinder,
+  cutSample "under-with" pairProducer (.withR (.withL1 .id) (.withL2 .id)),
+  cutSample "under-plus" pairProducer underPlus,
+  cutSample "producer-unit-left" (.oneL (.id (A := p))) .id,
+  cutSample "producer-tensor-left" tensorConsumer .id,
+  cutSample "producer-implication-left" (.lolliL (.id (A := p)) (.id (A := q))) .id,
+  cutSample "producer-with-left" (.withL1 (B := q) (.id (A := p))) .id,
+  cutSample "producer-with-right" (.withL2 (A := q) (.id (A := p))) .id,
+  cutSample "producer-plus-left" plusConsumer .id,
+  cutSample "producer-dereliction" (.derelict (.id (A := p))) .id,
+  cutSample "producer-weakening" (.weaken (A := p) (.id (A := q))) .id,
+  cutSample "producer-contraction" useTwice .id,
+  cutSample "nested-cuts" (.cut rfl promoted (.derelict .id)) (.withR .id .id)]
+
+
+private def symbol : PredicateSymbol := .mk 1 (fun _ => 0)
+private def body : Formula [0] := .atom symbol (fun _ => freshTerm 0)
+private def witness (s : Ty) : Term [] s :=
+  .apply {arity := 0, domain := Fin.elim0, result := s} (fun i => nomatch i)
+private def pc : Formula [] := instantiate 0 (witness 0) body
+private def universal : Full [] (.all 0 (.lolli body body)) := .allR (.lolliR .id)
+private def existentialIdentity : Full [.ex 0 body] (.ex 0 body) :=
+  .exL (.exR (t := freshTerm 0) .id)
+private def produceExistential : Full [pc] (.ex 0 body) := .exR (t := witness 0) .id
+private def allToEx : Full [.all 0 body] (.ex 0 body) :=
+  .exR (t := witness 0) (.allL (t := witness 0) .id)
+private def openUnit : Full (G := []) [.ex 1 .one] .one := .exL (.oneL .oneR)
+private def nested : Full [] (.all 0 (.all 1 (.lolli (weakenFormula 1 body) (weakenFormula 1 body)))) :=
+  .allR (.allR (.lolliR .id))
+
+private def openPair : Full [body] (.conj body body) := .withR .id .id
+
+private def quantifiedSamples : List Sample := [
+  cutSample "universal-principal" universal (.allL (t := witness 0) .id),
+  cutSample "existential-principal" produceExistential existentialIdentity,
+  cutSample "universal-to-existential" allToEx existentialIdentity,
+  cutSample "commute-under-universal" pairProducer
+    (.allR (s := 1) (Gamma := [p & p]) (A := weakenFormula 1 p) (.withL1 .id)),
+  cutSample "commute-under-existential" pairProducer
+    (.exchange (.swap _ _ _) (.exL (s := 1) (A := .one) (C := p) (Gamma := [p & p]) (.oneL (.withL1 .id)))),
+  cutSample "producer-existential-left" openUnit (.oneL (.id (A := p))),
+  cutSample "promoted-multicut-under-universal" promoted
+    (.allR (s := 1) (Gamma := [!p])
+      (A := .tensor (weakenFormula 1 p) (weakenFormula 1 p))
+      (.contract (.tensorR (Gamma := [weakenFormula 1 (!p)]) (Delta := [weakenFormula 1 (!p)])
+        (.derelict .id) (.derelict .id)))),
+  cutSample "promoted-multicut-under-existential" promoted
+    (.exchange (.swap _ _ _) (.exL (s := 1) (A := .one) (C := p) (Gamma := [!p]) (.oneL (.derelict .id)))),
+  cutSample "nested-different-sorts" nested (.allL (t := witness 0) (.allL (t := witness 1) .id)),
+  cutSample "open-scope-under-universal" openPair
+    (.allR (s := 1) (Gamma := [.conj body body]) (A := weakenFormula 1 body) (.withL1 .id)),
+  cutSample "open-scope-under-existential" openPair
+    (.exchange (.swap _ _ _) (.exL (s := 1) (A := .one) (C := body)
+      (Gamma := [.conj body body]) (.oneL (.withL1 .id))))]
+
+-- The guarantees apply to every accepted certificate and every typed proof.
+example {H} {G : Context H} {A : Formula H} (proof : Full G A) :
+    (normalize proof.toTree (.mk H G A)).isSome = true :=
+  (normalizeSucceeds_iff _ _).mpr proof.toTreeAccepted
+example {t claim u} (h : normalize t claim = some u) :
+    accepts u claim = true /\ u.hasCut = false := normalizeCorrect h
+example {t claim u} (h : normalize t claim = some u) : normalize u claim = some u :=
+  normalizeIdempotent h
+example {es claim u} (h : normalizeReferences es claim = some u) :
+    FirstOrder.Indexed.Valid claim.assumptions claim.conclusion := normalizeReferencesAlgebraValid h
+example {H} {G D : Context H} {A C : Formula H} (left : Free G A) (right : Free (A :: D) C) :
+    FirstOrder.CutFree (G ++ D) C := (cutAdmissible left right).derivation
+example {H} {G : Context H} {C : Formula H} (proof : Full G C) :
+    FirstOrder.CutFree G C := (cutElimination proof).derivation
+
+-- Distinct ordinary variables can have identical substitution images. The
+-- assumptions still have two occurrences after the substitution.
+private def atomAt {H} (t : Term H 0) : Formula H := .atom symbol (fun _ => t)
+private def newer : Formula [0,0] := atomAt (freshTerm 0)
+private def older : Formula [0,0] := atomAt (weaken 0 (freshTerm 0))
+private def collapse : Substitution [0,0] [] :=
+  composeSubstitution (instantiateSubstitution 0 (freshTerm 0)) (instantiateSubstitution 0 (witness 0))
+private def pairSource : Full [newer,older] (.tensor newer older) := .tensorR .id .id
+private def scopeProof : Full (G := [0]) []
+    (.all 1 (.lolli (weakenFormula 1 body) (weakenFormula 1 body))) := .allR (.lolliR .id)
+private def mixedScope : Formula [0,0] := .tensor (atomAt (freshTerm 0)) (weakenFormula 0 body)
+private def captureProof : Full (G := [0]) [] (.all 0 (.lolli mixedScope mixedScope)) :=
+  .allR (.lolliR .id)
+private def sameWitness : Substitution [0] [] := instantiateSubstitution 0 (witness 0)
+private def wrongScope : Tree := .node (H := [1]) .oneR []
+private def wrongEigenvariable : Tree := .node (H := []) (.allR [] 0 .one) [wrongScope]
+private def invalidPromotion : Tree := .node (.promote [p] p) [.node (.identity p) []]
+private def selfReference : List Entry := [.mk [] (.oneL [] .one) [0]]
+private def sharedReferences : List Entry := [
+  .mk [] (.identity p) [],
+  .mk [] (.tensorR [p] [p] p p) [0,0],
+  .mk [] (.identity (.tensor p p)) [],
+  .mk [] (.cut [p,p] [] (.tensor p p) (.tensor p p)) [1,0]]
+
+-- Kernel reduction also exercises a quantified principal cut.
+private def quantifiedCut : Tree :=
+  (Proof.cut rfl universal (Proof.allL (t := witness 0) .id)).toTree
+example : (normalize quantifiedCut (.mk [] [] (.lolli pc pc))).isSome = true := by cbv
+
+#eval do
+  let samples := propositionalSamples ++ quantifiedSamples
+  for sample in samples do
+    let sample : Sample := sample
+    unless sample.tree.hasCut do
+      throw (IO.userError (sample.label ++ ": test contains no cut"))
+    let some result := normalize sample.tree sample.claim
+      | throw (IO.userError (sample.label ++ ": first-order tree normalization failed"))
+    unless accepts result sample.claim && !result.hasCut do
+      throw (IO.userError (sample.label ++ ": normalized first-order tree rejected"))
+    unless checkReferences result.entries sample.claim do
+      throw (IO.userError (sample.label ++ ": normalized reference export rejected"))
+    let some fromReferences := normalizeReferences sample.tree.entries sample.claim
+      | throw (IO.userError (sample.label ++ ": first-order reference normalization failed"))
+    unless accepts fromReferences sample.claim && !fromReferences.hasCut do
+      throw (IO.userError (sample.label ++ ": normalized reference proof rejected"))
+  let some collapsed := instantiateNormalized collapse [newer,older] (.tensor newer older) pairSource.toTree
+    | throw (IO.userError "Substitution with repeated images failed")
+  unless accepts collapsed (.mk [] [pc,pc] (.tensor pc pc)) && !collapsed.hasCut do
+    throw (IO.userError "Substitution did not retain both assumptions")
+  if accepts collapsed (.mk [] [pc] (.tensor pc pc)) then
+    throw (IO.userError "Substitution collapsed distinct resource occurrences")
+  let some scopedResult := instantiateNormalized sameWitness []
+    (.all 1 (.lolli (weakenFormula 1 body) (weakenFormula 1 body))) scopeProof.toTree
+    | throw (IO.userError "Substitution beneath a differently sorted binder failed")
+  unless accepts scopedResult (.mk [] [] (.all 1 (.lolli (weakenFormula 1 pc) (weakenFormula 1 pc)))) do
+    throw (IO.userError "Substitution captured an ordinary parameter")
+  let some captureResult := instantiateNormalized sameWitness []
+    (.all 0 (.lolli mixedScope mixedScope)) captureProof.toTree
+    | throw (IO.userError "Substitution beneath a same-sort binder failed")
+  let expectedBody : Formula [0] := .tensor body (weakenFormula 0 pc)
+  unless accepts captureResult (.mk [] [] (.all 0 (.lolli expectedBody expectedBody))) do
+    throw (IO.userError "Substitution confused a bound variable with an older parameter")
+  let consumer : Full [pc] (.conj pc pc) := .withR .id .id
+  let some applied := applyInstantiated sameWitness [body] body [] (.conj pc pc)
+    (Proof.id (m := .full) (A := body)).toTree consumer.toTree
+    | throw (IO.userError "Instantiated theorem application failed")
+  unless accepts applied (.mk [] [pc] (.conj pc pc)) && !applied.hasCut do
+    throw (IO.userError "Instantiated theorem application lost its context")
+  let some shared := normalizeReferences sharedReferences (.mk [] [p,p] (.tensor p p))
+    | throw (IO.userError "Shared-reference first-order cut failed")
+  unless accepts shared (.mk [] [p,p] (.tensor p p)) && !shared.hasCut do
+    throw (IO.userError "Reference sharing changed linear multiplicity")
+  if (normalizeReferences sharedReferences (.mk [] [p] (.tensor p p))).isSome then
+    throw (IO.userError "Shared first-order references duplicated a resource")
+  if (normalize wrongScope (.mk [0] [] .one)).isSome then
+    throw (IO.userError "First-order normalizer ignored the variable scope")
+  if (normalize wrongEigenvariable (.mk [] [] (.all 0 .one))).isSome then
+    throw (IO.userError "First-order normalizer accepted a wrong eigenvariable sort")
+  if (normalize invalidPromotion (.mk [] [p] (!p))).isSome then
+    throw (IO.userError "First-order normalizer accepted illegal promotion")
+  if (normalizeReferences selfReference (.mk [] [] .one)).isSome then
+    throw (IO.userError "First-order normalizer accepted a forward reference")
+  IO.println ("Executable first-order cut normalization passed " ++ toString samples.length ++ " tree/reference cases.")
+
+end Lucifer.FirstOrder.Certificate.Normalization.Tests
+
+namespace Lucifer.Nominal.Synchronized.Tests
+open FirstOrder
+
+private abbrev F (G : List Ty) := Linear.Formula [0,1] G
+private theorem name0 : List.Mem 0 [0,1] := .head _
+private theorem name1 : List.Mem 1 [0,1] := .tail _ (.head _)
+private def body : F [0] := Linear.namedToken 0 (freshTerm 0)
+private def genericAtom : F [] := .nabla 0 name0 body
+private def genericUnit : F [] := .nabla 0 name0 .one
+private def p : F [] := Linear.token
+
+-- Principal block/block reduction retains all three source occurrences.
+private theorem synchronizedCut : Provable [genericAtom, genericAtom, genericAtom]
+    (.nabla 0 name0 (.tensor (.tensor body body) body)) := by
+  apply Derives.cut rfl ((synchronize 0 name0 body body).ofCutFree .full)
+  exact .blockR (Gamma := []) (bodies := [.tensor body body, body])
+    (.tensorR (Gamma := [.tensor body body]) (Delta := [body]) .id .id)
+example : CutFree [genericAtom, genericAtom, genericAtom]
+    (.nabla 0 name0 (.tensor (.tensor body body) body)) := cutElimination synchronizedCut
+
+-- A principal generic consumer removes only the multiplicative unit.
+example : CutFree [genericAtom, genericUnit] genericAtom := by
+  apply cutAdmissible (synchronize 0 name0 body .one)
+  exact .generic (.tensorL (.exchange (.swap _ _ _) (.oneL .id)))
+
+-- A block-left principal cut closes a local name with both units paid for.
+example : CutFree [genericUnit] (.one : F []) := by
+  apply cutAdmissible (G := []) (A := genericUnit) (Derives.nablaR .oneR)
+  exact .blockL (Gamma := []) (bodies := [.one,.one]) (.oneL (.oneL .oneR))
+
+-- Commuting a consumer-side cut into the ordinary part of a generic block.
+example : CutFree [p,genericUnit] (.nabla 0 name0 (Linear.weakenFormula 0 p)) := by
+  apply cutAdmissible (A := .conj p p) (Derives.withR .id .id)
+  apply Derives.exchange (.swap _ _ _)
+  exact .blockR (Gamma := [.conj p p]) (bodies := [.one]) (.oneL (.withL1 .id))
+
+-- A block-left producer commutes past a cut on an ordinary conclusion.
+example : CutFree [genericUnit,p] (.conj p p) := by
+  apply cutAdmissible (G := [genericUnit,p]) (D := []) (A := p)
+  . exact .blockL (Gamma := [p]) (bodies := [.one]) (.oneL .id)
+  . exact .withR .id .id
+
+-- Bang multicut must restore an opened bound bang while removing the side
+-- occurrence selected by cut. The two occurrences remain distinct.
+private theorem promoted : CutFree [Linear.Formula.bang p] (Linear.Formula.bang p) :=
+  .promote (fun A mem => by cases mem with | head => exact .intro p rfl | tail _ no => cases no)
+    (.derelict .id)
+example : CutFree [Linear.Formula.bang p, .nabla 0 name0 (.bang (Linear.weakenFormula 0 p))]
+    (.nabla 0 name0 (.tensor (Linear.weakenFormula 0 p) (Linear.weakenFormula 0 p))) := by
+  apply cutAdmissible promoted
+  apply Derives.exchange (.swap _ _ _)
+  exact .blockR (Gamma := [.bang p]) (bodies := [.bang (Linear.weakenFormula 0 p)])
+    (.tensorR (Gamma := [.bang (Linear.weakenFormula 0 p)])
+      (Delta := [.bang (Linear.weakenFormula 0 p)]) (.derelict .id) (.derelict .id))
+
+-- Both designated nominal sorts can occur beneath ordinary connectives,
+-- including implication, bang and ordinary universal quantification.
+example : CutFree ([] : Linear.Context [0,1] [])
+    (.bang (.all 2 (.nabla 1 name1 (.nabla 0 name0 (.lolli .one .one))))) :=
+  .promote (fun _ no => by cases no) (.allR (.nablaR (.nablaR (.lolliR .id))))
+
+example {G} (s : Ty) (allowed : List.Mem s [0,1]) (bs : Linear.Context [0,1] (s :: G)) :
+    CutFree (bs.map (Linear.Formula.nabla s allowed)) (.nabla s allowed (tensorContext bs)) :=
+  synchronizeFinite s allowed bs
+
+example : Not (Provable [p] (.tensor p p)) := noDuplication
+example : Not (Provable [p] .one) := noDiscard
+example : Not (Provable ([] : Linear.Context [0,1] []) .zero) := consistency
+example : Not (Provable [.nabla 0 name0 (.tensor body body)] (.tensor genericAtom genericAtom)) :=
+  noTensorDistribution 0 name0
+example : Not (Provable [Linear.namedToken 0 (Linear.defaultTerm 0 : Term [] 0)] genericAtom) :=
+  noArbitraryGeneralization 0 name0
+
+-- The original candidate is strictly weaker; the synchronized calculus
+-- proves the missing sequent while retaining cut elimination and soundness.
+example : CutFree [genericAtom,genericAtom] (.nabla 0 name0 (.tensor body body)) /\
+    Not (Linear.Provable [genericAtom,genericAtom] (.nabla 0 name0 (.tensor body body))) :=
+  synchronizationStrict 0 name0
+
+example {G m} (Gamma : FirstOrder.Context G) (C : FirstOrder.Formula G) :
+    Derives m (Gamma.map (Linear.embed (N := [0,1]))) (Linear.embed C) <->
+      FirstOrder.Derives m Gamma C := conservative Gamma C
+
+example {G m} {Gamma : Linear.Context [0,1] G} {C : F G} (proof : Derives m Gamma C) :
+    Linear.Valid Gamma C := soundness proof
+
+example : Not (forall {G : List Ty} (Gamma : Linear.Context [0,1] G) (C : F G),
+    Linear.Valid Gamma C -> Provable Gamma C) := cofiniteResourceIncomplete
+
+end Lucifer.Nominal.Synchronized.Tests
+
+namespace Lucifer.Nominal.Scoped.Tests
+open FirstOrder
+private abbrev F (G : List Ty) := Formula [0,1] G
+private theorem name0 : List.Mem 0 [0,1] := .head _
+private theorem name1 : List.Mem 1 [0,1] := .tail _ (.head _)
+private def h : History [0,1] [2] := .ordinary 2 .empty
+private def old : Term [2] 2 := freshTerm 2
+private def name : Term [0,2] 0 := freshTerm 0
+private def older : Term [0,2] 2 := weaken 0 old
+private def apart : F [0,2] := .fresh 0 name0 name older
+private def genericApart : F [2] := .nabla 0 name0 apart
+private def p : F [2] := token
+
+-- Freshness holds for every earlier ordinary value, including values of a
+-- different sort. The reverse binder order is refuted by a concrete model.
+example : CutFree h [] genericApart := freshForEarlier h name0 old
+example : CutFree (.empty : History [0,1] []) []
+    (.all 2 (.nabla 0 name0 apart)) := .allR (freshForEarlier h name0 old)
+example : Not (Provable (.empty : History [0,1] []) []
+    (.nabla 0 name0 (.all 0 (.fresh 0 name0 (weaken 0 (freshTerm 0)) (freshTerm 0))))) :=
+  noFreshForLater 0 name0
+
+-- Later ordinary variables can be instantiated by an earlier fresh name.
+private def laterAlias : History.Map (.ordinary 0 (.fresh 0 name0 h)) (.fresh 0 name0 h) :=
+  History.instantiate _ name
+example : laterAlias.terms 0 0 rfl = name := rfl
+example : CutFree (.fresh 0 name0 h) []
+    (substituteFormula laterAlias.terms (.equal (freshTerm 0) (freshTerm 0))) :=
+  substituteDerivation (Derives.equalR (freshTerm 0) Derives.oneR) laterAlias
+example : Apart (.fresh 0 name0 h) name0 name older := .newest name0 h old
+example : Apart (.ordinary 0 (.fresh 0 name0 h)) name0 (weaken 0 name) (weaken 0 older) := by
+  exact Apart.transport (.dropOrdinary 0 _) (.newest name0 h old)
+example : Not (Exists fun m : History.Map (.fresh 0 name0 (.ordinary 0 (.empty : History [0,1] [])))
+    (.ordinary 0 .empty) => m.terms = Nominal.History.assign (freshTerm 0) (identitySubstitution [0])) :=
+  noEarlierCapture 0 name0
+
+-- Two nominal sorts and arbitrary ordinary binders coexist beneath bang.
+example : CutFree (.empty : History [0,1] []) []
+    (.bang (.all 2 (.nabla 1 name1 (.nabla 0 name0
+      (.tensor (.equal (freshTerm 0) (freshTerm 0))
+        (.fresh 0 name0 (freshTerm 0) (weaken 0 (freshTerm 1)))))))) :=
+  .promote (fun _ no => by cases no) (.allR (.nablaR
+    (freshAndReflexive (.fresh 1 name1 h) name0 (freshTerm 1))))
+
+-- Principal cuts on tests retain all paid-for assumptions.
+example : CutFree (.fresh 0 name0 h) [.one,token] (token : F [0,2]) := by
+  apply cutAdmissible (G := [.one]) (D := [token]) (A := apart)
+  . exact .freshR (.newest name0 h old) (.oneL .oneR)
+  . exact .freshL .id
+example : CutFree h [.one,p] p := by
+  apply cutAdmissible (G := [.one]) (D := [p]) (A := .equal old old)
+  . exact .equalR old (.oneL .oneR)
+  . exact .equalL .id
+
+-- Opening generic tests together uses one name and preserves multiplicity.
+private theorem paired : CutFree h [genericApart,genericApart]
+    (.nabla 0 name0 (.tensor apart apart)) := synchronize h name0 apart apart
+example : CutFree h [genericApart,genericApart] genericApart := by
+  apply cutAdmissible paired
+  exact .generic (.tensorL (.freshL .id))
+example : CutFree h [genericApart] genericApart := by
+  apply cutAdmissible (G := []) (D := [genericApart]) (freshForEarlier h name0 old)
+  exact .blockR (Gamma := []) (bodies := [apart,apart]) (.freshL .id)
+
+-- A vacuous fresh extension is discharged by block-left with no bodies.
+example : CutFree h [p] p :=
+  restrictScope 0 name0 (Derives.id (g := .fresh 0 name0 h) (A := weakenFormula 0 p))
+
+-- Applying a proved implication performs cut elimination and retains the
+-- theorem's and argument's linear contexts.
+example : CutFree h [p] p :=
+  applyTheorem (Derives.lolliR (Derives.id (A := p))) Derives.id
+example : CutFree (.ordinary 1 h) [weakenFormula 1 p] (weakenFormula 1 p) := by
+  exact applyTheoremAt (Derives.lolliR (Derives.id (A := p))) (.dropOrdinary 1 h) .id
+
+example : Not (Provable h [p] (.tensor p p)) := noDuplication h
+example : Not (Provable h [p] .one) := noDiscard h
+example : Not (Provable h [p] (.equal old old)) := noDiscardAtEquality h old
+example : Not (Provable (.fresh 0 name0 h) [] (.fresh 0 name0 name name)) :=
+  noSelfFresh _ name0 name
+example : Not (Provable (.fresh 0 name0 h) [] .zero) := consistency _
+
+example {G m} (hist : History [0,1] G) (Gamma : Linear.Context [0,1] G) (C : Linear.Formula [0,1] G) :
+    Derives m hist (Gamma.map embed) (embed C) <-> Synchronized.Derives m Gamma C :=
+  conservative hist Gamma C
+example {G m} {hist : History [0,1] G} {Gamma : Context [0,1] G} {C : F G}
+    (proof : Derives m hist Gamma C) : Valid hist Gamma C := soundness proof
+
+-- These paired claims prevent the initial tests from being advertised as
+-- complete equality/freshness elimination rules.
+example : Valid (.fresh 0 name0 h) [.fresh 0 name0 name name] .zero :=
+  selfFreshEliminationValid _ name0 name .zero
+example : Not (Provable (.fresh 0 name0 h) [.fresh 0 name0 name name] .zero) :=
+  noSelfFreshElimination _ name0 name
+example : Not (Provable (N := [0,1]) (.ordinary 0 (.ordinary 0 .empty))
+    [.equal (freshTerm 0) (weaken 0 (freshTerm 0)), embed (Linear.namedToken 0 (freshTerm 0))]
+    (embed (Linear.namedToken 0 (weaken 0 (freshTerm 0))))) := noEqualityTransport 0
+example : Not (forall {G : List Ty} (hist : History [0,1] G) (Gamma : Context [0,1] G) (C : F G),
+    Valid hist Gamma C -> Provable hist Gamma C) := testSemanticsIncomplete 0 name0
+
+end Lucifer.Nominal.Scoped.Tests
+
+namespace Lucifer.Nominal.Constraints.Tests
+open FirstOrder
+private theorem allowed : List.Mem 0 [0] := .head _
+private def hist : Scoped.History [0] [0] := .ordinary 0 .empty
+private def x : Term [0] 0 := freshTerm 0
+
+example : CutFree hist [.fresh 0 allowed x x] .zero := selfFreshElimination hist allowed x [] .zero
+example : CutFree hist [.equal x x, .fresh 0 allowed x x] .zero :=
+  equalityFreshnessElimination hist allowed x x [] .zero
+example : CutFree hist [.fresh 0 allowed x x] .zero := by
+  apply cutAdmissible (G := []) (D := [.fresh 0 allowed x x]) (A := .equal x x)
+  . exact .equalR x .oneR
+  . exact .equalFreshL
+example : CutFree hist [] (.nabla 0 allowed (.lolli (.equal (freshTerm 0) (weaken 0 x)) .zero)) :=
+  freshNamesDistinct hist allowed x
+example : CutFree hist [] (.nabla 0 allowed (.lolli (.equal (weaken 0 x) (freshTerm 0)) .zero)) :=
+  freshNamesDistinctReverse hist allowed x
+example : Not (Provable hist [] .zero) := consistency hist
+example : Not (Provable hist [Scoped.token] (.tensor Scoped.token Scoped.token)) := noDuplication hist
+example : CutFree hist [.fresh 0 allowed x x] .zero /\
+    Not (Scoped.Provable hist [.fresh 0 allowed x x] .zero) := selfFreshStrict hist allowed x
+end Lucifer.Nominal.Constraints.Tests
+
+namespace Lucifer.Nominal.Equational.Tests
+open FirstOrder Constraints.Theory
+private theorem name0 : List.Mem 0 [0,1] := .head _
+private theorem name1 : List.Mem 1 [0,1] := .tail _ (.head _)
+private def hist : Scoped.History [0,1] [0,0,0] := .ordinary 0 (.ordinary 0 (.ordinary 0 .empty))
+private def w : World [0,1] [0,0,0] := World.base hist
+private def x : Term [0,0,0] 0 := freshTerm 0
+private def y : Term [0,0,0] 0 := weaken 0 (freshTerm 0)
+private def z : Term [0,0,0] 0 := weaken 0 (weaken 0 (freshTerm 0))
+private def px : Scoped.Formula [0,1] [0,0,0] := Scoped.embed (Linear.namedToken 0 x)
+private def py : Scoped.Formula [0,1] [0,0,0] := Scoped.embed (Linear.namedToken 0 y)
+private def pz : Scoped.Formula [0,1] [0,0,0] := Scoped.embed (Linear.namedToken 0 z)
+private def eqxy : Scoped.Formula [0,1] [0,0,0] := .equal x y
+private def eqyz : Scoped.Formula [0,1] [0,0,0] := .equal y z
+
+example : CutFree w [eqxy] (.equal y x) := equalitySymmetric w x y
+example : CutFree w [eqxy,eqyz] (.equal x z) := equalityTransitive w x y z
+example : CutFree w [eqxy,px] py := .testL (.equal x y) (.atomEq (fun _ => .hyp (.head _)))
+
+-- The theorem transports every formula shape, not just atomic predicates.
+private def nested : Scoped.Formula [0,1] (0 :: [0,0,0]) :=
+  .bang (.all 2 (.nabla 1 name1 (.ex 0
+    (.lolli (.tensor (.equal (freshTerm 0) (freshTerm 0)) .one)
+      (.conj (.fresh 1 name1 (weaken 0 (freshTerm 1)) (freshTerm 0)) (.plus .one .zero))))))
+example : CutFree w [eqxy, Scoped.instantiate 0 x nested] (Scoped.instantiate 0 y nested) :=
+  equalityTransport w x y nested
+
+-- Principal equality cut discharges an assumed fact using a nontrivial
+-- transitivity derivation. The atomic resource is retained once.
+example : CutFree w [eqxy,eqyz,px] pz := by
+  apply cutAdmissible (equalityTransitive w x y z)
+  exact .testL (.equal x z) (.atomEq (fun _ => .hyp (.head _)))
+
+-- Atomic conversion composes at the cut boundary under one shared theory.
+private def assumptions : World [0,1] [0,0,0] := (w.assume (.equal x y)).assume (.equal y z)
+example : CutFree assumptions [px] pz := by
+  apply cutAdmissible (G := [px]) (D := []) (A := py)
+  . exact .atomEq (fun _ => .hyp (.tail _ (.head _)))
+  . exact .atomEq (fun _ => .hyp (.head _))
+
+-- Side cuts commute through test-left in either derivation.
+example : CutFree w [px,eqxy] py := by
+  apply cutAdmissible (G := [px]) (D := [eqxy]) (A := px) Derives.id
+  exact .exchange (.swap _ _ _) (.testL (.equal x y) (.atomEq (fun _ => .hyp (.head _))))
+example : CutFree w [eqxy,px] (.conj py py) := by
+  apply cutAdmissible (G := [eqxy,px]) (D := []) (A := py)
+  . exact .testL (.equal x y) (.atomEq (fun _ => .hyp (.head _)))
+  . exact .withR .id .id
+
+-- Promoted multicut must preserve the equality assumption while restoring
+-- reusable resources beneath test-left.
+private theorem promoted : CutFree w [.bang px] (.bang px) :=
+  .promote (fun A mem => by cases mem with | head => exact .intro px rfl | tail _ no => cases no)
+    (.derelict .id)
+example : CutFree w [.bang px,eqxy] py := by
+  apply cutAdmissible (D := [eqxy]) promoted
+  exact .exchange (.swap _ _ _) (.testL (.equal x y) (.derelict (.atomEq (fun _ => .hyp (.head _)))))
+
+-- Test facts may be reused; an unrelated owned resource may not be copied.
+example : CutFree w [eqxy] (.tensor eqxy eqxy) :=
+  .testL (.equal x y) (.tensorR (Gamma := []) (Delta := [])
+    (.equalR (.hyp (.head _)) .oneR) (.equalR (.hyp (.head _)) .oneR))
+example : Not (Provable w [.equal x x, Scoped.token] (.tensor Scoped.token Scoped.token)) :=
+  noDuplicationWithEquality hist x
+example : Not (Provable w [Scoped.token] (.equal x x)) := noDiscardAtEquality hist x
+example : Not (Provable w [Scoped.token] .one) := noDiscard hist
+example : Not (Provable w [] .zero) := consistency hist
+
+example : CutFree w [.fresh 0 name0 x x] .zero := selfFreshElimination w name0 x [] .zero
+example : CutFree w [eqxy,.fresh 0 name0 x y] .zero := equalityFreshnessElimination w name0 x y [] .zero
+example : CutFree w [] (.nabla 0 name0 (.lolli (.equal (freshTerm 0) (weaken 0 x)) .zero)) :=
+  freshNamesDistinct w name0 x
+example : Not (Provable (World.base (.empty : Scoped.History [0,1] [])) []
+    (.nabla 0 name0 (.all 0 (.fresh 0 name0 (weaken 0 (freshTerm 0)) (freshTerm 0))))) :=
+  noFreshForLater 0 name0
+
+-- A freshness producer cuts against a consumer that uses the new fact in
+-- a contradiction, rather than merely discarding it.
+private def named : World [0,1] (0 :: [0,0,0]) := w.fresh 0 name0
+private def oldx : Term (0 :: [0,0,0]) 0 := weaken 0 x
+private def freshAtom : Term (0 :: [0,0,0]) 0 := freshTerm 0
+example : CutFree named [.equal freshAtom oldx] .zero := by
+  apply cutAdmissible (G := []) (D := [.equal freshAtom oldx])
+    (A := .fresh 0 name0 freshAtom oldx)
+  . exact .freshR (.history (.newest name0 hist x)) .oneR
+  . exact .exchange (.swap _ _ _) (equalityFreshnessElimination named name0 freshAtom oldx [] .zero)
+
+-- Ordinary aliasing can refer to an earlier nominal declaration even with
+-- a nonempty equality theory; history maps still prevent earlier capture.
+private def aliasWorld := named.assume (.equal freshAtom freshAtom)
+private def alias := World.instantiate aliasWorld freshAtom
+example : alias.terms 0 0 rfl = freshAtom := rfl
+example : World.Legal Constraints.sideModel (World.base hist)
+    (fun _ => (0 : Name)) := .intro trivial (fun _ no => by cases no)
+
+example {G} (h : Scoped.History [0,1] G) (Gamma : Linear.Context [0,1] G) (C : Linear.Formula [0,1] G) :
+    Provable (World.base h) (Gamma.map Scoped.embed) (Scoped.embed C) <-> Synchronized.Provable Gamma C :=
+  conservative h Gamma C
+example {G m} {v : World [0,1] G} {Gamma : Scoped.Context [0,1] G} {C : Scoped.Formula [0,1] G}
+    (d : Derives m v Gamma C) : Valid v Gamma C := soundness d
+
+-- The reusable side theory has its own syntactic cut theorem.
+example : Entails hist [.equal x y,.equal y z] (.equal x z) :=
+  .trans (.hyp (.head _)) (.hyp (.tail _ (.head _)))
+example : Inconsistent hist [.equal x y,.fresh name0 x y] :=
+  equalityFreshnessConflict (.hyp (.head _)) (.hyp (.tail _ (.head _)))
+example : Not (Inconsistent hist []) := emptyConsistent hist
+example : Entails hist [] (.equal x y) <-> x = y := equalityEmpty
+
+end Lucifer.Nominal.Equational.Tests
+
+namespace Lucifer.Nominal.FunctionSupport.Tests
+example (E : List Name) : Not (Supports E evenName) := evenNameNotSupported E
+example : Not (forall P : Name -> Prop, Exists fun E : List Name => Supports E P) :=
+  fullFunctionSpaceNotFinite
+example (n a : Name) (outside : Outside a (atName n).support) :
+    Cofinite (atName n).predicate <-> a = n := genericAtFresh (atName n) a outside
+example (P Q : SupportedPredicate) (a : Name)
+    (outside : Outside a (P.support ++ Q.support)) :
+    Cofinite (conjunction P Q).predicate <-> P.predicate a /\ Q.predicate a :=
+  genericAtFresh (conjunction P Q) a outside
+example : Not (Exists fun P : SupportedPredicate => P.predicate = evenName) := evenNameNotRepresentable
+end Lucifer.Nominal.FunctionSupport.Tests
+
+example : Not (forall {G} (hist : Lucifer.Nominal.Scoped.History [0,1] G)
+    (Gamma : Lucifer.Nominal.Scoped.Context [0,1] G) (C : Lucifer.Nominal.Scoped.Formula [0,1] G),
+    Lucifer.Nominal.Equational.Valid (Lucifer.Nominal.Equational.World.base hist) Gamma C ->
+      Lucifer.Nominal.Equational.Provable (Lucifer.Nominal.Equational.World.base hist) Gamma C) :=
+  Lucifer.Nominal.Equational.cofiniteResourceIncomplete
+
+namespace Lucifer.Nominal.Sets.Tests
+
+example (p q : Permutation) : (p.compose q).inverse = q.inverse.compose p.inverse := p.inverseCompose q
+example (a b c : Name) : (Permutation.transposition a b).unapply
+    ((Permutation.transposition a b).apply c) = c := (Permutation.transposition a b).leftInv c
+example (a b : Name) : Fresh Space.names a b <-> Not (a = b) := freshName a b
+example (a : Name) : Not (Fresh Space.names a a) := fun h => (freshName a a).mp h rfl
+example {X Y Z : Space} (f : Map (X.product Y) Z) (x : X.Carrier) (y : Y.Carrier) :
+    ((Map.curry f).toFun x).toFun y = f.toFun (x,y) := Map.curryBeta f x y
+example {X Y : Space} (f : Map X Y) (x : X.Carrier) (a : Name)
+    (hf : Fresh (X.arrow Y) a f) (hx : Fresh X a x) : Fresh Y a (f.toFun x) := freshApplication hf hx
+example : Not (Exists fun P : Predicate Space.names => P.toFun = FunctionSupport.evenName) := evenNameExcluded
+example (P : Predicate Space.names) (E : List Name)
+    (h : (functionAction Space.names Truth).Supports E P.toFun) (a : Name) (ha : Outside a E) :
+    Cofinite P.toFun <-> P.toFun a := genericAtFresh P h ha
+
+-- Currying retains support of captured names; it does not require functions
+-- to be equivariant with empty support.
+private def captured : Map Space.names Space.names := Map.constant Space.names (7 : Nat)
+example : captured.toFun (2 : Nat) = (7 : Nat) := rfl
+example : (Map.rename (Permutation.transposition 7 9) captured).toFun (2 : Nat) = (9 : Nat) := rfl
+example : Not ((Space.names.arrow Space.names).action.Supports [] captured) := by
+  intro h
+  have eq := congrArg (fun f : Map Space.names Space.names => f.toFun (2 : Nat))
+    (h (Permutation.transposition 7 9) (fun _ mem => nomatch mem))
+  change (9 : Nat) = 7 at eq
+  contradiction
+
+example (n : Name) : Not (forall r, (BagModel.owns n).predicate.toFun r ->
+    BagModel.resources.one.predicate.toFun r) := BagModel.noDiscard n
+example (n : Name) : Not (forall r, (BagModel.owns n).predicate.toFun r ->
+    (BagModel.resources.tensor.toFun (BagModel.owns n,BagModel.owns n)).predicate.toFun r) :=
+  BagModel.noDuplication n
+example (p : Permutation) (n : Name) : BagModel.permute p (Bag.single n) = Bag.single (p.apply n) :=
+  BagModel.permuteSingle p n
+example (n : Name) : (BagModel.ownership.toFun n).predicate.toFun (Bag.single n) := rfl
+example (n : Name) : Not ((BagModel.ownership.toFun n).predicate.toFun Bag.empty) := by
+  intro h
+  change Bag.empty = Bag.single n at h
+  have counts := congrArg (fun x : Bag => x.count n) h
+  simp [Bag.empty, Bag.single] at counts
+example (R : ResourceAction Lucifer.tokens.toPartial.asResource) (P : Lucifer.tokens.toPartial.Pred)
+    (p : Permutation) : Lucifer.tokens.toPartial.asResource.bang (R.rename p P) =
+      R.rename p (Lucifer.tokens.toPartial.asResource.bang P) := R.bangRename p P
+
+end Lucifer.Nominal.Sets.Tests
+
+namespace Lucifer.HigherOrder.Nominal.Tests
+open Lucifer.Nominal.Sets
+
+variable {S : Signature} {G : List (Ty S.arity)} {A B : Ty S.arity}
+example (M : Model S) (t : Term S G A) (env : Environment M G) :
+    Exists fun E : List Lucifer.Nominal.Name => (M.types.interp A).action.Supports E (eval M t env) :=
+  valueFiniteSupport M t env
+example (M : Model S) (body : Term S (A :: G) B) (x : Term S G A) (env : Environment M G) :
+    eval M (.app (.lam body) x) env = eval M (instantiate body x) env := betaSound M body x env
+example (M : Model S) (f : Term S G (.arrow A B)) (env : Environment M G) :
+    eval M (.lam (.app (weaken A f) (.var .here))) env = eval M f env := etaSound M f env
+example (M : Model S) (t t' : Term S G A) (h : Convert t t') (env : Environment M G) :
+    eval M t env = eval M t' env := conversionSound h M env
+example (M : ParameterModel S) (t : Term S G A) (env : Environment M.toModel G)
+    (a : Lucifer.Nominal.Name) (ha : Lucifer.Nominal.Outside a M.parameters)
+    (he : Fresh (M.toModel.envSpace G) a env) : Fresh (M.types.interp A) a (eval M.toModel t env) :=
+  evalFresh M t env a ha he
+
+private def sample : Signature where
+  arity := fun _ => 0
+  parameters := fun _ => 0
+  constantType := fun _ => .base 0
+private def namedLambda : Term sample [] (.arrow (.base 0) (.base 0)) :=
+  .lam (.const 0 Fin.elim0)
+example : (eval (nameTerms sample 7) namedLambda PUnit.unit).toFun (2 : Nat) = (7 : Nat) := rfl
+example : Not (Fresh ((nameTypes sample).interp (.arrow (.base 0) (.base 0))) 7
+    (eval (nameTerms sample 7) namedLambda PUnit.unit)) := by
+  intro h
+  have hx : Fresh ((nameTypes sample).interp (.base 0)) 7 (2 : Nat) := (freshName 7 2).mpr (by decide)
+  have bad := freshApplication h hx
+  exact (freshName 7 7).mp bad rfl
+
+private def hist : Scoped.History sample [.base 0] [.base 0] := .fresh (.base 0) (.head _) .empty
+private def name : Term sample [.base 0] (.base 0) := .var .here
+private def alias := Scoped.History.instantiate hist name
+example : alias.terms (.here : Var [.base 0,.base 0] (.base 0)) = name := rfl
+example : Not (Scoped.Apart hist (.head []) name name) := Scoped.noSelfApart hist (.head []) name
+example : Exists fun env => Scoped.History.Legal (nameScoped sample 0) hist env := Scoped.nameHistoryInhabited hist
+example : Scoped.Apart (hist.fresh (.base 0) (.head [])) (.head []) (.var .here)
+    (weaken (.base 0) (.lam (.var (.there .here)) : Term sample [.base 0] (.arrow (.base 0) (.base 0)))) :=
+  .newest (.head []) hist _
+
+example {p : Ty S.arity} (t : Term S G p) :
+    Not (Lucifer.HigherOrder.Quantified.Provable [Lucifer.HigherOrder.Quantified.atom t] .one) :=
+  Quantified.noDiscard t
+example {p : Ty S.arity} (t : Term S G p) :
+    Not (Lucifer.HigherOrder.Quantified.Provable [Lucifer.HigherOrder.Quantified.atom t]
+      (.tensor (Lucifer.HigherOrder.Quantified.atom t) (Lucifer.HigherOrder.Quantified.atom t))) :=
+  Quantified.noDuplication t
+example {p : Ty S.arity} (t : Term S G p) :
+    Not (Lucifer.HigherOrder.Quantified.Provable [Lucifer.HigherOrder.Quantified.atom t]
+      (.bang (Lucifer.HigherOrder.Quantified.atom t))) := Quantified.noPromotion t
+example {p : Ty S.arity} {m Gamma C} (d : Lucifer.HigherOrder.Quantified.Derives m (S := S) (p := p) (G := G) Gamma C) :
+    Quantified.Valid Gamma C := Quantified.resourceSoundness d
+example (t : Term S G (.base 0)) (env : Environment (nameTerms S 0) G) (r : Lucifer.Nominal.Bag) :
+    Quantified.interp (bagInterpretation S 0).forget (Lucifer.HigherOrder.Quantified.atom t) env r <->
+      r = Lucifer.Nominal.Bag.single (eval (nameTerms S 0) t env) := bagAtom 0 t env r
+
+end Lucifer.HigherOrder.Nominal.Tests
+
+namespace Lucifer.HigherOrder.Nominal.Equational.Tests
+
+variable {S : Signature} {N G : List (Ty S.arity)} {A B : Ty S.arity}
+variable (hist : Scoped.History S N G) (E : List (Fact S N G))
+variable (x y : Term S G A)
+example : Entails hist [] (.equal x y) <-> Convert x y := equalityEmpty
+example (body : Term S (A :: G) B) (h : Entails hist E (.equal x y)) :
+    Entails hist E (.equal (instantiate body x) (instantiate body y)) := .congr body h
+example (body : Term S (A :: G) B) :
+    Entails hist [] (.equal (.app (.lam body) x) (instantiate body x)) := .convert (.beta body x)
+example (body : Term S (A :: G) B) (h : Entails hist E (.equal x y)) :
+    Entails hist E (.equal (.app (.lam body) x) (instantiate body y)) :=
+  .trans (.convert (.beta body x)) (.congr body h)
+-- Rewriting a captured value inside a lambda is a typed term-context case.
+example (h : Entails hist E (.equal x y)) :
+    Entails hist E (.equal (instantiate (.lam (.var (.there .here)) :
+      Term S (A :: G) (.arrow B A)) x)
+      (instantiate (.lam (.var (.there .here)) : Term S (A :: G) (.arrow B A)) y)) :=
+  .congr _ h
+example {f : Fact S N G} (h : Entails hist E (.equal x y))
+    (k : Entails hist (.equal x y :: E) f) : Entails hist E f := h.cut k
+example (allowed : List.Mem A N) (h : Entails hist E (.equal x y))
+    (fresh : Entails hist E (.fresh allowed x y)) : Inconsistent hist E := equalityFreshnessConflict h fresh
+example {H : List (Ty S.arity)} {target : Scoped.History S N H}
+    (map : Scoped.History.Map hist target) {f : Fact S N G} (h : Entails hist E f) :
+    Entails target (E.map (Fact.substitute map.terms)) (f.substitute map.terms) := h.substitute map
+example {f : Fact S N G} (h : Entails hist E f) (M : ScopedModel S N)
+    (env : Environment M.toModel G) (legal : Scoped.History.Legal M hist env)
+    (facts : forall a, List.Mem a E -> a.Holds M env) : f.Holds M env := h.sound M env legal facts
+example (h : Scoped.History S [.base 0] G) : Not (Inconsistent h []) := emptyConsistent h
+
+end Lucifer.HigherOrder.Nominal.Equational.Tests
+
+
+example : Not (forall {G}
+    (D : Lucifer.HigherOrder.Quantified.Context Lucifer.HigherOrder.Examples.signature Lucifer.HigherOrder.Examples.nat G)
+    (C : Lucifer.HigherOrder.Quantified.Formula Lucifer.HigherOrder.Examples.signature Lucifer.HigherOrder.Examples.nat G),
+    Lucifer.HigherOrder.Nominal.Quantified.Valid D C -> Lucifer.HigherOrder.Quantified.Provable D C) :=
+  Lucifer.HigherOrder.Nominal.Quantified.resourceIncomplete
+
+namespace Lucifer.HigherOrder.Nominal.Equational.Tests
+variable {S : Signature} {N G H : List (Ty S.arity)}
+example (M : ScopedModel S N) (g : World S N G) (h : World S N H)
+    (map : World.Map g h) (env : Environment M.toModel H) (legal : World.Legal M h env) :
+    World.Legal M g (substituteEnvironment M.toModel map.terms env) := World.legalMap M map env legal
+example (g : World S N G) (f : Fact S N G) (proof : g.Proves f) : World.Map (g.assume f) g :=
+  World.Map.discharge g f proof
+end Lucifer.HigherOrder.Nominal.Equational.Tests
+
+namespace Lucifer.HigherOrder.Nominal.Equational.CombinedTests
+open Scoped
+variable {S : Signature} {N G H : List (Ty S.arity)} {s t : Ty S.arity}
+variable (w : World S N G) (hist : Scoped.History S N G)
+variable (A B C : Scoped.Formula S N G) (allowed : List.Mem s N)
+variable (x y : Term S G s)
+
+example {V D} (p : CutFree w V A) (q : CutFree w (A :: D) C) : CutFree w (V ++ D) C := cutAdmissible p q
+example {D} (p : Provable w D C) : CutFree w D C := cutElimination p
+example {m D} (p : Derives m w D C) : Valid w D C := soundness p
+example {m D} (p : Derives m w D C) (M : Scoped.SupportedModel S N)
+    (env : Environment M.toModel G) (legal : World.Legal M.toScopedModel w env)
+    (r : M.resources.pcm.Resource) (input : Scoped.interpContext M.forget D env r) :
+    ((M.formula C).toFun env).predicate.toFun r := supportedSoundness p M env legal r input
+example {m D} (p : Derives m w D C) {h : World S N H} (map : World.Map w h) :
+    Derives m h (substituteContext map.terms D) (Scoped.substituteFormula map.terms C) := substituteDerivation p map
+example : Not (Provable (World.base hist) [] .zero) := consistency hist
+example : Not (Provable (World.base hist) [token] .one) := noDiscard hist
+example : Not (Provable (World.base hist) [token] (.tensor token token)) := noDuplication hist
+example : Not (Provable (World.base hist) [token] (.bang token)) := noPromotion hist
+example : Not (Provable (World.base hist) [.conj .one token] (.bang token)) := noBangFromWith hist
+example : Not (Provable (World.base hist) [token] (.equal x x)) := noDiscardAtEquality hist x
+example : Not (Provable (World.base hist) [.equal x x, token] (.tensor token token)) := noDuplicationWithEquality hist x
+example : Not (Provable (World.base hist) [] (.fresh s allowed x x)) := noSelfFresh hist allowed x
+example : Not (Provable (World.base (S := S) .empty) [] (.nabla s allowed (.all s
+    (.fresh s allowed (weaken s (freshTerm s)) (freshTerm s))))) := noFreshForLater s allowed
+example : CutFree w [] (.nabla s allowed (.equal (freshTerm s) (freshTerm s))) :=
+  .nablaR (.equalR (.refl _) .oneR)
+example : CutFree w [] (.nabla s allowed (.lolli (.equal (freshTerm s) (weaken s x)) .zero)) :=
+  freshNamesDistinct w allowed x
+-- One opened generic name is shared by both resource assumptions.
+example (P Q : Scoped.Formula S N (s :: G)) :
+    CutFree w [.nabla s allowed P, .nabla s allowed Q] (.nabla s allowed (.tensor P Q)) := by
+  exact .blockR (Gamma := []) (bodies := [P,Q]) (.tensorR (Gamma := [P]) (Delta := [Q]) .id .id)
+-- Empty generic blocks discharge an unused fresh scope without a closed term.
+example : CutFree w [A] A := .blockL (s := s) (allowed := allowed) (bodies := []) .id
+example (body : Term S (s :: G) t) :
+    CutFree w [] (.equal (.app (.lam body) x) (HigherOrder.instantiate body x)) :=
+  .equalR (.convert (.beta body x)) .oneR
+example (f : Term S G (.arrow s t)) :
+    CutFree w [] (.equal (.lam (.app (weaken s f) (.var .here))) f) :=
+  .equalR (.convert (.eta f)) .oneR
+-- The ordinary eigenvariable can have a function type with no closed constants.
+example : CutFree w [] (.all (.arrow s t) (.equal (freshTerm (.arrow s t)) (freshTerm (.arrow s t)))) :=
+  .allR (.equalR (.refl _) .oneR)
+example (P : Scoped.Formula S N (s :: G)) :
+    CutFree w [.equal x y, Scoped.instantiate s x P] (Scoped.instantiate s y P) := equalityTransport w x y P
+example (P : Scoped.Formula S N (s :: G)) :
+    CutFree w [.all s P] (Scoped.instantiate s x P) := .allL .id
+example (P : Scoped.Formula S N (s :: G)) :
+    CutFree w [Scoped.instantiate s x P] (.ex s P) := .exR .id
+example {V D} (lemma : Provable w V (.lolli A B)) (argument : Provable w D A) :
+    CutFree w (V ++ D) B := applyTheorem lemma argument
+example {V D} (lemma : Provable w V (.lolli A B)) {h : World S N H} (map : World.Map w h)
+    (argument : Provable h D (Scoped.substituteFormula map.terms A)) :
+    CutFree h (substituteContext map.terms V ++ D) (Scoped.substituteFormula map.terms B) := applyTheoremAt lemma map argument
+example (Gamma : Lucifer.Context) (C : Lucifer.Formula) :
+    Provable (World.base hist) (Gamma.map embedPropositional) (embedPropositional C) <-> Lucifer.Provable Gamma C :=
+  propositionalConservative hist Gamma C
+example : Valid w [.conj A (.plus B C)] (.plus (.conj A B) (.conj A C)) := resourceDistribution w A B C
+example : Not (forall {G} (h : Scoped.History S N G) (D : Scoped.Context S N G) (C : Scoped.Formula S N G),
+    Valid (World.base h) D C -> Provable (World.base h) D C) := cofiniteResourceIncomplete
+example (M : Scoped.SupportedModel S N) (P : Scoped.Formula S N (s :: G))
+    (env : Environment M.toModel G) (r : M.resources.pcm.Resource) :
+    Exists fun E => forall a, Lucifer.Nominal.Outside a E ->
+      (Scoped.interp M.forget (.nabla s allowed P) env r <->
+       Scoped.interp M.forget P ((M.domain s allowed).atom a,env) r) := M.nablaFreshWitness allowed P env r
+example (P : Scoped.Formula S N (s :: G)) (h : w.Proves (.equal x y)) :
+    CutFree w [Scoped.instantiate s x (.bang (.nabla s allowed (Scoped.weakenFormula s P)))]
+      (Scoped.instantiate s y (.bang (.nabla s allowed (Scoped.weakenFormula s P)))) := instanceCongruence w h _
+
+-- Lambda-valued atoms are observed through supported application.
+private def sample : Signature where
+  arity := fun _ => 0
+  parameters := fun _ => 0
+  constantType := fun _ => .base 0
+private def functionPredicate : Scoped.PredicateSymbol sample :=
+  { name := 3, arity := 1, domain := fun _ => .arrow (.base 0) (.base 0) }
+private def captured : Term sample [.base 0] (.arrow (.base 0) (.base 0)) := .lam (.var (.there .here))
+private def observesFunction : Scoped.Formula sample [.base 0] [.base 0] := .atom functionPredicate (fun _ => captured)
+example (a : Lucifer.Nominal.Name) (r : Lucifer.Nominal.Bag) :
+    Scoped.interp (scopedBagModel sample [.base 0]).forget observesFunction (a,PUnit.unit) r <->
+      r = Lucifer.Nominal.Bag.single a := Iff.rfl
+example (a : Lucifer.Nominal.Name) (r : Lucifer.Nominal.Bag) :
+    (((scopedBagModel sample [.base 0]).formula observesFunction).toFun (a,PUnit.unit)).predicate.toFun r <->
+      r = Lucifer.Nominal.Bag.single a := Iff.rfl
+
+end Lucifer.HigherOrder.Nominal.Equational.CombinedTests
+
+namespace Lucifer.Nominal.Sets.FixedPointTests
+variable {M : ResourceModel} (R : ResourceAction M)
+variable (F : Map R.assertions R.assertions) (mono : R.Monotone F)
+example : F.toFun (R.leastPreFixed F) = R.leastPreFixed F := R.leastPreFixedFixed F mono
+example (I : R.Assertion) (closed : R.PreFixed F I) : R.Below (R.leastPreFixed F) I := R.leastPreFixedLeast F closed
+example (p : Permutation) : R.leastPreFixed (Map.rename p F) = R.assertions.action.act p (R.leastPreFixed F) :=
+  R.leastPreFixedRename F p
+example (body : R.Positive) : R.Monotone (body.operator R) := body.monotone R
+example (body : R.Positive) : R.Below ((body.operator R).toFun (body.least R)) (body.least R) := body.fold R
+example (P : R.Assertion) (r : M.pcm.Resource) :
+    ((R.iteration P).least).predicate.toFun r <-> R.FiniteIteration P r := R.iterationFinite P r
+example : Not (R.Monotone R.negativeOperator) := R.negativeOperatorNotMonotone
+example (n : Name) :
+    ((BagModel.resources.iteration (BagModel.owns n)).least).predicate.toFun (Bag.single n) := by
+  apply (BagModel.resources.iterationFinite _ _).mpr
+  exact .cons (Bag.model.comm ((Bag.model.leftId _ _).mpr rfl)) rfl (.nil rfl)
+example (n : Name) :
+    ((BagModel.resources.iteration (BagModel.owns n)).least).predicate.toFun (Bag.add (Bag.single n) (Bag.single n)) := by
+  apply (BagModel.resources.iterationFinite _ _).mpr
+  apply ResourceAction.FiniteIteration.cons rfl rfl
+  exact .cons (Bag.model.comm ((Bag.model.leftId _ _).mpr rfl)) rfl (.nil rfl)
+end Lucifer.Nominal.Sets.FixedPointTests
+
+namespace Lucifer.HigherOrder.Nominal.Equational.BudgetTests
+variable {S : Signature} {N G : List (Ty S.arity)} (hist : Scoped.History S N G)
+example : Not (Valid (World.base hist) [.conj .one token] (.bang token)) := invalidBangFromWith hist
+example : Not (Valid (World.base hist) [.conj .one token] (.tensor token token)) := invalidDuplicationFromWith hist
+end Lucifer.HigherOrder.Nominal.Equational.BudgetTests
+
+namespace Lucifer.HigherOrder.Nominal.Inductive.Tests
+variable {S : Signature} {N K G H J : List (Ty S.arity)}
+variable (A : Body S N K G) (B : Body S N K K)
+variable (P Q : Scoped.Formula S N K)
+example : Entails P P := .refl P
+example (pq : Entails P Q) (w : Equational.World S N G) :
+    Equational.CutFree w [A.fill P] (A.fill Q) := A.mapProof pq w
+example (pq : Entails P Q) : Entails (B.fill P) (B.fill Q) := B.monotone pq
+example (sigma : Substitution S G H) :
+    (A.substitute sigma).fill P = Scoped.substituteFormula sigma (A.fill P) := A.fillSubstitution sigma P
+example (sigma : Substitution S G H) (tau : Substitution S H J) :
+    (A.substitute sigma).substitute tau = A.substitute (Quantified.composeSubstitution sigma tau) := A.substituteComposition sigma tau
+example : A.substitute (Quantified.identitySubstitution G) = A := A.substituteIdentity
+example : Body.bind (.recur (Quantified.identitySubstitution K)) A = A := A.bindIdentity
+example (C : Body S N J K) (R : Scoped.Formula S N J) :
+    (Body.bind C A).fill R = A.fill (C.fill R) := A.fillBind C R
+example (C : Body S N J K) (sigma : Substitution S G H) :
+    (Body.bind C A).substitute sigma = Body.bind C (A.substitute sigma) := A.substituteBind C sigma
+example (s : Ty S.arity) :
+    (Body.all s (.recur (Quantified.weakeningSubstitution s)) : Body S N K K).fill P =
+      .all s (Scoped.weakenFormula s P) := rfl
+example (s : Ty S.arity) (allowed : List.Mem s N) :
+    (Body.nabla s allowed (.recur (Quantified.weakeningSubstitution s)) : Body S N K K).fill P =
+      .nabla s allowed (Scoped.weakenFormula s P) := rfl
+example (s : Ty S.arity) (allowed : List.Mem s N) (pq : Entails P Q) :
+    Entails
+      ((Body.bang (.nabla s allowed (.all s (.recur
+        (Quantified.composeSubstitution (Quantified.weakeningSubstitution s) (Quantified.weakeningSubstitution s)))))).fill P)
+      ((Body.bang (.nabla s allowed (.all s (.recur
+        (Quantified.composeSubstitution (Quantified.weakeningSubstitution s) (Quantified.weakeningSubstitution s)))))).fill Q) :=
+  Body.monotone _ pq
+example (M : Scoped.Model S N) (env : Environment M.toModel G) :
+    Scoped.interp M (A.fill P) env = A.interp M (Scoped.interp M P) env := A.interpFill M P env
+example (M : Scoped.SupportedModel S N) (env : Environment M.toModel G) (I : (predicateSpace M K).Carrier) :
+    ((A.supported M).toFun (env,I)).predicate.toFun = A.interp M.forget (fun rho => (I.toFun rho).predicate.toFun) env :=
+  A.supportedAgreement M I env
+example (M : Scoped.SupportedModel S N) : (B.operator M).toFun (B.least M) = B.least M := B.leastFixed M
+example (step : Entails (B.fill P) P) (M : Scoped.SupportedModel S N) :
+    Included M.forget (fun env => ((B.least M).toFun env).predicate.toFun) (Scoped.interp M.forget P) := B.invariantSound P step M
+example (step : Entails (B.fill P) P) (n : Nat) : Entails (B.approximation n) P := B.approximationInduction P step n
+example (n : Nat) : Entails (B.approximation n) (B.approximation (n + 1)) := B.approximationStep n
+example (M : Scoped.SupportedModel S N) (n : Nat) :
+    Included M.forget (Scoped.interp M.forget (B.approximation n))
+      (fun env => ((B.least M).toFun env).predicate.toFun) := B.approximationBelowLeast M n
+example (step : Entails (B.fill P) P) (n : Nat) (w : Equational.World S N G) (sigma : Substitution S K G)
+    {V D : Scoped.Context S N G} {C : Scoped.Formula S N G}
+    (producer : Equational.Provable w V (Scoped.substituteFormula sigma (B.approximation n)))
+    (consumer : Equational.Provable w (Scoped.substituteFormula sigma P :: D) C) :
+    Equational.CutFree w (V ++ D) C := B.approximationUse P step n w sigma producer consumer
+example : Entails ((seedBody P).fill P) P := seedInvariant P
+example (M : Scoped.SupportedModel S N) (env : Environment M.toModel K) (r : M.resources.pcm.Resource) :
+    (((seedBody P).least M).toFun env).predicate.toFun r <-> Scoped.interp M.forget P env r := seedLeast P M env r
+example (M : Scoped.SupportedModel S N) (env : Environment M.toModel K) (r : M.resources.pcm.Resource) :
+    Not ((((Body.recur (Quantified.identitySubstitution K) : Body S N K K).least M).toFun env).predicate.toFun r) :=
+  pureRecursionEmpty M env r
+-- The target may contain earlier names. Formal arguments do not promise
+-- distinctness or freshness, so both arguments can denote that one name.
+example (s : Ty S.arity) (allowed : List.Mem s N) :
+    Equational.World.Map (parameterWorld [s,s]) (Equational.World.base (.fresh s allowed (.empty (S := S)))) :=
+  instantiateWorld _ (fun v => match v with | .here => .var .here | .there .here => .var .here)
+example (M : Scoped.SupportedModel S N) (env : Environment M.toModel K) :
+    Equational.World.Legal M.toScopedModel (parameterWorld K) env := parameterLegal M.toScopedModel env
+end Lucifer.HigherOrder.Nominal.Inductive.Tests
+
+namespace Lucifer.Nominal.Sets.RelationFixedPointTests
+variable {M : ResourceModel} (R : ResourceAction M) (X : Space.{0})
+variable (F : Map (R.relations X) (R.relations X)) (mono : R.RelationMonotone X F)
+example : F.toFun (R.relationLeast X F) = R.relationLeast X F := R.relationLeastFixed X F mono
+example (P : (R.relations X).Carrier) (step : R.RelationPreFixed X F P) :
+    R.RelationBelow X (R.relationLeast X F) P := R.relationLeastInduction X F step
+example (p : Permutation) : R.relationLeast X (Map.rename p F) = (R.relations X).action.act p (R.relationLeast X F) :=
+  R.relationLeastRename X F p
+example (n : Nat) : Not (((ApproximationBoundary.approximation n).toFun .none).predicate.toFun (0 : Nat)) :=
+  ApproximationBoundary.noFiniteLimit n
+example : (ApproximationBoundary.least.toFun .none).predicate.toFun (0 : Nat) := ApproximationBoundary.leastLimit
+example : Not (forall x r, (ApproximationBoundary.least.toFun x).predicate.toFun r ->
+    Exists fun n => ((ApproximationBoundary.approximation n).toFun x).predicate.toFun r) :=
+  ApproximationBoundary.notFiniteApproximationComplete
+end Lucifer.Nominal.Sets.RelationFixedPointTests
+
+namespace Lucifer.Inductive.General.Tests
+
+variable (a b : Formula) (f : Body)
+
+example : CutFree [f.fill (.mu f)] (.mu f) := fold f
+example : CutFree [.mu f] (f.fill (.mu f)) := unfold f
+example (i : Formula) (step : CutFree [f.fill i] i) : CutFree [.mu f] i := induction f step
+example {g d : Context} {c : Formula} (p : CutFree g (.mu f))
+    (q : CutFree (.mu f :: d) c) : CutFree (g ++ d) c := cutAdmissible p q
+example {g : Context} {c : Formula} (p : Provable g c) : CutFree g c := cutElimination p
+example {g : Context} {c : Formula} : Valid g c <-> CutFree g c := validIffCutFree
+example (m : Model) (good : m.Admissible) : m.body f (m.interp (.mu f)) = m.interp (.mu f) :=
+  m.fixedPoint good f
+example (r : ResourceModel) : (resourceModel r).Admissible := resourceAdmissible r
+example : Phase.model.Admissible := Phase.admissible
+example : CutFree [.mu .recur] .zero := pureRecursionEmpty
+example : CutFree [a] (.mu (seed a)) := seedFold a
+example : CutFree [.mu (seed a)] a := seedInduction a
+example : CutFree [] (.mu (listBody a)) := listNil a
+example : CutFree [a, .mu (listBody a)] (.mu (listBody a)) := listCons a
+example : CutFree [a,a,a] (.mu (listBody a)) := listBuild a 3
+example : CutFree [.mu (seed (.tensor (.mu (listBody a)) (.bang b)))]
+    (.tensor (.mu (listBody a)) (.bang b)) := nestedInvariant a b
+example : CutFree [.mu (.bang .recur)] .zero := bangRecursionEmpty
+example : CutFree [.mu (.lolli a .recur)] (.lolli a (.mu (.lolli a .recur))) := implicationUnfold a
+example : CutFree [.mu (seed (.mu (seed a)))] a := seedCompose a
+example (h : CutFree [a] b) : CutFree [(Body.bang (.tensor .recur (.lolli a .recur))).fill a]
+    ((Body.bang (.tensor .recur (.lolli a .recur))).fill b) := Body.mapProof _ h
+example (p q : Body) (h : forall i, CutFree [p.fill i] (q.fill i)) :
+    CutFree [.mu p] (.mu q) := bodyComparison p q h
+-- Exchange preserves two separate linear occurrences even around induction.
+example : CutFree [a,b,a] (.tensor (.mu (listBody a)) b) :=
+  .exchange (List.Perm.cons a (List.Perm.swap _ _ [])) (.tensorR (listBuild a 2) .id)
+example (i : Nat) : Not (Provable [.atom i] (.tensor (.atom i) (.atom i))) := noDuplication i
+example (i : Nat) : Not (Provable [.atom i] .one) := noDiscard i
+example (i : Nat) : Not (Provable [] (.atom i)) := consistency i
+example : Not (Provable [] .zero) := zeroConsistency
+example (i : Nat) : Not (Provable [.conj .one (.atom i)] (.bang (.atom i))) := noBangFromWith i
+example : Not (Provable [.mu (listBody (.atom 0))] .one) := noDiscardList
+example : Not (Provable [.conj (.atom 0) (.plus (.atom 1) (.atom 2))]
+    (.plus (.conj (.atom 0) (.atom 1)) (.conj (.atom 0) (.atom 2)))) := noDistribution
+example {g : Lucifer.Context} {c : Lucifer.Formula} :
+    Provable (g.map Formula.embed) (Formula.embed c) <-> Lucifer.CutFree g c := conservativeIff
+example {g : Context} {c : Formula} (h : Not (Provable g c)) :
+    Not (Phase.model.Valid g c) := countermodel h
+
+end Lucifer.Inductive.General.Tests
+
+namespace Lucifer.HigherOrder.Nominal.Inductive.Phase.Tests
+open Equational
+open Lucifer.HigherOrder.Quantified (identitySubstitution composeSubstitution liftSubstitution weakeningSubstitution)
+variable {S : Signature} {N K G H : List (Ty S.arity)}
+variable (i j : Scoped.Formula S N K) (x y : Predicate S N K)
+variable (hx : Candidate i x) (hy : Candidate j y)
+variable (w : World S N G) (v : World S N H) (args : Substitution S K G)
+variable (sigma : Substitution S G H) (legal : Admissible w v sigma)
+
+example : Natural (close x) := closeNatural x
+example : Closed (close x) := closeClosed x
+example (g : Scoped.Context S N G) (h : x w args g) :
+    close x v (composeSubstitution args sigma) (substituteContext sigma g) :=
+  closeNatural x args sigma legal g (enter hx.natural w args g h)
+example : Candidate (.tensor i j) (tensor x y) := hx.tensor hy
+example : Candidate (.conj i j) (meet x y) := hx.conj hy
+example : Candidate (.plus i j) (plus x y) := hx.plus hy
+example : Candidate (.lolli i j) (lolli x y) := hx.lolli hy
+example : Candidate (.bang i) (bang x) := hx.bang
+example : Candidate (Scoped.substituteFormula args i) (reindex args x) := hx.reindex args
+example (b : Body S N K G) : Candidate (b.fill i) (interpret x b) := fundamental b hx
+example (b : Body S N K G) (h : Included x y) : Included (interpret x b) (interpret y b) := interpretMonotone b h
+example (b : Body S N K G) :
+    @Eq (Predicate S N H) (interpret x (b.substitute sigma)) (reindex sigma (interpret x b)) :=
+  interpretSubstitution b x sigma
+example {L} (a : Body S N K G) (b : Body S N L K) (p : Predicate S N L) :
+    @Eq (Predicate S N G) (interpret p (Body.bind b a)) (interpret (interpret p b) a) := interpretBind a b p
+example (d : Scoped.Context S N G) (c : Scoped.Formula S N G) (test : Tests x w args d c) :
+    Tests x v (composeSubstitution args sigma) (substituteContext sigma d) (Scoped.substituteFormula sigma c) :=
+  test.transport sigma legal
+example (s : Ty S.arity) (allowed : List.Mem s N) :
+    x (w.fresh s allowed) (composeSubstitution args (weakeningSubstitution s))
+      (Scoped.weakenContext s [Scoped.substituteFormula args i]) :=
+  hx.natural args (weakeningSubstitution s) (Admissible.fresh w s allowed) _ (hx.identity w args)
+example (f : Equational.Fact S N G) : x (w.assume f) args [Scoped.substituteFormula args i] := hx.identity _ _
+example (s : Ty S.arity) (a : Scoped.Formula S N (s :: K)) (p : Predicate S N (s :: K))
+    (hp : Candidate a p) : Candidate (.all s a) (all p) := hp.all
+example (s : Ty S.arity) (a : Scoped.Formula S N (s :: K)) (p : Predicate S N (s :: K))
+    (hp : Candidate a p) : Candidate (.ex s a) (ex p) := hp.ex
+example (s : Ty S.arity) (allowed : List.Mem s N) (a : Scoped.Formula S N (s :: K))
+    (p : Predicate S N (s :: K)) (hp : Candidate a p) : Candidate (.nabla s allowed a) (nabla allowed p) := hp.nabla allowed
+-- Candidate construction preserves both ordinary and nominal binders around
+-- recursive calls with changed argument substitutions.
+example (s : Ty S.arity) (allowed : List.Mem s N) :
+    Candidate ((Body.bang (.nabla s allowed (.all s (.recur
+      (composeSubstitution (weakeningSubstitution s) (weakeningSubstitution s)))))).fill i)
+      (interpret x (.bang (.nabla s allowed (.all s (.recur
+        (composeSubstitution (weakeningSubstitution s) (weakeningSubstitution s))))))) := fundamental _ hx
+-- Repeated formal arguments may denote the same earlier fresh name.
+example (s : Ty S.arity) (allowed : List.Mem s N) (a : Scoped.Formula S N [s,s])
+    (p : Predicate S N [s,s]) (hp : Candidate a p) :
+    p (World.base (.fresh s allowed (.empty (S := S))))
+      ((fun z => match z with | .here => .var .here | .there .here => .var .here) : Substitution S [s,s] [s])
+      [Scoped.substituteFormula
+        ((fun z => match z with | .here => .var .here | .there .here => .var .here) : Substitution S [s,s] [s]) a] := hp.identity _ _
+example (b : Body S N K K) : Natural (least b) := leastNatural b
+example (b : Body S N K K) : Closed (least b) := leastClosed b
+example (b : Body S N K K) : PreFixed b (least b) := leastFold b
+example (b : Body S N K K) (pre : PreFixed b x) : Included (least b) x := leastInduction b (.intro i hx) pre
+-- This theorem intentionally requires actual fold/induction rule evidence.
+example (b : Body S N K K) (rules : InductionRules b i) : Candidate i (least b) := leastCandidate b i rules
+example (b : Body S N K K) (rules : InductionRules b i) : Included (least b) (interpret (least b) b) := leastUnfold b i rules
+example : Candidate (.zero : Scoped.Formula S N K) (least (.recur (identitySubstitution K))) := emptyCandidate
+example (g : Scoped.Context S N G) (no : Not (Equational.CutFree w g .zero)) :
+    Not (least (.recur (identitySubstitution K)) w args g) := fun h => no (emptyReflects w args g h)
+
+end Lucifer.HigherOrder.Nominal.Inductive.Phase.Tests
+
+namespace Lucifer.HigherOrder.Nominal.Equational.ConversionTests
+open Lucifer.HigherOrder.Quantified (identitySubstitution)
+variable {S : Signature} {N G H : List (Ty S.arity)}
+variable (w : World S N G) (v : World S N H)
+variable (a b c : Scoped.Formula S N G) (g d : Scoped.Context S N G)
+
+example (h : FormulaEqual w a b) : FormulaEqual w b a := h.symm
+example (h : FormulaEqual w a b) (k : FormulaEqual w b c) : FormulaEqual w a c := h.trans k
+example (h : FormulaEqual w a b) : Scoped.formulaSize a = Scoped.formulaSize b := h.size
+example (h : ContextEqual w g d) : g.length = d.length := h.length
+example (h : FormulaEqual w a b) (map : World.Map w v) :
+    FormulaEqual v (Scoped.substituteFormula map.terms a) (Scoped.substituteFormula map.terms b) := h.transport map
+example (h : FormulaEqual w a b) : CutFree w [a] b /\ CutFree w [b] a := h.derivesBoth
+example (h : FormulaEqual w a b) : CutFree w [.lolli b c] (.lolli a c) :=
+  (FormulaEqual.lolli h.symm (FormulaEqual.refl w c)).derives
+example (p : CutFree w g a) (context : ContextEqual w g d) (conclusion : FormulaEqual w a b) :
+    CutFree w d b := convertCutFree p context conclusion
+example (p : Provable w g a) (map : World.Map w v) (d : Scoped.Context S N H) (b : Scoped.Formula S N H)
+    (context : ContextEqual v (substituteContext map.terms g) d)
+    (conclusion : FormulaEqual v (Scoped.substituteFormula map.terms a) b) : Provable v d b :=
+  convertDerivation p map context conclusion
+example (s : Ty S.arity) (allowed : List.Mem s N) (a b : Scoped.Formula S N (s :: G))
+    (h : FormulaEqual (w.fresh s allowed) a b) :
+    CutFree w [.nabla s allowed a, .nabla s allowed a]
+      (.tensor (.nabla s allowed b) (.nabla s allowed b)) :=
+  convertCutFree (.tensorR .id .id) (ContextEqual.refl w _)
+    (.tensor (.nabla h) (.nabla h))
+-- Congruence cannot merge or erase linear occurrences.
+example : Not (ContextEqual w [a,a] [a]) := by
+  intro h
+  have impossible := h.length
+  cases impossible
+example : Not (ContextEqual w [a] []) := by
+  intro h
+  cases h
+example : Not (FormulaEqual w (.conj .one a) (.bang a)) := by
+  intro h
+  cases h
+-- Equality of the test itself may change both endpoints. The consumer's
+-- world contains the changed test, and derives the original fact from it.
+example {s} (t u t' u' : Term S G s)
+    (left : w.Proves (.equal t t')) (right : w.Proves (.equal u u')) :
+    CutFree w [.equal t' u'] (.equal t u) :=
+  convertCutFree (Derives.testL (.equal t u) (.equalR (.hyp (.head _)) .oneR))
+    (.cons (.equal left right) .nil) (FormulaEqual.refl w _)
+example {s} (t u : Term S G s) (body : Scoped.Formula S N (s :: G))
+    (related : w.Proves (.equal t u)) (p : CutFree w g (Scoped.instantiate s t body)) :
+    CutFree w g (Scoped.instantiate s u body) := by
+  apply convertCutFree p (ContextEqual.refl w g)
+  apply FormulaEqual.instances
+  intro r z
+  cases z with
+  | here => exact related
+  | there z => exact .refl _
+-- The same structural transformer preserves known countermodels; allowing
+-- equality conversion still supplies no unpaid resource occurrences.
+example (hist : Scoped.History S N G) (p : CutFree (World.base hist) [token] a)
+    (related : FormulaEqual (World.base hist) a (.tensor token token)) : False :=
+  noDuplication hist ((convertCutFree p (ContextEqual.refl _ _) related).ofCutFree .full)
+example (hist : Scoped.History S N G) (p : CutFree (World.base hist) [token] a)
+    (related : FormulaEqual (World.base hist) a .one) : False :=
+  noDiscard hist ((convertCutFree p (ContextEqual.refl _ _) related).ofCutFree .full)
+end Lucifer.HigherOrder.Nominal.Equational.ConversionTests
+
+namespace Lucifer.HigherOrder.Nominal.Inductive.Phase.EqualityTests
+open Equational
+open Lucifer.HigherOrder.Quantified (identitySubstitution composeSubstitution weakeningSubstitution)
+variable {S : Signature} {N K L G H : List (Ty S.arity)}
+variable (w : World S N G) (v : World S N H) (args args' : Substitution S K G)
+variable (i : Scoped.Formula S N K) (x : Predicate S N K) (hx : EqualityCandidate i x)
+
+example : EqualityCandidate i (equalProof i) := EqualityCandidate.proof i
+example : @Eq (Predicate S N K) (proof i) (equalProof i) := proofEqualsEqualProof i
+example (h : ArgsEqual w args args') (g : Scoped.Context S N G) (p : proof i w args g) :
+    proof i w args' g := proofRespectful i w args args' h g p
+example (h : ArgsEqual w args args') (g : Scoped.Context S N G) (p : x w args g) :
+    x w args' g := hx.respectful w args args' h g p
+example (b : Body S N K G) : EqualityCandidate (b.fill i) (equalityInterpret x b) := equalityFundamental b hx
+example (b : Body S N K G) : @Eq (Predicate S N G) (equalityInterpret x b) (interpret x b) :=
+  equalityInterpretEq b x
+example (b : Body S N K G) : Respectful (interpret x b) := interpretRespectful hx.respectful b
+example (sigma : Substitution S K L) :
+    @Eq (Predicate S N L) (equalProof (Scoped.substituteFormula sigma i)) (reindex sigma (equalProof i)) :=
+  equalProofSubstitution sigma i
+example (b : Body S N K G) (sigma : Substitution S G H) :
+    @Eq (Predicate S N H) (equalityInterpret x (b.substitute sigma)) (reindex sigma (equalityInterpret x b)) :=
+  equalityInterpretSubstitution b x sigma
+example (a : Body S N K G) (b : Body S N L K) (y : Predicate S N L) :
+    @Eq (Predicate S N G) (equalityInterpret y (Body.bind b a)) (equalityInterpret (equalityInterpret y b) a) :=
+  equalityInterpretBind a b y
+-- Both arguments can name the same nominal declaration; no distinctness
+-- constraint is hidden in the candidate's formal parameter context.
+example (s : Ty S.arity) (allowed : List.Mem s N) (i : Scoped.Formula S N [s,s]) :
+    equalProof i (World.base (.fresh s allowed (.empty (S := S))))
+      ((fun z => match z with | .here => .var .here | .there .here => .var .here) : Substitution S [s,s] [s])
+      [Scoped.substituteFormula
+        ((fun z => match z with | .here => .var .here | .there .here => .var .here) : Substitution S [s,s] [s]) i] :=
+  (equalProofCandidate i).identity _ _
+example (s : Ty S.arity) (allowed : List.Mem s N) :
+    EqualityCandidate ((Body.bang (.nabla s allowed (.all s (.recur
+      (composeSubstitution (weakeningSubstitution s) (weakeningSubstitution s)))))).fill i)
+      (equalityInterpret x (.bang (.nabla s allowed (.all s (.recur
+        (composeSubstitution (weakeningSubstitution s) (weakeningSubstitution s))))))) := equalityFundamental _ hx
+example (b : Body S N K K) : Natural (equalityLeast b) := equalityLeastNatural b
+example (b : Body S N K K) : Closed (equalityLeast b) := equalityLeastClosed b
+example (b : Body S N K K) : Respectful (equalityLeast b) := equalityLeastRespectful b
+example (b : Body S N K K) : EqualityPreFixed b (equalityLeast b) := equalityLeastFold b
+example (b : Body S N K K) (pre : EqualityPreFixed b x) : Included (equalityLeast b) x :=
+  equalityLeastInduction b (.intro i hx) pre
+-- The induction interface remains an explicit hypothesis here, rather than
+-- a hidden rule added to the existing combined judgment.
+example (b : Body S N K K) (rules : InductionRules b i) : EqualityCandidate i (equalityLeast b) :=
+  equalityLeastCandidate b i rules
+example (b : Body S N K K) (rules : InductionRules b i) :
+    Included (equalityLeast b) (equalityInterpret (equalityLeast b) b) := equalityLeastUnfold b i rules
+example : EqualityCandidate (.zero : Scoped.Formula S N K) (equalityLeast (.recur (identitySubstitution K))) :=
+  emptyEqualityCandidate
+example (g : Scoped.Context S N G) (no : Not (Equational.CutFree w g .zero)) :
+    Not (equalityLeast (.recur (identitySubstitution K)) w args g) := fun h => no (emptyEqualityReflects w args g h)
+end Lucifer.HigherOrder.Nominal.Inductive.Phase.EqualityTests
+
+namespace Lucifer.HigherOrder.Nominal.Inductive.Kernel.Regression
+open Equational
+open Lucifer.HigherOrder.Quantified (identitySubstitution composeSubstitution weakeningSubstitution)
+variable {S : Signature} {N K G H : List (Ty S.arity)}
+variable (w : World S N G) (b : Body S N K K) (i : Formula S N K)
+variable (args args' : Substitution S K G)
+
+-- Actual object rules, including arbitrary invariants containing fixed points.
+example : CutFree w [substituteFormula args (b.fill (definition b))] (.mu b args) := fold b w args
+example : CutFree w [.mu b args] (substituteFormula args (b.fill (definition b))) := unfold b w args
+example (step : CutFree (parameterWorld K) [b.fill i] i) :
+    CutFree w [.mu b args] (substituteFormula args i) := induction b w args step
+example (eq : SubstitutionsEqual w args args') : CutFree w [.mu b args] (.mu b args') := muEquality w b args args' eq
+example : CutFree w [] (.mu (listBody i) args) := listNil w i args
+example : CutFree w [substituteFormula args i, .mu (listBody i) args] (.mu (listBody i) args) := listCons w i args
+example : CutFree w (List.replicate 5 (substituteFormula args i)) (.mu (listBody i) args) := listBuild w i args 5
+example : CutFree w [.mu (.recur (identitySubstitution K)) args] .zero := emptyRecursion w args
+example : CutFree w [.mu (.plus (.fixed (definition b)) (.recur (identitySubstitution K))) args] (.mu b args) :=
+  seedNested w b args
+example (s : Ty S.arity) (allowed : List.Mem s N) :
+    CutFree w [.mu (.nabla s allowed (.recur (weakeningSubstitution s))) args] .zero := genericEmpty w s allowed args
+
+-- Cut is eliminated even when the cut formula itself is inductive.
+example (d : Context S N G) (c : Formula S N G) (client : CutFree w (.mu (listBody i) args :: d) c) :
+    CutFree w (List.replicate 3 (substituteFormula args i) ++ d) c := listUse w i args 3 client
+example (g d : Context S N G) (a c : Formula S N G)
+    (p : CutFree w g a) (q : CutFree w (a :: d) c) : CutFree w (g ++ d) c := cutAdmissible p q
+example (g : Context S N G) (a : Formula S N G) (p : Provable w g a) : CutFree w g a := cutElimination p
+example (g : Context S N G) (a : Formula S N G) : Provable w g a <-> CutFree w g a := provableIffCutFree
+example (g : Context S N G) (a : Formula S N G) (p : Provable w g a) : Phase.Realizes w g a := candidateSoundness p
+
+-- Linear constructors and eigenvariable rules remain available around mu.
+example : CutFree w [.mu b args, .mu b args'] (.tensor (.mu b args) (.mu b args')) := .tensorR .id .id
+example : CutFree w [] (.lolli (.mu b args) (.mu b args)) := .lolliR .id
+example : CutFree w [.bang (.mu b args)] (.tensor (.mu b args) (.mu b args)) :=
+  .contract (.tensorR (.derelict .id) (.derelict .id))
+example : CutFree w [.bang (.mu b args)] .one := .weaken .oneR
+example : CutFree w [.plus (.mu b args) (.mu b args)] (.mu b args) := .plusL .id .id
+example : CutFree w [.conj (.mu b args) (.mu b args)] (.mu b args) := .withL1 .id
+example (s : Ty S.arity) : CutFree w [] (.all s (.lolli
+    (weakenFormula s (.mu b args)) (weakenFormula s (.mu b args)))) := .allR (.lolliR .id)
+example (s : Ty S.arity) (t : Term S G s) (a : Formula S N (s :: G)) :
+    CutFree w [instantiate s t a] (.ex s a) := .exR .id
+example (s : Ty S.arity) (allowed : List.Mem s N) (a : Formula S N (s :: G)) :
+    CutFree w [.nabla s allowed a] (.nabla s allowed a) := .generic .id
+example (s : Ty S.arity) (allowed : List.Mem s N) :
+    CutFree w [] (.nabla s allowed .one) := .nablaR .oneR
+
+-- Scope transport and pointwise argument equality preserve the entire judgment.
+example (v : World S N H) (sigma : Substitution S G H) (legal : Admissible w v sigma)
+    (g : Context S N G) (a : Formula S N G) (p : CutFree w g a) :
+    CutFree v (substituteContext sigma g) (substituteFormula sigma a) := substituteWith p sigma legal
+example (g d : Context S N G) (a c : Formula S N G) (p : CutFree w g a)
+    (eqg : ContextEqual w g d) (eqa : FormulaEqual w a c) : CutFree w d c := convertCutFree p eqg eqa
+example : Phase.EqualityCandidate (definition b) (Phase.least (Phase.interpretBody b)) :=
+  Phase.muCandidate b (Phase.interpretBody b) (Phase.interpretBodyMonotone b) (fun h => Phase.bodyCandidate b h)
+example : Phase.EqualityCandidate (.mu b args) (Phase.interpretFormula (.mu b args)) := Phase.formulaCandidate _
+example (a : Formula S N G) (sigma : Substitution S G H) :
+    @Eq (Phase.Predicate S N H) (Phase.interpretFormula (substituteFormula sigma a))
+      (Phase.reindex sigma (Phase.interpretFormula a)) := Phase.interpretFormulaSubstitution a sigma
+example : @Eq (Phase.Predicate S N K) (Phase.interpretFormula (b.fill i))
+    (Phase.interpretBody b (Phase.interpretFormula i)) := Phase.interpretBodyFill b i
+
+-- Independent resource-model checks include derivations with cut and induction.
+example (g : Context S N G) (a : Formula S N G) (p : Provable w g a) : Valid w g a := soundness p
+example (hist : Scoped.History S N G) : Not (Provable (World.base hist) [] .zero) := consistency hist
+example (hist : Scoped.History S N G) : Not (Provable (World.base hist) [token] .one) := noDiscard hist
+example (hist : Scoped.History S N G) : Not (Provable (World.base hist) [token] (.tensor token token)) := noDuplication hist
+example (hist : Scoped.History S N G) : Not (Provable (World.base hist) [] (.mu (.recur (identitySubstitution K)) args)) :=
+  noEmptyRecursion hist args
+end Lucifer.HigherOrder.Nominal.Inductive.Kernel.Regression
+
+namespace Lucifer.HigherOrder.Nominal.Inductive.Kernel.ConservativeRegression
+open Equational
+variable {S : Signature} {N G : List (Ty S.arity)}
+example (w : World S N G) (g : Scoped.Context S N G) (c : Scoped.Formula S N G) :
+    Provable w (embedContext g) (embed c) <-> Equational.Provable w g c := coreConservative
+example (w : World S N G) (g : Context S N G) (c : Formula S N G) (p : Provable w g c)
+    (hg : NoMuContext g) (hc : NoMu c) : Equational.CutFree w (eraseContext g) (erase c) := coreReflection p hg hc
+example (w : World S N G) (g : Scoped.Context S N G) (c : Scoped.Formula S N G) (p : Equational.CutFree w g c) :
+    CutFree w (embedContext g) (embed c) := embedDerivation p
+example (c : Scoped.Formula S N G) : erase (embed c) = c := eraseEmbed c
+example (g : Scoped.Context S N G) : eraseContext (embedContext g) = g := eraseEmbedContext g
+example (c : Scoped.Formula S N G) : NoMu (embed c) := noMuEmbed c
+example (w : World S N G) (a b c : Formula S N G) :
+    Valid w [.conj a (.plus b c)] (.plus (.conj a b) (.conj a c)) := resourceDistribution w a b c
+example : Not (forall {H} (hist : Scoped.History S N H) (g : Context S N H) (c : Formula S N H),
+    Valid (World.base hist) g c -> Provable (World.base hist) g c) := supportedResourceIncomplete
+example (i : Nat) : Not (Provable (S := S) (N := N) (World.base .empty)
+    [embed (Equational.embedPropositional (.conj .one (.atom i)))]
+    (embed (Equational.embedPropositional (.bang (.atom i))))) := noBangFromWith i
+end Lucifer.HigherOrder.Nominal.Inductive.Kernel.ConservativeRegression
+
+namespace Lucifer.HigherOrder.Nominal.Inductive.Kernel.Predicate.Regression
+open Equational
+open Lucifer.HigherOrder.Quantified (identitySubstitution composeSubstitution)
+variable {S : Signature} {N K L G H : List (Ty S.arity)} {P Q R : List (List (Ty S.arity))}
+variable (a : Template S N P G) (b : Definition S N P K G)
+variable (rho eta : Assignment S N P) (theta : Replacement S N P Q) (tau : Replacement S N Q R)
+variable (sigma : Substitution S G H)
+
+example : a.bind identity = a := a.bindIdentity
+example : b.bind identity = b := b.bindIdentity
+example : (a.bind theta).bind tau = a.bind (fun i => (theta i).bind tau) := a.bindComposition theta tau
+example : (b.bind theta).bind tau = b.bind (fun i => (theta i).bind tau) := b.bindComposition theta tau
+example : (a.substitute sigma).bind theta = (a.bind theta).substitute sigma := a.bindSubstitution theta sigma
+example : (b.substitute sigma).bind theta = (b.bind theta).substitute sigma := b.bindSubstitution theta sigma
+example : (a.substitute sigma).instantiate rho = substituteFormula sigma (a.instantiate rho) := a.instantiateSubstitution rho sigma
+example : (b.substitute sigma).instantiate rho = Body.substitute sigma (b.instantiate rho) := b.instantiateSubstitution rho sigma
+example (delta : Assignment S N Q) : (a.bind theta).instantiate delta = a.instantiate (fun i => (theta i).instantiate delta) :=
+  a.instantiateBind theta delta
+example (delta : Assignment S N Q) : (b.bind theta).instantiate delta = b.instantiate (fun i => (theta i).instantiate delta) :=
+  b.instantiateBind theta delta
+
+-- An added predicate slot is distinct from every ordinary variable binder.
+example (t : Template S N P K) : (a.weaken).bind (opening t) = a := a.openWeaken t
+example (t : Template S N (K :: P) G) (u : Template S N P K) :
+    (t.bind (lift theta)).bind (opening (u.bind theta)) = (t.bind (opening u)).bind theta := t.liftOpening u theta
+example (t : Template S N (K :: P) G) (u : Template S N P K) :
+    (t.bind (opening u)).instantiate rho = t.instantiate (extendAssignment (u.instantiate rho) rho) := t.instantiateOpening u rho
+example (t : Definition S N (L :: P) K G) (u : Template S N P L) :
+    (t.bind (opening u)).instantiate rho = t.instantiate (extendAssignment (u.instantiate rho) rho) := t.instantiateOpening u rho
+
+-- Bound term variables can be passed into formulas of any simple type.
+example (s : Ty S.arity) (f : Formula S N [s]) :
+    (Template.all s parameter).instantiate (singleAssignment f) = .all s f := allParameterInstance s f
+example (s : Ty S.arity) (f : Formula S N [s]) :
+    (Template.ex s parameter).instantiate (singleAssignment f) = .ex s f := exParameterInstance s f
+example (s : Ty S.arity) (allowed : List.Mem s N) (f : Formula S N [s]) :
+    (Template.nabla s allowed parameter).instantiate (singleAssignment f) = .nabla s allowed f := nablaParameterInstance s allowed f
+example (s t : Ty S.arity) (f : Formula S N [.arrow s t]) :
+    (Template.all (.arrow s t) parameter).instantiate (singleAssignment f) = .all (.arrow s t) f := allParameterInstance _ f
+
+-- Parameters may have different arities and opposite variances.
+example (args : Substitution S K G) (args' : Substitution S L G) :
+    (Template.lolli (.hole (.here : Slot [K,L] K) args) (.hole (.there .here) args') : Template S N [K,L] G).checkVariance
+      (fun i => match i with | .here => false | .there .here => true | .there (.there j) => nomatch j) true = true := rfl
+example : (listTemplate : Template S N [K] K).checkVariance (fun _ => true) true = true := listCovariant
+example : (negativeTemplate : Template S N [K] K).checkVariance (fun _ => false) true = true := negativeContravariant
+example : (negativeTemplate : Template S N [K] K).checkVariance (fun _ => true) true = false := negativeNotCovariant
+example : (mixedTemplate : Template S N [K] K).checkVariance (fun _ => true) true = false := mixedNotCovariant
+example : (mixedTemplate : Template S N [K] K).checkVariance (fun _ => false) true = false := mixedNotContravariant
+example (f : Formula S N K) : listTemplate.instantiate (singleAssignment f) = definition (listBody f) := listInstance f
+example (f g : Formula S N K) (h : CutFree (parameterWorld K) [f] g) :
+    CutFree (parameterWorld K) [definition (listBody f)] (definition (listBody g)) := listParameterMap f g h
+example (t : Template S N [K] K) : listTemplate.bind (fun i => match i with | .here => t | .there j => nomatch j) =
+    .mu (.plus (.fixed (.fixed .one)) (.tensor (.fixed t) (.recur (identitySubstitution K)))) (identitySubstitution K) := listReplacement t
+example : Not (Provable (S := S) (N := N) (World.base .empty) [.lolli .zero .zero] (.lolli .one .zero)) := noCovariantAntecedent
+example : Not (forall (t : Template S N [[]] []) (r e : Assignment S N [[]]), UniformLe r e ->
+    CutFree (World.base .empty) [t.instantiate r] (t.instantiate e)) := notEveryTemplateMonotone
+
+-- Proof transport preserves both occurrences of a repeated linear assumption.
+example (w : World S N G) (eq : Equivalent rho eta) :
+    CutFree w [a.instantiate eta, a.instantiate eta] (.tensor (a.instantiate eta) (a.instantiate eta)) :=
+  transportCutFree [a,a] (.tensor a a) (fun t _ => t.relatedEquivalent (.intro eq.right eq.left))
+    ((Template.tensor a a).relatedEquivalent eq) w (.tensorR .id .id)
+example (w : World S N G) (g : List (Template S N P G)) (eq : Equivalent rho eta) :
+    Provable w (g.map (Template.instantiate rho)) (a.instantiate rho) <->
+      Provable w (g.map (Template.instantiate eta)) (a.instantiate eta) := equivalentProvable g a eq w
+example (w : World S N G) (signs : Directions P) (ok : a.checkVariance signs true = true) (h : Directed signs rho eta) :
+    CutFree w [a.instantiate rho] (a.instantiate eta) := a.varianceMap signs ok h w
+example (w : World S N G) (eq : Equivalent rho eta) :
+    CutFree w [a.instantiate rho] (a.instantiate eta) /\ CutFree w [a.instantiate eta] (a.instantiate rho) := a.congruent eq w
+
+-- Semantic substitution and variance range over arbitrary supported relations.
+example (M : Scoped.SupportedModel S N) (v : Valuation M Q) :
+    (a.bind theta).meaning M v = a.meaning M (fun i => (theta i).meaning M v) := a.meaningBind M v theta
+example (M : Scoped.SupportedModel S N) (v : Valuation M Q) :
+    (b.bind theta).meaning M v = b.meaning M (fun i => (theta i).meaning M v) := b.meaningBind M v theta
+example (M : Scoped.SupportedModel S N) :
+    a.meaning M (formulaValuation M rho) = Formula.meaning M (a.instantiate rho) := a.meaningInstantiate M rho
+example (M : Scoped.SupportedModel S N) :
+    b.meaning M (formulaValuation M rho) = Body.meaning M (b.instantiate rho) := b.meaningInstantiate M rho
+example (M : Scoped.SupportedModel S N) (v : Valuation M P) (env : Environment M.toModel H) :
+    (a.substitute sigma).interp M v env = a.interp M v (substituteEnvironment M.toModel sigma env) := a.interpSubstitution M v sigma env
+example (M : Scoped.SupportedModel S N) (v : Valuation M Q) (env : Environment M.toModel G) :
+    (a.bind theta).interp M v env = a.interp M (fun i => (theta i).meaning M v) env := a.interpBind M v theta env
+example (M : Scoped.SupportedModel S N) (env : Environment M.toModel G) :
+    a.interp M (formulaValuation M rho) env = Kernel.interp M (a.instantiate rho) env := a.interpInstantiate M rho env
+example (M : Scoped.SupportedModel S N) (v v' : Valuation M P) (signs : Directions P)
+    (ok : a.checkVariance signs true = true) (h : SemanticDirected M signs v v') :
+    forall env r, a.interp M v env r -> a.interp M v' env r := a.semanticVariance M signs ok h
+example (M : Scoped.SupportedModel S N) (v : Valuation M P) (d : Definition S N P K K) :
+    (d.operator M v).toFun (d.least M v) = d.least M v := d.leastFixed M v
+example (M : Scoped.SupportedModel S N) (v : Valuation M P) (d : Definition S N P K K) :
+    M.action.RelationMonotone (M.toModel.envSpace K) (d.operator M v) := d.operatorMonotone M v
+
+-- Substitution certificates compose, including two polarity reversals.
+example (signs : Directions P) (positive : Bool) :
+    (a.substitute sigma).checkVariance signs positive = a.checkVariance signs positive := a.varianceSubstitution sigma signs positive
+example (signs : Directions P) (positive : Bool) :
+    (b.substitute sigma).checkVariance signs positive = b.checkVariance signs positive := b.varianceSubstitution sigma signs positive
+example (sourceSigns : Directions P) (targetSigns : Directions Q) (positive : Bool)
+    (steps : forall {J} (i : Slot P J), (theta i).checkVariance targetSigns (sourceSigns i) = true)
+    (ok : a.checkVariance sourceSigns positive = true) :
+    (a.bind theta).checkVariance targetSigns positive = true := a.varianceBind theta sourceSigns targetSigns positive steps ok
+example (sourceSigns : Directions P) (targetSigns : Directions Q) (positive : Bool)
+    (steps : forall {J} (i : Slot P J), (theta i).checkVariance targetSigns (sourceSigns i) = true)
+    (ok : b.checkVariance sourceSigns positive = true) :
+    (b.bind theta).checkVariance targetSigns positive = true := b.varianceBind theta sourceSigns targetSigns positive steps ok
+example : ((negativeTemplate : Template S N [K] K).bind
+    (fun i => match i with | .here => negativeTemplate | .there j => nomatch j)).checkVariance (fun _ => true) true = true := rfl
+example : ((listTemplate : Template S N [K] K).bind
+    (fun i => match i with | .here => listTemplate | .there j => nomatch j)).checkVariance (fun _ => true) true = true := rfl
+example : (a.weaken (K := K)).bind (lift theta) = (a.bind theta).weaken := a.weakenBind theta
+example : @Eq (Replacement S N (K :: P) (K :: P)) (lift identity) identity := liftIdentity
+example : @Eq (Replacement S N (K :: P) (K :: R)) (fun i => (lift theta i).bind (lift tau))
+    (lift (fun i => (theta i).bind tau)) := liftComposition theta tau
+end Lucifer.HigherOrder.Nominal.Inductive.Kernel.Predicate.Regression
+
+namespace Lucifer.Nominal.Sets.FamilyRegression
+variable {M : ResourceModel} (R : ResourceAction M) {n : Nat} (X : Fin n -> Space.{0})
+variable (F : Map (R.families X) (R.families X))
+
+example (p : (R.families X).Carrier) : (R.unpackFamily X).toFun ((R.packFamily X).toFun p) = p := R.unpackPack X p
+example (p : (R.relations (Space.finiteSum n X)).Carrier) :
+    (R.packFamily X).toFun ((R.unpackFamily X).toFun p) = p := R.packUnpack X p
+example (p : (R.families X).Carrier) (h : R.FamilyPreFixed X F p) :
+    R.FamilyBelow X (R.familyLeast X F) p := R.familyLeastInduction X F h
+example (h : R.FamilyMonotone X F) : F.toFun (R.familyLeast X F) = R.familyLeast X F := R.familyLeastFixed X F h
+example (h : R.FamilyMonotone X F) : R.FamilyPreFixed X F (R.familyLeast X F) := R.familyLeastFold X F h
+example (h : R.FamilyMonotone X F) : R.FamilyBelow X (R.familyLeast X F) (F.toFun (R.familyLeast X F)) := R.familyLeastUnfold X F h
+example (H : Map (R.families X) (R.families X)) (h : R.FamilyMonotone X H)
+    (le : forall p, R.FamilyBelow X (F.toFun p) (H.toFun p)) :
+    R.FamilyBelow X (R.familyLeast X F) (R.familyLeast X H) := R.familyLeastMonotone X F H h le
+example (p : Permutation) : R.familyLeast X (Map.rename p F) = (R.families X).action.act p (R.familyLeast X F) := R.familyLeastRename X F p
+example (p : (R.families (fun i : Fin 0 => nomatch i)).Carrier) :
+    R.familyLeast (fun i : Fin 0 => nomatch i) (Map.identity _) = p := by funext i; nomatch i
+end Lucifer.Nominal.Sets.FamilyRegression
+
+namespace Lucifer.Nominal.Sets.BekicRegression
+variable {M : ResourceModel} (R : ResourceAction M) (X Y : Space.{0})
+variable (F : Map (R.binaryRelations X Y) (R.relations X)) (G : Map (R.binaryRelations X Y) (R.relations Y))
+variable (mf : R.BinaryMonotone X Y F) (mg : R.BinaryMonotone X Y G)
+example : R.binaryLeast X Y F G = R.bekicPair X Y F G := R.bekicDecomposition X Y F G mf mg
+example : F.toFun (R.bekicPair X Y F G) = (R.bekicPair X Y F G).1 /\
+    G.toFun (R.bekicPair X Y F G) = (R.bekicPair X Y F G).2 := R.bekicFixed X Y F G mf mg
+example (p : (R.relations X).Carrier) (q : (R.relations Y).Carrier)
+    (fp : R.RelationBelow X (F.toFun (p,q)) p) (gq : R.RelationBelow Y (G.toFun (p,q)) q) :
+    R.BinaryBelow X Y (R.bekicPair X Y F G) (p,q) := R.bekicInduction X Y F G mf mg p q fp gq
+example (p : (R.binaryRelations X Y).Carrier) :
+    (R.familyToBinary X Y).toFun ((R.binaryToFamily X Y).toFun p) = p := R.binaryRoundTrip X Y p
+example (p : (R.families (ResourceAction.binaryDomains X Y)).Carrier) :
+    (R.binaryToFamily X Y).toFun ((R.familyToBinary X Y).toFun p) = p := R.binaryFamilyRoundTrip X Y p
+end Lucifer.Nominal.Sets.BekicRegression
+
+namespace Lucifer.HigherOrder.Nominal.Inductive.Kernel.Predicate.Family.Regression
+open Lucifer.Nominal.Sets
+variable {S : Signature} {N K G : List (Ty S.arity)} {P : List (List (Ty S.arity))}
+variable (M : Scoped.SupportedModel S N) (F : System S N P)
+
+example (p : Valuation M P) : @Eq (Valuation M P) ((unpackValuation M P).toFun ((packValuation M P).toFun p)) p := unpackPackValuation M p
+example (p : (M.action.relations (argumentSpace M P)).Carrier) :
+    (packValuation M P).toFun ((unpackValuation M P).toFun p) = p := packUnpackValuation M p
+example (p : Valuation M P) (a : Template S N P G) (env : Environment M.toModel G) :
+    (a.jointMeaning M).toFun (p,env) = (a.meaning M p).toFun env := a.jointAgreement M p env
+example (p : Valuation M P) (a : Definition S N P K G) (env : Environment M.toModel G) (q : (predicateSpace M K).Carrier) :
+    (a.jointMeaning M).toFun (p,(env,q)) = (a.meaning M p).toFun (env,q) := a.jointAgreement M p env q
+example (p : Valuation M P) (a : Definition S N P K K) :
+    (a.jointOperator M).toFun p = a.operator M p := a.jointOperatorAgreement M p
+example (p : Valuation M P) : @Eq (Valuation M P) ((F.operator M).toFun p) (fun i => (F.body i).meaning M p) := F.operatorAgreement M p
+example : Monotone M (F.operator M) := F.operatorMonotone M
+example (i : Slot P K) : (F.body i).meaning M (F.meaning M) = F.meaning M i := F.equation M i
+example (i : Slot P K) (env : Environment M.toModel K) (r : M.resources.pcm.Resource)
+    (h : (F.body i).interp M (F.meaning M) env r) : ((F.meaning M i).toFun env).predicate.toFun r := F.fold M i env r h
+example (i : Slot P K) (env : Environment M.toModel K) (r : M.resources.pcm.Resource)
+    (h : ((F.meaning M i).toFun env).predicate.toFun r) : (F.body i).interp M (F.meaning M) env r := F.unfold M i env r h
+example (p : Valuation M P)
+    (step : forall {J} (i : Slot P J) env r, (F.body i).interp M p env r -> ((p i).toFun env).predicate.toFun r) :
+    Below M (F.meaning M) p := F.induction M p step
+example (H : System S N P)
+    (h : forall p : Valuation M P, forall {J} (i : Slot P J) env r, (F.body i).interp M p env r -> (H.body i).interp M p env r) :
+    Below M (F.meaning M) (H.meaning M) := F.meaningMonotone M H h
+example (a : Formula S N K) : @Eq (Valuation M [K,K]) ((seedCycle a).meaning M) (seedValuation M a) := seedCycleExact M a
+example (i : Slot [K,K] K) (env : Environment M.toModel K) (r : M.resources.pcm.Resource) :
+    Not ((((seedCycle (Formula.zero : Formula S N K)).meaning M i).toFun env).predicate.toFun r) := emptyCycle M i env r
+example (env : Environment M.toModel K) (r : M.resources.pcm.Resource) :
+    Not ((((nested : System S N [K]).meaning M .here).toFun env).predicate.toFun r) := nestedEmpty M env r
+example (s : Ty S.arity) (a : Formula S N []) (b : Formula S N [s]) :
+    ((heterogeneous s a b).body .here).checkVariance (fun _ => true) true = true := rfl
+example (s : Ty S.arity) (a : Formula S N []) (b : Formula S N [s]) :
+    ((heterogeneous s a b).body (.there .here)).checkVariance (fun _ => true) true = true := rfl
+example : ((nested : System S N [K]).body .here).checkVariance (fun _ => true) true = true := rfl
+example : Not (((Template.lolli (.hole .here (Quantified.identitySubstitution K)) (.fixed .zero)) : Template S N [K] K).checkVariance
+    (fun _ => true) true = true) := Bool.noConfusion
+example (r : Lucifer.Nominal.Bag) :
+    ((((seedCycle (token : Formula S N [])).meaning (scopedBagModel S N) .here).toFun ()).predicate.toFun r <->
+      r = Lucifer.Nominal.Bag.single 0) := seedTokenMeaning r
+example : Not ((((seedCycle (token : Formula S N [])).meaning (scopedBagModel S N) .here).toFun ()).predicate.toFun Lucifer.Nominal.Bag.empty) := seedTokenNotEmpty
+example : Not ((scopedBagModel S N).resources.pcm.star
+    ((((seedCycle (token : Formula S N [])).meaning (scopedBagModel S N) .here).toFun ()).predicate.toFun)
+    ((((seedCycle (token : Formula S N [])).meaning (scopedBagModel S N) .here).toFun ()).predicate.toFun)
+    (Lucifer.Nominal.Bag.single 0)) := seedTokenNotDuplicated
+
+example (invariants : Assignment S N P) (proofs : Obligations .full F invariants) :
+    Obligations .free F invariants := normalizeObligations F invariants proofs
+example (invariants : Assignment S N P) : Obligations .full F invariants <-> Obligations .free F invariants :=
+  obligationsIffCutFree F invariants
+example (invariants : Assignment S N P) (proofs : Obligations .full F invariants) :
+    Below M (F.meaning M) (formulaValuation M invariants) := F.proofInduction invariants proofs M
+example (a : Formula S N K) : Obligations .free (seedCycle a) (seedAssignment a) := seedObligations a
+example (a : Formula S N K) : Below M ((seedCycle a).meaning M) (formulaValuation M (seedAssignment a)) :=
+  (seedCycle a).proofInduction (seedAssignment a) (seedObligations a) M
+end Lucifer.HigherOrder.Nominal.Inductive.Kernel.Predicate.Family.Regression
+
+namespace Lucifer.HigherOrder.Nominal.Inductive.Kernel.Predicate.Candidates.Regression
+open Equational
+open Lucifer.HigherOrder.Quantified (identitySubstitution)
+variable {S : Signature} {N K G H : List (Ty S.arity)} {P Q : List (List (Ty S.arity))}
+variable (a : Template S N P G) (b : Definition S N P K G)
+variable (rho eta : Assignment S N P) (v z : Valuation S N P)
+variable (F : Family.System S N P)
+
+-- All connectives share the candidate/substitution laws, including local mu.
+example (h : Represents rho v) : Phase.EqualityCandidate (a.instantiate rho) (interpret v a) := representation a h
+example (h : Represents rho v) (i : Formula S N K) (x : Phase.Predicate S N K)
+    (hx : Phase.EqualityCandidate i x) :
+    Phase.EqualityCandidate ((b.instantiate rho).fill i) (interpretDefinition v b x) := definitionRepresentation b h hx
+example (sigma : Substitution S G H) :
+    @Eq (Phase.Predicate S N H) (interpret v (a.substitute sigma)) (Phase.reindex sigma (interpret v a)) := substitution v a sigma
+example (sigma : Substitution S G H) (x : Phase.Predicate S N K) :
+    @Eq (Phase.Predicate S N H) (interpretDefinition v (b.substitute sigma) x)
+      (Phase.reindex sigma (interpretDefinition v b x)) := definitionSubstitution v b sigma x
+example (theta : Replacement S N P Q) (u : Valuation S N Q) :
+    @Eq (Phase.Predicate S N G) (interpret u (a.bind theta))
+      (interpret (fun i => interpret u (theta i)) a) := replacement a theta u
+example (theta : Replacement S N P Q) (u : Valuation S N Q) (x : Phase.Predicate S N K) :
+    @Eq (Phase.Predicate S N G) (interpretDefinition u (b.bind theta) x)
+      (interpretDefinition (fun i => interpret u (theta i)) b x) := definitionReplacement b theta u x
+example : @Eq (Phase.Predicate S N G) (interpret (formulaValuation rho) a)
+    (Phase.interpretFormula (a.instantiate rho)) := instantiation a rho
+example (x : Phase.Predicate S N K) :
+    @Eq (Phase.Predicate S N G) (interpretDefinition (formulaValuation rho) b x)
+      (Phase.interpretBody (b.instantiate rho) x) := definitionInstantiation b rho x
+example (signs : Directions P) (ok : a.checkVariance signs true = true) (h : Directed signs v z) :
+    Phase.Included (interpret v a) (interpret z a) := variance a signs ok h
+example (h : a.CandidateRelated v z) : Phase.Included (interpret v a) (interpret z a) := map a h
+example (h : b.CandidateRelated v z) (x y : Phase.Predicate S N K) (xy : Phase.Included x y) :
+    Phase.Included (interpretDefinition v b x) (interpretDefinition z b y) := definitionMap b h xy
+example (w : World S N G) (h : a.Related rho eta) :
+    CutFree w [a.instantiate rho] (a.instantiate eta) := transport a h w
+example (w : World S N G) (h : b.Related rho eta) (p q : Formula S N K)
+    (pq : Provable (parameterWorld K) [p] q) :
+    CutFree w [(b.instantiate rho).fill p] ((b.instantiate eta).fill q) := definitionTransport b h pq w
+
+-- The least-family intersection is non-vacuous and monotone, but its general
+-- unfolding theorem deliberately exposes the representation hypothesis.
+example : Families.Monotone (operator F) := operatorMonotone F
+example : Exists fun u => Families.Eligible u /\ Families.PreFixed (operator F) u := Families.hasPreFixed _
+example : Families.PreFixed (operator F) (Families.least (operator F)) := Families.fold _ (operatorMonotone F)
+example (h : Families.Eligible v) (step : Families.PreFixed (operator F) v) :
+    Families.Below (Families.least (operator F)) v := Families.induction _ h step
+example (image : Families.Eligible (operator F (Families.least (operator F)))) :
+    Families.Below (Families.least (operator F)) (operator F (Families.least (operator F))) :=
+  Families.unfoldOfRepresented _ (operatorMonotone F) image
+example (i : Slot P K) : Phase.Natural (Families.least (operator F) i) := Families.natural _ i
+example (i : Slot P K) : Phase.Closed (Families.least (operator F) i) := Families.closed _ i
+example (i : Slot P K) : Phase.Respectful (Families.least (operator F) i) := Families.respectful _ i
+example (proofs : Family.Obligations .full F rho) :
+    Families.Below (Families.least (operator F)) (formulaValuation rho) := invariant F rho proofs
+example (proofs : Family.Obligations .full F rho) (i : Slot P K)
+    (w : World S N G) (args : Substitution S K G) (g : Context S N G)
+    (h : Families.least (operator F) i w args g) :
+    CutFree w g (substituteFormula args (rho i)) := reflectsInvariant F rho proofs i w args g h
+example (proofs : Family.Obligations .full F rho) (i : Slot P K)
+    (w : World S N G) (args : Substitution S K G) (g : Context S N G)
+    (h : Families.least (operator F) i w args g) (d : Context S N K) (c : Formula S N K)
+    (client : Provable (parameterWorld K) (rho i :: d) c) :
+    CutFree w (g ++ substituteContext args d) (substituteFormula args c) := useInvariant F rho proofs i w args g h client
+example : Represents rho (Families.least (operator F)) <-> Family.Obligations .free F rho /\ Generates F rho :=
+  representedSolutionIff F rho
+example (h : Represents rho (Families.least (operator F))) : Family.Obligations .free F rho := solutionObligations F rho h
+example (proofs : Family.Obligations .full F rho) (gen : Generates F rho) :
+    Families.Below (Families.least (operator F)) (operator F (Families.least (operator F))) := solutionUnfold F rho proofs gen
+example (proofs : Family.Obligations .free F zeroAssignment) :
+    Represents zeroAssignment (Families.least (operator F)) := zeroSolution F proofs
+
+-- Concrete solutions discharge the representation hypotheses.
+example (p : Formula S N K) :
+    @Eq (Valuation S N [K,K]) (Families.least (operator (Family.seedCycle p)))
+      (formulaValuation (Family.seedAssignment p)) := seedExact p
+example (p : Formula S N K) : Represents (Family.seedAssignment p) (Families.least (operator (Family.seedCycle p))) := seedRepresents p
+example (p : Formula S N K) : Families.Below (Families.least (operator (Family.seedCycle p)))
+    (operator (Family.seedCycle p) (Families.least (operator (Family.seedCycle p)))) := seedUnfold p
+example (p : Formula S N K) (w : World S N G) (args : Substitution S K G) :
+    Families.least (operator (Family.seedCycle p)) .here w args [substituteFormula args p] := seedIdentity p w args
+example (p q : Formula S N K) (w : World S N G) (args : Substitution S K G) :
+    CutFree w [substituteFormula args p, substituteFormula args q, substituteFormula args q]
+      (.tensor (substituteFormula args p) (.tensor (substituteFormula args q) (substituteFormula args q))) := seedUseTwice p q w args
+example (p q : Formula S N K) (w : World S N G) (args : Substitution S K G) :
+    CutFree w [substituteFormula args p, substituteFormula args q]
+      (.tensor (substituteFormula args p) (substituteFormula args q)) := seedUseWithCut p q w args
+example (p : Formula S N K) : Family.Obligations .full (Family.seedCycle p) (Family.seedAssignment p) := seedObligationsWithCut p
+example (p : Formula S N K) (w : World S N G) (args : Substitution S K G) (g : Context S N G)
+    (h : Families.least (operator (Family.seedCycle p)) .here w args g) :
+    CutFree w g (substituteFormula args p) := seedReflectWithCut p w args g h
+example : Family.Obligations .free (Family.nested : Family.System S N [K]) zeroAssignment := nestedZeroObligations
+example : Represents (zeroAssignment : Assignment S N [K]) (Families.least (operator Family.nested)) := nestedRepresents
+example : Families.Below (Families.least (operator (Family.nested : Family.System S N [K])))
+    (operator Family.nested (Families.least (operator Family.nested))) := nestedUnfold
+
+-- Impossible resource transformations stay impossible in the candidates.
+example (hist : Scoped.History S N G) : Not
+    (Families.least (operator (Family.seedCycle (Formula.one : Formula S N G))) .here
+      (World.base hist) (identitySubstitution G) [token]) := noCandidateDiscard hist
+example (hist : Scoped.History S N G) : Not
+    (Families.least (operator (Family.seedCycle (Formula.tensor token token : Formula S N G))) .here
+      (World.base hist) (identitySubstitution G) [token]) := noCandidateDuplication hist
+example (hist : Scoped.History S N G) (args : Substitution S K G) : Not
+    (Families.least (operator (Family.nested : Family.System S N [K])) .here (World.base hist) args []) := nestedNotEmpty hist args
+example : Family.Obligations .free (Family.seedCycle (Formula.zero : Formula S N K)) (Family.seedAssignment .one) /\
+    Not (Generates (Family.seedCycle (Formula.zero : Formula S N K)) (Family.seedAssignment .one)) := upperInvariantInsufficient
+end Lucifer.HigherOrder.Nominal.Inductive.Kernel.Predicate.Candidates.Regression
+
+namespace Lucifer.HigherOrder.Nominal.Inductive.Mutual.Regression
+open Equational
+open Kernel.Predicate (Slot)
+open Lucifer.HigherOrder.Quantified (identitySubstitution)
+variable {S : Signature} {N K G H : List (Ty S.arity)} {P Q : List (List (Ty S.arity))}
+variable (b : Family S N P) (i : Slot P K) (w : World S N G) (args : Substitution S K G)
+
+-- Actual object fold/induction rules, exact contexts and family-wide candidates.
+example : CutFree w [substituteFormula args ((b i).fill (definition b))] (.mu b i args) := fold b i w args
+example : CutFree w [.mu b i args] (substituteFormula args ((b i).fill (definition b))) := unfold b i w args
+example (inv : Assignment S N P) (step : forall {J} (j : Slot P J), CutFree (parameterWorld J) [(b j).fill inv] (inv j)) :
+    CutFree w [.mu b i args] (substituteFormula args (inv i)) := induction b i w args step
+example (args' : Substitution S K G) (eq : SubstitutionsEqual w args args') :
+    CutFree w [.mu b i args] (.mu b i args') := muEquality w b i args args' eq
+example (sigma : Substitution S G H) :
+    substituteFormula sigma (.mu b i args) = .mu b i (Quantified.composeSubstitution args sigma) := rfl
+example : substituteFormula args (definition b i) = .mu b i args := definitionInstance b i args
+example (a : Body S N P G) (sigma : Substitution S G H) (inv : Assignment S N P) :
+    (a.substitute sigma).fill inv = substituteFormula sigma (a.fill inv) := a.fillSubstitution sigma inv
+example (a : Body S N P G) (replacement : {J : List (Ty S.arity)} -> Slot P J -> Body S N Q J)
+    (inv : Assignment S N Q) : (a.bind replacement).fill inv = a.fill (fun j => (replacement j).fill inv) := a.fillBind replacement inv
+example (inv : Assignment S N P) (v : Phase.Valuation S N P) (h : Phase.Represents inv v) (a : Body S N P G) :
+    Phase.EqualityCandidate (a.fill inv) (Phase.interpretBody a v) := Phase.bodyCandidate a h
+example : Phase.Represents (definition b) (Phase.least (Phase.interpretFamily b)) := Phase.familyCandidate b
+example : Phase.Below (Phase.least (Phase.interpretFamily b))
+    (Phase.interpretFamily b (Phase.least (Phase.interpretFamily b))) := Phase.familyUnfold b
+example : @Eq (Phase.Valuation S N P) (Phase.interpretFamily b (Phase.least (Phase.interpretFamily b)))
+    (Phase.least (Phase.interpretFamily b)) := Phase.familyFixed b
+example : Phase.EqualityCandidate (.mu b i args) (Phase.interpretFormula (.mu b i args)) := Phase.formulaCandidate _
+example (x : Phase.Valuation S N P) (h : Phase.Eligible x) (pre : Phase.PreFixed (Phase.interpretFamily b) x) :
+    Phase.Below (Phase.least (Phase.interpretFamily b)) x := Phase.leastInduction _ h pre
+example (g : Context S N G) (c : Formula S N G) (p : Provable w g c) : CutFree w g c := cutElimination p
+example (g d : Context S N G) (a c : Formula S N G) (p : CutFree w g a) (q : CutFree w (a :: d) c) :
+    CutFree w (g ++ d) c := cutAdmissible p q
+example (g : Context S N G) (c : Formula S N G) : Provable w g c <-> CutFree w g c := provableIffCutFree
+example (g : Context S N G) (c : Formula S N G) (p : Provable w g c) (v : World S N H)
+    (sigma : Substitution S G H) (legal : Admissible w v sigma) :
+    Provable v (substituteContext sigma g) (substituteFormula sigma c) := substituteWith p sigma legal
+example (g : Context S N G) (c : Formula S N G) (p : Provable w g c) : Valid w g c := soundness p
+example (M : Scoped.SupportedModel S N) :
+    @Eq (ResourceValuation M P) ((familyOperator M b).toFun (familyLeast M b)) (familyLeast M b) := familyLeastFixed M b
+example (M : Scoped.SupportedModel S N) (inv : ResourceValuation M P)
+    (step : forall {J} (j : Slot P J) env r,
+      Body.evaluate M (fun j env => ((inv j).toFun env).predicate.toFun) (b j) env r -> ((inv j).toFun env).predicate.toFun r) :
+    Kernel.Predicate.Family.Below M (familyLeast M b) inv := familyLeastInduction M b inv step
+
+-- Migration from the previous kernel preserves proof mode and substitution.
+example (a : Kernel.Formula S N G) (sigma : Substitution S G H) :
+    Single.embed (Kernel.substituteFormula sigma a) = substituteFormula sigma (Single.embed a) := Single.embedSubstitution a sigma
+example (a : Kernel.Body S N K G) (inv : Kernel.Formula S N K) :
+    Single.embed (a.fill inv) = (Single.embedBody a).fill (Single.singleAssignment (Single.embed inv)) := Single.embedFill a inv
+example (g : Kernel.Context S N G) (c : Kernel.Formula S N G) (p : Kernel.CutFree w g c) :
+    CutFree w (Single.embedContext g) (Single.embed c) := Single.embedDerivation p
+example (g : Kernel.Context S N G) (c : Kernel.Formula S N G) (p : Kernel.Provable w g c) :
+    Provable w (Single.embedContext g) (Single.embed c) := Single.embedDerivation p
+example (g : Scoped.Context S N G) (c : Scoped.Formula S N G) :
+    Provable w (embedContext g) (embed c) <-> Equational.Provable w g c := coreConservative
+
+-- Cross-component construction, induction and use with repeated resources.
+example (a : Formula S N K) : CutFree w [substituteFormula args a] (.mu (seedCycle a) .here args) := seedFirst a w args
+example (a : Formula S N K) : CutFree w [substituteFormula args a] (.mu (seedCycle a) (.there .here) args) := seedSecond a w args
+example (a : Formula S N K) (j : Slot [K,K] K) :
+    CutFree w [.mu (seedCycle a) j args] (substituteFormula args a) := seedEliminate a w args j
+example (a c : Formula S N K) :
+    CutFree w [substituteFormula args a, substituteFormula args c, substituteFormula args c]
+      (.tensor (substituteFormula args a) (.tensor (substituteFormula args c) (substituteFormula args c))) := seedUse a c w args
+example (a c : Formula S N K) :
+    CutFree w [substituteFormula args c, substituteFormula args a, substituteFormula args c]
+      (.tensor (substituteFormula args a) (.tensor (substituteFormula args c) (substituteFormula args c))) :=
+  .exchange (.swap _ _ _) (seedUse a c w args)
+example (j : Slot [K,K] K) : CutFree w [.mu (seedCycle (.zero : Formula S N K)) j args] .zero := emptyCycle w args j
+example (hist : Scoped.History S N G) (j : Slot [K,K] K) :
+    Not (Provable (World.base hist) [] (.mu (seedCycle (.zero : Formula S N K)) j args)) := noEmptyCycle hist args j
+example (a : Formula S N K) (n : Nat) :
+    CutFree w (pairs (substituteFormula args a) n) (.mu (parity a) .here args) := (parityBuild a w args n).left
+example (a : Formula S N K) (n : Nat) :
+    CutFree w (substituteFormula args a :: pairs (substituteFormula args a) n) (.mu (parity a) (.there .here) args) :=
+  (parityBuild a w args n).right
+example (a : Formula S N G) (n : Nat) : (pairs a n).length = 2 * n := pairsLength a n
+example (a : Formula S N K) : CutFree w [substituteFormula args a, substituteFormula args a]
+    (.mu (parity a) .here args) := (parityBuild a w args 1).left
+example (s : Ty S.arity) (test : Formula S N [s]) (actual : Substitution S [s] G) :
+    CutFree w [substituteFormula actual test] (.mu (heterogeneous s test) (.there .here) actual) := heterogeneousStep s test w actual
+example : CutFree w [.mu (seedCycle (definition b i)) (.there .here) args] (.mu b i args) := nestedSeed b i w args
+example (s : Ty S.arity) (allowed : List.Mem s N) :
+    CutFree w [.mu (genericLoop s allowed) .here args] .zero := genericLoopEmpty w s allowed args
+example (s : Ty S.arity) : CutFree w [.mu (existentialLoop s) .here args] .zero := existentialLoopEmpty w s args
+
+-- A single component's valid step cannot replace all simultaneous obligations.
+example : CutFree w [] (.mu (reachUnit : Family S N [K,K]) .here args) := reachUnitBuild w args
+example : CutFree (parameterWorld K) [((reachUnit : Family S N [K,K]) .here).fill zeroInvariant] .zero := reachUnitFirstStep
+example : Not (forall {J} (j : Slot [K,K] J), CutFree (parameterWorld J)
+    [((reachUnit : Family S N [K,K]) j).fill zeroInvariant] (zeroInvariant j)) := reachUnitMissingStep
+example (hist : Scoped.History S N G) :
+    Not (Provable (World.base hist) [.mu (reachUnit : Family S N [K,K]) .here args] .zero) := reachUnitNotZero hist args
+example (hist : Scoped.History S N G) : Not (Provable (World.base hist) [] (.zero : Formula S N G)) := consistency hist
+example (hist : Scoped.History S N G) : Not (Provable (World.base hist) [token] .one) := noDiscard hist
+example (hist : Scoped.History S N G) : Not (Provable (World.base hist) [token] (.tensor token token)) := noDuplication hist
+example (n : Nat) : Not (Provable (S := S) (N := N) (World.base .empty)
+    [embed (Equational.embedPropositional (.conj .one (.atom n)))]
+    (embed (Equational.embedPropositional (.bang (.atom n))))) := noBangFromWith n
+example : Not (forall {J} (hist : Scoped.History S N J) (g : Context S N J) (c : Formula S N J),
+    Valid (World.base hist) g c -> Provable (World.base hist) g c) := supportedResourceIncomplete
+end Lucifer.HigherOrder.Nominal.Inductive.Mutual.Regression
+
+namespace Lucifer.HigherOrder.Nominal.Inductive.Mutual.Nested.Regression
+open Equational
+open Kernel.Predicate (Slot)
+variable {S : Signature} {N K G H : List (Ty S.arity)} {P Q : List (List (Ty S.arity))}
+variable (b : Family S N (P ++ Q)) (i : Assignment S N P) (j : Assignment S N Q)
+variable (w : World S N G) (args : Substitution S K G)
+
+-- Capture is typed, substitutes arguments, and commutes with term binders.
+example (a : Body S N (P ++ Q) K) : (a.bind (capture i)).fill j = a.fill (Slots.join i j) := fillCapture a i j
+example (a : Body S N (P ++ Q) G) (sigma : Substitution S G H) :
+    (a.bind (capture i)).substitute sigma = (a.substitute sigma).bind (capture i) := substituteCapture a i sigma
+example (k : Slot P K) : Slots.join i j (Slots.left Q k) = i k := Slots.joinLeft i j k
+example (k : Slot Q K) : Slots.join i j (Slots.right P k) = j k := Slots.joinRight i j k
+example : @Eq (Assignment S N (P ++ Q)) (Slots.join (outer b) (jointInner b)) (definition b) := joinDefinition b
+example : Not (Slots.left [K] (.here : Slot [K] K) = Slots.right [K] (.here : Slot [K] K)) := by
+  intro h
+  cases h
+example (s : Ty S.arity) (a : Body S N (P ++ Q) (s :: G)) :
+    ((Body.all s a).bind (capture i)).fill j =
+      (Body.all s a).fill (Slots.join i j) := fillCapture _ i j
+example (s : Ty S.arity) (allowed : List.Mem s N) (a : Body S N (P ++ Q) (s :: G)) :
+    ((Body.nabla s allowed a).bind (capture i)).fill j =
+      (Body.nabla s allowed a).fill (Slots.join i j) := fillCapture _ i j
+example (s : Ty S.arity) (a : Body S N (P ++ Q) (s :: G)) :
+    ((Body.ex s a).bind (capture i)).fill j = (Body.ex s a).fill (Slots.join i j) := fillCapture _ i j
+
+-- Both Bekic directions are actual cut-free derivations.
+example : Entails (inner b (outer b)) (jointInner b) := innerToJoint b
+example : Entails (jointInner b) (inner b (outer b)) := jointToInner b
+example (i' : Assignment S N P) (h : Entails i i') : Entails (inner b i) (inner b i') := innerMonotone b h
+example (k : Slot P K) : CutFree w
+    [substituteFormula args ((b (Slots.left Q k)).fill (Slots.join (outer b) (inner b (outer b))))]
+    (substituteFormula args (outer b k)) := outerFoldAt b k w args
+example (k : Slot P K) : CutFree w [substituteFormula args (outer b k)]
+    (substituteFormula args ((b (Slots.left Q k)).fill (Slots.join (outer b) (inner b (outer b))))) := outerUnfoldAt b k w args
+example (k : Slot Q K) : CutFree w [substituteFormula args (inner b (outer b) k)]
+    (substituteFormula args (jointInner b k)) := innerToJointAt b k w args
+example (k : Slot Q K) : CutFree w [substituteFormula args (jointInner b k)]
+    (substituteFormula args (inner b (outer b) k)) := jointToInnerAt b k w args
+example (steps : forall {J} (k : Slot P J), CutFree (parameterWorld J)
+    [(b (Slots.left Q k)).fill (Slots.join i (inner b i))] (i k)) : Entails (outer b) i := outerInduction b i steps
+example (k : Slot P K) (args' : Substitution S K G) (eq : SubstitutionsEqual w args args')
+    (steps : forall {J} (j : Slot P J), Provable (parameterWorld J)
+      [(b (Slots.left Q j)).fill (Slots.join i (inner b i))] (i j))
+    (d : Context S N G) (c : Formula S N G) (client : Provable w (substituteFormula args' (i k) :: d) c) :
+    CutFree w (substituteFormula args (outer b k) :: d) c := outerEliminate b i k steps eq client
+
+-- Arbitrarily many blocks, empty groups, and regrouping are covered.
+example (h : Hierarchy (P ++ Q)) : Entails (solve h b) (definition b) := solveToJoint h b
+example (h : Hierarchy (P ++ Q)) : Entails (definition b) (solve h b) := jointToSolve h b
+example (h k : Hierarchy (P ++ Q)) : Entails (solve h b) (solve k b) := regroup h k b
+example (h : Hierarchy Q) (k : Slot P K) : CutFree (parameterWorld K)
+    [(b (Slots.left Q k)).fill (Slots.join (outer b) (solve h (innerFamily b (outer b))))] (outer b k) := hierarchyFold h b k
+example (h : Hierarchy Q) (k : Slot P K) : CutFree (parameterWorld K) [outer b k]
+    ((b (Slots.left Q k)).fill (Slots.join (outer b) (solve h (innerFamily b (outer b))))) := hierarchyUnfold h b k
+example (h : Hierarchy Q) (steps : forall {J} (k : Slot P J), CutFree (parameterWorld J)
+    [(b (Slots.left Q k)).fill (Slots.join i (solve h (innerFamily b i)))] (i k)) :
+    Entails (outer b) i := hierarchyInduction h b i steps
+example (a : Family S N []) : Entails (solve (.block [] .nil) a) (definition a) := solveToJoint _ a
+example (a : Family S N P) (h : Hierarchy P) : Entails (solve (.block [] h) a) (solve h a) := regroup _ _ a
+
+-- Resource semantics quantifies over arbitrary supported valuations.
+example (M : Scoped.SupportedModel S N) : @Eq (ResourceValuation M P)
+    (assignmentMeaning M (outer b)) (Kernel.Predicate.Family.least M (Resource.outerOperator M (familyOperator M b))) := outerMeaning M b
+example (M : Scoped.SupportedModel S N) : @Eq (ResourceValuation M Q)
+    (assignmentMeaning M (inner b i)) ((Resource.innerMap M (familyOperator M b)).toFun (assignmentMeaning M i)) := innerMeaning M b i
+example (M : Scoped.SupportedModel S N) : @Eq (ResourceValuation M Q)
+    (assignmentMeaning M (jointInner b)) (assignmentMeaning M (inner b (outer b))) := jointInnerMeaning M b
+example (M : Scoped.SupportedModel S N) (h : Hierarchy (P ++ Q)) :
+    @Eq (ResourceValuation M (P ++ Q)) (assignmentMeaning M (solve h b)) (familyLeast M b) := solveMeaning M h b
+example (M : Scoped.SupportedModel S N) (h k : Hierarchy (P ++ Q)) :
+    @Eq (ResourceValuation M (P ++ Q)) (assignmentMeaning M (solve h b)) (assignmentMeaning M (solve k b)) := regroupMeaning M h k b
+example (M : Scoped.SupportedModel S N) (a : Body S N (P ++ Q) K) (q : ResourceValuation M Q) (env : Environment M.toModel K) :
+    Body.evaluate M (fun j env => ((q j).toFun env).predicate.toFun) (a.bind (capture i)) env =
+    Body.evaluate M (fun j env => ((Slots.join (assignmentMeaning M i) q j).toFun env).predicate.toFun) a env := captureEvaluation M a i q env
+example (M : Scoped.SupportedModel S N) : @Eq (ResourceValuation M (P ++ Q))
+    (familyLeast M b) (Resource.nestedLeast M (familyOperator M b)) := Resource.decomposition M _ (familyOperatorMonotone M b)
+
+-- Three dependent levels and an inner definition with its own recursive call.
+example (a : Formula S N K) : CutFree w [substituteFormula args a]
+    (substituteFormula args (solve (threeBlocks K) (triple a) (.there (.there .here)))) := tripleNestedBuild a _ w args _
+example (a : Formula S N K) : CutFree w
+    [substituteFormula args (solve (threeBlocks K) (triple a) (.there (.there .here)))] (substituteFormula args a) := tripleNestedEliminate a _ w args _
+example (a c : Formula S N K) : CutFree w
+    [substituteFormula args a, substituteFormula args c, substituteFormula args c]
+    (.tensor (substituteFormula args a) (.tensor (substituteFormula args c) (substituteFormula args c))) := tripleUse a c w args
+example (a c : Formula S N K) : CutFree w
+    [substituteFormula args c, substituteFormula args a, substituteFormula args c]
+    (.tensor (substituteFormula args a) (.tensor (substituteFormula args c) (substituteFormula args c))) := .exchange (.swap _ _ _) (tripleUse a c w args)
+example (a : Formula S N K) (n : Nat) : CutFree w (chain (substituteFormula args a) n)
+    (substituteFormula args (inner (P := [K]) (Q := [K]) (recursiveInner a) (outer (P := [K]) (Q := [K]) (recursiveInner a)) .here)) := recursiveNestedBuild a w args n
+example (a : Formula S N G) (n : Nat) : (chain a n).length = n := chainLength a n
+example (s : Ty S.arity) (a : Formula S N [s]) (actual : Substitution S [s] G) : CutFree w
+    [substituteFormula actual a]
+    (substituteFormula actual (solve (.block [[]] (.block [[s]] .nil)) (heterogeneous s a) (.there .here))) := by
+  have h := instantiateProof (jointToSolve (.block [[]] (.block [[s]] .nil)) (heterogeneous s a) (.there .here)) w actual
+  exact compose (heterogeneousStep s a w actual) h
+
+-- Nested definitions do not license weakening, contraction, or unseeded cycles.
+example (hist : Scoped.History S N G) : Not (Provable (World.base hist)
+    [solve (threeBlocks G) (triple token) (.there (.there .here))] .one) := tripleNoDiscard hist _ _
+example (hist : Scoped.History S N G) : Not (Provable (World.base hist)
+    [solve (threeBlocks G) (triple token) (.there (.there .here))]
+    (.tensor (solve (threeBlocks G) (triple token) (.there (.there .here)))
+      (solve (threeBlocks G) (triple token) (.there (.there .here))))) := tripleNoDuplication hist _ _
+example (hist : Scoped.History S N G) : Not (Provable (World.base hist) []
+    (substituteFormula args (solve (threeBlocks K) (triple .zero) (.there (.there .here))))) := tripleEmpty hist _ args _
+end Lucifer.HigherOrder.Nominal.Inductive.Mutual.Nested.Regression
+
+namespace Lucifer.HigherOrder.Nominal.Inductive.Mutual.Template.Regression
+open Equational
+open Kernel.Predicate (Slot)
+open Lucifer.HigherOrder.Quantified (identitySubstitution)
+variable {S : Signature} {N K G H : List (Ty S.arity)} {P Q : List (List (Ty S.arity))}
+variable (rho eta : Assignment S N P) (w : World S N G)
+
+example (a : Kernel.Predicate.Template S N P G) (sigma : Substitution S G H) :
+    instantiate rho (a.substitute sigma) = substituteFormula sigma (instantiate rho a) := instantiateSubstitution a rho sigma
+example (b : Kernel.Predicate.Definition S N P K G) (sigma : Substitution S G H) :
+    instantiateBody rho (b.substitute sigma) = (instantiateBody rho b).substitute sigma := instantiateBodySubstitution b rho sigma
+example (a : Kernel.Predicate.Template S N P G) (theta : Kernel.Predicate.Replacement S N P Q) (q : Assignment S N Q) :
+    instantiate q (a.bind theta) = instantiate (fun i => instantiate q (theta i)) a := instantiateBind a theta q
+example (b : Kernel.Predicate.Definition S N P K G) (theta : Kernel.Predicate.Replacement S N P Q) (q : Assignment S N Q) :
+    instantiateBody q (b.bind theta) = instantiateBody (fun i => instantiate q (theta i)) b := instantiateBodyBind b theta q
+example (a : Kernel.Predicate.Template S N P G) (old : Kernel.Predicate.Assignment S N P) :
+    instantiate (fun i => Single.embed (old i)) a = Single.embed (a.instantiate old) := instantiateEmbed a old
+example (b : Kernel.Predicate.Definition S N P K G) (old : Kernel.Predicate.Assignment S N P) :
+    instantiateBody (fun i => Single.embed (old i)) b = Single.embedBody (b.instantiate old) := instantiateBodyEmbed b old
+
+-- Arbitrary simultaneous/nested invariants, including negative occurrences.
+example (a : Kernel.Predicate.Template S N P G) (related : Related a rho eta) :
+    CutFree w [instantiate rho a] (instantiate eta a) := mapProof a related w
+example (b : Kernel.Predicate.Definition S N P K G) (related : BodyRelated b rho eta)
+    (x y : Formula S N K) (xy : CutFree (parameterWorld K) [x] y) :
+    CutFree w [(instantiateBody rho b).fill (Single.singleAssignment x)]
+      ((instantiateBody eta b).fill (Single.singleAssignment y)) := bodyMapProof b related xy w
+example (a : Kernel.Predicate.Template S N P G) (signs : Kernel.Predicate.Directions P)
+    (checked : a.checkVariance signs true = true) (h : Directed signs rho eta) :
+    CutFree w [instantiate rho a] (instantiate eta a) := varianceMap a signs checked h w
+example (a : Kernel.Predicate.Template S N P G) (checked : a.checkVariance (fun _ => true) true = true)
+    (h : Nested.Entails rho eta) : CutFree w [instantiate rho a] (instantiate eta a) := positiveMap a checked h w
+example (a : Kernel.Predicate.Template S N P G) (forward : Nested.Entails rho eta) (backward : Nested.Entails eta rho) :
+    CutFree w [instantiate rho a] (instantiate eta a) /\ CutFree w [instantiate eta a] (instantiate rho a) := congruent a forward backward w
+example (a : Kernel.Predicate.Template S N P G) (related : Related a rho eta) (g d : Context S N G)
+    (c : Formula S N G) (producer : Provable w g (instantiate rho a))
+    (client : Provable w (instantiate eta a :: d) c) : CutFree w (g ++ d) c := applyTemplate a related producer client
+example (a : Kernel.Predicate.Template S N P G) (h k : Nested.Hierarchy P) (b : Family S N P) :
+    CutFree w [instantiate (Nested.solve h b) a] (instantiate (Nested.solve k b) a) :=
+  (congruent a (Nested.regroup h k b) (Nested.regroup k h b) w).left
+example (a : Kernel.Predicate.Template S N P G) (b : Family S N P) (h : Nested.Hierarchy P) :
+    CutFree w [instantiate (definition b) a] (instantiate (Nested.solve h b) a) :=
+  (congruent a (Nested.jointToSolve h b) (Nested.solveToJoint h b) w).left
+
+-- Concrete variance tests distinguish monotonicity from arbitrary replacement.
+example : (Kernel.Predicate.Template.lolli
+    (.hole (.here : Slot [K] K) (identitySubstitution K)) (.fixed (.zero : Kernel.Formula S N K))).checkVariance
+      (fun _ => true) true = false := rfl
+example : (Kernel.Predicate.Template.lolli
+    (.lolli (.hole (.here : Slot [K] K) (identitySubstitution K)) (.fixed (.zero : Kernel.Formula S N K))) (.fixed .zero)).checkVariance
+      (fun _ => true) true = true := rfl
+example (x y : Formula S N G) (xy : CutFree (parameterWorld G) [x] y) :
+    CutFree w [.lolli y .zero] (.lolli x .zero) := by
+  have h : Related (Kernel.Predicate.Template.lolli
+      (.hole (.here : Slot [G] G) (identitySubstitution G)) (.fixed .zero))
+      (Single.singleAssignment y) (Single.singleAssignment x) := .intro xy True.intro
+  have hx : Single.singleAssignment x .here = x := rfl
+  have hy : Single.singleAssignment y .here = y := rfl
+  simpa only [instantiate, substituteFormulaIdentity, Single.embed, hx, hy] using mapProof _ h w
+example (x y : Formula S N G) (xy : CutFree (parameterWorld G) [x] y) :
+    CutFree w [.lolli (.lolli x .zero) .zero] (.lolli (.lolli y .zero) .zero) := by
+  have h : Related (Kernel.Predicate.Template.lolli
+      (.lolli (.hole (.here : Slot [G] G) (identitySubstitution G)) (.fixed .zero)) (.fixed .zero))
+      (Single.singleAssignment x) (Single.singleAssignment y) := .intro (.intro xy True.intro) True.intro
+  have hx : Single.singleAssignment x .here = x := rfl
+  have hy : Single.singleAssignment y .here = y := rfl
+  simpa only [instantiate, substituteFormulaIdentity, Single.embed, hx, hy] using mapProof _ h w
+
+-- Compatibility holds for every supported model and local least fixed point.
+example (M : Scoped.SupportedModel S N) (a : Kernel.Formula S N G) (env : Environment M.toModel G) :
+    interp M (Single.embed a) env = Kernel.interp M a env := embedInterp M a env
+example (M : Scoped.SupportedModel S N) (a : Kernel.Predicate.Template S N P G) (env : Environment M.toModel G) :
+    interp M (instantiate rho a) env = a.interp M (Nested.assignmentMeaning M rho) env := instantiateInterp M a rho env
+example (M : Scoped.SupportedModel S N) (b : Kernel.Predicate.Definition S N P K G)
+    (v : ResourceValuation M [K]) (env : Environment M.toModel G) :
+    Body.evaluate M (fun j env => ((v j).toFun env).predicate.toFun) (instantiateBody rho b) env =
+      Kernel.Predicate.Definition.evaluate M (Nested.assignmentMeaning M rho)
+        (fun env => ((v .here).toFun env).predicate.toFun) b env := instantiateBodyEvaluation M b rho v env
+example (M : Scoped.SupportedModel S N) (a : Kernel.Predicate.Template S N P G) (signs : Kernel.Predicate.Directions P)
+    (checked : a.checkVariance signs true = true)
+    (related : Kernel.Predicate.SemanticDirected M signs (Nested.assignmentMeaning M rho) (Nested.assignmentMeaning M eta)) :
+    forall env r, interp M (instantiate rho a) env r -> interp M (instantiate eta a) env r := semanticVariance M a signs checked related
+
+-- A local fixed point takes the newly available nested formulas as parameters.
+example (a : Formula S N K) (args : Substitution S K G) :
+    CutFree w
+      [instantiate (Nested.solve (Nested.threeBlocks K) (Nested.triple a))
+        (Kernel.Predicate.Template.mu (.plus (.fixed (.hole (.there (.there .here)) (identitySubstitution K))) (.recur (identitySubstitution K))) args)]
+      (instantiate (definition (Nested.triple a))
+        (Kernel.Predicate.Template.mu (.plus (.fixed (.hole (.there (.there .here)) (identitySubstitution K))) (.recur (identitySubstitution K))) args)) :=
+  (congruent _ (Nested.solveToJoint _ _) (Nested.jointToSolve _ _) w).left
+example (hist : Scoped.History S N G) : Not (Provable (World.base hist)
+    [instantiate (Nested.solve (Nested.threeBlocks G) (Nested.triple token))
+      (.hole (.there (.there .here)) (identitySubstitution G))] .one) := by
+  simpa only [instantiate, substituteFormulaIdentity] using
+    Nested.tripleNoDiscard hist (Nested.threeBlocks G) (.there (.there .here))
+end Lucifer.HigherOrder.Nominal.Inductive.Mutual.Template.Regression
+
+namespace Lucifer.HigherOrder.Nominal.Inductive.Mutual.Lowering.Regression
+open Equational
+open Kernel.Predicate (Slot)
+open Lucifer.HigherOrder.Quantified (identitySubstitution)
+variable {S : Signature} {N K J G H : List (Ty S.arity)} {P Q : List (List (Ty S.arity))}
+
+-- Direct compilation is total as an Option and exact on every success.
+example (a : Kernel.Predicate.Template S N P G) (b : Body S N P G) (ok : compile a = some b)
+    (rho : Assignment S N P) : b.fill rho = Template.instantiate rho a := compileCorrect ok rho
+example (a : Kernel.Predicate.Template S N P G) : compile a = none <-> accepted a = false := compileNone a
+example (a : Kernel.Predicate.Template S N P G) (ok : accepted a = true) :
+    a.checkVariance (fun _ => true) true = true := acceptedPositive a ok
+example (a : Kernel.Predicate.Template S N P G) (sigma : Substitution S G H) :
+    compile (a.substitute sigma) = (compile a).map (Body.substitute sigma) := compileSubstitution a sigma
+example (a : Kernel.Predicate.Template S N P G) (ok : closed a = true) (theta : Kernel.Predicate.Replacement S N P P) :
+    a.bind theta = a := closedBind a ok theta
+example (a : Kernel.Predicate.Template S N P G) (ok : accepted a = true)
+    (M : Scoped.SupportedModel S N) (rho : ResourceValuation M P) (env : Environment M.toModel G) :
+    Body.evaluate M (fun i e => ((rho i).toFun e).predicate.toFun) (lower a ok) env = a.interp M rho env :=
+  lowerEvaluation M a ok rho env
+example (f : Kernel.Predicate.Family.System S N P) (b : Family S N P) (ok : compileFamily f = some (@b))
+    (M : Scoped.SupportedModel S N) : @Eq (ResourceValuation M P) (familyLeast M b) (f.meaning M) :=
+  compileFamilyMeaning M f b ok
+
+-- A positive variance test alone does not certify direct representability.
+example : (doubleNegative : Kernel.Predicate.Template S N [K] K).checkVariance (fun _ => true) true = true := doubleNegativePositive
+example : compile (doubleNegative : Kernel.Predicate.Template S N [K] K) = none := doubleNegativeRejected
+example : Not (exists b : Body S N [K] K, forall rho : Assignment S N [K],
+    b.fill rho = Template.instantiate rho doubleNegative) := noExactDoubleNegative
+example : accepted ((unsupportedTail : Kernel.Predicate.Family.System S N [K,K]).body .here) = true := unsupportedTailSelected
+example : compileFamily (unsupportedTail : Kernel.Predicate.Family.System S N [K,K]) = none := unsupportedTailRejected
+example : compileFamily (Kernel.Predicate.Family.nested : Kernel.Predicate.Family.System S N [K]) = none := capturedLocalRejected
+example (a : Kernel.Formula S N K) :
+    compileFamily (Kernel.Predicate.Family.seedCycle a) = some (@seedCycle S N K (Single.embed a)) := seedCompiled a
+example (a : Kernel.Formula S N K) (w : World S N G) (args : Substitution S K G) :
+    CutFree w [substituteFormula args (Single.embed a)]
+      (.mu (lowerFamily (Kernel.Predicate.Family.seedCycle a) (seedAccepted a)) (.there .here) args) := seedConstruct a w args
+
+-- Ordinary and nominal binders retain typed environments and support tests.
+example (s : Ty S.arity) (allowed : List.Mem s N) :
+    accepted (Kernel.Predicate.Template.nabla s allowed
+      (.all s (.ex s (.bang (.hole (.here : Slot [(s :: s :: s :: G)] (s :: s :: s :: G))
+        (identitySubstitution (s :: s :: s :: G))))))) = true := rfl
+example (a : Kernel.Formula S N G) : accepted
+    (Kernel.Predicate.Template.lolli (.fixed a) (.hole (.here : Slot [G] G) (identitySubstitution G))) = true := rfl
+example : accepted (Kernel.Predicate.Template.lolli
+    (.hole (.here : Slot [G] G) (identitySubstitution G)) (.fixed (.one : Kernel.Formula S N G))) = false := rfl
+example : accepted (Kernel.Predicate.Template.mu
+    (.plus (.fixed (.fixed (.one : Kernel.Formula S N K))) (.recur (identitySubstitution K)))
+    (identitySubstitution K) : Kernel.Predicate.Template S N P K) = true := rfl
+
+-- Supplied predicates stay parameters; they are not solved as least cycles.
+example (a : Formula S N K) (w : World S N G) (args : Substitution S K G) (n : Nat) :
+    CutFree w (Nested.chain (substituteFormula args a) n) (.mu (listFamily a) .here args) := listBuild a w args n
+example (a : Formula S N K) (w : World S N G) (args : Substitution S K G) :
+    CutFree w [] (.mu (listFamily a) .here args) := listNil a w args
+example (a : Formula S N K) (w : World S N G) (args : Substitution S K G) :
+    CutFree w [substituteFormula args a, .mu (listFamily a) .here args] (.mu (listFamily a) .here args) := listCons a w args
+example (a : Formula S N K) (w : World S N G) (args : Substitution S K G) (n : Nat) :
+    CutFree w (Nested.chain (substituteFormula args (Nested.solve (Nested.threeBlocks K) (Nested.triple a) (.there (.there .here)))) n)
+      (.mu (listFamily (Nested.solve (Nested.threeBlocks K) (Nested.triple a) (.there (.there .here)))) .here args) := nestedListBuild a w args n
+example (w : World S N G) (args : Substitution S K G) :
+    CutFree w [] (.mu (identityFamily (.one : Formula S N K)) .here args) := identityUnitBuild w args
+example (hist : Scoped.History S N G) :
+    Not (Provable (World.base hist) [.mu (identityFamily token) .here (identitySubstitution G)] .one) := identityNoDiscard hist
+example (hist : Scoped.History S N G) :
+    Not (Provable (World.base hist) [.mu (identityFamily token) .here (identitySubstitution G)]
+      (.tensor (.mu (identityFamily token) .here (identitySubstitution G)) (.mu (identityFamily token) .here (identitySubstitution G)))) := identityNoDuplication hist
+example (src : Parameterized.Source S N Q P) (ok : Parameterized.check src = true)
+    {a b : Assignment S N Q} (ab : Nested.Entails a b) :
+    Nested.Entails (definition (Parameterized.family src ok a)) (definition (Parameterized.family src ok b)) :=
+  Parameterized.parameterMonotone src ok ab
+example (src : Parameterized.Source S N Q P) (ok : Parameterized.check src = true) (params : Assignment S N Q)
+    (M : Scoped.SupportedModel S N) : @Eq (ResourceValuation M P) (familyLeast M (Parameterized.family src ok params))
+      (Parameterized.meaning M src ok (Nested.assignmentMeaning M params)) := Parameterized.familyMeaning M src ok params
+
+-- Captured local recursion is lifted to a joint family by a separate pass.
+example (b : Kernel.Predicate.Definition S N [K] J J) (h : NestedRoot.acceptedBody b = true)
+    (args : Substitution S J K) :
+    CutFree (parameterWorld K)
+      [Template.instantiate (Nested.outer (P := [K]) (Q := [J]) (NestedRoot.joint b h args)) (.mu b args)]
+      (NestedRoot.result b h args) := NestedRoot.sourceFold b h args
+example (b : Kernel.Predicate.Definition S N [K] J J) (h : NestedRoot.acceptedBody b = true)
+    (args : Substitution S J K) :
+    CutFree (parameterWorld K) [NestedRoot.result b h args]
+      (Template.instantiate (Nested.outer (P := [K]) (Q := [J]) (NestedRoot.joint b h args)) (.mu b args)) := NestedRoot.sourceUnfold b h args
+example (b : Kernel.Predicate.Definition S N [K] J J) (h : NestedRoot.acceptedBody b = true)
+    (args : Substitution S J K) (inv : Formula S N K)
+    (step : CutFree (parameterWorld K) [Template.instantiate (Single.singleAssignment inv) (.mu b args)] inv) :
+    CutFree (parameterWorld K) [NestedRoot.result b h args] inv := NestedRoot.sourceInduction b h args inv step
+example (M : Scoped.SupportedModel S N) (b : Kernel.Predicate.Definition S N [K] J J)
+    (h : NestedRoot.acceptedBody b = true) (args : Substitution S J K) :
+    Formula.meaning M (NestedRoot.result b h args) = (NestedRoot.source b h args).meaning M .here := NestedRoot.resultMeaning M b h args
+example (a : Kernel.Formula S N K) :
+    NestedRoot.compile (NestedRoot.seeded a) (identitySubstitution K) = some (NestedRoot.seededResult a) := NestedRoot.seededCompiled a
+example (a : Kernel.Formula S N K) (w : World S N G) (args : Substitution S K G) :
+    CutFree w [substituteFormula args (Single.embed a)] (substituteFormula args (NestedRoot.seededResult a)) := NestedRoot.seededBuild a w args
+example (a : Kernel.Formula S N K) (w : World S N G) (args : Substitution S K G) :
+    CutFree w [substituteFormula args (NestedRoot.seededResult a)] (substituteFormula args (Single.embed a)) := NestedRoot.seededEliminate a w args
+example (a : Kernel.Formula S N K) (c : Formula S N K) :
+    CutFree (parameterWorld K) [NestedRoot.seededResult a, c, c] (.tensor (Single.embed a) (.tensor c c)) := NestedRoot.seededUse a c
+example (a : Kernel.Formula S N K) (c : Formula S N K) :
+    CutFree (parameterWorld K) [c, NestedRoot.seededResult a, c] (.tensor (Single.embed a) (.tensor c c)) :=
+  .exchange (.swap _ _ _) (NestedRoot.seededUse a c)
+example (hist : Scoped.History S N G) : Not (Provable (World.base hist) [NestedRoot.seededResult Kernel.token] .one) := NestedRoot.seededNoDiscard hist
+example (hist : Scoped.History S N G) : Not (Provable (World.base hist) [NestedRoot.seededResult Kernel.token]
+    (.tensor (NestedRoot.seededResult Kernel.token) (NestedRoot.seededResult Kernel.token))) := NestedRoot.seededNoDuplication hist
+example (M : Scoped.SupportedModel S N) (env : Environment M.toModel K) (r : M.resources.pcm.Resource) :
+    Not (interp M (NestedRoot.result NestedRoot.unseeded NestedRoot.unseededAccepted (identitySubstitution K)) env r) := NestedRoot.unseededEmpty M env r
+example (s : Ty S.arity) (a : Kernel.Formula S N []) :
+    CutFree (parameterWorld [s]) [substituteFormula (show Substitution S [] [s] from fun v => nomatch v) (Single.embed a)]
+      (NestedRoot.result (NestedRoot.heterogeneousBody s a) (NestedRoot.heterogeneousAccepted s a) (fun v => nomatch v)) := NestedRoot.heterogeneousBuild s a
+
+private def sample : Signature where
+  arity := fun _ => 0
+  parameters := fun _ => 0
+  constantType := fun _ => .base 0
+
+-- Run the compiler, not merely the checker. These are execution smoke tests;
+-- the theorems above establish correctness for every successful result.
+#guard (compileFamily (Kernel.Predicate.Family.seedCycle (.one : Kernel.Formula sample [] []))).isSome
+#guard (compileFamily (unsupportedTail : Kernel.Predicate.Family.System sample [] [[],[]])).isNone
+#guard (compile (doubleNegative : Kernel.Predicate.Template sample [] [[]] [])).isNone
+#guard (Parameterized.compile (listSource : Parameterized.Source sample [] [[]] [[]])
+  (Single.singleAssignment (.one : Formula sample [] []))).isSome
+#guard (NestedRoot.compile (NestedRoot.seeded (.one : Kernel.Formula sample [] [])) (identitySubstitution [])).isSome
+#guard (NestedRoot.compile (NestedRoot.heterogeneousBody (.base 0) (.one : Kernel.Formula sample [] []))
+  (show Substitution sample [] [.base 0] from fun v => nomatch v)).isSome
+#guard (NestedRoot.compile (Kernel.Predicate.Definition.fixed (doubleNegative : Kernel.Predicate.Template sample [] [[]] []))
+  (identitySubstitution [])).isNone
+end Lucifer.HigherOrder.Nominal.Inductive.Mutual.Lowering.Regression
+
+namespace Lucifer.HigherOrder.Nominal.Inductive.Mutual.Lowering.Extraction.Regression
+open Kernel.Predicate (Slot)
+open Nested
+open Equational
+open Lucifer.HigherOrder.Quantified (identitySubstitution)
+variable {S : Signature} {N K G : List (Ty S.arity)} {P Q : List (List (Ty S.arity))}
+variable (s : Specification S N P Q) (h : check s = true)
+
+example (a : Assignment S N P) : compile s = some (@a) <->
+    exists ok : check s = true, @Eq (Assignment S N P) (result s ok) a := compileSome s a
+example : compile s = none <-> check s = false := compileNone s
+example (rho : Assignment S N P) (i : Slot P K) :
+    Template.instantiate rho ((source s h).body i) = Template.instantiate (Slots.join rho (locals s rho)) (s.context i) := sourceFill s h rho i
+example (rho : Assignment S N P) (eta : Assignment S N Q) (j : Slot Q K) :
+    (innerFamily (joint s h) rho j).fill eta =
+      (Template.instantiateBody rho (s.localBody j)).fill (Single.singleAssignment (eta j)) := innerFill s h rho eta j
+example (rho : Assignment S N P) : Nested.Entails (inner (joint s h) rho) (locals s rho) := innerToLocals s h rho
+example (rho : Assignment S N P) : Nested.Entails (locals s rho) (inner (joint s h) rho) := localsToInner s h rho
+example (i : Slot P K) : CutFree (parameterWorld K)
+    [Template.instantiate (result s h) ((source s h).body i)] (result s h i) := sourceFold s h i
+example (i : Slot P K) : CutFree (parameterWorld K) [result s h i]
+    (Template.instantiate (result s h) ((source s h).body i)) := sourceUnfold s h i
+example (inv : Assignment S N P)
+    (steps : forall {J} (j : Slot P J), CutFree (parameterWorld J) [Template.instantiate inv ((source s h).body j)] (inv j)) :
+    Nested.Entails (result s h) inv := sourceInduction s h inv steps
+example (inv : Assignment S N P) {l m n} (i : Slot P K) (w : World S N G)
+    (args args' : Substitution S K G) (gamma delta : Context S N G) (c : Formula S N G)
+    (producer : Derives l w gamma (substituteFormula args (result s h i)))
+    (steps : forall {J} (j : Slot P J), Derives m (parameterWorld J) [Template.instantiate inv ((source s h).body j)] (inv j))
+    (equal : SubstitutionsEqual w args args') (client : Derives n w (substituteFormula args' (inv i) :: delta) c) :
+    CutFree w (gamma ++ delta) c := sourceApply s h inv i producer steps equal client
+
+-- Semantic correspondence holds at arbitrary supported valuations.
+example (M : Scoped.SupportedModel S N) (rho : ResourceValuation M P) (eta : ResourceValuation M Q)
+    (j : Slot Q K) (env : Environment M.toModel K) :
+    Body.evaluate M (fun i e => ((Slots.join rho eta i).toFun e).predicate.toFun) (localTarget s h j) env =
+      Kernel.Predicate.Definition.evaluate M rho (fun e => ((eta j).toFun e).predicate.toFun) (s.localBody j) env := localEvaluation M s h rho eta j env
+example (M : Scoped.SupportedModel S N) (rho : ResourceValuation M P) (j : Slot Q K) :
+    (Resource.innerMap M (familyOperator M (joint s h))).toFun rho j =
+      Kernel.Predicate.Definition.least M rho (s.localBody j) := innerProjection M s h rho j
+example (M : Scoped.SupportedModel S N) :
+    Resource.outerOperator M (familyOperator M (joint s h)) = (source s h).operator M := outerOperatorAgreement M s h
+example (M : Scoped.SupportedModel S N) :
+    @Eq (ResourceValuation M P) (assignmentMeaning M (result s h)) ((source s h).meaning M) := resultMeaning M s h
+example (M : Scoped.SupportedModel S N) (a : Assignment S N P) (ok : compile s = some (@a)) :
+    exists accepted : check s = true, @Eq (ResourceValuation M P) (assignmentMeaning M a) ((source s accepted).meaning M) := compileMeaning M s a ok
+
+-- Two local definitions below tensor, with equal arities but distinct slots.
+example (a : Kernel.Formula S N K) : check (paired a) = true := pairedAccepted a
+example (a : Kernel.Formula S N K) (w : World S N G) (args : Substitution S K G) :
+    CutFree w [substituteFormula args (Single.embed a)] (substituteFormula args (pairedResult a)) := pairedBuild a w args
+example (a : Kernel.Formula S N K) (w : World S N G) (args : Substitution S K G) :
+    CutFree w [substituteFormula args (pairedResult a)] (substituteFormula args (Single.embed a)) := pairedEliminate a w args
+example (a : Kernel.Formula S N K) (c : Formula S N K) :
+    CutFree (parameterWorld K) [pairedResult a, c, c] (.tensor (Single.embed a) (.tensor c c)) := pairedUse a c
+example (a : Kernel.Formula S N K) (c : Formula S N K) :
+    CutFree (parameterWorld K) [c, pairedResult a, c] (.tensor (Single.embed a) (.tensor c c)) := .exchange (.swap _ _ _) (pairedUse a c)
+example (hist : Scoped.History S N G) : Not (Provable (World.base hist) [pairedResult Kernel.token] .one) := pairedNoDiscard hist
+example (hist : Scoped.History S N G) : Not (Provable (World.base hist) [pairedResult Kernel.token]
+    (.tensor (pairedResult Kernel.token) (pairedResult Kernel.token))) := pairedNoDuplication hist
+
+-- Different arities and placement below existential and generic binders.
+example (t : Ty S.arity) (a : Kernel.Formula S N []) : check (heterogeneous t a) = true := heterogeneousAccepted t a
+example (t : Ty S.arity) (a : Kernel.Formula S N []) (w : World S N G) (args : Substitution S [] G) :
+    CutFree w [substituteFormula args (Single.embed a)]
+      (substituteFormula args (result (heterogeneous t a) (heterogeneousAccepted t a) .here)) := heterogeneousBuild t a w args
+example (t : Ty S.arity) (allowed : List.Mem t N) : check (generic t allowed) = true := genericAccepted t allowed
+example (t : Ty S.arity) (allowed : List.Mem t N) (M : Scoped.SupportedModel S N) :
+    @Eq (ResourceValuation M [[]]) (assignmentMeaning M (result (generic t allowed) (genericAccepted t allowed)))
+      ((source (generic t allowed) (genericAccepted t allowed)).meaning M) := resultMeaning M _ _
+example : check (empty : Specification S N [] []) = true := emptyAccepted
+example : check (rejectedLocal : Specification S N [K] [K,K]) = false := rejectedLocalCheck
+example : compile (rejectedLocal : Specification S N [K] [K,K]) = none := rejectedLocalCompile
+example : compile (rejectedContext : Specification S N [K] []) = none := rejectedContextCompile
+
+-- Multiple outer equations require every source invariant step.
+example (a : Kernel.Formula S N K) : check (mutualPair a) = true := mutualPairAccepted a
+example (a : Kernel.Formula S N K) (w : World S N G) (args : Substitution S K G) :
+    CutFree w [substituteFormula args (Single.embed a)]
+      (substituteFormula args (result (mutualPair a) (mutualPairAccepted a) (.there .here))) := mutualPairBuild a w args
+example (a : Kernel.Formula S N K) (w : World S N G) (args : Substitution S K G) (i : Slot [K,K] K) :
+    CutFree w [substituteFormula args (result (mutualPair a) (mutualPairAccepted a) i)]
+      (substituteFormula args (Single.embed a)) := mutualPairEliminate a w args i
+
+-- Presentation comparison preserves proofs and independent resource meaning.
+example {R} (t : Specification S N P R) (k : check t = true)
+    (step : forall (rho : Assignment S N P) {J} (i : Slot P J), CutFree (parameterWorld J)
+      [Template.instantiate rho ((source s h).body i)] (Template.instantiate rho ((source t k).body i))) :
+    Nested.Entails (result s h) (result t k) := refinement s h t k step
+example {R} (t : Specification S N P R) (k : check t = true)
+    (same : forall {J} (i : Slot P J), (source s h).body i = (source t k).body i) :
+    Nested.Entails (result s h) (result t k) /\ Nested.Entails (result t k) (result s h) := equivalent s h t k same
+example (a : Kernel.Formula S N K) :
+    Nested.Entails (result (paired a) (pairedAccepted a)) (result (reorderedPair a) (reorderedAccepted a)) /\
+      Nested.Entails (result (reorderedPair a) (reorderedAccepted a)) (result (paired a) (pairedAccepted a)) := reorderedEquivalent a
+example (M : Scoped.SupportedModel S N) (a : Kernel.Formula S N K) :
+    @Eq (ResourceValuation M [K]) (assignmentMeaning M (result (paired a) (pairedAccepted a)))
+      (assignmentMeaning M (result (reorderedPair a) (reorderedAccepted a))) := reorderedMeaning M a
+
+private def sample : Signature where
+  arity := fun _ => 0
+  parameters := fun _ => 0
+  constantType := fun _ => .base 0
+#guard (compile (paired (.one : Kernel.Formula sample [] []))).isSome
+#guard (compile (mutualPair (.one : Kernel.Formula sample [] []))).isSome
+#guard (compile (heterogeneous (.base 0) (.one : Kernel.Formula sample [] []))).isSome
+#guard (compile (generic (S := sample) (N := [.base 0]) (.base 0) (.head []))).isSome
+#guard (compile (empty : Specification sample [] [] [])).isSome
+#guard (compile (rejectedLocal : Specification sample [] [[]] [[],[]])).isNone
+#guard (compile (rejectedContext : Specification sample [] [[]] [])).isNone
+#guard (compile (reorderedPair (.one : Kernel.Formula sample [] []))).isSome
+end Lucifer.HigherOrder.Nominal.Inductive.Mutual.Lowering.Extraction.Regression
+
+namespace Lucifer.HigherOrder.Nominal.Inductive.Mutual.Lowering.Automatic.Regression
+open Kernel.Predicate (Slot)
+open Equational
+open Lucifer.HigherOrder.Quantified (identitySubstitution)
+variable {S : Signature} {N K G H : List (Ty S.arity)} {P Q : List (List (Ty S.arity))}
+
+-- The algorithm returns a checked context and an exact source reconstruction.
+example (a : Kernel.Predicate.Template S N P G) (h : supported a = true) :
+    expand (prepare a h).catalogue (prepare a h).context = a := reconstruct a h
+example (a : Kernel.Predicate.Template S N P G) : (extract a).isSome = supported a := extractSuccess a
+example (a : Kernel.Predicate.Template S N P G) : extract a = none <-> supported a = false := extractNone a
+example (a : Kernel.Predicate.Template S N P G) (h : supported a = true) :
+    a.checkVariance (fun _ => true) true = true := supportedPositive a h
+example (a : Kernel.Predicate.Template S N P G) (h : supported a = true) :
+    (prepare a h).signature.length = localCount a := preparedCount a h
+example (a : Kernel.Predicate.Template S N P G) (sigma : Substitution S G H) :
+    supported (a.substitute sigma) = supported a := supportedSubstitution a sigma
+example (a : Kernel.Predicate.Template S N P G) (h : accepted a = true) : supported a = true := directSupported a h
+example (f : Kernel.Predicate.Family.System S N P) (h : checkFamily f = true) : check f = true := directFamilySupported f h
+example (f : Kernel.Predicate.Family.System S N P) : (compile f).isSome = check f := compileSuccess f
+example (f : Kernel.Predicate.Family.System S N P) (h : check f = true) (i : Slot P K) :
+    (Extraction.source (plan f h).specification (plan f h).accepted).body i = f.body i := sourceBody f h i
+
+-- Source obligations refer to the original input family, including cutful clients.
+example (f : Kernel.Predicate.Family.System S N P) (h : check f = true) (i : Slot P K) :
+    CutFree (parameterWorld K) [Template.instantiate (result f h) (f.body i)] (result f h i) := sourceFold f h i
+example (f : Kernel.Predicate.Family.System S N P) (h : check f = true) (i : Slot P K) :
+    CutFree (parameterWorld K) [result f h i] (Template.instantiate (result f h) (f.body i)) := sourceUnfold f h i
+example (f : Kernel.Predicate.Family.System S N P) (h : check f = true) (inv : Assignment S N P)
+    (steps : forall {J} (j : Slot P J), CutFree (parameterWorld J) [Template.instantiate inv (f.body j)] (inv j)) :
+    Nested.Entails (result f h) inv := sourceInduction f h inv steps
+example (f : Kernel.Predicate.Family.System S N P) (h : check f = true) (inv : Assignment S N P)
+    {l m n} (i : Slot P K) (w : World S N G) (args args' : Substitution S K G) (gamma delta : Context S N G) (c : Formula S N G)
+    (producer : Derives l w gamma (substituteFormula args (result f h i)))
+    (steps : forall {J} (j : Slot P J), Derives m (parameterWorld J) [Template.instantiate inv (f.body j)] (inv j))
+    (equal : SubstitutionsEqual w args args') (client : Derives n w (substituteFormula args' (inv i) :: delta) c) :
+    CutFree w (gamma ++ delta) c := sourceApply f h inv i producer steps equal client
+
+-- Semantic correctness concerns all supported models and the original source.
+example (M : Scoped.SupportedModel S N) (f : Kernel.Predicate.Family.System S N P) (h : check f = true) :
+    @Eq (ResourceValuation M P) (Nested.assignmentMeaning M (result f h)) (f.meaning M) := resultMeaning M f h
+example (M : Scoped.SupportedModel S N) (f : Kernel.Predicate.Family.System S N P) (a : Assignment S N P)
+    (ok : compile f = some (@a)) :
+    @Eq (ResourceValuation M P) (Nested.assignmentMeaning M a) (f.meaning M) := compileMeaning M f a ok
+example (s : Extraction.Specification S N P Q) (h : Extraction.check s = true) (ok : check (Extraction.source s h) = true) :
+    Nested.Entails (result (Extraction.source s h) ok) (Extraction.result s h) /\
+      Nested.Entails (Extraction.result s h) (result (Extraction.source s h) ok) := manualEquivalent s h ok
+example (f : Kernel.Predicate.Family.System S N P) (h : checkFamily f = true) :
+    Nested.Entails (result f (directFamilySupported f h)) (definition (lowerFamily f h)) /\
+      Nested.Entails (definition (lowerFamily f h)) (result f (directFamilySupported f h)) := directEquivalent f h
+
+-- Local discovery crosses equation boundaries and binder scopes.
+example (a : Kernel.Formula S N K) : (plan (pairedSource a) (pairedAccepted a)).signature.length = 2 := pairedCount a
+example (a : Kernel.Formula S N K) : (plan (mutualSource a) (mutualAccepted a)).signature.length = 2 := mutualCount a
+example (s : Ty S.arity) (allowed : List.Mem s N) :
+    (plan (quantifiedSource s allowed) (quantifiedAccepted s allowed)).signature = [[s,s,s]] := quantifiedSignature s allowed
+example : (prepare (repeated : Kernel.Predicate.Template S N [K] K) repeatedAccepted).signature = [K,K] := repeatedSignature
+example (a : Kernel.Formula S N K) (w : World S N G) (args : Substitution S K G) :
+    CutFree w [substituteFormula args (Single.embed a)] (substituteFormula args (pairedResult a)) := pairedBuild a w args
+example (a : Kernel.Formula S N K) (w : World S N G) (args : Substitution S K G) :
+    CutFree w [substituteFormula args (pairedResult a)] (substituteFormula args (Single.embed a)) := pairedEliminate a w args
+example (a : Kernel.Formula S N K) (c : Formula S N K) :
+    CutFree (parameterWorld K) [pairedResult a, c, c] (.tensor (Single.embed a) (.tensor c c)) := pairedUse a c
+example (a : Kernel.Formula S N K) (c : Formula S N K) :
+    CutFree (parameterWorld K) [c, pairedResult a, c] (.tensor (Single.embed a) (.tensor c c)) := .exchange (.swap _ _ _) (pairedUse a c)
+example (hist : Scoped.History S N G) : Not (Provable (World.base hist) [pairedResult Kernel.token] .one) := pairedNoDiscard hist
+example (hist : Scoped.History S N G) : Not (Provable (World.base hist) [pairedResult Kernel.token]
+    (.tensor (pairedResult Kernel.token) (pairedResult Kernel.token))) := pairedNoDuplication hist
+
+-- Closed implication domains are preserved rather than negatively extracted.
+example : supported (Kernel.Predicate.Template.lolli
+    (.mu (.plus (.fixed (.fixed (.one : Kernel.Formula S N K))) (.recur (identitySubstitution K))) (identitySubstitution K))
+    (.mu (.fixed (.hole (.here : Slot [K] K) (identitySubstitution K))) (identitySubstitution K))) = true := rfl
+example : supported (Kernel.Predicate.Template.conj
+    (.plus (.hole (.here : Slot [K] K) (identitySubstitution K)) (.fixed (.zero : Kernel.Formula S N K)))
+    (.bang (.mu (.fixed (.hole .here (identitySubstitution K))) (identitySubstitution K)))) = true := rfl
+example : (deeper : Kernel.Predicate.Template S N [K] K).checkVariance (fun _ => true) true = true := deeperPositive
+example : extract (deeper : Kernel.Predicate.Template S N [K] K) = none := deeperRejected
+example : extract (doubleNegative : Kernel.Predicate.Template S N [K] K) = none := doubleNegativeRejected
+example : compile (unsupportedTail : Kernel.Predicate.Family.System S N [K,K]) = none := unsupportedTailRejected
+example : (plan (empty : Kernel.Predicate.Family.System S N []) emptyAccepted).signature = [] := emptyCount
+
+private def sample : Signature where
+  arity := fun _ => 0
+  parameters := fun _ => 0
+  constantType := fun _ => .base 0
+#guard (compile (pairedSource (.one : Kernel.Formula sample [] []))).isSome
+#guard (compile (mutualSource (.one : Kernel.Formula sample [] []))).isSome
+#guard (compile (quantifiedSource (S := sample) (N := [.base 0]) (.base 0) (.head []))).isSome
+#guard (compile (Kernel.Predicate.Family.seedCycle (.one : Kernel.Formula sample [] []))).isSome
+#guard (compile (empty : Kernel.Predicate.Family.System sample [] [])).isSome
+#guard (extract (repeated : Kernel.Predicate.Template sample [] [[]] [])).isSome
+#guard (extract (deeper : Kernel.Predicate.Template sample [] [[]] [])).isNone
+#guard (extract (doubleNegative : Kernel.Predicate.Template sample [] [[]] [])).isNone
+#guard (compile (unsupportedTail : Kernel.Predicate.Family.System sample [] [[],[]])).isNone
+end Lucifer.HigherOrder.Nominal.Inductive.Mutual.Lowering.Automatic.Regression
+
+namespace Lucifer.HigherOrder.Nominal.Inductive.Mutual.Lowering.Dependent.Regression
+open Kernel.Predicate (Slot)
+open Nested
+open Equational
+open Lucifer.HigherOrder.Quantified (identitySubstitution)
+variable {S : Signature} {N K G : List (Ty S.arity)} {P Q : List (List (Ty S.arity))}
+
+-- Arbitrarily long typed dependency chains have source fold and leastness.
+example (c : Chain S N P Q) (rho : Assignment S N P) (i : Slot Q K) :
+    CutFree (parameterWorld K) [(bodies c i).fill (Slots.join rho (formulas c rho))] (formulas c rho i) := foldSteps c rho i
+example (c : Chain S N P Q) (rho : Assignment S N P) (out : Assignment S N Q)
+    (steps : forall {J} (i : Slot Q J), CutFree (parameterWorld J) [(bodies c i).fill (Slots.join rho out)] (out i)) :
+    Nested.Entails (formulas c rho) out := least c rho out steps
+example (c : Chain S N P Q) (rho : Assignment S N P) :
+    Nested.Entails (inner (joint c) rho) (formulas c rho) := innerToFormulas c rho
+example (c : Chain S N P Q) (rho : Assignment S N P) :
+    Nested.Entails (formulas c rho) (inner (joint c) rho) := formulasToInner c rho
+example (c : Chain S N P Q) (rho : Assignment S N P) (i : Slot Q K) :
+    Template.instantiate rho (templates c i) = formulas c rho i := templatesInstantiate c rho i
+example (c : Chain S N P Q) (i : Slot Q K) :
+    (templates c i).checkVariance (fun _ => true) true = true := templatesPositive c i
+
+-- The semantic leastness proof is about arbitrary supported valuations.
+example (M : Scoped.SupportedModel S N) (c : Chain S N P Q) (rho : ResourceValuation M P) :
+    @Eq (ResourceValuation M Q) ((Resource.innerMap M (familyOperator M (joint c))).toFun rho) (meaning M c rho) := innerMeaning M c rho
+example (M : Scoped.SupportedModel S N) (c : Chain S N P Q) (rho : ResourceValuation M P) (i : Slot Q K) :
+    (templates c i).meaning M rho = meaning M c rho i := templatesMeaning M c rho i
+example (M : Scoped.SupportedModel S N) (c : Chain S N P Q) (rho : ResourceValuation M P) (eta : ResourceValuation M Q)
+    (steps : forall {J} (i : Slot Q J) env r,
+      Body.evaluate M (fun j e => ((Slots.join rho eta j).toFun e).predicate.toFun) (bodies c i) env r ->
+      ((eta i).toFun env).predicate.toFun r) : Kernel.Predicate.Family.Below M (meaning M c rho) eta := semanticLeast M c rho eta steps
+
+-- Enclosing equations use the expanded nested source, with exact contexts.
+example (s : Specification S N P Q) (h : check s = true) (i : Slot P K) :
+    CutFree (parameterWorld K) [Template.instantiate (result s h) ((source s h).body i)] (result s h i) := sourceFold s h i
+example (s : Specification S N P Q) (h : check s = true) (i : Slot P K) :
+    CutFree (parameterWorld K) [result s h i] (Template.instantiate (result s h) ((source s h).body i)) := sourceUnfold s h i
+example (s : Specification S N P Q) (h : check s = true) (inv : Assignment S N P)
+    (steps : forall {J} (i : Slot P J), CutFree (parameterWorld J) [Template.instantiate inv ((source s h).body i)] (inv i)) :
+    Nested.Entails (result s h) inv := sourceInduction s h inv steps
+example (s : Specification S N P Q) (h : check s = true) (inv : Assignment S N P)
+    {l m n} (i : Slot P K) (w : World S N G) (args args' : Substitution S K G) (gamma delta : Context S N G) (c : Formula S N G)
+    (producer : Derives l w gamma (substituteFormula args (result s h i)))
+    (steps : forall {J} (j : Slot P J), Derives m (parameterWorld J) [Template.instantiate inv ((source s h).body j)] (inv j))
+    (equal : SubstitutionsEqual w args args') (client : Derives n w (substituteFormula args' (inv i) :: delta) c) :
+    CutFree w (gamma ++ delta) c := sourceApply s h inv i producer steps equal client
+example (M : Scoped.SupportedModel S N) (s : Specification S N P Q) (h : check s = true) :
+    @Eq (ResourceValuation M P) (assignmentMeaning M (result s h)) ((source s h).meaning M) := resultMeaning M s h
+example (M : Scoped.SupportedModel S N) (s : Specification S N P Q) (a : Assignment S N P) (ok : compile s = some (@a)) :
+    exists h : check s = true, @Eq (ResourceValuation M P) (assignmentMeaning M a) ((source s h).meaning M) := compileMeaning M s a ok
+
+-- The old positive-but-rejected double nesting has an exact source expansion.
+example : (source (deeper : Specification S N [K] [K,K]) deeperAccepted).body .here = Automatic.deeper := deeperSource
+example : Automatic.extract ((source (deeper : Specification S N [K] [K,K]) deeperAccepted).body .here) = none := deeperStillRejectedByOldPass
+example (a : Formula S N K) : CutFree (parameterWorld K)
+    [Template.instantiate (Single.singleAssignment a) (Automatic.deeper : Kernel.Predicate.Template S N [K] K)] a := doubleEliminate a
+example (a : Kernel.Formula S N K) (w : World S N G) (args : Substitution S K G) :
+    CutFree w [substituteFormula args (Single.embed a)] (substituteFormula args (seededResult a)) := seededBuild a w args
+example (a : Kernel.Formula S N K) (w : World S N G) (args : Substitution S K G) :
+    CutFree w [substituteFormula args (seededResult a)] (substituteFormula args (Single.embed a)) := seededEliminate a w args
+example (a : Kernel.Formula S N K) (c : Formula S N K) :
+    CutFree (parameterWorld K) [seededResult a, c, c] (.tensor (Single.embed a) (.tensor c c)) := seededUse a c
+example (a : Kernel.Formula S N K) (c : Formula S N K) :
+    CutFree (parameterWorld K) [c, seededResult a, c] (.tensor (Single.embed a) (.tensor c c)) := .exchange (.swap _ _ _) (seededUse a c)
+example (hist : Scoped.History S N G) : Not (Provable (World.base hist) [seededResult Kernel.token] .one) := seededNoDiscard hist
+example (hist : Scoped.History S N G) : Not (Provable (World.base hist) [seededResult Kernel.token]
+    (.tensor (seededResult Kernel.token) (seededResult Kernel.token))) := seededNoDuplication hist
+example (n : Nat) : check (towerSpec (S := S) (N := N) (K := K) n) = true := towerAccepted n
+example (n : Nat) (M : Scoped.SupportedModel S N) (rho : ResourceValuation M [K]) :
+    @Eq (ResourceValuation M (List.replicate (n + 1) K))
+      ((Resource.innerMap M (familyOperator M (joint (tower n)))).toFun rho) (meaning M (tower n) rho) := innerMeaning M _ rho
+example (t : Ty S.arity) (M : Scoped.SupportedModel S N) (rho : ResourceValuation M [[]]) :
+    @Eq (ResourceValuation M [[],[t]]) ((Resource.innerMap M (familyOperator M (joint (heterogeneous t)))).toFun rho)
+      (meaning M (heterogeneous t) rho) := innerMeaning M _ rho
+example : compile (rejected : Specification S N [K] [K,K]) = none := rejectedCompile
+example : check (empty : Specification S N [] []) = true := emptyAccepted
+
+private def sample : Signature where
+  arity := fun _ => 0
+  parameters := fun _ => 0
+  constantType := fun _ => .base 0
+#guard (compile (deeper : Specification sample [] [[]] [[],[]])).isSome
+#guard (compile (seeded (.one : Kernel.Formula sample [] []))).isSome
+#guard (compile (towerSpec (S := sample) (N := []) (K := []) 0)).isSome
+#guard (compile (towerSpec (S := sample) (N := []) (K := []) 8)).isSome
+#guard (compile (empty : Specification sample [] [] [])).isSome
+#guard (compile (rejected : Specification sample [] [[]] [[],[]])).isNone
+end Lucifer.HigherOrder.Nominal.Inductive.Mutual.Lowering.Dependent.Regression
+
+namespace Lucifer.HigherOrder.Nominal.Inductive.Mutual.Lowering.Deep.Regression
+open Kernel.Predicate (Slot)
+open Equational
+open Lucifer.HigherOrder.Quantified (identitySubstitution)
+variable {S : Signature} {N K G H : List (Ty S.arity)} {P Q : List (List (Ty S.arity))}
+
+-- The algorithm returns a checked context and an exact source reconstruction.
+example (a : Kernel.Predicate.Template S N P G) (h : supported a = true) :
+    expand (prepare a h).chain (prepare a h).context = a := reconstruct a h
+example (a : Kernel.Predicate.Template S N P G) : (extract a).isSome = supported a := extractSuccess a
+example (a : Kernel.Predicate.Template S N P G) : extract a = none <-> supported a = false := extractNone a
+example (a : Kernel.Predicate.Template S N P G) (h : supported a = true) :
+    a.checkVariance (fun _ => true) true = true := supportedPositive a h
+example (a : Kernel.Predicate.Template S N P G) (h : supported a = true) :
+    (prepare a h).signature.length = localCount a := preparedCount a h
+example (a : Kernel.Predicate.Template S N P G) (sigma : Substitution S G H) :
+    supported (a.substitute sigma) = supported a := supportedSubstitution a sigma
+example (a : Kernel.Predicate.Template S N P G) (h : accepted a = true) : supported a = true := directSupported a h
+example (f : Kernel.Predicate.Family.System S N P) (h : checkFamily f = true) : check f = true := directFamilySupported f h
+example (f : Kernel.Predicate.Family.System S N P) : (compile f).isSome = check f := compileSuccess f
+example (f : Kernel.Predicate.Family.System S N P) (h : check f = true) (i : Slot P K) :
+    (Dependent.source (plan f h).specification (plan f h).accepted).body i = f.body i := sourceBody f h i
+
+-- Source obligations refer to the original input family, including cutful clients.
+example (f : Kernel.Predicate.Family.System S N P) (h : check f = true) (i : Slot P K) :
+    CutFree (parameterWorld K) [Template.instantiate (result f h) (f.body i)] (result f h i) := sourceFold f h i
+example (f : Kernel.Predicate.Family.System S N P) (h : check f = true) (i : Slot P K) :
+    CutFree (parameterWorld K) [result f h i] (Template.instantiate (result f h) (f.body i)) := sourceUnfold f h i
+example (f : Kernel.Predicate.Family.System S N P) (h : check f = true) (inv : Assignment S N P)
+    (steps : forall {J} (j : Slot P J), CutFree (parameterWorld J) [Template.instantiate inv (f.body j)] (inv j)) :
+    Nested.Entails (result f h) inv := sourceInduction f h inv steps
+example (f : Kernel.Predicate.Family.System S N P) (h : check f = true) (inv : Assignment S N P)
+    {l m n} (i : Slot P K) (w : World S N G) (args args' : Substitution S K G) (gamma delta : Context S N G) (c : Formula S N G)
+    (producer : Derives l w gamma (substituteFormula args (result f h i)))
+    (steps : forall {J} (j : Slot P J), Derives m (parameterWorld J) [Template.instantiate inv (f.body j)] (inv j))
+    (equal : SubstitutionsEqual w args args') (client : Derives n w (substituteFormula args' (inv i) :: delta) c) :
+    CutFree w (gamma ++ delta) c := sourceApply f h inv i producer steps equal client
+
+-- Semantic correctness concerns all supported models and the original source.
+example (M : Scoped.SupportedModel S N) (f : Kernel.Predicate.Family.System S N P) (h : check f = true) :
+    @Eq (ResourceValuation M P) (Nested.assignmentMeaning M (result f h)) (f.meaning M) := resultMeaning M f h
+example (M : Scoped.SupportedModel S N) (f : Kernel.Predicate.Family.System S N P) (a : Assignment S N P)
+    (ok : compile f = some (@a)) :
+    @Eq (ResourceValuation M P) (Nested.assignmentMeaning M a) (f.meaning M) := compileMeaning M f a ok
+example (s : Dependent.Specification S N P Q) (h : Dependent.check s = true) (ok : check (Dependent.source s h) = true) :
+    Nested.Entails (result (Dependent.source s h) ok) (Dependent.result s h) /\
+      Nested.Entails (Dependent.result s h) (result (Dependent.source s h) ok) := manualEquivalent s h ok
+example (f : Kernel.Predicate.Family.System S N P) (h : Automatic.check f = true) :
+    Nested.Entails (result f (automaticFamilySupported f h)) (Automatic.result f h) /\
+      Nested.Entails (Automatic.result f h) (result f (automaticFamilySupported f h)) := automaticEquivalent f h
+
+-- Body compilation recurses through captured local definitions.
+example (b : Kernel.Predicate.Definition S N P K G) (h : bodySupported b = true) :
+    expandBody (prepareBody b h).chain (prepareBody b h).context = b := reconstructBody b h
+example (b : Kernel.Predicate.Definition S N P K G) : (extractBody b).isSome = bodySupported b := extractBodySuccess b
+example (b : Kernel.Predicate.Definition S N P K G) : extractBody b = none <-> bodySupported b = false := extractBodyNone b
+example (b : Kernel.Predicate.Definition S N P K G) (h : bodySupported b = true) :
+    b.checkVariance (fun _ => true) true = true := bodySupportedPositive b h
+example (b : Kernel.Predicate.Definition S N P K G) (h : bodySupported b = true) :
+    (prepareBody b h).signature.length = bodyCount b := preparedBodyCount b h
+example (a : Kernel.Predicate.Template S N P G) (h : Automatic.supported a = true) : supported a = true := automaticSupported a h
+example (b : Kernel.Predicate.Definition S N P K G) (h : NestedRoot.acceptedBody b = true) : bodySupported b = true := localSupported b h
+
+-- No fixed depth bound, including recurrence at each local level.
+example (n : Nat) : supported (tower (S := S) (N := N) (K := K) n) = true := towerSupported n
+example (n : Nat) : (prepare (tower (S := S) (N := N) (K := K) n) (towerSupported n)).signature.length = n := towerPreparedCount n
+example (n : Nat) (a : Kernel.Formula S N K) : check (towerSource n a) = true := towerAccepted n a
+example (n : Nat) (a : Kernel.Formula S N K) (M : Scoped.SupportedModel S N) :
+    @Eq (ResourceValuation M [K]) (Nested.assignmentMeaning M (result (towerSource n a) (towerAccepted n a)))
+      ((towerSource n a).meaning M) := resultMeaning M _ _
+example (n : Nat) (a : Kernel.Formula S N K) (w : World S N G) (args : Substitution S K G) :
+    CutFree w [substituteFormula args (Single.embed a)] (substituteFormula args (towerResult n a)) := towerBuild n a w args
+example (n : Nat) (a : Kernel.Formula S N K) (w : World S N G) (args : Substitution S K G) :
+    CutFree w [substituteFormula args (towerResult n a)] (substituteFormula args (Single.embed a)) := towerResultEliminate n a w args
+example (n : Nat) (a : Kernel.Formula S N K) (c : Formula S N K) :
+    CutFree (parameterWorld K) [towerResult n a, c, c] (.tensor (Single.embed a) (.tensor c c)) := towerUse n a c
+example (n : Nat) (a : Kernel.Formula S N K) (c : Formula S N K) :
+    CutFree (parameterWorld K) [c, towerResult n a, c] (.tensor (Single.embed a) (.tensor c c)) := .exchange (.swap _ _ _) (towerUse n a c)
+example (n : Nat) (hist : Scoped.History S N G) : Not (Provable (World.base hist) [towerResult n Kernel.token] .one) := towerNoDiscard n hist
+example (n : Nat) (hist : Scoped.History S N G) : Not (Provable (World.base hist) [towerResult n Kernel.token]
+    (.tensor (towerResult n Kernel.token) (towerResult n Kernel.token))) := towerNoDuplication n hist
+example (s : Ty S.arity) (allowed : List.Mem s N) :
+    (plan (heterogeneous s allowed) (heterogeneousAccepted s allowed)).signature = [[],[s,s,s]] := heterogeneousSignature s allowed
+example : (prepare (Automatic.deeper : Kernel.Predicate.Template S N [K] K) deeperAccepted).signature = [K,K] := deeperSignature
+example : (prepare (branching : Kernel.Predicate.Template S N [K] K) branchingAccepted).signature = [K,K,K,K,K] := branchingSignature
+example : extract (nestedNegative : Kernel.Predicate.Template S N [K] K) = none := nestedNegativeRejected
+example : extract (doubleNegative : Kernel.Predicate.Template S N [K] K) = none := doubleNegativeRejected
+example : compile (unsupportedTail : Kernel.Predicate.Family.System S N [K,K]) = none := unsupportedTailRejected
+
+private def sample : Signature where
+  arity := fun _ => 0
+  parameters := fun _ => 0
+  constantType := fun _ => .base 0
+#guard (extract (Automatic.deeper : Kernel.Predicate.Template sample [] [[]] [])).isSome
+#guard (extract (branching : Kernel.Predicate.Template sample [] [[]] [])).isSome
+#guard (compile (towerSource 0 (.one : Kernel.Formula sample [] []))).isSome
+#guard (compile (towerSource 8 (.one : Kernel.Formula sample [] []))).isSome
+#guard (compile (towerSource 16 (.one : Kernel.Formula sample [] []))).isSome
+#guard (compile (Automatic.pairedSource (.one : Kernel.Formula sample [] []))).isSome
+#guard (compile (Automatic.mutualSource (.one : Kernel.Formula sample [] []))).isSome
+#guard (compile (Automatic.empty : Kernel.Predicate.Family.System sample [] [])).isSome
+#guard (compile (heterogeneous (S := sample) (N := [.base 0]) (.base 0) (.head []))).isSome
+#guard (extract (nestedNegative : Kernel.Predicate.Template sample [] [[]] [])).isNone
+#guard (extract (doubleNegative : Kernel.Predicate.Template sample [] [[]] [])).isNone
+#guard (compile (unsupportedTail : Kernel.Predicate.Family.System sample [] [[],[]])).isNone
+end Lucifer.HigherOrder.Nominal.Inductive.Mutual.Lowering.Deep.Regression
+
+namespace Lucifer.HigherOrder.Nominal.Inductive.Positive.Regression
+open Equational
+open Kernel.Predicate (Slot)
+open Lucifer.HigherOrder.Quantified (identitySubstitution)
+variable {S : Signature} {N K G H : List (Ty S.arity)} {P Q : List (List (Ty S.arity))}
+
+-- Principal metatheorems concern the extended proof judgment.
+example {w : World S N G} {g c} (p : Provable w g c) : CutFree w g c := cutElimination p
+example {w : World S N G} {g d a c} (p : CutFree w g a) (q : CutFree w (a :: d) c) :
+    CutFree w (g ++ d) c := cutAdmissible p q
+example {m} {w : World S N G} {g c} (p : Derives m w g c) : Valid w g c := soundness p
+example (hist : Scoped.History S N G) : Not (Provable (World.base hist) [] .zero) := consistency hist
+example (hist : Scoped.History S N G) : Not (Provable (World.base hist) [token] .one) := noDiscard hist
+example (hist : Scoped.History S N G) : Not (Provable (World.base hist) [token] (.tensor token token)) := noDuplication hist
+example (i : Nat) : Not (Provable (S := S) (N := N) (World.base .empty)
+    [embed (Equational.embedPropositional (.conj .one (.atom i)))]
+    (embed (Equational.embedPropositional (.bang (.atom i))))) := noBangFromWith i
+example {w : World S N G} {g c} : Provable w (embedContext g) (embed c) <-> Equational.Provable w g c := coreConservative
+
+-- Polarity is part of object syntax, with exact substitution and binding laws.
+example {sign} (b : Pattern S N P sign K) (rho : Assignment S N P) (sigma : Substitution S K G) :
+    (b.substitute sigma).fill rho = substituteFormula sigma (b.fill rho) := b.fillSubstitution sigma rho
+example {sign} (b : Pattern S N P sign K) (rho : {J : List (Ty S.arity)} -> Slot P J -> Body S N Q J) (eta : Assignment S N Q) :
+    (b.bind rho).fill eta = b.fill (fun j => (rho j).fill eta) := b.fillBind rho eta
+example (b : Body S N P G) (rho eta : Assignment S N P)
+    (h : forall {J} (i : Slot P J), CutFree (parameterWorld J) [rho i] (eta i)) (w : World S N G) :
+    CutFree w [b.fill rho] (b.fill eta) := b.mapProof h w
+example (b : Pattern S N P false G) (rho eta : Assignment S N P)
+    (h : forall {J} (i : Slot P J), CutFree (parameterWorld J) [rho i] (eta i)) (w : World S N G) :
+    CutFree w [b.fill eta] (b.fill rho) := b.mapProof h w
+example (M : Scoped.SupportedModel S N) (b : Family S N P) :
+    @Eq (ResourceValuation M P) ((familyOperator M b).toFun (familyLeast M b)) (familyLeast M b) := familyLeastFixed M b
+example (b : Family S N P) : Phase.Represents (definition b) (Phase.least (Phase.interpretFamily b)) := Phase.familyCandidate b
+example (b : Family S N P) : Phase.Below (Phase.least (Phase.interpretFamily b))
+    (Phase.interpretFamily b (Phase.least (Phase.interpretFamily b))) := Phase.familyUnfold b
+
+-- Existing strict proofs embed in either mode, independently of model meaning.
+example {m} {w : World S N G} {g c} (p : Mutual.Derives m w g c) :
+    Derives m w (Strict.embedContext g) (Strict.embed c) := Strict.embedDerivation p
+example (M : Scoped.SupportedModel S N) (a : Mutual.Formula S N G) (env : Environment M.toModel G) :
+    interp M (Strict.embed a) env = Mutual.interp M a env := Strict.embedInterp M a env
+example (M : Scoped.SupportedModel S N) (b : Mutual.Family S N P) :
+    @Eq (ResourceValuation M P) (familyLeast M (fun j => Strict.embedBody (b j))) (Mutual.familyLeast M b) := Strict.embedFamilyLeast M b
+
+-- Positive-expression elaboration has exact, two-direction coverage.
+example (a : Expression S N P G) (sign : Bool) :
+    a.check sign = true <-> exists b : Pattern S N P sign G, Expression.erase b = a := a.checkIffRepresentable sign
+example (a : Expression S N P G) (sign : Bool) (h : a.check sign = true) :
+    Expression.erase (a.prepare sign h) = a := a.erasePrepare sign h
+example (a : Expression S N P G) (sign : Bool) (h : a.check sign = true) (rho : Assignment S N P) :
+    (a.prepare sign h).fill rho = a.fill rho := a.prepareFill sign h rho
+example (a : Expression S N P G) (sign : Bool) : (a.compile sign).isSome = a.check sign := a.compileSuccess sign
+example (a : Expression S N P G) (sign : Bool) : a.compile sign = none <-> a.check sign = false := a.compileNone sign
+example (a : Expression S N P G) (sign : Bool) (b : Pattern S N P sign G) (h : a.compile sign = some b) :
+    Expression.erase b = a := a.compileReconstruct sign b h
+example (M : Scoped.SupportedModel S N) (a : Expression S N P G) (sign : Bool) (h : a.check sign = true) :
+    Pattern.meaning M (a.prepare sign h) = a.meaning M := a.prepareMeaning M sign h
+
+-- The compiler checks every source equation, with rules at the original body.
+example (f : Specification.Equations S N P) : (Specification.compile f).isSome = Specification.check f := Specification.compileSuccess f
+example (f : Specification.Equations S N P) (h : Specification.check f = true) (i : Slot P K) :
+    Expression.erase (Specification.prepare f h i) = f i := Specification.reconstruct f h i
+example (f : Specification.Equations S N P) (h : Specification.check f = true) (i : Slot P K) :
+    CutFree (parameterWorld K) [(f i).fill (Specification.result f h)] (Specification.result f h i) := Specification.sourceFold f h i
+example (f : Specification.Equations S N P) (h : Specification.check f = true) (i : Slot P K) :
+    CutFree (parameterWorld K) [Specification.result f h i] ((f i).fill (Specification.result f h)) := Specification.sourceUnfold f h i
+example (f : Specification.Equations S N P) (h : Specification.check f = true) (inv : Assignment S N P)
+    (steps : forall {J} (i : Slot P J), CutFree (parameterWorld J) [(f i).fill inv] (inv i)) :
+    forall {J} (i : Slot P J), CutFree (parameterWorld J) [Specification.result f h i] (inv i) := Specification.sourceInduction f h inv steps
+example (M : Scoped.SupportedModel S N) (f : Specification.Equations S N P) (h : Specification.check f = true) :
+    @Eq (ResourceValuation M P) (familyLeast M (Specification.prepare f h)) (Specification.meaning M f) := Specification.prepareMeaning M f h
+example (M : Scoped.SupportedModel S N) (f : Specification.Equations S N P) (b : Family S N P)
+    (h : Specification.compile f = some (@b)) :
+    @Eq (ResourceValuation M P) (familyLeast M b) (Specification.meaning M f) := Specification.compileMeaning M f b h
+example (f : Specification.Equations S N P) (h : Specification.check f = true) (inv : Assignment S N P)
+    {l m n} (i : Slot P K) (w : World S N G) (args args' : Substitution S K G) (gamma delta : Context S N G) (c : Formula S N G)
+    (producer : Derives l w gamma (substituteFormula args (Specification.result f h i)))
+    (steps : forall {J} (j : Slot P J), Derives m (parameterWorld J) [(f j).fill inv] (inv j))
+    (equal : SubstitutionsEqual w args args') (client : Derives n w (substituteFormula args' (inv i) :: delta) c) :
+    CutFree w (gamma ++ delta) c := Specification.sourceApply f h inv i producer steps equal client
+
+-- Non-strict recursion is exercised by construction, induction and cut.
+example (a : Formula S N K) (w : World S N G) (args : Substitution S K G) :
+    CutFree w [substituteFormula args a] (substituteFormula args (continuationResult a)) := continuationBuild a w args
+example (a : Formula S N K) (w : World S N G) (args : Substitution S K G) :
+    CutFree w [substituteFormula args (continuationResult a)] (substituteFormula args a) := continuationEliminate a w args
+example (a c : Formula S N K) : CutFree (parameterWorld K) [a,c,c] (.tensor a (.tensor c c)) := continuationUse a c
+example (a c : Formula S N K) : CutFree (parameterWorld K) [c,a,c] (.tensor a (.tensor c c)) := .exchange (.swap _ _ _) (continuationUse a c)
+example (hist : Scoped.History S N G) : Not (Provable (World.base hist) [continuationResult token] .one) := continuationNoDiscard hist
+example (hist : Scoped.History S N G) : Not (Provable (World.base hist) [continuationResult token]
+    (.tensor (continuationResult token) (continuationResult token))) := continuationNoDuplication hist
+example (hist : Scoped.History S N G) (args : Substitution S K G) :
+    Not (Provable (World.base hist) [] (.mu emptyContinuation .here args)) := emptyContinuationUnprovable hist args
+example (a : Formula S N K) (w : World S N G) (args : Substitution S K G) (i : Slot [K,K] K) :
+    CutFree w [.mu (continuationCycle a) i args] (substituteFormula args (cycleInvariant a i)) := cycleEliminate a w args i
+
+-- Dependent block hierarchies now include signed positive recursive bodies.
+example (h k : Mutual.Nested.Hierarchy P) (b : Family S N P) :
+    Nested.Entails (Nested.solve h b) (Nested.solve k b) := Nested.regroup h k b
+example (M : Scoped.SupportedModel S N) (h : Mutual.Nested.Hierarchy P) (b : Family S N P) :
+    @Eq (ResourceValuation M P) (Nested.assignmentMeaning M (Nested.solve h b)) (familyLeast M b) := Nested.solveMeaning M h b
+example (a : Formula S N K) : Nested.Entails (Nested.solve Examples.twoBlocks (continuationCycle a))
+    (Nested.solve Examples.oneBlock (continuationCycle a)) := Examples.continuationRegroup a
+example (a : Formula S N K) (i : Slot [K,K] K) :
+    CutFree (parameterWorld K) [Nested.solve Examples.twoBlocks (continuationCycle a) i] (cycleInvariant a i) := Examples.continuationNestedEliminate a i
+example (M : Scoped.SupportedModel S N) (a : Formula S N K) :
+    @Eq (ResourceValuation M [K,K]) (Nested.assignmentMeaning M (Nested.solve Examples.twoBlocks (continuationCycle a)))
+      (familyLeast M (continuationCycle a)) := Examples.continuationNestedMeaning M a
+
+example : (Examples.doubleNegative : Expression S N [K] K).check true = true := Examples.doubleNegativeAccepted
+example (n : Nat) : (Examples.tower (S := S) (N := N) (K := K) n).check true = true := Examples.towerAccepted n
+example : Not (exists b : Body S N [K] K, Expression.erase b = Examples.negative) := Examples.negativeNotRepresentable
+example : Specification.compile (Examples.badTail : Specification.Equations S N [K,K]) = none := Examples.badTailRejected
+example (s : Ty S.arity) (allowed : List.Mem s N) : Specification.check (Examples.heterogeneous s allowed) = true := Examples.heterogeneousAccepted s allowed
+
+private def sample : Signature where
+  arity := fun _ => 0
+  parameters := fun _ => 0
+  constantType := fun _ => .base 0
+#guard ((Examples.doubleNegative : Expression sample [] [[]] []).compile true).isSome
+#guard ((Examples.doubleNegative : Expression sample [] [[]] []).compile false).isNone
+#guard ((Examples.negative : Expression sample [] [[]] []).compile true).isNone
+#guard ((Examples.negative : Expression sample [] [[]] []).compile false).isSome
+#guard ((Examples.tower (S := sample) (N := []) (K := []) 16).compile true).isSome
+#guard (Specification.compile (Examples.badTail : Specification.Equations sample [] [[],[]])).isNone
+#guard (Specification.compile (Examples.heterogeneous (S := sample) (N := [.base 0]) (.base 0) (.head []))).isSome
+#guard (Specification.compile (P := []) (S := sample) (N := []) (fun i => nomatch i)).isSome
+#guard ((Expression.bang (.conj (.fixed .one) Examples.doubleNegative) : Expression sample [] [[]] []).compile true).isSome
+end Lucifer.HigherOrder.Nominal.Inductive.Positive.Regression
+
+namespace Lucifer.HigherOrder.Nominal.PredicateWorld.Regression
+open Lucifer.Nominal (Name Bag Outside Cofinite)
+open Lucifer.Nominal.Sets
+open Lucifer.HigherOrder.Nominal.Inductive (predicateSpace)
+open Lucifer.HigherOrder.Nominal.Inductive.Kernel.Predicate (Valuation valuationSpace)
+variable {S : Signature} {N : List (Ty S.arity)}
+variable {P Q : List (List (Ty S.arity))} {G H : List (Ty S.arity)}
+
+example (M : Scoped.SupportedModel S N) (h : History S N P G)
+    (rho : Valuation M P) (env : Environment M.toModel G) (legal : Legal M h rho env) :
+    Scoped.History.Legal M.toScopedModel h.terms env := legalTerms M h rho env legal
+example (M : Scoped.SupportedModel S N) (h : History S N P G) :
+    Preserves M h h (Map.identity _) := identityPreserves M h
+example (M : Scoped.SupportedModel S N) {h : History S N P G} {k : History S N Q H}
+    (f : Map (environmentSpace M Q H) (environmentSpace M P G)) (hf : Preserves M h k f) (K : List (Ty S.arity)) :
+    Preserves M (.predicate K h) (.predicate K k) (liftPredicate M K f) := predicateLiftPreserves M K hf
+example (M : Scoped.SupportedModel S N) {h : History S N P G} {k : History S N Q H}
+    (s : Ty S.arity) (allowed : List.Mem s N)
+    (f : Map (environmentSpace M Q H) (environmentSpace M P G)) (hf : Preserves M h k f)
+    (support : (functionAction (environmentSpace M Q H) (environmentSpace M P G)).Supports M.parameters f.toFun) :
+    Preserves M (.fresh s allowed h) (.fresh s allowed k) (liftTerm M s f) := freshLiftPreserves M s allowed hf support
+example (M : Scoped.SupportedModel S N) {h : History S N P G} {k : History S N Q H}
+    (s : Ty S.arity) (allowed : List.Mem s N) (f : Map (environmentSpace M Q H) (environmentSpace M P G))
+    (hf : Preserves M h k f) (rho : Valuation M Q) (env : Environment M.toModel H) (legal : Legal M k rho env) :
+    Cofinite (fun a => Legal M (.fresh s allowed k) rho ((M.domain s allowed).atom a,env) /\
+      Legal M (.fresh s allowed h) (f.toFun (rho,env)).1 ((M.domain s allowed).atom a,(f.toFun (rho,env)).2)) :=
+  cofiniteLift M s allowed f hf rho env legal
+example (M : Scoped.SupportedModel S N) (h : History S N P G) (rho : Valuation M P)
+    (env : Environment M.toModel G) (p : Permutation) (fixed : p.Fixes M.parameters) :
+    Legal M h ((valuationSpace M P).action.act p rho) ((M.toModel.envSpace G).action.act p env) <->
+      Legal M h rho env := legalPermuteIff M h rho env p fixed
+example (h : History S N P G) : exists rho env, Legal (scopedBagModel S N) h rho env := historyInhabited h
+example (a : Name) : Not (Fresh BagModel.resources.assertions a (BagModel.owns a)) := ownershipNotFresh a
+example (a : Name) : Not (Fresh (predicateSpace (scopedBagModel S N) []) a (ownedPredicate S N a)) := ownedPredicateNotFresh a
+example (M : Scoped.SupportedModel S N) (K : List (Ty S.arity)) :
+    forall v : (predicateSpace M K).Carrier, Cofinite (fun a => Fresh (predicateSpace M K) a v) := eachPredicateCofinite M K
+example : Not (Cofinite (fun a => forall v : (predicateSpace (scopedBagModel S N) []).Carrier,
+    Fresh (predicateSpace (scopedBagModel S N) []) a v)) := notUniformlyFresh
+example (s : Ty S.arity) (allowed : List.Mem s N) :
+    (History.fresh s allowed (.predicate [] .empty)).terms =
+      (History.predicate [] (.fresh s allowed .empty)).terms := rfl
+example (s : Ty S.arity) (allowed : List.Mem s N) (a : Name) :
+    Not (Legal (scopedBagModel S N) (.fresh s allowed (.predicate [] .empty))
+      (cons (ownedPredicate S N a) (emptyValuation _))
+      (((scopedBagModel S N).domain s allowed).atom a,PUnit.unit)) := earlierOwnedPredicateIllegal s allowed a
+example (s : Ty S.arity) (allowed : List.Mem s N) (a : Name) (ha : Outside a (scopedBagModel S N).parameters) :
+    Legal (scopedBagModel S N) (.predicate [] (.fresh s allowed .empty))
+      (cons (ownedPredicate S N a) (emptyValuation _))
+      (((scopedBagModel S N).domain s allowed).atom a,PUnit.unit) := laterOwnedPredicateLegal s allowed a ha
+example (a : Name) : Preserves (scopedBagModel S N) (.predicate [] .empty) .empty (ownershipAssignment S N a) :=
+  ownershipAssignmentPreserves a
+example (s : Ty S.arity) (allowed : List.Mem s N) (a : Name) (ha : Outside a (scopedBagModel S N).parameters) :
+    Not (Preserves (scopedBagModel S N) (.fresh s allowed (.predicate [] .empty))
+      (.fresh s allowed .empty) (liftTerm _ s (ownershipAssignment S N a))) := unrestrictedFreshLiftFails s allowed a ha
+example : (allThenGeneric (scopedBagModel S N) []).predicate.toFun Bag.empty := allThenGenericHolds (scopedBagModel S N) [] Bag.empty rfl
+example (r : Bag) : Not ((genericThenAll (scopedBagModel S N) []).predicate.toFun r) := genericThenAllFails r
+example : Not (allThenGeneric (scopedBagModel S N) [] = genericThenAll (scopedBagModel S N) []) := predicateGenericDoNotCommute
+
+example (M : Scoped.SupportedModel S N) (K : List (Ty S.arity))
+    (body : Map (environmentSpace M (K :: P) G) M.action.assertions)
+    (f : Map (environmentSpace M Q H) (environmentSpace M P G)) :
+    allPredicate M K (body.compose (liftPredicate M K f)) = (allPredicate M K body).compose f := allPredicateSubstitution M K body f
+example (M : Scoped.SupportedModel S N) (K : List (Ty S.arity))
+    (body : Map (environmentSpace M (K :: P) G) M.action.assertions)
+    (f : Map (environmentSpace M Q H) (environmentSpace M P G)) :
+    existsPredicate M K (body.compose (liftPredicate M K f)) = (existsPredicate M K body).compose f := existsPredicateSubstitution M K body f
+example (M : Scoped.SupportedModel S N) (h : History S N P G) (K : List (Ty S.arity))
+    (a : Map (environmentSpace M P G) M.action.assertions)
+    (b : Map (environmentSpace M (K :: P) G) M.action.assertions) :
+    Entails M h a (allPredicate M K b) <-> Entails M (.predicate K h) (a.compose (dropPredicate M K)) b := entailsAllIff M h K a b
+example (M : Scoped.SupportedModel S N) (h : History S N P G) (K : List (Ty S.arity))
+    (a : Map (environmentSpace M P G) M.action.assertions)
+    (b : Map (environmentSpace M (K :: P) G) M.action.assertions) :
+    Entails M h (existsPredicate M K b) a <-> Entails M (.predicate K h) b (a.compose (dropPredicate M K)) := existsEntailsIff M h K b a
+
+-- Actual semantic predicate binding, with an ownership witness.
+private def nullaryBody (M : Scoped.SupportedModel S N) :
+    Map (environmentSpace M [[]] []) M.action.assertions :=
+  (Map.application (M.toModel.envSpace []) M.action.assertions).compose
+    ((headPredicate M []).pair (Map.constant _ PUnit.unit))
+example (M : Scoped.SupportedModel S N) (r : M.resources.pcm.Resource) :
+    Not (((allPredicate M [] (nullaryBody M)).toFun (emptyValuation M,PUnit.unit)).predicate.toFun r) := by
+  intro h
+  exact h (Map.constant _ M.action.zero)
+example (a : Name) :
+    (((existsPredicate (scopedBagModel S N) [] (nullaryBody _)).toFun (emptyValuation _,PUnit.unit)).predicate.toFun (Bag.single a)) :=
+  .intro (ownedPredicate S N a) rfl
+
+-- A concrete name outside the model's signature support gives both outcomes.
+private def sample : Signature where
+  arity := fun _ => 0
+  parameters := fun _ => 0
+  constantType := fun _ => .base 0
+example : Legal (scopedBagModel sample [.base 0]) (.predicate [] (.fresh (.base 0) (.head []) .empty))
+    (cons (ownedPredicate sample [.base 0] 1) (emptyValuation _)) (nameValue (S := sample) 1 (.base 0),PUnit.unit) := by
+  exact laterOwnedPredicateLegal (.base 0) (.head []) 1 (by change Not (List.Mem 1 [0]); intro h; exact Nat.noConfusion (List.mem_singleton.mp h))
+example : Not (Legal (scopedBagModel sample [.base 0]) (.fresh (.base 0) (.head []) (.predicate [] .empty))
+    (cons (ownedPredicate sample [.base 0] 1) (emptyValuation _)) (nameValue (S := sample) 1 (.base 0),PUnit.unit)) := earlierOwnedPredicateIllegal (.base 0) (.head []) 1
+end Lucifer.HigherOrder.Nominal.PredicateWorld.Regression
+
+namespace Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Regression
+open Lucifer.Nominal.Sets
+open Lucifer.Nominal (Name Outside Bag)
+open Lucifer.HigherOrder.Nominal.Inductive.Kernel.Predicate (Slot Valuation)
+variable {S : Signature} {N : List (Ty S.arity)}
+variable {P Q R : List (List (Ty S.arity))} {G H J : List (Ty S.arity)}
+
+example (S : Signature) (N : List (Ty S.arity)) : PredicateParameters (scopedBagModel S N) := bagPredicateParameters S N
+example (M : Scoped.SupportedModel S N) (symbols : PredicateParameters M) (a : Inductive.Positive.Formula S N G) :
+    SupportedBy M.parameters (a.meaning M) := formulaSupported M symbols a
+example (a : Name) (outside : Outside a [0]) : Not (PredicateParameters (hiddenNameModel S N a)) := hiddenSignatureFails a outside
+example (a : Name) : Not (Fresh (hiddenNameModel S N a).action.assertions a
+    (((closedObservation S N).meaning (hiddenNameModel S N a)).toFun PUnit.unit)) := closedObservationNotFresh a
+example (a : Formula S N P G) : a.rename (fun i => i) = a := a.renameIdentity
+example (a : Formula S N P G) (r : Renaming P Q) (q : Renaming Q R) :
+    (a.rename r).rename q = a.rename (fun i => q (r i)) := a.renameComposition r q
+example (a : Formula S N P G) (s : Substitution S G H) (t : Substitution S H J) :
+    (a.substitute s).substitute t = a.substitute (Lucifer.HigherOrder.Quantified.composeSubstitution s t) := a.substituteComposition s t
+example (a : Formula S N P G) (r : Renaming P Q) (s : Substitution S G H) :
+    (a.rename r).substitute s = (a.substitute s).rename r := a.renameSubstitute r s
+example (a : Formula S N P G) : a.replace (Replacement.identity P G) = a := a.replaceIdentity
+example (M : Scoped.SupportedModel S N) (symbols : PredicateParameters M) (a : Formula S N P G) :
+    SupportedBy M.parameters (a.meaning M) := a.supported M symbols
+example (M : Scoped.SupportedModel S N) (a : Formula S N P G) (rho : Valuation M P) (env : Environment M.toModel G) :
+    ((a.meaning M).toFun (rho,env)).predicate.toFun = a.interp M rho env := a.agreement M rho env
+example (M : Scoped.SupportedModel S N) (a : Formula S N P G) (r : Replacement S N P Q G)
+    (rho : Valuation M Q) (env : Environment M.toModel G) :
+    (a.replace r).interp M rho env = a.interp M (r.valuation M rho env) env := Formula.interpReplace M a r rho env
+example (M : Scoped.SupportedModel S N) {K} (a : Formula S N (K :: P) G) (v : Formula S N P (K ++ G))
+    (rho : Valuation M P) (env : Environment M.toModel G) :
+    (a.instantiatePredicate v).interp M rho env = a.interp M (cons ((v.abstract M).toFun (rho,env)) rho) env :=
+  Formula.interpInstantiatePredicate M a v rho env
+example (M : Scoped.SupportedModel S N) {K} (a : Formula S N (K :: P) G) (v : Formula S N P (K ++ G))
+    (rho : Valuation M P) (env : Environment M.toModel G) (r : M.resources.pcm.Resource)
+    (h : (Formula.allPred K a).interp M rho env r) : (a.instantiatePredicate v).interp M rho env r := Formula.allPredEliminate M a v rho env r h
+example (M : Scoped.SupportedModel S N) {K} (a : Formula S N (K :: P) G) (v : Formula S N P (K ++ G))
+    (rho : Valuation M P) (env : Environment M.toModel G) (r : M.resources.pcm.Resource)
+    (h : (a.instantiatePredicate v).interp M rho env r) : (Formula.exPred K a).interp M rho env r := Formula.exPredIntroduce M a v rho env r h
+example (M : Scoped.SupportedModel S N) (symbols : PredicateParameters M) {h : History S N P G} {k : History S N Q H}
+    (m : WorldMap h k) : Preserves M h k (m.meaning M) := m.preserves M symbols
+example (M : Scoped.SupportedModel S N) {h : History S N P G} {k : History S N Q H} (m : WorldMap h k) (a : Formula S N P G) :
+    (m.apply a).meaning M = (a.meaning M).compose (m.meaning M) := m.applyMap M a
+example (M : Scoped.SupportedModel S N) {h : History S N P G} {k : History S N Q H} {l : History S N R J}
+    (m : WorldMap h k) (n : WorldMap k l) (a : Formula S N P G) :
+    ((m.compose n).apply a).meaning M = (n.apply (m.apply a)).meaning M := m.applyComposeMeaning M n a
+example (M : Scoped.SupportedModel S N) (symbols : PredicateParameters M) {h : History S N P G} {k : History S N Q H}
+    (m : WorldMap h k) {a b : Formula S N P G} (e : Entails M h (a.meaning M) (b.meaning M)) :
+    Entails M k ((m.apply a).meaning M) ((m.apply b).meaning M) := m.applyEntails M symbols e
+example {h : History S N P G} (a : Formula S N P G) : (WorldMap.identity h).apply a = a := WorldMap.applyIdentity a
+example (s : Ty S.arity) :
+    (Formula.all s (Examples.nullary .here : Formula S N [[]] [s,.base 0])).instantiatePredicate (Examples.captureName S N) =
+      .all s (.fixed (.atom (.mk 0 1 (fun _ => .base 0)) (fun _ => .var (.there .here)))) := Examples.termCaptureAvoided s
+example (v : Formula S N [] []) :
+    (Formula.allPred [] (.tensor (Examples.nullary .here) (Examples.nullary (.there .here))) : Formula S N [[]] []).instantiatePredicate v =
+      .allPred [] (.tensor (Examples.nullary .here) (v.rename (fun i => .there i))) := Examples.predicateCaptureAvoided v
+example (allowed : List.Mem (TypeExpr.base 0) N) :
+    Preserves (scopedBagModel S N) (.predicate [] (.fresh (.base 0) allowed .empty)) (.fresh (.base 0) allowed .empty)
+      ((Examples.captureMap (S := S) allowed).meaning (scopedBagModel S N)) := Examples.captureMapLegal allowed
+example (s : Ty S.arity) (allowed : List.Mem s N) (a : Name) (outside : Outside a [0]) :
+    Not (Preserves (hiddenNameModel S N a) (.fresh s allowed (.predicate [] .empty)) (.fresh s allowed .empty)
+      ((WorldMap.liftFresh s allowed (Examples.hiddenMap S N)).meaning (hiddenNameModel S N a))) := Examples.hiddenMapFreshFails s allowed a outside
+example (M : Scoped.SupportedModel S N) (r : M.resources.pcm.Resource) :
+    Not ((Formula.allPred [] (Examples.nullary .here) : Formula S N [] []).interp M (emptyValuation _) PUnit.unit r) := Examples.allPredicateFalse M r
+example (a : Name) :
+    (Formula.exPred [] (Examples.nullary .here) : Formula S N [] []).interp (scopedBagModel S N) (emptyValuation _) PUnit.unit (Bag.single a) :=
+  Examples.existentialOwnership a
+example (a : Name) : Not (forall r, (Examples.nullary .here : Formula S N [[]] []).interp (scopedBagModel S N)
+    (cons (ownedPredicate S N a) (emptyValuation _)) PUnit.unit r ->
+    (Formula.tensor (Examples.nullary .here) (Examples.nullary .here) : Formula S N [[]] []).interp (scopedBagModel S N)
+      (cons (ownedPredicate S N a) (emptyValuation _)) PUnit.unit r) := Examples.duplicatedNullaryFails a
+
+private def sample : Signature where
+  arity := fun _ => 0
+  parameters := fun _ => 0
+  constantType := fun _ => .base 0
+private def variableDepth {G : List (Ty sample.arity)} {s : Ty sample.arity} : Var G s -> Nat
+  | .here => 0
+  | .there v => variableDepth v + 1
+#guard match (Formula.all (.base 0) (Examples.nullary .here : Formula sample [] [[]] [.base 0,.base 0])).instantiatePredicate
+    (Examples.captureName sample []) with
+  | .all _ (.fixed (.atom (.mk _ (Nat.succ _) _) args)) => match args 0 with | .var v => variableDepth v == 1 | _ => false
+  | _ => false
+#guard match (Formula.allPred [] (.tensor (Examples.nullary .here) (Examples.nullary (.there .here))) : Formula sample [] [[]] []).instantiatePredicate
+    (.fixed .one) with
+  | .allPred [] (.tensor (.pred .here _) (.fixed .one)) => true
+  | _ => false
+end Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Regression
+
+namespace Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.CompositionRegression
+open Lucifer.HigherOrder.Quantified (composeSubstitution weakeningSubstitution)
+open CompositionExamples
+variable {S : Signature} {N : List (Ty S.arity)}
+variable {P Q R T : List (List (Ty S.arity))} {G H J L K : List (Ty S.arity)}
+
+-- General equations cover every constructor, including both predicate binders.
+example (a : Formula S N P G) (r : Replacement S N P Q G) (q : Replacement S N Q R G) :
+    (a.replace r).replace q = a.replace (Replacement.bind r q) := a.replaceComposition r q
+example (a : Formula S N P G) (r : Replacement S N P Q G) (sigma : Substitution S G H) :
+    (a.replace r).substitute sigma = (a.substitute sigma).replace (r.mapTerms sigma) := a.replaceSubstitute r sigma
+example (a : Formula S N P G) (rho : Renaming P Q) (r : Replacement S N Q R G) :
+    (a.rename rho).replace r = a.replace (Replacement.precompose rho r) := a.renameReplace rho r
+example (a : Formula S N P G) (r : Replacement S N P Q G) (rho : Renaming Q R) :
+    (a.replace r).rename rho = a.replace (Replacement.rename rho r) := a.replaceRename r rho
+example (a : Formula S N P (K ++ G)) (args : Substitution S K G) (r : Replacement S N P Q G) :
+    (a.openArguments args).replace r =
+      (a.replace (r.mapTerms (captureArguments K G))).openArguments args := a.openReplace args r
+example (a : Formula S N P G) (sigma : Substitution S G H) (r : Replacement S N P Q H)
+    (tau : Substitution S H J) (q : Replacement S N Q R J) :
+    (((a.substitute sigma).replace r).substitute tau).replace q =
+      (a.substitute (composeSubstitution sigma tau)).replace (Replacement.compose r tau q) :=
+  a.actionComposition sigma r tau q
+example (r : Replacement S N P Q G) (q : Replacement S N Q R G) (u : Replacement S N R T G) :
+    @Eq (Replacement S N P T G) (Replacement.bind (Replacement.bind r q) u)
+      (Replacement.bind r (Replacement.bind q u)) := Replacement.bindAssociative r q u
+example (r : Replacement S N P Q G) :
+    @Eq (Replacement S N P Q G) (Replacement.bind (Replacement.identity P G) r) r := Replacement.bindLeftIdentity r
+example (r : Replacement S N P Q G) :
+    @Eq (Replacement S N P Q G) (Replacement.bind r (Replacement.identity Q G)) r := Replacement.bindRightIdentity r
+example {h : History S N P G} {k : History S N Q H} {l : History S N R J}
+    (m : WorldMap h k) (n : WorldMap k l) (a : Formula S N P G) :
+    n.apply (m.apply a) = (m.compose n).apply a := m.applyComposition n a
+example {h : History S N P G} {k : History S N Q H} {l : History S N R J} {v : History S N T L}
+    (m : WorldMap h k) (n : WorldMap k l) (u : WorldMap l v) :
+    ((m.compose n).compose u).SameSubstitution (m.compose (n.compose u)) := m.composeAssociative n u
+example {h : History S N P G} {k : History S N Q H} (m : WorldMap h k) :
+    ((WorldMap.identity h).compose m).SameSubstitution m := m.composeLeftIdentity
+example {h : History S N P G} {k : History S N Q H} (m : WorldMap h k) :
+    (m.compose (WorldMap.identity k)).SameSubstitution m := m.composeRightIdentity
+example {h : History S N P G} {k : History S N Q H} {m n : WorldMap h k}
+    (eq : m.SameSubstitution n) (a : Formula S N P G) : m.apply a = n.apply a := eq.apply a
+example {h : History S N P G} {k : History S N Q H} (m : WorldMap h k)
+    (a : Formula S N (K :: P) G) (value : Formula S N P (K ++ G)) :
+    m.apply (a.instantiatePredicate value) =
+      ((WorldMap.liftPredicate K m).apply a).instantiatePredicate ((m.liftArguments K).apply value) :=
+  m.applyInstantiatePredicate a value
+example {h : History S N P G} {k : History S N Q H} (m : WorldMap h k)
+    (a : Formula S N P (K ++ G)) (args : Substitution S K G) :
+    m.apply (a.openArguments args) =
+      ((m.liftArguments K).apply a).openArguments (composeSubstitution args m.terms) := m.applyOpenArguments a args
+example {h : History S N P G} {k : History S N Q H} {s} (m : WorldMap h k)
+    (a : Formula S N P (s :: G)) (t : Term S G s) :
+    m.apply (a.instantiateTerm t) = ((WorldMap.liftOrdinary s m).apply a).instantiateTerm (subst m.terms t) :=
+  m.applyInstantiateTerm a t
+example {h : History S N P G} {k : History S N Q H} {s} (m : WorldMap h k) (allowed : List.Mem s N)
+    (a : Formula S N P G) :
+    (WorldMap.liftFresh s allowed m).apply (a.substitute (weakeningSubstitution s)) =
+      (m.apply a).substitute (weakeningSubstitution s) := m.applyLiftFresh s allowed a
+example {h : History S N P G} {k : History S N Q H} (m : WorldMap h k) (a : Formula S N P G) :
+    (WorldMap.liftPredicate K m).apply (a.rename (fun i => .there i)) =
+      (m.apply a).rename (fun i => .there i) := m.applyLiftPredicate K a
+example (a : Formula S N P G) (value : Formula S N P (K ++ G)) :
+    (a.rename (fun i => .there i)).instantiatePredicate value = a := a.instantiatePredicateWeaken value
+example {s} (a : Formula S N P G) (t : Term S G s) :
+    (a.substitute (weakeningSubstitution s)).instantiateTerm t = a := a.instantiateTermWeaken t
+example (s : Ty S.arity) :
+    (Formula.pred .here (oneArgument (.var (.there .here))) : Formula S N [[s]] [s,s]).instantiatePredicate
+      (mixedClosure S N s) = .all s (.allPred [] (.tensor (.pred .here noArguments)
+        (.fixed (.equal (.var (.there (.there .here))) (.var (.there .here)))))) := mixedCapture s
+example (s : Ty S.arity) :
+    (Formula.pred .here (oneArgument (.var .here)) : Formula S N [[s]] [s]).instantiatePredicate
+      (.fixed (.equal (.var .here) (.var .here))) = .fixed (.equal (.var .here) (.var .here)) := repeatedArgument s
+
+private def sample : Signature where
+  arity := fun _ => 0
+  parameters := fun _ => 0
+  constantType := fun _ => .base 0
+private def depth {G : List (Ty sample.arity)} {s : Ty sample.arity} : Var G s -> Nat
+  | .here => 0
+  | .there i => depth i + 1
+
+-- A formal argument and a captured variable must remain distinct after both
+-- kinds of binder; the inner predicate slot must remain the inner slot.
+#guard match (Formula.pred .here (oneArgument (.var (.there .here))) : Formula sample [] [[.base 0]] [.base 0,.base 0]).instantiatePredicate
+    (mixedClosure sample [] (.base 0)) with
+  | .all _ (.allPred [] (.tensor (.pred .here _) (.fixed (.equal (.var a) (.var b))))) => depth a == 2 && depth b == 1
+  | _ => false
+
+-- Sequential predicate instantiation crosses both term and predicate binders.
+private def outer : Formula sample [] [[]] [.base 0,.base 0] :=
+  .all (.base 0) (.allPred [] (.tensor (.pred (.there .here) noArguments) (.pred .here noArguments)))
+private def relay : Formula sample [] [[.base 0]] [.base 0,.base 0] :=
+  .pred .here (oneArgument (.var (.there .here)))
+private def relayMap : Replacement sample [] [[]] [[.base 0]] [.base 0,.base 0] :=
+  fun i => match i with | .here => relay | .there j => nomatch j
+private def closureMap : Replacement sample [] [[.base 0]] [] [.base 0,.base 0] :=
+  fun i => match i with | .here => mixedClosure sample [] (.base 0) | .there j => nomatch j
+private def observed : Formula sample [] [] [.base 0,.base 0] -> Bool
+  | .all _ (.allPred [] (.tensor
+      (.all _ (.allPred [] (.tensor (.pred .here _) (.fixed (.equal (.var a) (.var b))))))
+      (.pred .here _))) => depth a == 3 && depth b == 2
+  | _ => false
+#guard observed ((outer.replace relayMap).replace closureMap)
+#guard observed (outer.replace (Replacement.bind relayMap closureMap))
+#guard match (Formula.pred .here (oneArgument (.var .here)) : Formula sample [] [[.base 0]] [.base 0]).instantiatePredicate
+    (.fixed (.equal (.var .here) (.var .here))) with
+  | .fixed (.equal (.var a) (.var b)) => depth a == 0 && depth b == 0
+  | _ => false
+end Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.CompositionRegression
+
+namespace Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Regression
+variable {S : Signature} {N : List (Ty S.arity)}
+variable {P Q R : List (List (Ty S.arity))} {G H J K : List (Ty S.arity)}
+
+example {mode : Mode} {h : History S N P G} {g c} (p : Derives mode h g c) : Valid h g c := soundness p
+example {h : History S N P G} {k : History S N Q H} {g c} (p : CutFree h g c) (m : WorldMap h k) :
+    CutFree k (mapContext m g) (m.apply c) := p.substitute m
+example {h : History S N P G} {k : History S N Q H} {g c} (p : CutFree h g c) (m : Action h k) :
+    CutFree k (m.context g) (m.apply c) := p.action m
+example {h : History S N P G} {g c} (p : CutFree h g c) : Provable h g c := p.ofCutFree .full
+example (h : History S N P G) (a : Formula S N (K :: P) G) :
+    CutFree h [] (.allPred K (.lolli a a)) := Examples.polymorphicIdentity h a
+example (h : History S N P G) (a : Formula S N (K :: P) G) (value : Formula S N P (K ++ G)) :
+    CutFree h [.allPred K a] (a.instantiatePredicate value) := Examples.universalElimination h a value
+example (h : History S N P G) (a : Formula S N (K :: P) G) (value : Formula S N P (K ++ G)) :
+    CutFree h [a.instantiatePredicate value] (.exPred K a) := Examples.existentialIntroduction h a value
+example {h : History S N P G} {g : Context S N P G} {a : Formula S N (K :: P) G}
+    (p : CutFree (.predicate K h) (weakenPredicate K g) a) (value : Formula S N P (K ++ G)) :
+    CutFree h g (a.instantiatePredicate value) := universalInstance p value
+example {h : History S N P G} {g : Context S N P G} {a : Formula S N (K :: P) G} {c : Formula S N P G}
+    (p : CutFree (.predicate K h) (a :: weakenPredicate K g) (c.rename (fun i => .there i)))
+    (value : Formula S N P (K ++ G)) : CutFree h (a.instantiatePredicate value :: g) c := existentialInstance p value
+example : CutFree (S := S) (N := N) .empty [Examples.polyIdentity S N]
+    (.lolli (Examples.polyIdentity S N) (Examples.polyIdentity S N)) := Examples.impredicativeSelfInstance
+example : Provable (S := S) (N := N) .empty []
+    (.lolli (Examples.polyIdentity S N) (Examples.polyIdentity S N)) := Examples.impredicativeCut
+example : CutFree (S := S) (N := N) .empty []
+    (.lolli (Examples.polyIdentity S N) (Examples.polyIdentity S N)) := Examples.impredicativeCutFree
+example : Not (Provable (S := S) (N := N) .empty [] (.fixed .zero)) := Examples.consistency
+example : Not (Provable (S := S) (N := N) .empty [] (.allPred [] (Binding.Examples.nullary .here))) := Examples.noUniversalResource
+example : Not (Provable (S := S) (N := N) (.predicate [] .empty) [Binding.Examples.nullary .here]
+    (.tensor (Binding.Examples.nullary .here) (Binding.Examples.nullary .here))) := Examples.noDuplication
+example : Not (Provable (S := S) (N := N) (.predicate [] .empty) [Binding.Examples.nullary .here] (.fixed .one)) := Examples.noDiscard
+
+-- Term quantifiers retain their eigenvariable and witness rules in the new
+-- judgment; arbitrary predicate instantiation has not restricted those rules.
+example {s} (h : History S N P G) (a : Formula S N P (s :: G)) : CutFree h [] (.all s (.lolli a a)) := .allR (.lolliR .id)
+example {s} (h : History S N P G) (a : Formula S N P (s :: G)) (t : Term S G s) :
+    CutFree h [.all s a] (a.instantiateTerm t) := .allL t .id
+example {s} (h : History S N P G) (a : Formula S N P (s :: G)) (t : Term S G s) :
+    CutFree h [a.instantiateTerm t] (.ex s a) := .exR t .id
+example {h : History S N P G} {k : History S N Q H} {l : History S N R J}
+    (m : Action h k) (n : Action k l) (a : Formula S N P G) : n.apply (m.apply a) = (m.compose n).apply a :=
+  m.applyComposition n a
+example {h : History S N P G} (a : Formula S N P G) :
+    Candidates.Represents (h := h) a (Candidates.proofCandidate a) := Candidates.proofRepresents a
+example {h : History S N P G} (x : Candidates.Predicate h) : Candidates.Closed (Candidates.close x) := Candidates.closeClosed x
+example {h : History S N P G} {I : Sort _} (x : I -> Candidates.Saturated h) :
+    Candidates.Closed (Candidates.Saturated.intersection x).predicate := (Candidates.Saturated.intersection x).closed
+example {h : History S N P G} {k : History S N Q H} {a : Formula S N P G} {x : Candidates.Saturated h}
+    (represents : Candidates.Represents a x) (m : Action h k) :
+    Candidates.Represents (m.apply a) (x.reindex m) := represents.reindex m
+example (h : History S N P G) (r : Replacement S N Q P G) :
+    Candidates.RepresentsReplacement r (Candidates.proofValuation h r) := Candidates.proofValuationRepresents h r
+end Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Regression
+
+namespace Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.CutRegression
+variable {S : Signature} {N : List (Ty S.arity)} {P Q G H K} {h : History S N P G}
+example {g c} (p : Provable h g c) : CutFree h g c := cutElimination p
+example {g d a c} (p : CutFree h g a) (q : CutFree h (a :: d) c) : CutFree h (g ++ d) c := cutAdmissible p q
+example {g c} : Provable h g c <-> CutFree h g c := provableIffCutFree
+example : CutFree (S := S) (N := N) .empty []
+    (.lolli (Examples.polyIdentity S N) (Examples.polyIdentity S N)) := CutExamples.impredicative
+example {g d a c} (value : Formula S N P (K ++ G))
+    (p : CutFree (.predicate K h) (weakenPredicate K g) a)
+    (q : CutFree h (a.instantiatePredicate value :: d) c) : CutFree h (g ++ d) c := CutExamples.universal value p q
+example {g d a c} (value : Formula S N P (K ++ G)) (p : CutFree h g (a.instantiatePredicate value))
+    (q : CutFree (.predicate K h) (a :: weakenPredicate K d) (c.rename (fun i => .there i))) :
+    CutFree h (g ++ d) c := CutExamples.existential value p q
+example {s g d a c} (t : Term S G s) (p : CutFree (.ordinary s h) (weakenTerm s g) a)
+    (q : CutFree h (a.instantiateTerm t :: d) c) : CutFree h (g ++ d) c := CutExamples.termUniversal t p q
+example {s g d a c} (t : Term S G s) (p : CutFree h g (a.instantiateTerm t))
+    (q : CutFree (.ordinary s h) (a :: weakenTerm s d)
+      (c.substitute (Lucifer.HigherOrder.Quantified.weakeningSubstitution s))) : CutFree h (g ++ d) c := CutExamples.termExistential t p q
+example {g d a c} (p : CutFree h g (.bang a)) (q : CutFree h (.bang a :: .bang a :: d) c) :
+    CutFree h (g ++ d) c := CutExamples.exponentialContraction p q
+example {g a} (p : CutFree h g a) : CutFree h (g ++ [a]) (.tensor a a) := CutExamples.preserveSecondOccurrence p
+example {k : History S N Q H} {g c} (p : Provable h g c) (m : Action h k) :
+    CutFree k (m.context g) (m.apply c) := CutExamples.normalizeAfterAction p m
+example {k : History S N Q H} (a : Formula S N P G) (e : Candidates.Assignment k P G) (he : e.Represented) :
+    Candidates.Represents (e.apply a) ((Candidates.interpretation a).eval e) := Candidates.interpretationRepresents a e he
+example {T} {k : History S N Q H} (a : Formula S N P G) (r : Replacement S N P T G) (e : Candidates.Assignment k T G) :
+    (Candidates.interpretation (a.replace r)).eval e = (Candidates.interpretation a).eval (e.replacement r) := Candidates.interpretationReplace a r e
+end Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.CutRegression
+
+
+namespace Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.GenericRegression
+open Lucifer.HigherOrder.Quantified (weakeningSubstitution)
+variable {S : Signature} {N : List (Ty S.arity)} {P G} {s : Ty S.arity}
+variable {h : History S N P G} {allowed : List.Mem s N}
+example (a b : Formula S N P (s :: G)) :
+    CutFree h [.nabla s allowed (.lolli a b), .nabla s allowed a] (.nabla s allowed b) :=
+  GenericExamples.sharedApplication a b
+example (a b : Formula S N P (s :: G)) :
+    CutFree h [.nabla s allowed a, .nabla s allowed b] (.nabla s allowed (.tensor a b)) :=
+  GenericExamples.sharedTensor a b
+example (a : Formula S N P (s :: G)) :
+    CutFree h [] (.nabla s allowed (.lolli a a)) := GenericExamples.genericIdentity a
+example (a : Formula S N P (s :: G)) :
+    CutFree h [.nabla s allowed (.bang a)] (.nabla s allowed (.tensor a a)) := GenericExamples.sharedContraction a
+example (a b : Formula S N P (s :: G)) :
+    CutFree h [.nabla s allowed (.lolli a b), .nabla s allowed a, .nabla s allowed b]
+      (.nabla s allowed (.tensor b b)) := GenericExamples.sharedCut a b
+example {bodies : Context S N P (s :: G)} {g d : Context S N P G} {a c}
+    (p : CutFree (.fresh s allowed h) (bodies ++ weakenTerm s g) a)
+    (q : CutFree (.fresh s allowed h) (a :: weakenTerm s d) (c.substitute (weakeningSubstitution s))) :
+    CutFree h ((bodies.map (.nabla s allowed) ++ g) ++ d) c := GenericExamples.principalBlockCut p q
+example (a : Formula S N P G) :
+    CutFree h [a] (.nabla s allowed (a.substitute (weakeningSubstitution s))) := Derives.genericVacuousRight a
+example (a : Formula S N P G) :
+    CutFree h [.nabla s allowed (a.substitute (weakeningSubstitution s))] a := Derives.genericVacuousLeft a
+example (s : Ty S.arity) (allowed : List.Mem s N) :
+    CutFree (S := S) (N := N) .empty [Examples.polyIdentity S N]
+      (.lolli (.nabla s allowed ((Examples.polyIdentity S N).substitute (weakeningSubstitution s)))
+        (.nabla s allowed ((Examples.polyIdentity S N).substitute (weakeningSubstitution s)))) :=
+  GenericExamples.impredicativeGenericInstance s allowed
+example (s : Ty S.arity) (allowed : List.Mem s N) :
+    CutFree (S := S) (N := N) .empty []
+      (.lolli (.nabla s allowed ((Examples.polyIdentity S N).substitute (weakeningSubstitution s)))
+        (.nabla s allowed ((Examples.polyIdentity S N).substitute (weakeningSubstitution s)))) :=
+  GenericExamples.impredicativeGenericCut s allowed
+example (s : Ty S.arity) (allowed : List.Mem s N) :
+    Not (Provable (S := S) (N := N) (.predicate [] .empty)
+      [.nabla s allowed ((Binding.Examples.nullary .here).substitute (weakeningSubstitution s))]
+      (.tensor (Binding.Examples.nullary .here) (Binding.Examples.nullary .here))) := GenericExamples.noGenericDuplication s allowed
+example (s : Ty S.arity) (allowed : List.Mem s N) :
+    Not (Provable (S := S) (N := N) (.predicate [] .empty)
+      [.nabla s allowed ((Binding.Examples.nullary .here).substitute (weakeningSubstitution s))] (.fixed .one)) :=
+  GenericExamples.noGenericDiscard s allowed
+end Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.GenericRegression
+
+
+namespace Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.FactRegression
+variable {S : Signature} {N : List (Ty S.arity)} {P G} {h : History S N P G}
+example {s} (t : Term S G s) : CutFree h [] (.fact (.equal t t)) := FactExamples.equality t
+example {s} {t u : Term S G s} (p : Convert t u) : CutFree h [] (.fact (.equal t u)) := FactExamples.conversion p
+example {s t} (allowed : List.Mem s N) (value : Term S G t) :
+    CutFree (.fresh s allowed h) [] (.fact (.fresh allowed (.var .here) (weaken s value))) :=
+  FactExamples.freshEarlier allowed value
+example (s : Ty S.arity) (allowed : List.Mem s N) :
+    CutFree h [] (.all s (.nabla s allowed (.fact (.fresh allowed (.var .here) (.var (.there .here)))))) :=
+  FactExamples.allThenNabla s allowed
+example (s : Ty S.arity) (allowed : List.Mem s N) :
+    Not (Provable h [] (.nabla s allowed (.all s (.fact (.fresh allowed (.var (.there .here)) (.var .here)))))) :=
+  FactExamples.nablaThenAllFails s allowed
+example {s} (allowed : List.Mem s N) (t : Term S G s) :
+    Not (Provable h [] (.fact (.fresh allowed t t))) := FactExamples.noSelfFreshness allowed t
+example (s : Ty S.arity) (allowed : List.Mem s N) :
+    CutFree h [] (.nabla s allowed (.ex s (.fact (.equal (.var .here) (.var (.there .here)))))) :=
+  FactExamples.laterAlias s allowed
+example (f : Equational.Fact S N G) (pf : HistoryProves h f) {g d c}
+    (p : CutFree h g (.fixed .one)) (q : CutFree h d c) : CutFree h (g ++ d) c := FactExamples.factCut f pf p q
+example {s} (t : Term S G s) :
+    CutFree h [.allPred [] (Binding.Examples.nullary .here)] (.fact (.equal t t)) := FactExamples.quantifiedFactInstance t
+example (s : Ty S.arity) :
+    Not (Provable (S := S) (N := N) (.ordinary s (.predicate [] .empty))
+      [.fact (.equal (.var .here) (.var .here)), Binding.Examples.nullary .here]
+      (.tensor (Binding.Examples.nullary .here) (Binding.Examples.nullary .here))) := FactExamples.noDuplicationFromEquality s
+example {mode : Mode} {g c} (p : Derives mode h g c) : Candidates.Realizes h g c := candidateFundamental p
+example {Q H} {k : History S N Q H} {e : Candidates.Assignment k P G}
+    (admissible : e.Admissible h) {f : Equational.Fact S N G} (pf : HistoryProves h f) :
+    HistoryProves k (f.substitute e.terms) := admissible.fact pf
+end Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.FactRegression
+
+
+namespace Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.AssumedFactRegression
+variable {S : Signature} {N : List (Ty S.arity)} {P G} {h : History S N P G}
+example {s} (t u : Term S G s) :
+    CutFree h [.fact (.equal t u)] (.fact (.equal u t)) := by
+  exact AssumedFactExamples.symmetry t u
+example {s} (t u v : Term S G s) :
+    CutFree h [.fact (.equal t u), .fact (.equal u v)] (.fact (.equal t v)) := by
+  exact AssumedFactExamples.transitivity t u v
+example {s t} (body : Term S (s :: G) t) (a b : Term S G s) :
+    CutFree h [.fact (.equal a b)] (.fact (.equal (instantiate body a) (instantiate body b))) := by
+  exact AssumedFactExamples.termCongruence body a b
+example {s t} (allowed : List.Mem s N) (n : Term S G s) (a b : Term S G t) :
+    CutFree h [.fact (.equal a b), .fact (.fresh allowed n a)] (.fact (.fresh allowed n b)) := by
+  exact AssumedFactExamples.freshnessCongruence allowed n a b
+example {s} (allowed : List.Mem s N) (a b : Term S G s)
+    (g : Context S N P G) (c : Formula S N P G) :
+    CutFree h (.fact (.equal a b) :: .fact (.fresh allowed a b) :: g) c := by
+  exact AssumedFactExamples.conflict allowed a b g c
+example (f : Equational.Fact S N G) : CutFree h [.fact f] (.tensor (.fact f) (.fact f)) := by
+  exact AssumedFactExamples.copyFact f
+example (f : Equational.Fact S N G) : CutFree h [.fact f] (.bang (.fact f)) := by
+  exact AssumedFactExamples.promoteFact f
+example {s} (a b : Term S G s) (p : Formula S N P G) :
+    CutFree h [.fact (.equal a b), p] (.tensor (.fact (.equal b a)) p) := by
+  exact AssumedFactExamples.retainResource a b p
+example {s} (a b c : Term S G s) :
+    CutFree h [.fact (.equal a b), .fact (.equal b c)]
+      (.bang (.tensor (.fact (.equal a c)) (.fact (.equal a c)))) := by
+  exact AssumedFactExamples.normalizeFactCut a b c
+example {s} (a b : Term S G s) :
+    CutFree h [.fact (.equal a b)] (.exPred [] (Binding.Examples.nullary .here)) := by
+  exact AssumedFactExamples.predicateWitness a b
+example {s t} (allowed : List.Mem s N) (a b : Term S (s :: G) t) :
+    CutFree h [.nabla s allowed (.fact (.equal a b))] (.nabla s allowed (.fact (.equal b a))) := by
+  exact AssumedFactExamples.genericSymmetry allowed a b
+example (s : Ty S.arity) :
+    Not (Provable (S := S) (N := N) (.ordinary s (.predicate [] .empty))
+      [.fact (.equal (.var .here) (.var .here)), Binding.Examples.nullary .here]
+      (.tensor (Binding.Examples.nullary .here) (Binding.Examples.nullary .here))) := by
+  exact AssumedFactExamples.noResourceCopy s
+example (s : Ty S.arity) :
+    Not (Provable (S := S) (N := N) (.ordinary s (.predicate [] .empty))
+      [.fact (.equal (.var .here) (.var .here)), Binding.Examples.nullary .here]
+      (.bang (Binding.Examples.nullary .here))) := by
+  exact AssumedFactExamples.noResourcePromotion s
+example {s} (a b c : Term S G s) :
+    AssumedFacts.CutFree (.mk h [.equal a b, .equal b c]) [] (.fact (.equal c a)) := by
+  exact AssumedFactExamples.sideFactTransport a b c
+example {s} (a b : Term S G s) :
+    AssumedFacts.CutFree (AssumedFacts.World.base h) [.fact (.equal a b)] (.fact (.equal b a)) := by
+  exact AssumedFactExamples.sideFactDischarge a b
+example (w : AssumedFacts.World S N P G) {g d : Context S N P G} {a c}
+    (p : AssumedFacts.CutFree w g a) (q : AssumedFacts.CutFree w (a :: d) c) :
+    AssumedFacts.CutFree w (g ++ d) c := by
+  exact AssumedFactExamples.sideFactCut w p q
+example :
+    Not (AssumedFacts.Provable (S := S) (N := N) (AssumedFacts.World.base .empty) [] (.fixed .zero)) := by
+  exact AssumedFactExamples.sideFactConsistency
+example {mode : Mode} {w : AssumedFacts.World S N P G} {g c}
+    (p : AssumedFacts.Derives mode w g c) : AssumedFacts.Valid w g c := AssumedFacts.soundness p
+example {w : AssumedFacts.World S N P G} {g c}
+    (p : AssumedFacts.Provable w g c) : AssumedFacts.CutFree w g c := AssumedFacts.cutElimination p
+example {Q H R J} {w : AssumedFacts.World S N P G} {v : AssumedFacts.World S N Q H}
+    {u : AssumedFacts.World S N R J} (m : AssumedFacts.World.Map w v) (n : AssumedFacts.World.Map v u)
+    {f : Equational.Fact S N G} (pf : w.Proves f) : u.Proves (f.substitute (m.compose n).scope.terms) :=
+  (m.compose n).proves pf
+end Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.AssumedFactRegression
+
+namespace Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.EqualityRegression
+open EqualityExamples (unaryArgs)
+variable {S : Signature} {N : List (Ty S.arity)} {P G} {h : History S N P G}
+
+example {s} (i : Inductive.Kernel.Predicate.Slot P [s]) (t u : Term S G s) :
+    CutFree h [.fact (.equal t u), .pred i (unaryArgs t)] (.pred i (unaryArgs u)) := by
+  apply EqualityExamples.predicateRewrite <;> assumption
+
+example {s} (i : Inductive.Kernel.Predicate.Slot P [s,s]) (t u : Term S G s) :
+    CutFree h [.fact (.equal t u), .pred i (Binding.appendSubstitution (unaryArgs t) (unaryArgs t))]
+      (.pred i (Binding.appendSubstitution (unaryArgs u) (unaryArgs u))) := by
+  apply EqualityExamples.repeatedArguments <;> assumption
+
+example {s} (body : Formula S N P (s :: G)) (t u : Term S G s) :
+    CutFree h [.fact (.equal t u), body.instantiateTerm t] (body.instantiateTerm u) := by
+  apply EqualityExamples.arbitraryContext <;> assumption
+
+example {s} (body : Formula S N P (s :: G)) (t u : Term S G s) :
+    CutFree h [.fact (.equal t u), body.instantiateTerm u] (body.instantiateTerm t) := by
+  apply EqualityExamples.reverseContext <;> assumption
+
+example {s} (body : Formula S N P (s :: G)) {t u : Term S G s} (eq : Convert t u) :
+    CutFree h [body.instantiateTerm t] (body.instantiateTerm u) := by
+  apply EqualityExamples.conversion <;> assumption
+
+example {s K} (body : Formula S N (K :: P) (s :: G)) (t u : Term S G s) :
+    CutFree h [.fact (.equal t u), (Formula.allPred K body).instantiateTerm t]
+      ((Formula.allPred K body).instantiateTerm u) := by
+  apply EqualityExamples.underPredicateBinder <;> assumption
+
+example {s v} (body : Formula S N P (v :: s :: G)) (t u : Term S G s) :
+    CutFree h [.fact (.equal t u), (Formula.all v body).instantiateTerm t]
+      ((Formula.all v body).instantiateTerm u) := by
+  apply EqualityExamples.underTermBinder <;> assumption
+
+example {s v} (allowed : List.Mem v N) (body : Formula S N P (v :: s :: G))
+    (t u : Term S G s) :
+    CutFree h [.fact (.equal t u), (Formula.nabla v allowed body).instantiateTerm t]
+      ((Formula.nabla v allowed body).instantiateTerm u) := by
+  apply EqualityExamples.underGenericBinder <;> assumption
+
+example {s} (body : Formula S N P (s :: G)) (t u : Term S G s) :
+    CutFree h [.fact (.equal t u), body.instantiateTerm t]
+      (.tensor (body.instantiateTerm u) (.fixed .one)) := by
+  apply EqualityExamples.normalizeRewriteCut <;> assumption
+
+example {s} (body : Formula S N P (s :: G)) (t u : Term S G s) :
+    CutFree h [.fact (.equal u t), body.instantiateTerm t] (body.instantiateTerm u) := by
+  apply EqualityExamples.normalizeFactCutIntoRewrite <;> assumption
+
+example {s} (body : Formula S N P (s :: G)) (t u : Term S G s) :
+    AssumedFacts.CutFree (.mk h [.equal t u]) [body.instantiateTerm t] (body.instantiateTerm u) := by
+  apply EqualityExamples.sideWorldRewrite <;> assumption
+
+example {s} (body : Formula S N P (s :: G)) (t u : Term S G s)
+    {Q H} {k : History S N Q H} (m : WorldMap h k) :
+    CutFree k (mapContext m [.fact (.equal t u), body.instantiateTerm t]) (m.apply (body.instantiateTerm u)) := by
+  apply EqualityExamples.transportedRewrite <;> assumption
+
+example (s : Ty S.arity) :
+    Not (Provable (S := S) (N := N) (.ordinary s (.predicate [] .empty))
+      [.fact (.equal (.var .here) (.var .here)), Binding.Examples.nullary .here]
+      (.tensor (Binding.Examples.nullary .here) (Binding.Examples.nullary .here))) := by
+  apply EqualityExamples.noResourceCopy <;> assumption
+
+end Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.EqualityRegression
+
+namespace Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Regression
+open Inductive.Kernel.Predicate (Slot)
+open EqualityExamples (unaryArgs)
+open Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Examples
+variable {S : Signature} {N : List (Ty S.arity)} {P G} {h : History S N P G}
+
+example (i : Slot P []) : Positive (chainBody (S := S) (N := N) (G := G) i) := by
+  apply Examples.chainPositive <;> assumption
+
+example (a : Formula S N P G) : a.openArguments (K := []) noArgs = a := by
+  apply Examples.openNil <;> assumption
+
+example (i : Slot P []) (value : Formula S N P G) :
+    fill (chainBody i) value = .plus (.fixed .one) (.tensor (.pred i noArgs) value) := by
+  apply Examples.chainFill <;> assumption
+
+example (i : Slot P []) : CutFree h [] (chain i) := by
+  apply Examples.chainEmpty <;> assumption
+
+example (i : Slot P []) : least (chainBody (S := S) (N := N) (G := G) i) = chain i := by
+  apply Examples.chainLeast <;> assumption
+
+example (i : Slot P []) : CutFree h [.pred i noArgs, chain i] (chain i) := by
+  apply Examples.chainCons <;> assumption
+
+example (i : Slot P []) (value : Formula S N P G)
+    (base : CutFree h [] value) (next : CutFree h [.pred i noArgs, value] value) :
+    CutFree h [chain i] value := by
+  apply Examples.chainInduction <;> assumption
+
+example (i : Slot P []) (value : Formula S N P G) {d : Context S N P G}
+    (reuse : Reusable d) (base : CutFree h d value)
+    (next : CutFree h (d ++ [.pred i noArgs, value]) value) :
+    CutFree h (d ++ [chain i]) value := by
+  apply Examples.chainInductionUnder <;> assumption
+
+example : Positive (doubleNegative (S := S) (N := N) (P := P) (G := G)) := by
+  apply Examples.doubleNegativePositive <;> assumption
+
+example {mask : Mask P} {K} (i : Slot P K) (args : Substitution S K G)
+    (active : mask i = true) : Not (@Variance S N P G @mask false (@Formula.pred S N P G K i @args)) := by
+  apply Examples.negativeSlot <;> assumption
+
+example {mask : Mask P} {K} (i : Slot P K) (args : Substitution S K G)
+    (active : mask i = true) : Not (@Variance S N P G @mask true (.lolli (@Formula.pred S N P G K i @args) (.fixed .one))) := by
+  apply Examples.negativeLolli <;> assumption
+
+example : Not (Positive (Formula.lolli (.pred .here noArgs) (.fixed .one) : Operator S N P G [])) := by
+  apply Examples.negativeRejected <;> assumption
+
+example : Positive (quantifiedBody (S := S) (N := N) (P := P) (G := G)) := by
+  apply Examples.quantifiedPositive <;> assumption
+
+example {s} (allowed : List.Mem s N) : Positive (genericBody (S := S) (P := P) (G := G) allowed) := by
+  apply Examples.genericPositive <;> assumption
+
+example (s : Ty S.arity) : Positive (pathBody (S := S) (N := N) s) := by
+  apply Examples.pathPositive <;> assumption
+
+example (s : Ty S.arity) (k : History S N [[s,s]] [s]) (t : Term S [s] s) :
+    CutFree k [(fill (pathBody s) (least (pathBody s))).openArguments (unaryArgs t)]
+      (leastAt (pathBody s) (unaryArgs t)) /\
+    CutFree k [leastAt (pathBody s) (unaryArgs t)]
+      ((fill (pathBody s) (least (pathBody s))).openArguments (unaryArgs t)) := by
+  apply Examples.pathFixedPoint <;> assumption
+
+example (s : Ty S.arity) (k : History S N [[s,s]] [s]) :
+    CutFree k [] (leastAt (pathBody s) (unaryArgs (.var .here))) := by
+  apply Examples.pathEmpty <;> assumption
+
+example {s} (value : Formula S N [[s,s]] [s,s]) (t u : Term S [s] s) :
+    ((((value.substitute (underArguments [s] (captureArguments [s] [s]))).substitute
+      (underArguments [s] (Lucifer.HigherOrder.Quantified.weakeningSubstitution s))).openArguments
+        (unaryArgs (.var .here))).substitute
+      (Lucifer.HigherOrder.Quantified.liftSubstitution s (appendSubstitution (unaryArgs t) Term.var))).substitute
+        (Substitution.single u) = value.openArguments (unaryArgs u) := by
+  apply Examples.pathRecursiveInstance <;> assumption
+
+example {a b : Formula S N P G} (eq : a = b) : CutFree h [a] b := by
+  apply Examples.identityOfEqual <;> assumption
+
+example (s : Ty S.arity) (k : History S N [[s,s]] [s]) (t u : Term S [s] s) :
+    CutFree k [edge t u, leastAt (pathBody s) (unaryArgs u)] (leastAt (pathBody s) (unaryArgs t)) := by
+  apply Examples.pathCons <;> assumption
+
+example : Positive (nestedBody (S := S) (N := N) (P := P) (G := G)) := by
+  apply Examples.nestedPositive <;> assumption
+
+example :
+    CutFree h [(fill (nestedBody (S := S) (N := N) (P := P) (G := G)) (least nestedBody)).openArguments noArgs]
+      (leastAt nestedBody noArgs) /\
+    CutFree h [leastAt (nestedBody (S := S) (N := N) (P := P) (G := G)) noArgs]
+      ((fill nestedBody (least nestedBody)).openArguments noArgs) := by
+  apply Examples.nestedFixedPoint <;> assumption
+
+example (i : Slot P []) : Positive (constantBody (S := S) (N := N) (G := G) i) := by
+  apply Examples.constantPositive <;> assumption
+
+example (i : Slot P []) (value : Formula S N P G) : fill (constantBody i) value = .pred i noArgs := by
+  apply Examples.constantFill <;> assumption
+
+example (i : Slot P []) : CutFree h [.pred i noArgs] (wrapped i) := by
+  apply Examples.wrap <;> assumption
+
+example (i : Slot P []) : CutFree h [wrapped i] (.pred i noArgs) := by
+  apply Examples.unwrap <;> assumption
+
+example : Not (Provable (S := S) (N := N) (.predicate [] .empty)
+    [wrapped .here] (.fixed .one)) := by
+  apply Examples.noInductiveDiscard <;> assumption
+
+example : Not (Provable (S := S) (N := N) (.predicate [] .empty)
+    [wrapped .here] (.tensor (wrapped .here) (wrapped .here))) := by
+  apply Examples.noInductiveDuplication <;> assumption
+
+example (i : Slot P []) : CutFree h [.pred i noArgs] (.pred i noArgs) := by
+  apply Examples.normalizeInductiveCut <;> assumption
+
+end Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Regression
+
+namespace Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Family.Regression
+open Inductive.Kernel.Predicate (Slot)
+open Induction.Examples (noArgs openNil)
+open EqualityExamples (unaryArgs)
+open Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Family.Examples
+variable {S : Signature} {N : List (Ty S.arity)} {P G} {h : History S N P G}
+
+example : Positive (seeded (S := S) (N := N) (P := P) (G := G)) := by
+  apply Examples.seededPositive <;> assumption
+
+example (values : Replacement S N [[], []] P G) :
+    fill seeded values .here = values (.there .here) := by
+  apply Examples.seededFillHead <;> assumption
+
+example : CutFree h [] (leastAt seeded (.there .here) noArgs) := by
+  apply Examples.seededTail <;> assumption
+
+example : CutFree h [] (leastAt seeded .here noArgs) := by
+  apply Examples.seededHead <;> assumption
+
+example : Not (Provable (S := S) (N := N) .empty
+    [leastAt seeded .here noArgs] (.fixed .zero)) := by
+  apply Examples.noPartialFamilyInduction <;> assumption
+
+example : Positive (cycle (S := S) (N := N) (P := P) (G := G)) := by
+  apply Examples.cyclePositive <;> assumption
+
+example {K} (i : Slot [[], []] K) (args : Substitution S K G) :
+    CutFree h [leastAt cycle i args] (.fixed .zero) := by
+  apply Examples.cycleZero <;> assumption
+
+example : Not (Provable (S := S) (N := N) .empty [] (leastAt cycle .here noArgs)) := by
+  apply Examples.noUnfoundedCycle <;> assumption
+
+example (s : Ty S.arity) : Positive (heterogeneous (S := S) (N := N) s) := by
+  apply Examples.heterogeneousPositive <;> assumption
+
+example (s : Ty S.arity) (k : History S N [[]] [s]) (t : Term S [s] s) :
+    CutFree k [(fill (heterogeneous s) (least (heterogeneous s)) (.there .here)).openArguments (unaryArgs t)]
+      (leastAt (heterogeneous s) (.there .here) (unaryArgs t)) /\
+    CutFree k [leastAt (heterogeneous s) (.there .here) (unaryArgs t)]
+      ((fill (heterogeneous s) (least (heterogeneous s)) (.there .here)).openArguments (unaryArgs t)) := by
+  apply Examples.heterogeneousFixedPoint <;> assumption
+
+example (s : Ty S.arity) (k : History S N [[]] [s]) :
+    CutFree k [] (leastAt (heterogeneous s) .here noArgs) := by
+  apply Examples.heterogeneousEmpty <;> assumption
+
+example : Positive (quantified (S := S) (N := N) (P := P) (G := G)) := by
+  apply Examples.quantifiedPositive <;> assumption
+
+example :
+    CutFree h [(fill (quantified (S := S) (N := N) (P := P) (G := G)) (least quantified) .here).openArguments noArgs]
+      (leastAt quantified .here noArgs) /\
+    CutFree h [leastAt (quantified (S := S) (N := N) (P := P) (G := G)) .here noArgs]
+      ((fill quantified (least quantified) .here).openArguments noArgs) := by
+  apply Examples.quantifiedFixedPoint <;> assumption
+
+example : CutFree h [] (leastAt seeded .here noArgs) := by
+  apply Examples.normalizeFamilyCut <;> assumption
+
+example : Positive (resource (S := S) (N := N) (G := G)) := by
+  apply Examples.resourcePositive <;> assumption
+
+example (values : Replacement S N [[], []] [[]] G) :
+    fill resource values .here = .pred .here noArgs := by
+  apply Examples.resourceFillHead <;> assumption
+
+example (values : Replacement S N [[], []] [[]] G) :
+    fill resource values (.there .here) = values .here := by
+  apply Examples.resourceFillTail <;> assumption
+
+example (k : History S N [[]] G) :
+    CutFree k [.pred .here noArgs] (leastAt resource (.there .here) noArgs) := by
+  apply Examples.wrapResource <;> assumption
+
+example (k : History S N [[]] G) :
+    CutFree k [leastAt resource (.there .here) noArgs] (.pred .here noArgs) := by
+  apply Examples.unwrapResource <;> assumption
+
+example : Not (Provable (S := S) (N := N) (.predicate [] .empty)
+    [leastAt resource (.there .here) noArgs] (.fixed .one)) := by
+  apply Examples.noFamilyDiscard <;> assumption
+
+example : Not (Provable (S := S) (N := N) (.predicate [] .empty)
+    [leastAt resource (.there .here) noArgs]
+    (.tensor (leastAt resource (.there .here) noArgs) (leastAt resource (.there .here) noArgs))) := by
+  apply Examples.noFamilyDuplication <;> assumption
+
+example {s} (allowed : List.Mem s N) : Positive (generic (S := S) (P := P) (G := G) allowed) := by
+  apply Examples.genericPositive <;> assumption
+
+example {s} (allowed : List.Mem s N) :
+    CutFree h [leastAt (generic allowed) .here noArgs]
+      ((fill (generic allowed) (least (generic allowed)) .here).openArguments noArgs) := by
+  apply Examples.genericUnfold <;> assumption
+
+example : Positive (inner (S := S) (N := N) (P := P) (G := G)) := by
+  apply Examples.innerPositive <;> assumption
+
+example : Induction.Positive (nested (S := S) (N := N) (P := P) (G := G)) := by
+  apply Examples.nestedPositive <;> assumption
+
+example : CutFree h [(Induction.fill nested (Induction.least nested)).openArguments noArgs]
+    (Induction.leastAt nested noArgs) := by
+  apply Examples.nestedConstructor <;> assumption
+
+example {R K} (b : Inductive.Positive.Family S N R) (i : Slot R K) (args : Substitution S K G) :
+    CutFree h [(fill (Legacy.translate b) (least (Legacy.translate b)) i).openArguments args]
+      (leastAt (Legacy.translate b) i args) /\
+    CutFree h [leastAt (Legacy.translate b) i args]
+      ((fill (Legacy.translate b) (least (Legacy.translate b)) i).openArguments args) := by
+  apply Examples.legacyFixedPoint <;> assumption
+
+end Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Family.Regression
+
+namespace Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Family.Deep.Regression
+open Inductive.Kernel.Predicate (Slot Valuation)
+open Lucifer.HigherOrder.Quantified (identitySubstitution)
+variable {S : Signature} {N : List (Ty S.arity)} {P G K}
+
+example (w : Equational.World S N G) (a : Inductive.Positive.Formula S N G) :
+    AssumedFacts.CutFree (world w) [embed a] (embed a) := by
+  apply Examples.explicitCut <;> assumption
+
+example (w : Equational.World S N G) (a c : Inductive.Positive.Formula S N G) :
+    AssumedFacts.CutFree (world w) [embed a, embed c, embed c] (.tensor (embed a) (.tensor (embed c) (embed c))) := by
+  apply Examples.multiplicity <;> assumption
+
+example (w : Equational.World S N G) (s : Ty S.arity) (a : Inductive.Positive.Formula S N (s :: G)) :
+    AssumedFacts.CutFree (world w) [] (.all s (.lolli (embed a) (embed a))) := by
+  apply Examples.termUniversal <;> assumption
+
+example (w : Equational.World S N G) (s : Ty S.arity) :
+    AssumedFacts.CutFree (world w) [embed (.ex s .one)] (embed .one) := by
+  apply Examples.existentialLeft <;> assumption
+
+example (w : Equational.World S N G) {s} (allowed : List.Mem s N)
+    (a b : Inductive.Positive.Formula S N (s :: G)) :
+    AssumedFacts.CutFree (world w) [embed (.nabla s allowed a), embed (.nabla s allowed b)]
+      (embed (.nabla s allowed (.tensor a b))) := by
+  apply Examples.genericShared <;> assumption
+
+example (w : Equational.World S N G) {s} (t u : Term S G s) :
+    AssumedFacts.CutFree (world w) [embed (.equal t u)] (embed (.equal u t)) := by
+  apply Examples.assumedEquality <;> assumption
+
+example (w : Equational.World S N G) (p : Scoped.PredicateSymbol S)
+    (args other : (i : Fin p.arity) -> Term S G (p.domain i))
+    (eq : forall i, w.Proves (.equal (args i) (other i))) :
+    AssumedFacts.CutFree (world w) [embed (.atom p args)] (embed (.atom p other)) := by
+  apply Examples.atomicEquality <;> assumption
+
+example (a : Inductive.Positive.Formula S N K) (w : Equational.World S N G) (args : Substitution S K G) :
+    AssumedFacts.CutFree (world w) [embed (Inductive.Positive.substituteFormula args a)]
+      (embed (Inductive.Positive.substituteFormula args (Inductive.Positive.continuationResult a))) := by
+  apply Examples.continuationConstructor <;> assumption
+
+example (a : Inductive.Positive.Formula S N K) (h : History S N P G) (args : Substitution S K G) :
+    CutFree h [embed (.mu (Inductive.Positive.continuationFamily a) .here args)]
+      (embed (Inductive.Positive.substituteFormula args a)) := by
+  apply Examples.continuationInduction <;> assumption
+
+example (a : Inductive.Positive.Formula S N K) (h : History S N P G) (args : Substitution S K G) :
+    CutFree h [embed (.mu (Inductive.Positive.continuationFamily (Inductive.Positive.continuationResult a)) .here args)]
+      (embed (Inductive.Positive.substituteFormula args (Inductive.Positive.continuationResult a))) := by
+  apply Examples.nestedInduction <;> assumption
+
+example (a : Inductive.Positive.Formula S N K) (h : History S N P G)
+    (args : Substitution S K G) (i : Slot [K,K] K) :
+    CutFree h [embed (.mu (Inductive.Positive.continuationCycle a) i args)]
+      (embed (Inductive.Positive.substituteFormula args (Inductive.Positive.cycleInvariant a i))) := by
+  apply Examples.simultaneousInduction <;> assumption
+
+example : Not (Provable (S := S) (N := N) .empty [embed Inductive.Positive.token] (embed .one)) := by
+  apply Examples.noDiscard <;> assumption
+
+example : Not (Provable (S := S) (N := N) .empty [embed Inductive.Positive.token]
+    (embed (.tensor Inductive.Positive.token Inductive.Positive.token))) := by
+  apply Examples.noDuplication <;> assumption
+
+example : Not (Provable (S := S) (N := N) .empty
+    [embed (Inductive.Positive.continuationResult Inductive.Positive.token)] (embed .one)) := by
+  apply Examples.noInductiveDiscard <;> assumption
+
+example : Not (Provable (S := S) (N := N) .empty []
+    (embed (.mu Inductive.Positive.emptyContinuation .here (identitySubstitution [])))) := by
+  apply Examples.noUnfoundedInduction <;> assumption
+
+example (n : Nat) (a : Inductive.Kernel.Formula S N K) :
+    (Compiler.compile (P := P) (Inductive.Mutual.Lowering.Deep.towerSource n a)).isSome = true := by
+  apply Examples.compilerTower <;> assumption
+
+example : Not (Provable (S := S) (N := N) .empty
+    [embed (Inductive.Positive.continuationResult Inductive.Positive.token)]
+    (embed (.tensor (Inductive.Positive.continuationResult Inductive.Positive.token)
+      (Inductive.Positive.continuationResult Inductive.Positive.token)))) := by
+  apply Examples.noInductiveDuplication <;> assumption
+
+example (a : Inductive.Positive.Formula S N K) (w : Equational.World S N G)
+    (args other : Substitution S K G) (eq : Equational.SubstitutionsEqual w args other) :
+    AssumedFacts.CutFree (world w) [embed (.mu (Inductive.Positive.continuationFamily a) .here args)]
+      (embed (Inductive.Positive.substituteFormula other a)) := by
+  apply Examples.inductionEqualArguments <;> assumption
+
+example (s : Ty S.arity) (allowed : List.Mem s N) :
+    (Compiler.compile (P := P) (Inductive.Mutual.Lowering.Deep.heterogeneous s allowed)).isSome = true := by
+  apply Examples.compilerHeterogeneous <;> assumption
+
+example : Compiler.compile (P := P)
+    (Inductive.Mutual.Lowering.unsupportedTail : Inductive.Kernel.Predicate.Family.System S N [K,K]) = none := by
+  apply Examples.compilerRejects <;> assumption
+
+end Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Family.Deep.Regression
+
+namespace Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Family.Deep.IntegrationRegression
+open Inductive.Kernel.Predicate (Slot Valuation)
+variable {S : Signature} {N : List (Ty S.arity)} {R P Q : List (List (Ty S.arity))}
+variable {G H K : List (Ty S.arity)}
+
+example (a : Inductive.Positive.Formula S N G) : Expanded (embed (P := P) a) := embedExpanded a
+
+example (a : Inductive.Positive.Formula S N G) (sigma : Substitution S G H) :
+    embed (P := P) (Inductive.Positive.substituteFormula sigma a) = (embed a).substitute sigma := embedSubstitution a sigma
+
+example (a : Inductive.Positive.Formula S N G) (r : Replacement S N P Q G) :
+    (embed a).replace r = embed a := embedReplace a r
+
+example {sign} (a : Inductive.Positive.Pattern S N R sign G) (v : Inductive.Positive.Assignment S N R) :
+    embed (P := P) (a.fill v) = (pattern a).replace (instantiate (values v)) := patternFill a v
+
+example (b : Inductive.Positive.Family S N R) : Positive (bodies (P := P) (G := G) b) := bodiesPositive b
+
+example {mode : Mode} {w : Equational.World S N G} {g c} (p : Inductive.Positive.Derives mode w g c) :
+    AssumedFacts.CutFree (world w) (context g) (embed c) := derivation p
+
+example {mode : Mode} {w : Equational.World S N G} {g c} (p : Inductive.Positive.Derives mode w g c) :
+    AssumedFacts.Derives mode (world w) (context g) (embed c) := derivationMode p
+
+example (M : Scoped.SupportedModel S N) (a : Inductive.Positive.Formula S N G)
+    (rho : Valuation M P) (env : Environment M.toModel G) :
+    (embed a).interp M rho env = Inductive.Positive.interp M a env := embedMeaning M a rho env
+
+example (M : Scoped.SupportedModel S N) (b : Inductive.Positive.Family S N R)
+    (rho : Valuation M P) (env : Environment M.toModel G) :
+    @Eq (Valuation M R) (semanticLeast M rho env (bodies b)) (Inductive.Positive.familyLeast M b) := leastAgreement M b rho env
+
+example (f : Inductive.Kernel.Predicate.Family.System S N R) (a : Compiler.Output S N R P)
+    (compiled : Compiler.compile f = some (@a)) (i : Slot R K) : Expanded (a i) := Compiler.compileExpanded f a compiled i
+
+example (M : Scoped.SupportedModel S N) (f : Inductive.Kernel.Predicate.Family.System S N R)
+    (a : Compiler.Output S N R P) (compiled : Compiler.compile f = some (@a))
+    (rho : Valuation M P) (i : Slot R K) (env : Environment M.toModel K) :
+    (a i).interp M rho env = ((f.meaning M i).toFun env).predicate.toFun := Compiler.compileMeaning M f a compiled rho i env
+
+end Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Family.Deep.IntegrationRegression
+
+namespace Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Family.Deep.ValidityRegression
+variable {S : Signature} {N G : List (Ty S.arity)} {mode : Mode}
+variable {w : Equational.World S N G} {g : Inductive.Positive.Context S N G} {c : Inductive.Positive.Formula S N G}
+
+example (p : AssumedFacts.Derives mode (world w) (context g) (embed c))
+    (M : Scoped.SupportedModel S N) (env : Environment M.toModel G)
+    (legal : Equational.World.Legal M.toScopedModel w env) :
+    forall r, Inductive.Positive.interpContext M g env r -> Inductive.Positive.interp M c env r :=
+  translatedSoundness p M env legal
+
+example (p : Inductive.Positive.Derives mode w g c)
+    (M : Scoped.SupportedModel S N) (env : Environment M.toModel G)
+    (legal : Equational.World.Legal M.toScopedModel w env) :
+    forall r, Inductive.Positive.interpContext M g env r -> Inductive.Positive.interp M c env r :=
+  sourceSoundness p M env legal
+
+end Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Family.Deep.ValidityRegression
+
+namespace Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Source.Regression
+open Inductive.Kernel.Predicate (Slot Template Definition Valuation)
+open Lucifer.HigherOrder.Quantified (identitySubstitution)
+open Induction.Examples (noArgs openNil)
+open Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Source.Examples
+variable {S : Signature} {N : List (Ty S.arity)} {P G K}
+
+example (a : Inductive.Kernel.Formula S N K) : check (continuation a) = true := by
+  apply Examples.continuationAccepted <;> assumption
+
+example : (compile (P := P) (G := G)
+    (Inductive.Mutual.Lowering.unsupportedTail : Inductive.Kernel.Predicate.Family.System S N [K,K]).body).isSome = true := by
+  apply Examples.oldTailNowAccepted <;> assumption
+
+example (n : Nat) :
+    (signedTower (S := S) (N := N) (K := K) n).checkVariance (fun _ => true) true = true := by
+  apply Examples.signedTowerPositive <;> assumption
+
+example (n : Nat) : check (towerFamily (S := S) (N := N) (K := K) n) = true := by
+  apply Examples.towerAccepted <;> assumption
+
+example (n : Nat) : (compile (P := P) (G := G) (towerFamily (S := S) (N := N) (K := K) n)).isSome = true := by
+  apply Examples.towerCompiled <;> assumption
+
+example : Inductive.Mutual.Lowering.Deep.supported (signedTower (S := S) (N := N) (K := K) 1) = false := by
+  apply Examples.oldRejectsSignedTower <;> assumption
+
+example (n : Nat) (h : History S N P G) :
+    CutFree h [] (call (towerFamily (K := []) n) .here noArgs) := by
+  apply Examples.towerConstructor <;> assumption
+
+example : compile (P := P) (G := G) (negative (S := S) (N := N) (K := K)) = none := by
+  apply Examples.negativeRejected <;> assumption
+
+example : compile (P := P) (G := G) (badTail (S := S) (N := N) (K := K)) = none := by
+  apply Examples.badTailRejected <;> assumption
+
+example : compile (P := P) (G := G) (badNested (S := S) (N := N) (K := K)) = none := by
+  apply Examples.badNestedRejected <;> assumption
+
+example (s : Ty S.arity) (allowed : List.Mem s N) :
+    (compile (P := P) (G := G) (Inductive.Mutual.Lowering.Deep.heterogeneous s allowed).body).isSome = true := by
+  apply Examples.heterogeneousCompiled <;> assumption
+
+example : (compile (S := S) (N := N) (P := P) (G := G)
+    (fun {J} (i : Slot [] J) => nomatch i)).isSome = true := by
+  apply Examples.emptyCompiled <;> assumption
+
+example (sigma : Substitution S [] []) :
+    @Eq (Substitution S [] []) sigma (identitySubstitution []) := by
+  apply Examples.emptySubstitution <;> assumption
+
+example (h : History S N P []) : CutFree h [closed Inductive.Kernel.token] (call owned .here noArgs) := by
+  apply Examples.ownedBuild <;> assumption
+
+example (h : History S N P []) : CutFree h [call owned .here noArgs] (closed Inductive.Kernel.token) := by
+  apply Examples.ownedEliminate <;> assumption
+
+example : Not (Provable (S := S) (N := N) .empty [call owned .here noArgs] (.fixed .one)) := by
+  apply Examples.ownedNoDiscard <;> assumption
+
+example : Not (Provable (S := S) (N := N) .empty [call owned .here noArgs]
+    (.tensor (call owned .here noArgs) (call owned .here noArgs))) := by
+  apply Examples.ownedNoDuplication <;> assumption
+
+example (h : History S N P []) : CutFree h [closed Inductive.Kernel.token] (closed Inductive.Kernel.token) := by
+  apply Examples.ownedCut <;> assumption
+
+end Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Source.Regression
+
+namespace Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.CheckRegression
+open Inductive.Kernel.Predicate (Slot)
+open Induction.Examples (noArgs)
+open Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.CheckExamples
+variable {S : Signature} {N : List (Ty S.arity)} {P G K}
+
+example : checkPositive (quantifiedBody (S := S) (N := N) (P := P) (G := G)) = true := by
+  apply CheckExamples.quantifiedAccepted <;> assumption
+
+example : checkPositive (negativeQuantifiedBody (S := S) (N := N) (P := P) (G := G)) = false := by
+  apply CheckExamples.negativeQuantifiedRejected <;> assumption
+
+example : Not (Positive (negativeQuantifiedBody (S := S) (N := N) (P := P) (G := G))) := by
+  apply CheckExamples.negativeQuantifiedNoCertificate <;> assumption
+
+example : checkPositive (localBody (S := S) (N := N) (P := P) (G := G)) = true := by
+  apply CheckExamples.localAccepted <;> assumption
+
+example (h : History S N P G) :
+    CutFree h [(fill localBody (least localBody)).openArguments noArgs] (leastAt localBody noArgs) := by
+  apply CheckExamples.localFold <;> assumption
+
+example (i : Slot P []) : checkPositive (captured (S := S) (N := N) (G := G) i) = true := by
+  apply CheckExamples.capturedAccepted <;> assumption
+
+example : (Family.compile (familyBody (S := S) (N := N) (P := P) (G := G))).isSome = true := by
+  apply CheckExamples.familyAccepted <;> assumption
+
+example : Family.compile (badFamily (S := S) (N := N) (P := P) (G := G)) = none := by
+  apply CheckExamples.badLaterEquationRejected <;> assumption
+
+example : Not (Family.Positive (badFamily (S := S) (N := N) (P := P) (G := G))) := by
+  apply CheckExamples.badLaterEquationNoCertificate <;> assumption
+
+example (f : Inductive.Kernel.Predicate.Family.System S N P) :
+    (Family.compile (Source.bodies (P := []) (G := G) f.body)).isSome = true := by
+  apply CheckExamples.oldSourceAccepted <;> assumption
+
+example (h : History S N P G) : CutFree h [Family.leastAt familyBody .here noArgs]
+    (Family.leastAt familyBody .here noArgs) := by
+  apply CheckExamples.checkedBodyCut <;> assumption
+
+example (e : Source.Equations S N P) :
+    Family.compile (Source.bodies (P := []) (G := G) e) = Source.compile e := by
+  apply CheckExamples.sourceRoutesAgree <;> assumption
+
+example (n : Nat) :
+    Family.compile (Source.bodies (P := P) (G := G) (Source.Examples.towerFamily (S := S) (N := N) (K := K) n)) =
+      some (Source.result (Source.Examples.towerFamily n) : Replacement S N [K] P G) := by
+  apply CheckExamples.nonStrictTowerRoutes <;> assumption
+
+example (s : Ty S.arity) (allowed : List.Mem s N) :
+    checkPositive (allBinders (P := P) (G := G) s allowed) = true := by
+  apply CheckExamples.allBindersAccepted <;> assumption
+
+end Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.CheckRegression
+
+namespace Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Algebraic.Regression
+open Inductive.Kernel.Predicate (Slot)
+open Quantified.Induction
+open Induction.Examples (noArgs)
+variable {S : Signature} {N : List (Ty S.arity)} {R P G K}
+
+example (h : History S N P G) (g : Context S N P G) (c : Formula S N P G)
+    (valid : forall M : Model S N, M.toBase.Valid h g c) : CutFree h g c := by
+  apply Examples.arbitrarySequent <;> assumption
+
+example (h : History S N P G) (g : Context S N P G) (c : Formula S N P G)
+    (valid : (Canonical.model S N).toBase.Valid h g c) : Provable h g c := by
+  apply Examples.canonicalReflection <;> assumption
+
+example (h : History S N P G) (a : Formula S N (K :: P) G) :
+    Valid h [] (.allPred K (.lolli a a)) := by
+  apply Examples.polymorphicIdentity <;> assumption
+
+example : Valid (S := S) (N := N) .empty [Quantified.Examples.polyIdentity S N]
+    (.lolli (Quantified.Examples.polyIdentity S N) (Quantified.Examples.polyIdentity S N)) := by
+  apply Examples.impredicativeInstance <;> assumption
+
+example (h : History S N P G) s (allowed : List.Mem s N) (a b : Formula S N P (s :: G)) :
+    Valid h [.nabla s allowed a, .nabla s allowed b] (.nabla s allowed (.tensor a b)) := by
+  apply Examples.sharedGeneric <;> assumption
+
+example (h : History S N P G) (a b : Formula S N P G) :
+    Valid h [a,b,b] (.tensor a (.tensor b b)) := by
+  apply Examples.multiplicity <;> assumption
+
+example (h : History S N P G) {s t} (allowed : List.Mem t N)
+    (a : Formula S N (K :: P) (t :: s :: G)) (x y : Term S G s) :
+    Valid h [.fact (.equal x y), (Formula.allPred K (.nabla t allowed a)).instantiateTerm x]
+      ((Formula.allPred K (.nabla t allowed a)).instantiateTerm y) := by
+  apply Examples.rewritingUnderBinders <;> assumption
+
+example (M : Model S N) {Q H} {h : History S N P G} {k : History S N Q H} (m n : Action h k)
+    (same : @Eq (Replacement S N P Q H) m.predicates n.predicates)
+    (eq : forall {s} (v : Var G s), Convert (m.terms v) (n.terms v)) (x : (M.fiber h).Carrier) :
+    (M.reindex m).map x = (M.reindex n).map x := by
+  apply Examples.betaEtaReindexing <;> assumption
+
+example (w : AssumedFacts.World S N P G) (g : Context S N P G) (c : Formula S N P G)
+    (valid : SideValid w g c) : AssumedFacts.CutFree w g c := by
+  apply Examples.sideWorld <;> assumption
+
+example (M : Model S N) (h : History S N P G) (b : Family.Bodies S N R P G)
+    (positive : Family.Positive b) (i : Slot R K) (args : Substitution S K G) :
+    M.toBase.interp h (Family.leastAt b i args) = M.toBase.interp h ((Family.fill b (Family.least b) i).openArguments args) := by
+  apply Examples.familyEquation <;> assumption
+
+example (M : Model S N) (h : History S N P G) (b : Family.Bodies S N R P G)
+    (v : Replacement S N R P G) (closed : M.FamilyClosed h b v) (i : Slot R K) (args : Substitution S K G) :
+    (M.fiber h).le (M.toBase.interp h (Family.leastAt b i args)) (M.toBase.interp h ((v i).openArguments args)) := by
+  apply Examples.localSemanticInduction <;> assumption
+
+example (n : Nat) (h : History S N P G) :
+    Valid h [] (Source.call (Source.Examples.towerFamily (K := []) n) .here noArgs) := by
+  apply Examples.signedSourceTower <;> assumption
+
+example : Not ((Canonical.model S N).toBase.Valid .empty [] (.fixed .zero)) := by
+  apply Examples.bottomCountermodel <;> assumption
+
+example : Not ((Canonical.model S N).toBase.Valid .empty []
+    (.allPred [] (Binding.Examples.nullary .here))) := by
+  apply Examples.universalCountermodel <;> assumption
+
+example : Not ((Canonical.model S N).toBase.Valid (.predicate [] .empty)
+    [Binding.Examples.nullary .here] (.tensor (Binding.Examples.nullary .here) (Binding.Examples.nullary .here))) := by
+  apply Examples.duplicationCountermodel <;> assumption
+
+example : Not ((Canonical.model S N).toBase.Valid (.predicate [] .empty)
+    [Binding.Examples.nullary .here] (.fixed .one)) := by
+  apply Examples.discardCountermodel <;> assumption
+
+example (s : Ty S.arity) : Not ((Canonical.model S N).toBase.Valid (.ordinary s (.predicate [] .empty))
+    [.fact (.equal (.var .here) (.var .here)), Binding.Examples.nullary .here] (.bang (Binding.Examples.nullary .here))) := by
+  apply Examples.pureFactCannotPromote <;> assumption
+
+example : Not ((Canonical.model S N).toBase.Valid .empty
+    [Source.call Source.Examples.owned .here noArgs]
+    (.tensor (Source.call Source.Examples.owned .here noArgs) (Source.call Source.Examples.owned .here noArgs))) := by
+  apply Examples.inductiveResourceCountermodel <;> assumption
+
+example : Not ((Canonical.fiber (History.empty (S := S) (N := N))).unit =
+    (Canonical.fiber (History.empty (S := S) (N := N))).least) := by
+  apply Examples.canonicalNontrivial <;> assumption
+
+end Lucifer.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Algebraic.Regression

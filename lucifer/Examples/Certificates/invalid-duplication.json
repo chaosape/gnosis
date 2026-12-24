@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "claim": [
+    [
+      {
+        "atom": {
+          "index": 0
+        }
+      }
+    ],
+    {
+      "tensor": {
+        "left": {
+          "atom": {
+            "index": 0
+          }
+        },
+        "right": {
+          "atom": {
+            "index": 0
+          }
+        }
+      }
+    }
+  ],
+  "proof": {
+    "references": {
+      "entries": [
+        {
+          "rule": {
+            "identity": {
+              "A": {
+                "atom": {
+                  "index": 0
+                }
+              }
+            }
+          },
+          "premises": []
+        },
+        {
+          "rule": {
+            "tensorR": {
+              "G": [
+                {
+                  "atom": {
+                    "index": 0
+                  }
+                }
+              ],
+              "D": [
+                {
+                  "atom": {
+                    "index": 0
+                  }
+                }
+              ],
+              "A": {
+                "atom": {
+                  "index": 0
+                }
+              },
+              "B": {
+                "atom": {
+                  "index": 0
+                }
+              }
+            }
+          },
+          "premises": [
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  }
+}
