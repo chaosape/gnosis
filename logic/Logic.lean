@@ -123,6 +123,14 @@ import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.I
 import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.TensorCandidates
 import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.ExponentialCandidates
 import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.GenericCandidates
+import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.UniversalCandidates
+import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.ExistentialCandidates
+import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.FixedCandidates
+import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.ClosedFixedCandidates
+import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.ClosedGenericCandidates
+import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.PureFactCandidates
+import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.ClosedPureFactCandidates
+import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.AbsurdCandidates
 import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.UnitCandidates
 import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.QuantifierInteraction
 import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.TransportInteraction

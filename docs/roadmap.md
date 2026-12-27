@@ -619,11 +619,15 @@ The agreed implementation order is:
    quantified certificate: **open; current priority**. Acceptance, exact
    sequent/history preservation, bounded success, and execution without fuel
    on candidate members are checked. Interpreted connective candidates and
-   principal quantified interaction laws are also checked. The missing result
+   principal quantified interaction laws, all four quantified elimination-test
+   forms, the closed shared-name generic wrapper and the fixed
+   equality/freshness introduction shapes are also checked.
+   The missing result
    is membership of every accepted certificate, hence termination of the
    actual runner. General transport, the history-indexed formula
    interpretation and its captured substitution and replacement laws now
-   check. Next prove full sequent adequacy. Follow the closure plan below.
+   check, as does constructor adequacy for explicit contradictions. Next prove
+   the remaining full sequent adequacy obligations. Follow the closure plan below.
 6. Investigate strong normalization of a specified full proof-reduction
    relation and the remaining model-representation questions. These do not
    follow from existence of cut-free derivations or term normalization.
@@ -661,9 +665,14 @@ The checked foundation is:
 | Candidate reflection | Proof-specific saturation, arbitrary intersections, identity membership, reduction and accepted backwards-expansion closure are checked at a fixed history. Execution without fuel is justified for candidate members. |
 | Non-cut constructors | All 26 unary and four binary constructors preserve termination of their premises. These results alone target the maximal normalizing candidate. |
 | Interpreted connectives | Candidates for `one`, `**`, `-o`, `&`, `+` and `!` have checked introduction and principal elimination-test rules over arbitrary saturated inputs, including active premises and reusable-context weakening/contraction. This is not full sequent adequacy. |
-| Shared-name generic blocks | `blockIntro` and `blockLeftTest` check the generic block introduction/elimination pair at arbitrary saturated inputs, including shared fresh history and exact exchange/split routing. This is one constructor-adequacy result, not full sequent adequacy. |
+| Shared-name generic blocks | `blockIntro` and `blockLeftTest` check the generic block introduction/elimination pair at arbitrary saturated inputs, including shared fresh history and exact exchange/split routing. `ClosedGenericCandidates` proves the exact closed candidate identity and transports the introduction member and every one-step opened elimination test to the actual closed formula interpretation. This is closed introduction/test membership, not full sequent adequacy. |
 | Formula interpretation | `Interpretation` constructs a history-indexed candidate for every formula over arbitrary admissible predicate parameters and checks assignment agreement, captured substitution and renaming. `InterpretationReplacement` constructs generated replacement parameters and checks their substitution, renaming and transport laws. `interpretation_replace` proves naturality beneath every constructor. Fixed leaves remain opaque cut-free seeds. |
 | Principal quantified cuts | All four sweep equations and termination equivalences identify the exact residual after normalizing both premises. Universal cuts instantiate the normalized producer body; existential cuts instantiate the normalized consumer body. |
+| Quantified elimination tests | `UniversalCandidates` checks both universal term and predicate tests through the transported eigenbody candidate. `ExistentialCandidates` checks both existential tests from explicit per-witness consumer-test families. The latter does not derive its family from the formula interpretation. |
+| Fixed equality and freshness constructors | `FixedCandidates` proves that cut-free-candidate membership is equivalent to acceptance plus finite runner termination. `facts` evidence and `factR` are covered for equality and freshness leaves. Pure-fact consumers, rewriting and cuts remain open. |
+| Closed fixed formula interpretation | `ClosedFixedCandidates` checks that equality and freshness `facts` evidence and `factR` resources belong to the actual closed formula interpretation. This closes these introduction shapes under the identity predicate assignment without closing assumption contexts, pure-fact consumers, rewriting or cuts. |
+| Pure-fact semantic candidate | `PureFactCandidates` builds the saturated candidate from checked `facts` evidence and `factR` seeds supported by the unit candidate. It proves seed membership, proves `factL` is an elimination test of that semantic candidate, and shows containment below the opaque cut-free candidate. `ClosedPureFactCandidates` carries every semantic member into the actual closed formula interpretation. The modules do not identify the candidates or close arbitrary contexts, rewriting or cuts. |
+| Explicit contradiction adequacy | `AbsurdCandidates` proves that every accepting conflict certificate belongs to every saturated candidate with arbitrary retained linear resources and conclusion. Its checked consumer traversal covers every constructor, binder transport, context casts, pure contradictions, rewriting, generic blocks and structural cuts. Equality/freshness cuts, arbitrary assumptions, other rewriting forms and global normalization remain open. |
 | Evidence and world maps | `Tree.Agrees` relates accepted trees of one sequent with the same routing data. Identity, composition and maps with the same substitution agree after retyping. |
 | Reduction under transport | `Tree.transport_sweep` and `Tree.transport_reduce` prove agreement for one sweep and every fuel bound. Each guarded step has a matching step in either direction. Bounded success, termination and accessibility are preserved and reflected. |
 | Candidate transport | `Saturated.push` is the least saturated target containing the transported members. Membership and tests transfer both ways on accepted images. The four instance laws compare instantiation before and after any bounded evaluation of an accepted eigenbody. |
@@ -690,10 +699,14 @@ The closure plan retains its original numbering.
    candidate field or deriving membership from object cut-free existence.
 3. **Prove full sequent and cut adequacy.** Under reducible substitutions for
    assumptions, cover every remaining accepted certificate constructor,
-   including equality, pure facts and impredicative cuts. Integrate the checked
-   connective tests and the closed shared-name generic block pair into this
-   fundamental lemma. Establish that every accepted input belongs to the
-   interpretation.
+   including equality, pure facts and impredicative cuts. Explicit
+   contradiction constructor adequacy is checked. Integrate the checked
+   connective tests, the four quantified elimination-test forms, the closed
+   shared-name generic introduction and opened test, and fixed
+   equality/freshness introduction into this fundamental lemma. Derive the existential per-witness tests under
+   captured substitution, lift the checked semantic pure-fact `factL` test to
+   the opaque interpretation, prove arbitrary pure-fact consumer and cut adequacy, and
+   establish that every accepted input belongs to the interpretation.
 4. **Close total executable normalization.** Apply the existing accessibility
    and evaluator bridges to that membership theorem. Check unconditional
    termination, accepted cut-free output and exact sequent preservation for

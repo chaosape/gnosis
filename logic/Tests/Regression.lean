@@ -5907,6 +5907,18 @@ private def conflict : ConflictTree freshHistory.terms badFacts :=
     evidence := .freshCongr (.convert x x) (.symm (.hyp .head)) (.hyp (.tail .head)) }
 private def explosion : Tree .free freshHistory (badFacts.map Formula.fact) (.fixed .zero) :=
   .absurdFacts (g := []) conflict
+private theorem conflictAccepted : conflict.check = true := by
+  have reflexive : checkBetaEta x x = true := (checkBetaEta_iff x x).mpr (.refl x)
+  simp only [ConflictTree.check, conflict, FactTree.check, reflexive, Bool.true_and]
+
+-- Constructor adequacy holds for every saturated candidate and arbitrary
+-- linear resources, not only for the cut-free or maximal candidate.
+private def sideExplosion : Tree .full freshHistory (badFacts.map Formula.fact ++ [unit]) unit :=
+  .absurdFacts (g := [unit]) conflict
+example (candidate : Candidates.Saturated freshHistory unit) :
+    candidate.predicate sideExplosion :=
+  Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.absurdFactsMember
+    candidate conflict conflictAccepted
 private def purePromotion : Tree .free freshHistory [Formula.fact (.equal x x)]
     (.bang (Formula.fact (.equal x x))) := .promote .id
 example : purePromotion.check = true := rfl
@@ -6761,6 +6773,208 @@ example : Terminates genericUnitCut :=
     throw (IO.userError "generic block elimination did not normalize")
   IO.println "Shared generic block introduction and elimination normalize through the actual reducer." : IO Unit)
 
+-- The same generic introduction and elimination tests are checked at the
+-- closed formula interpretation, not only at an arbitrary saturated block.
+private def genericClosedBlock : Formula signature [nat] [] [] :=
+  .nabla nat genericAllowed genericUnit
+private def genericClosedInterpretation :
+    Candidates.Saturated (History.empty : History signature [nat] [] [])
+      genericClosedBlock :=
+  Interpretation.closedCandidate (History.empty : History signature [nat] [] [])
+    genericClosedBlock
+private def genericOpenedInterpretation :
+    Candidates.Saturated genericUnitHistory genericUnit :=
+  Interpretation.closedCandidate genericUnitHistory genericUnit
+
+example : genericClosedInterpretation =
+    Candidates.block genericOpenedInterpretation :=
+  Interpretation.closedCandidate_nabla
+    (History.empty : History signature [nat] [] []) genericUnit
+
+example : genericClosedInterpretation.predicate genericUnitProducer :=
+  Interpretation.closed_blockIntro (s := nat) (allowed := genericAllowed)
+    (bodies := [genericUnit]) (g := [])
+    (History.empty : History signature [nat] [] [])
+    (.id : Tree .full genericUnitHistory [genericUnit] genericUnit)
+    genericOpenedInterpretation.identityMember
+
+example : Candidates.Tests genericClosedInterpretation.predicate
+    genericUnitConsumer :=
+  Interpretation.closed_blockLeftTest (s := nat) (allowed := genericAllowed)
+    (a := genericUnit) (rest := []) (d := []) (result := genericClosedUnit)
+    (History.empty : History signature [nat] [] []) genericUnitContinuation
+    (Candidates.identityTest genericOpenedInterpretation.normalizing)
+
+example : Terminates genericUnitCut :=
+  (Interpretation.closed_blockLeftTest (s := nat) (allowed := genericAllowed)
+    (a := genericUnit) (rest := []) (d := []) (result := genericClosedUnit)
+    (History.empty : History signature [nat] [] []) genericUnitContinuation
+    (Candidates.identityTest genericOpenedInterpretation.normalizing)).2
+      genericUnitProducer
+      (Interpretation.closed_blockIntro (s := nat) (allowed := genericAllowed)
+        (bodies := [genericUnit]) (g := [])
+        (History.empty : History signature [nat] [] [])
+        (.id : Tree .full genericUnitHistory [genericUnit] genericUnit)
+        genericOpenedInterpretation.identityMember)
+
+-- Universal term and predicate elimination tests use the transported
+-- eigenbody candidate. The concrete cuts below retain their unit resources.
+private def universalHistory : History signature [nat] [] [] := .empty
+private def universalOrdinaryHistory : History signature [nat] [] [nat] :=
+  .ordinary nat universalHistory
+private def universalPredicateHistory : History signature [nat] [[nat]] [] :=
+  .predicate [nat] universalHistory
+private def universalUnitOpen : Formula signature [nat] [] [nat] := .fixed .one
+private def universalUnitClosed : Formula signature [nat] [] [] := .fixed .one
+private def universalPredicateBody : Formula signature [nat] [[nat]] [] := .fixed .one
+private def universalUnitBody : Tree .full universalOrdinaryHistory [] universalUnitOpen :=
+  .oneR
+private def universalUnitCandidate :
+    Candidates.Saturated universalOrdinaryHistory universalUnitOpen :=
+  Candidates.cutFreeCandidate universalOrdinaryHistory universalUnitOpen
+private def universalUnitProducer :
+    Tree .full universalHistory [] (.all nat universalUnitOpen) :=
+  Tree.allR universalUnitBody
+private def universalUnitConsumer :
+    Tree .full universalHistory [universalUnitClosed] universalUnitClosed := .id
+private def universalUnitTerm := numeral (G := []) 0
+private theorem universalUnitTermTest :
+    Candidates.Tests (Candidates.universalTermInstance universalUnitCandidate
+      universalUnitTerm).predicate universalUnitConsumer :=
+  Candidates.identityTest (Candidates.universalTermInstance universalUnitCandidate
+    universalUnitTerm).normalizing
+private def universalUnitTermCut :
+    Tree .full universalHistory [] universalUnitClosed :=
+  Tree.cut universalUnitProducer (Tree.allL universalUnitTerm universalUnitConsumer)
+
+example : Terminates universalUnitTermCut :=
+  (Candidates.universalTermTest universalUnitCandidate universalUnitTerm
+    universalUnitConsumer universalUnitTermTest).2 universalUnitProducer
+    (Candidates.universalIntro (g := []) universalUnitCandidate universalUnitBody
+      (Candidates.cutFreeMember universalUnitBody rfl rfl))
+
+#eval (do
+  unless universalUnitTermCut.normalizeWithin 8 |>.isSome do
+    throw (IO.userError "universal term elimination did not normalize")
+  IO.println "Universal term introduction and elimination normalize through the transported candidate." : IO Unit)
+
+private def universalPredicateTree :
+    Tree .full universalPredicateHistory [] universalPredicateBody := .oneR
+private def universalPredicateCandidate :
+    Candidates.Saturated universalPredicateHistory universalPredicateBody :=
+  Candidates.cutFreeCandidate universalPredicateHistory universalPredicateBody
+private def universalPredicateProducer :
+    Tree .full universalHistory [] (.allPred [nat] universalPredicateBody) :=
+  Tree.allPredR universalPredicateTree
+private def universalPredicateConsumer :
+    Tree .full universalHistory [universalUnitClosed] universalUnitClosed := .id
+private theorem universalPredicateTest :
+    Candidates.Tests (Candidates.universalPredicateInstance universalPredicateCandidate
+      universalUnitOpen).predicate universalPredicateConsumer :=
+  Candidates.identityTest (Candidates.universalPredicateInstance universalPredicateCandidate
+    universalUnitOpen).normalizing
+private def universalPredicateCut :
+    Tree .full universalHistory [] universalUnitClosed :=
+  Tree.cut universalPredicateProducer
+    (Tree.allPredL (a := universalPredicateBody) universalUnitOpen universalPredicateConsumer)
+
+example : Terminates universalPredicateCut :=
+  (Candidates.universalPredicateTest universalPredicateCandidate universalUnitOpen
+    universalPredicateConsumer universalPredicateTest).2 universalPredicateProducer
+    (Candidates.universalPredicateIntro (g := []) universalPredicateCandidate
+      universalPredicateTree
+      (Candidates.cutFreeMember universalPredicateTree rfl rfl))
+
+#eval (do
+  unless universalPredicateCut.normalizeWithin 8 |>.isSome do
+    throw (IO.userError "universal predicate elimination did not normalize")
+  IO.println "Universal predicate introduction and elimination normalize through the transported candidate." : IO Unit)
+
+private def existentialTermFamily (t : Term signature [] nat) :
+    Candidates.Saturated universalHistory (universalUnitOpen.instantiateTerm t) :=
+  Candidates.cutFreeCandidate universalHistory (universalUnitOpen.instantiateTerm t)
+private def existentialTermConsumer :
+    Tree .full universalOrdinaryHistory
+      (universalUnitOpen :: weakenTerm nat
+        ([] : Context signature [nat] [] []))
+      (universalUnitClosed.substitute (Logic.HigherOrder.Quantified.weakeningSubstitution nat)) :=
+  .id
+private theorem existentialTermEvidence :
+    Candidates.ExistentialTermTest existentialTermFamily existentialTermConsumer := by
+  refine .mk ?_ ?_
+  exact .intro rfl (terminatesOfCutFree .id rfl)
+  intro t
+  exact Candidates.identityTest (existentialTermFamily t).normalizing
+private def existentialTermProducer :
+    Tree .full universalHistory [] (.ex nat universalUnitOpen) :=
+  Tree.exR universalUnitTerm
+    (.oneR : Tree .full universalHistory [] (universalUnitOpen.instantiateTerm universalUnitTerm))
+private def candidateExistentialTermCut :
+    Tree .full universalHistory [] universalUnitClosed :=
+  Tree.cut existentialTermProducer (Tree.exL existentialTermConsumer)
+
+example : Terminates candidateExistentialTermCut :=
+  (Candidates.existentialTermTest existentialTermFamily existentialTermConsumer
+    existentialTermEvidence).2 existentialTermProducer
+    (Candidates.existentialIntro existentialTermFamily universalUnitTerm
+      (.oneR : Tree .full universalHistory []
+        (universalUnitOpen.instantiateTerm universalUnitTerm))
+      (Candidates.cutFreeMember
+        (.oneR : Tree .full universalHistory []
+          (universalUnitOpen.instantiateTerm universalUnitTerm)) rfl rfl))
+
+#eval (do
+  unless candidateExistentialTermCut.normalizeWithin 8 |>.isSome do
+    throw (IO.userError "existential term elimination did not normalize")
+  IO.println "Existential term introduction and elimination normalize through witness tests." : IO Unit)
+
+private def existentialPredicateFamily
+    (v : Formula signature [nat] [] [nat]) :
+    Candidates.Saturated universalHistory (universalPredicateBody.instantiatePredicate v) :=
+  Candidates.cutFreeCandidate universalHistory (universalPredicateBody.instantiatePredicate v)
+private def existentialPredicateConsumer :
+    Tree .full universalPredicateHistory
+      (universalPredicateBody :: weakenPredicate [nat]
+        ([] : Context signature [nat] [] []))
+      (universalUnitClosed.rename (fun i => .there i)) :=
+  .id
+private theorem existentialPredicateEvidence :
+    Candidates.ExistentialPredicateTest existentialPredicateFamily existentialPredicateConsumer := by
+  refine .mk ?_ ?_
+  exact .intro rfl (terminatesOfCutFree .id rfl)
+  intro v
+  exact Candidates.identityTest (existentialPredicateFamily v).normalizing
+private def existentialPredicateProducer :
+    Tree .full universalHistory [] (.exPred [nat] universalPredicateBody) :=
+  Tree.exPredR (a := universalPredicateBody) universalUnitOpen
+    (.oneR : Tree .full universalHistory []
+      (universalPredicateBody.instantiatePredicate universalUnitOpen))
+private def candidateExistentialPredicateCut :
+    Tree .full universalHistory [] universalUnitClosed :=
+  Tree.cut existentialPredicateProducer (Tree.exPredL existentialPredicateConsumer)
+
+example : Terminates candidateExistentialPredicateCut :=
+  (Candidates.existentialPredicateTest (K := [nat]) (P := [])
+    (G := []) (d := []) (c := universalUnitClosed)
+    (a := universalPredicateBody) existentialPredicateFamily
+    existentialPredicateConsumer existentialPredicateEvidence).2
+    existentialPredicateProducer
+    (Candidates.existentialPredicateIntro
+      (a := universalPredicateBody)
+      (I := Formula signature [nat] [] [nat])
+      (value := fun v : Formula signature [nat] [] [nat] => v)
+      existentialPredicateFamily universalUnitOpen
+      (.oneR : Tree .full universalHistory []
+        (universalPredicateBody.instantiatePredicate universalUnitOpen))
+      (Candidates.cutFreeMember
+        (.oneR : Tree .full universalHistory []
+          (universalPredicateBody.instantiatePredicate universalUnitOpen)) rfl rfl))
+
+#eval (do
+  unless candidateExistentialPredicateCut.normalizeWithin 8 |>.isSome do
+    throw (IO.userError "existential predicate elimination did not normalize")
+  IO.println "Existential predicate introduction and elimination normalize through open-formula witness tests." : IO Unit)
+
 end Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tests
 
 namespace Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.QuantifierTests
@@ -6823,6 +7037,130 @@ example : TransportEvidence.original.check = true /\ TransportEvidence.image.che
 example : TransportEvidence.image = TransportEvidence.original :=
   TransportEvidence.identityPreservesEvidence
 end Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate
+
+namespace Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.FixedCandidateTests
+private abbrev sig := ImpredicativeIdentity.signature
+private def s : Ty sig.arity := .base 0
+private def h : History sig [] [] [s] := .ordinary s .empty
+private def t : Term sig [s] s := .var .here
+private def equality : FactTree h.terms [] (.equal t t) := .convert t t
+
+private theorem equalityAccepted : equality.check = true :=
+  (checkBetaEta_iff t t).mpr (.refl t)
+
+example : (Candidates.cutFreeCandidate h (.fixed (.equal t t))).predicate
+    (.facts equality) :=
+  Candidates.equalEvidenceMember t t equality equalityAccepted
+
+private def resource : Tree .full h [] (.fixed .one) := .oneR
+private theorem resourceMember : Candidates.one.predicate resource :=
+  Candidates.oneIntro
+private def factResource : Tree .full h [] (.fixed (.equal t t)) :=
+  .factR equality resource
+
+example : (Candidates.cutFreeCandidate h (.fixed (.equal t t))).predicate
+    factResource :=
+  Candidates.factResourceMember (.equal t t) equality resource
+    equalityAccepted resourceMember
+
+private theorem factResourceAccepted : factResource.check = true := by
+  simp only [factResource, Tree.check, equalityAccepted, resource]
+  rfl
+
+example : (Candidates.cutFreeCandidate h (.fixed (.equal t t))).predicate
+    factResource <->
+      Candidates.Normal factResource :=
+  Candidates.cutFreeCandidate_member_iff_normal factResource factResourceAccepted
+
+private def rawFactFormula : Formula sig [] [] [s] :=
+  Formula.fact (.equal t t)
+private theorem closedCast : rawFactFormula =
+    (Interpretation.closedAssignment h).apply rawFactFormula :=
+  Interpretation.closedAssignment_apply h rawFactFormula
+private def closedEvidenceTree :
+    Tree .full h [] ((Interpretation.closedAssignment h).apply rawFactFormula) :=
+  (Tree.facts (m := .full) equality).retype rfl closedCast
+private def closedResourceTree :
+    Tree .full h [] ((Interpretation.closedAssignment h).apply rawFactFormula) :=
+  (Tree.factR equality resource).retype rfl closedCast
+
+example : (Interpretation.interpretation rawFactFormula
+    (Interpretation.closedAssignment h)).predicate closedEvidenceTree :=
+  Interpretation.closed_factEvidenceMember h (.equal t t) equality equalityAccepted
+
+example : (Interpretation.interpretation rawFactFormula
+    (Interpretation.closedAssignment h)).predicate closedResourceTree :=
+  Interpretation.closed_factResourceMember h (.equal t t) equality [] resource
+    equalityAccepted resourceMember
+
+#eval (do
+  unless factResource.normalizeWithin 2 |>.isSome do
+    throw (IO.userError "fixed fact resource did not normalize")
+  IO.println "Fixed equality evidence and its resource-carrying constructor are accepted by the cut-free candidate." : IO Unit)
+
+end Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.FixedCandidateTests
+
+namespace Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.PureFactCandidateTests
+
+private abbrev sig := ImpredicativeIdentity.signature
+private def s : Ty sig.arity := .base 0
+private def h : History sig [] [] [s] := .ordinary s .empty
+private def t : Term sig [s] s := .var .here
+private def equalityFact : Equational.Fact sig [] [s] := .equal t t
+private def equality : FactTree h.terms [] equalityFact := .convert t t
+private theorem equalityAccepted : equality.check = true :=
+  (checkBetaEta_iff t t).mpr (.refl t)
+
+private def evidence : Tree .full h [] (.fact equalityFact) := .facts equality
+private def resource : Tree .full h [] (.fixed .one) := .oneR
+private theorem resourceMember : Candidates.one.predicate resource := Candidates.oneIntro
+private def resourceProof : Tree .full h [] (.fact equalityFact) := .factR equality resource
+
+example : (Candidates.factCandidate equalityFact).predicate evidence :=
+  Candidates.factCandidateEvidenceMember equalityFact equality equalityAccepted
+
+example : (Candidates.factCandidate equalityFact).predicate resourceProof :=
+  Candidates.factCandidateResourceMember equalityFact equality resource
+    equalityAccepted resourceMember
+
+example : (Candidates.cutFreeCandidate h (.fact equalityFact)).predicate resourceProof :=
+  Candidates.factCandidateBelowCutFree equalityFact resourceProof
+    (Candidates.factCandidateResourceMember equalityFact equality resource
+      equalityAccepted resourceMember)
+
+private def closedPureResourceTree :
+    Tree .full h []
+      ((Interpretation.closedAssignment h).apply (Formula.fact equalityFact)) :=
+  resourceProof.retype rfl
+    (Interpretation.closedAssignment_apply h (Formula.fact equalityFact)).symm
+
+example : (Interpretation.interpretation (Formula.fact equalityFact)
+    (Interpretation.closedAssignment h)).predicate closedPureResourceTree :=
+  Interpretation.closed_factCandidateMember h equalityFact resourceProof
+    (Candidates.factCandidateResourceMember equalityFact equality resource
+      equalityAccepted resourceMember)
+
+private def continuation : Tree .full h [.fact equalityFact] (.fact equalityFact) := .id
+private theorem continuationNormal : Candidates.Normal continuation :=
+  .intro rfl (terminatesOfCutFree .id rfl)
+
+example : Candidates.Tests (Candidates.factCandidate equalityFact).predicate
+    (.factL equalityFact continuation) :=
+  Candidates.factLeftTest continuation continuationNormal
+
+private def evidenceElimination : Tree .full h [.fact equalityFact] (.fact equalityFact) :=
+  .cut evidence (.factL equalityFact continuation)
+private def resourceElimination : Tree .full h [.fact equalityFact] (.fact equalityFact) :=
+  .cut resourceProof (.factL equalityFact continuation)
+
+#eval (do
+  unless (evidenceElimination.normalizeWithin 8).isSome do
+    throw (IO.userError "pure fact evidence did not eliminate through factL")
+  unless (resourceElimination.normalizeWithin 8).isSome do
+    throw (IO.userError "resource-carrying fact did not eliminate through factL")
+  IO.println "Pure fact evidence and resource-carrying facts pass the factL candidate test and normalize." : IO Unit)
+
+end Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.PureFactCandidateTests
 
 namespace Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.OperationShapeTests
 private abbrev sig := ImpredicativeIdentity.signature

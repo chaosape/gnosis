@@ -415,11 +415,10 @@ from the normalized residual to the original instance. The next proof must
 derive the target candidate of that original instance from the formula
 interpretation. Keep the actual sweep independent of object cut and coverage.
 
-The unresolved core work is general history-indexed interpretation, captured
-candidate substitution for normalized bodies, then the sequent fundamental
-lemma under reducible assumption substitutions. Equality, integration of the
-checked generic block pair, cut and their interaction with that interpretation
-still need adequacy.
+The unresolved core work is the sequent fundamental lemma under reducible
+assumption substitutions. Equality, rewriting, pure-fact cuts and the checked
+generic block introduction and opened elimination test still need full
+sequent membership in the closed formula interpretation.
 Do not add a candidate field assuming the missing substitution theorem.
 The new quantified equivalences isolate the obligation; they do not solve it.
 
@@ -468,6 +467,71 @@ declarations use only `propext`, `Classical.choice` and `Quot.sound`, with a
 transitive dependency audit excluding object proofs, cut theorems, old
 candidates, certificate coverage and resource models.
 
+## Closed generic formula interpretation
+
+`Certificate.ClosedGenericCandidates` connects the shared-name generic block
+pair to the actual closed formula interpretation. It proves that extending
+the closed assignment by a fresh nominal still acts as the identity on the
+opened body. `closedCandidate_nabla` identifies the closed interpretation of
+`.nabla` with the saturated block candidate over the closed opened body.
+`closed_blockIntro` places every member premise of `blockR` in that candidate.
+`closed_blockLeftTest` turns every normalizing one-step continuation test
+against the opened body into a `blockL` test of the closed candidate.
+
+The proofs cover arbitrary shared-name side contexts and continuations. They
+use the existing block proof plus exact candidate and assignment retyping, so
+they introduce no rule, axiom, candidate field or reducer step. Regressions
+check the candidate equality, introduction membership, elimination test and
+termination of a concrete shared-name cut at the empty closed history. This
+closes the closed-interpretation wrapper for generic introduction and one-step
+opened elimination tests. It does not establish full sequent membership,
+arbitrary assumption contexts, rewriting, pure-fact cuts or executable
+normalization.
+
+## Quantified tests and fixed equality facts
+
+`Certificate.UniversalCandidates` checks both universal quantified
+elimination tests through the transported eigenbody candidate.
+`Certificate.ExistentialCandidates` checks both existential tests while
+keeping a per-witness consumer-test family as an explicit hypothesis. The
+latter does not derive that family from the formula interpretation. Both
+modules follow the actual reduction order and use the checked principal
+termination equations. They do not prove captured candidate substitution or
+full sequent adequacy.
+
+`Certificate.FixedCandidates` proves that membership in a cut-free candidate
+is equivalent to acceptance plus finite runner termination. It covers `facts`
+and `factR` for the fixed equality and freshness leaves. The pure-fact
+elimination rule, arbitrary rewriting and cuts against equality or freshness
+producers remain open. `Certificate.ClosedFixedCandidates` proves that checked
+`facts` evidence and `factR` resources for closed equality and freshness
+formulas belong to the actual history-indexed formula interpretation. The
+focused regressions and complete axiom file pass. The axiom file reports 206
+bounds; the new declarations use only `propext`, `Classical.choice` and
+`Quot.sound`, with the same transitive exclusion list.
+
+`Certificate.PureFactCandidates` adds a semantic candidate for one pure fact.
+Its seeds are checked `facts` evidence and `factR` evidence whose resource
+belongs to the saturated unit candidate. It proves that these seeds normalize
+and belong to the candidate. `factLeftTest` follows the actual reducer to
+prove that `factL` is an elimination test of this semantic candidate, covering
+both seed forms. `factCandidateBelowCutFree` shows that the semantic candidate
+is contained in the opaque cut-free candidate for the same fact. It does not
+identify the candidates, prove `factL` against the opaque candidate, or close
+arbitrary assumption contexts, rewriting, cuts or global normalization.
+`ClosedPureFactCandidates` proves that every semantic candidate member belongs
+to the actual closed formula interpretation after the closed assignment cast.
+
+`Certificate.AbsurdCandidates` proves the full constructor-adequacy law for
+`absurdFacts`. Every accepting conflict certificate belongs to every saturated
+candidate, with an arbitrary linear suffix and arbitrary conclusion. The
+supporting induction covers every constructor of the checked consumer
+traversal. It handles binder weakening, transported conflict evidence and the
+exact resulting context casts. The final theorem reduces a normal consumer and
+uses the actual cut sweep to return to the original cut. This closes the
+explicit-contradiction constructor, not equality/freshness cut adequacy,
+arbitrary pure assumptions, rewriting or unrestricted normalization.
+
 ## Current handoff snapshot
 
 The typed quantified certificate library covers all 37 core rule constructors.
@@ -479,17 +543,23 @@ The history-indexed formula interpretation is checked over arbitrary
 admissible predicate parameters. Captured term substitution, predicate
 renaming, replacement-parameter generation and `interpretation_replace`
 through every formula constructor and binder are checked. The related
-180-declaration dependency audit excludes object derivations, cut theorems,
+221-declaration dependency audit excludes object derivations, cut theorems,
 old candidates, certificate coverage and resource models. These declarations
 use only `propext`, `Classical.choice` and `Quot.sound`.
 
 The immediate open obligation is the remaining constructor adequacy for the
 fixed-history candidates under reducible assumption substitutions. The
-shared-name generic block introduction/elimination pair is checked. Remaining
-work includes equality and freshness facts, pure facts, exponential
-duplication and cuts, together with integration of the checked connectives
-and block pair into full sequent membership. Constructor adequacy must imply
-membership of every accepted certificate in its formula interpretation.
+closed shared-name generic introduction and one-step opened elimination test,
+and all four quantified elimination-test forms are checked. The fixed equality and
+freshness `facts` and `factR` introduction shapes are checked, and `factL` is
+checked against the semantic pure-fact candidate. Its members are checked to
+belong to the actual closed formula interpretation. Remaining work includes
+deriving the existential per-witness tests from the formula interpretation,
+proving `factL` against the opaque cut-free interpretation, arbitrary
+assumption contexts, rewriting, equality/freshness cut adequacy, and
+integration of every checked rule into full sequent membership. Constructor
+adequacy must imply membership of every accepted certificate in its formula
+interpretation.
 
 After that, prove the accepted-input accessibility theorem
 
@@ -504,10 +574,11 @@ cut-free existence, local principal reductions or bounded regression success
 as those stronger theorems.
 
 The last verification before the repository snapshot was `make check`, with
-1,614 build jobs, all regressions, CLI tests, the full axiom report and the
-interpretation/transport dependency audit passing. `make ascii` and
-`git diff --check` also passed. `opencode.json` is local editor configuration
-and is intentionally excluded from version control.
+1,630 build jobs, all regressions, CLI tests, the full axiom report and the
+221-bound quantifier/fixed-fact/closed-interpretation/closed-generic/pure-fact/absurd-fact
+dependency audit passing. `make ascii` and `git diff --check` also passed.
+`opencode.json` is local editor configuration and is intentionally excluded
+from version control.
 
 ## Working rules
 

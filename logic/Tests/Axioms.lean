@@ -17716,6 +17716,47 @@ run_cmd do
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.blockIntro
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.blockLeftHeadTerminates
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.blockLeftTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.retypeInstance
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.retypeInstanceMember
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.transportMember_retype
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.universalTermInstance
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.universalTermInstanceMember
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.universalTermTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.universalPredicateInstance
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.universalPredicateInstanceMember
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.universalPredicateTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.ExistentialTermTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.existentialTermTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.ExistentialPredicateTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.existentialPredicateTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.cutFreeCandidate_member_iff_normal
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factEvidenceMember
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factResourceMember
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.equalEvidenceMember
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.freshEvidenceMember
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.ndrecTerminates_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.FactSeed
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factSeedNormalizing
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factCandidate
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factCandidateEvidenceMember
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factCandidateResourceMember
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factLeftTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factCandidateBelowCutFree
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.absurdFactsMember
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_factCandidateMember
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedAssignment_apply
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_equal_candidate
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_fresh_candidate
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_fact_candidate
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_factEvidenceMember
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_factResourceMember
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_equalEvidenceMember
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_freshEvidenceMember
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedAssignment_fresh_apply
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_nabla
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_blockIntro
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_blockLeftTest
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.reducePromotion
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.cutReduceLeftTerminates_iff
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.cutReduceRightTerminates_iff
@@ -17906,6 +17947,47 @@ run_cmd do
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.blockIntro, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.blockLeftHeadTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.blockLeftTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.retypeInstance, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.retypeInstanceMember, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.transportMember_retype, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.universalTermInstance, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.universalTermInstanceMember, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.universalTermTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.universalPredicateInstance, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.universalPredicateInstanceMember, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.universalPredicateTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.ExistentialTermTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.existentialTermTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.ExistentialPredicateTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.existentialPredicateTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.cutFreeCandidate_member_iff_normal, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factEvidenceMember, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factResourceMember, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.equalEvidenceMember, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.freshEvidenceMember, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.ndrecTerminates_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.FactSeed, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factSeedNormalizing, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factCandidate, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factCandidateEvidenceMember, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factCandidateResourceMember, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factLeftTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factCandidateBelowCutFree, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.absurdFactsMember, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_factCandidateMember, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedAssignment_apply, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_equal_candidate, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_fresh_candidate, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_fact_candidate, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_factEvidenceMember, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_factResourceMember, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_equalEvidenceMember, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_freshEvidenceMember, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedAssignment_fresh_apply, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_nabla, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_blockIntro, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_blockLeftTest, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.reducePromotion, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.cutReduceLeftTerminates_iff, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.cutReduceRightTerminates_iff, [``propext, ``Classical.choice, ``Quot.sound]),
@@ -18041,4 +18123,4 @@ run_cmd do
     if let .inductInfo data := info then pending := data.ctors ++ pending
     if let some value := info.value? (allowOpaque := true) then
       pending := value.getUsedConstants.toList ++ pending
-  logInfo "Checked 180 interpreted-connective/quantifier/transport/interpretation bounds; excludes object proofs, old candidates, cut and models."
+  logInfo "Checked 221 interpreted-connective/quantifier/transport/interpretation/fixed-fact/closed-interpretation/generic-block/pure-fact/absurd-fact bounds; excludes object proofs, old candidates, cut and models."

@@ -265,6 +265,17 @@ routing. The candidate and test range over arbitrary saturated inputs. This
 closes one constructor-adequacy obligation. It does not prove full sequent
 membership or global normalization.
 
+`ClosedGenericCandidates` connects that pair to the actual closed formula
+interpretation. `closedAssignment_fresh_apply` proves that the fresh
+extension of the closed assignment agrees with the closed assignment of the
+fresh history on the opened body. `closedCandidate_nabla` then identifies the
+closed interpretation of `.nabla` with the saturated block candidate over
+that body. `closed_blockIntro` and `closed_blockLeftTest` carry the checked
+introduction member and every one-step opened elimination test into the
+actual closed interpretation. These are exact wrappers around the existing
+block laws. They still do not prove full sequent membership under arbitrary
+assumptions or establish executable normalization.
+
 `QuantifierInteraction` proves the four principal sweep equations and four
 termination equivalences for arbitrary active premises with finite normalizing
 runs. The universal-predicate residual, for example, is exactly a cut of
@@ -339,8 +350,53 @@ world-indexed interpretation over arbitrary admissible predicate families.
 `interpretation_replace` give the captured substitution, renaming and
 replacement laws at that formula interpretation. These laws do not themselves
 show that an arbitrary accepted proof tree belongs to the indicated candidate.
-The next theorem is full sequent membership for all constructors, including
-cut, pure facts, equality and the remaining constructor obligations. The
-checked shared generic block pair still has to be integrated into that full
-interpretation. The theorem
+
+`UniversalCandidates` proves all four universal quantified elimination tests
+using the transported eigenbody candidate. `ExistentialCandidates` proves the
+two existential elimination tests from an explicit family of per-witness
+consumer tests. The existential family is a hypothesis, not a consequence of
+the eigenbody interpretation. The proofs follow the executable order: reduce
+both premises, instantiate the normalized eigenbody or consumer, and apply the
+checked principal termination equation. They do not prove the captured
+candidate-substitution law or full sequent membership.
+
+`FixedCandidates` proves that an accepted proof belongs to a cut-free
+candidate exactly when the actual runner terminates on it. Equality and
+freshness are fixed leaves. Their `facts` constructor supplies cut-free pure
+evidence, and `factR` supplies the termination argument from the unit
+candidate. `ClosedFixedCandidates` proves that these checked `facts` evidence
+and `factR` resources belong to the actual interpretation of the closed
+equality and freshness formulas. These results do not account for `factL`
+against the opaque cut-free interpretation, arbitrary pure-fact rewriting, or
+a cut against an equality or freshness producer.
+
+`PureFactCandidates` supplies a semantic candidate for one pure fact. Its
+checked seeds are finite `facts` evidence and `factR` evidence supported by a
+member of the saturated unit candidate. The candidate is closed and
+normalizing. `factLeftTest` proves that `factL` is a test of this candidate.
+The proof follows the executable reduction. Finite evidence reduces to a
+weakened continuation. A resource-carrying seed reduces to a unit-resource
+cut, which is supported by `oneTest`. `factCandidateBelowCutFree` proves that
+this semantic candidate lies below the opaque cut-free candidate. Equality of
+the candidates and a `factL` test for the larger opaque candidate remain open.
+`ClosedPureFactCandidates.closed_factCandidateMember` proves that every member
+of the semantic candidate belongs to the actual closed formula interpretation
+under the closed assignment. It is a containment result.
+
+`AbsurdCandidates` closes constructor adequacy for `absurdFacts`. For every
+accepting conflict certificate, the generated proof belongs to every
+saturated candidate, even when arbitrary linear resources remain after the
+contradictory fact prefix. The consumer traversal is checked for every
+constructor, including exact binder transport, casts after weakening, pure
+fact and contradiction consumers, rewriting, generic blocks and cuts. The
+public theorem first normalizes the consumer, evaluates the actual producer,
+and reflects termination back to the original cut. This does not establish
+cut adequacy for equality or freshness producers, arbitrary pure assumptions,
+rewriting adequacy or termination of every accepted input.
+The next theorem remains full sequent membership for all constructors,
+including other cut, pure-fact and rewriting forms. The closed shared generic
+introduction and opened elimination test and the local quantified tests still
+have to be integrated into that full sequent interpretation under reducible
+assumption substitutions.
+The theorem
 `forall p, p.check = true -> Acc Next p` remains open.
