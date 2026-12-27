@@ -1,0 +1,52 @@
+# Libraries
+
+This directory will hold reusable mathematical theories, data structures and
+logical APIs. It currently documents their organization. The specification
+parser, source formats and standard library implementations remain future work.
+
+## Organization
+
+Group libraries by purpose and introduce directories when they have content:
+
+| Planned directory | Contents |
+| --- | --- |
+| `foundation/` | Basic mathematical theories and contracts for integers, floats, bytes and strings |
+| `collections/` | Lists, sets and other reusable data structures |
+| `memory/` | Allocation, deallocation, references and ownership specifications |
+| `io/streams/` | Generic streams, including standard input, output and error |
+| `io/files/` | File operations and their logical models |
+| `io/sockets/` | Socket operations and their logical models |
+| `concurrency/` | Threads, synchronization and ownership transfer |
+
+Keep related source roles together. For example, a future list library could
+contain `list.spec`, `list.bind`, `list.impl` and `list.proof`. These names are
+illustrative; no source parser or library implementation is supplied here.
+
+- `.spec` defines mathematical concepts, contracts and permitted behavior.
+- `.bind` relates language types and function signatures to those specifications.
+- `.impl` supplies executable code where the library needs it.
+- `.proof` establishes the required properties.
+
+A theory may need only specifications and proofs. Several implementations may
+share a specification when their bindings and proofs justify the relationship.
+Humans audit specifications, bindings and their effective dependencies. Agents
+may revise implementations and proofs subject to the planned verification gate.
+
+## Boundaries
+
+The `logic/` component defines valid reasoning and proves its metatheory.
+Libraries use that logic; they do not extend its trusted kernel with API axioms.
+Existing Lean models, metatheorems and regression examples remain in `logic/`.
+
+The `language/` component owns the programming language's syntax, types and
+operational theory expressed inside the logic. Reusable library contracts
+belong here. Platform implementations and their refinement evidence belong
+under `runtime/`, with explicitly stated hardware and native-code assumptions.
+A specification alone does not establish implementation conformance.
+
+Library tests should stay with their library. Checks spanning multiple toolkit
+components will belong in root `tests/integration/` when those components exist.
+No library build target is needed until there are buildable library sources.
+
+See [architecture](../docs/architecture.md),
+[logical APIs](../docs/logical-apis.md) and [roadmap](../docs/roadmap.md).

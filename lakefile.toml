@@ -1,0 +1,14 @@
+name = "gnosis"
+version = "0.1.0"
+defaultTargets = ["Logic", "logic-check"]
+
+[[lean_lib]]
+name = "Logic"
+srcDir = "logic"
+leanOptions = { autoImplicit = false, warningAsError = true }
+
+[[lean_exe]]
+name = "logic-check"
+root = "CheckMain"
+srcDir = "logic"
+leanOptions = { autoImplicit = false, warningAsError = true }

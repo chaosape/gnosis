@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "claim": [
+    [
+      {
+        "atom": {
+          "index": 0
+        }
+      }
+    ],
+    {
+      "atom": {
+        "index": 0
+      }
+    }
+  ],
+  "proof": {
+    "tree": {
+      "proof": {
+        "node": {
+          "rule": {
+            "identity": {
+              "A": {
+                "atom": {
+                  "index": 0
+                }
+              }
+            }
+          },
+          "children": []
+        }
+      }
+    }
+  }
+}
