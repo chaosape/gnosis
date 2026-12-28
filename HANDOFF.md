@@ -2,6 +2,104 @@
 
 ## Current plan
 
+Read the [DeepSeek plan](docs/deepseek-plan.md) and the
+[first program contract](docs/random-list.md). Use the working tree.
+The published base alone lacks some of the modules in G0. The first
+program starts with an empty heap and no RNG. Its initialization opens
+the interface and allocates and fills one cell at a time. Only the
+worker may assume an already constructed list. After sum, free the
+list and write one signed decimal line to stdout.
+
+Run these commands to reproduce the current first-program checkpoint:
+
+```sh
+make check
+./build/random-sum-test 3
+make test-random-sum-generated
+make test-random-sum-interpreter
+make test-random-sum-workflow
+```
+
+The scripted target prints `14` followed by LF. `Language.Core` now has
+a typed imperative fragment and executable type checker.
+`Language.RandomSum` is the typed `randomSum` program, and
+`examples/random-sum/randomSum.impl` is its checked source spelling.
+`Language.Interpreter` executes that AST with scripted environment
+replies. Failed evaluation now preserves the actual heap, RNG and output
+state instead of replacing it with the initial state.
+
+`Language.Operational` defines an independent API transition relation
+`ApiStep` and a proof-producing replay checker `ApiTrace`. Accepted
+trace evidence carries a real Lean proof of every recorded open,
+allocation, draw, load, store, release, close and write transition.
+The interpreter now builds an `ApiHistory` while it executes. Each
+internally performed API call uses `checkedStep`, and an accepted result
+stores the returned transition proof. `runWithFuelHistory` exposes that
+proof and the exact state agreement. The theorems `runWithFuel_apiTrace`
+and `runWithFuel_stateAgrees` cover every interpreter result, including
+failure after partial effects. The [SL trace proof](docs/api-adequacy.md)
+now connects those histories to the library definitions.
+
+`gnosis-compile` lowers the typed AST to LLVM IR and the generated
+binary passes the scripted suite. `gnosis-verify` and
+`gnosis-workflow` check listed executions against the parser,
+typechecker and binding signature. The verifier consumes the
+proof-carrying interpreter history and proves that the history equals
+the exact program, arguments, script and fuel run. The independent
+replay checker remains a negative-test target. The four-file workflow
+currently checks structural source clauses and all required listed
+cases. It does not prove a universal program theorem.
+
+### Logical API checkpoint
+
+Read [API adequacy](docs/api-adequacy.md) before continuing G4.
+The working tree contains the following Lean-checked results.
+
+- `Libraries.Api.Clauses` defines positive relational programs.
+  `Api.adequate` and `Api.adequateMode` equate a finite evaluation
+  with an SL derivation of a closed query, with or without cut.
+  The proof covers mutually recursive calls. Use `Api.forward` to
+  build a proof and `Api.inverse` to recover a run.
+- `Libraries.Api.Services` supplies 18 slots including ten event
+  forms, six recursive helpers, step and trace. The original direct
+  allocation and draw proofs still build. The family now lives under
+  `libraries/`. Use the generic theorem for new clauses.
+- `Language.ApiHeap` proves that `Good` holds initially and survives
+  every step. It includes unique heap keys. SL may choose any
+  matching entry while the interpreter chooses the first.
+- `ApiCorrespondence.step_iff` and `trace_iff` give both directions
+  from a good starting state. `recoverStep` recovers typed hidden
+  successors. `runWithFuel_SL` covers every interpreter API history.
+- `Language.ApiReplay` proves exact replay for given typed events.
+  `Verifier.CheckedExecution.slTrace_iff` fixes the final state of an
+  accepted case. This includes the allocator history.
+- Independent families link without changing old queries. SL resource
+  atoms have an exclusive map model. `ApiResources.frameTrace`
+  checks the same passive frame throughout a trace. `Fits` reserves
+  every future allocator ID. This model uses whole-service footprints
+  and numeric keys. Shared names and finer permissions are open.
+
+Reproduce with `lake build GnosisLibraries GnosisLanguage GnosisVerifier`
+and `make check`. Both passed. A clean default `lake build` passed in
+an isolated source copy. The library, language and verifier audits
+print and enforce bounds. The forward proof uses `propext` and
+`Quot.sound`. The final equivalences also use `Classical.choice`.
+
+### Resume at G4 step 3
+
+Define program control in SL under `language/`. Begin with an API
+call in a typed configuration. Track the instruction, operands,
+continuation, result and API state. Reuse `Services.stepSlot`.
+Show that an internal instruction leaves the API state unchanged and
+that a call emits exactly its matching event and successor. Prove
+the converse for that instruction. Reject a valid API event requested
+at the wrong instruction. Then connect control steps to the interpreter,
+including failure after partial effects.
+
+An SL API trace by itself does not constrain which program requested
+the events. General R proofs of construction, traversal, cleanup and
+output, compiler preservation and native runtime refinement remain open.
+
 Start with the [working order](docs/roadmap.md#working-order).
 **The propositional bridge is checked.** Read the
 [proof map](docs/propositional-bridge.md). Higher-order R has closed
@@ -9,15 +107,23 @@ proofs of shared tensor with and without a bound. Both directions of
 agreement with SL cover all 21 propositional rules in both modes.
 The T04 grammar is an earlier, smaller checker. Preserve it.
 
-Continue [quantified correspondence](docs/roadmap-quantified.md)
-with Q03 variable lookup, then formation of typed terms in mixed
-histories. [Type formation](docs/indexed-replay.md#forming-types-against-a-supplied-signature)
-is checked for finite selections from arbitrary signatures. Keep the
-signature parameter explicit. `noUniformTable` explains why.
+For [quantified correspondence](docs/roadmap-quantified.md), G1 in
+`Reasoning/Adequacy/Quantified/Traversal.lean` now relates raw formula
+traversal to typed substitution, typed predicate renaming and typed
+predicate replacement. Replacement includes formal-argument opening,
+capture movement beneath term binders, predicate-binder lifting,
+single-predicate instantiation, output uniqueness and an exact iff.
+Lookup, typed terms, term actions and raw traversal build as individual
+targets. Mixed-history formation is the next quantified bridge proof.
+Keep the signature explicit. `noUniformTable` explains why.
 Direct token replay and residual R obligations cover all 37 typed SL
 rules at a supplied signature. P1-P4 also have internal R proofs
 that reconstruct raw trees. For P5 the cut formula may be absent
 from the goal. Prove its formation independently before using it.
+
+The `logic-check --quantified` command now accepts a finite signature
+presentation. Prover has library modules and no interactive executable
+yet. See G3 for the exact replay tests and G4 for the program tasks.
 
 Use the live roadmap if it has advanced. Only the current section of this
 handoff is needed to begin. The later proof history is for reference.
@@ -25,10 +131,9 @@ handoff is needed to begin. The later proof history is for reference.
 Gnosis uses Lean 4 to verify an independent linear specification logic
 (SL). SL already has higher-order terms, predicate quantification,
 nominal names, induction encodings, soundness, cut elimination and
-a typed proof checker. Keep it working. The separate first-order intuitionistic
-reasoning core (R) is also checked. Authors
-will use it to reason about arbitrary SL contexts, proofs and runs
-without writing Lean. Both kinds of definition will live in
+a typed proof checker. Keep it working. Use the higher-order
+intuitionistic reasoning logic (R19) to reason about SL contexts,
+proofs and runs without writing Lean. Both kinds of definition will live in
 [one specification](docs/two-level-logic.md#definitions-in-one-specification).
 
 ### Start a fresh session

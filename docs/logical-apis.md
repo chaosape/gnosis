@@ -2,11 +2,17 @@
 
 ## Status and scope
 
-This document records an architectural direction and a proposed research
-program. No API transition framework, stream model, scheduler, device driver,
-runtime refinement theorem or concurrent program logic described here has
-been machine-checked in Gnosis. Examples are ASCII design notation, not
-accepted Logic source or additions to its inference rules.
+The [checked API fragment](api-adequacy.md) covers positive recursive
+clauses over tree data, independent family linking, and a partial
+commutative monoid model of exact resource claims. The first SL theory
+covers the allocator, heap cells, a scripted RNG and stdout acceptance.
+Lean checks typed step and trace adequacy, replay and passive framing
+for this theory. The model uses monotone numeric identities. General
+nominal support, program control, concurrent agents, asynchronous I/O
+and native implementation refinement remain research tasks.
+
+Examples below use ASCII design notation. For the actual clauses see
+[Libraries.Api.Services](../libraries/Libraries/Api/Services.lean).
 
 Logic already has checked logical soundness and cut elimination for the
 combined quantified core, encoded positive induction, and completeness for
@@ -15,7 +21,7 @@ not proofs of the mechanisms below. See the [current roadmap](roadmap.md),
 [logical design](logic-design.md) and
 [combined completeness boundary](combined-algebraic-completeness.md).
 
-Define transitions in the specification logic. Use the planned
+Define transitions in the specification logic. Use the
 [reasoning logic](two-level-logic.md) for general theorems about
 configurations and executions. Lean checks the underlying metatheory.
 The [abstract frame experiment](context-shape.md#checked-results-about-transitions)
@@ -60,6 +66,12 @@ These are decisions about the intended architecture, not checked theorems.
   Language functions in `.bind` files. AI agents can revise `.impl` and
   `.proof` files autonomously under the
   [source review policy](architecture.md#gnosis-source-files-and-review).
+
+The [first heap and RNG example](random-list.md) specifies a test for
+these interfaces. Opening creates the first live RNG resource. The
+program allocates and initializes the list node by node before the sum
+worker runs. Its failure tests distinguish a rejected allocation from
+a failed draw with an outstanding allocation.
 
 ## Proposed API definition package
 
@@ -271,6 +283,12 @@ A deterministic simulated stream is useful for testing particular schedules
 and input sequences. It proves neither completeness of testing nor correctness
 for every behavior of an operating-system-backed implementation.
 
+In the [LLVM example](random-list.md), stdout is inherited. The write
+loop borrows a buffer after freeing the list. A successful call accepts
+only its reported prefix. The next call receives the remaining suffix.
+The logical model must track the same stream across retries, specify
+access to the inherited endpoint and permit failure after partial output.
+
 ### Example of an audited stream operation
 
 Consider a Language function that writes a byte sequence to a selected stream.
@@ -453,8 +471,9 @@ trust boundary; a specification document is not another proof authority.
 
 ## Required metatheorems and acceptance gates
 
-All entries below are future obligations. Existing logical theorems supply
-tools for these proofs but do not establish them by name alone.
+These gates describe the full system. The [roadmap](roadmap.md)
+records partial coverage of API-1 through API-4 and API-6. The
+current frame result covers a passive resource in a sequential history.
 
 | ID | Required result |
 | --- | --- |

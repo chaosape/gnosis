@@ -1,8 +1,14 @@
 # Libraries
 
-This directory will hold reusable mathematical theories, data structures and
-logical APIs. It currently documents their organization. The specification
-parser, source formats and standard library implementations remain future work.
+This directory holds reusable theories and logical APIs.
+[Libraries.Api](Libraries/Api/) defines positive recursive clauses,
+proves their agreement with SL, links independent families and checks
+resource framing. [Services](Libraries/Api/Services.lean) defines the
+first memory, RNG and stdout operations. Read the
+[API proof map](../docs/api-adequacy.md) for the precise coverage.
+
+Run `lake build GnosisLibraries` from the repository root.
+`make check` runs `Tests/Regression.lean` and `Tests/Axioms.lean`.
 
 ## Organization
 
@@ -44,9 +50,8 @@ belong here. Platform implementations and their refinement evidence belong
 under `runtime/`, with explicitly stated hardware and native-code assumptions.
 A specification alone does not establish implementation conformance.
 
-Library tests should stay with their library. Checks spanning multiple toolkit
-components will belong in root `tests/integration/` when those components exist.
-No library build target is needed until there are buildable library sources.
+Library tests stay with their library. Checks spanning multiple toolkit
+components belong in root `tests/integration/`.
 
 See [architecture](../docs/architecture.md),
 [logical APIs](../docs/logical-apis.md) and [roadmap](../docs/roadmap.md).

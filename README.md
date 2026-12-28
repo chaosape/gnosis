@@ -22,42 +22,64 @@ the exact proof height. Quantified SL correspondence is the next goal.
 The [typed checker](docs/quantified-certificates.md) covers all 37 rules
 of the quantified linear core. [Token replay](docs/indexed-replay.md)
 is checked at a supplied signature. The current `logic-check` command accepts
-propositional and first-order SL files. It also accepts [higher-order
+propositional and first-order SL files and
+[quantified SL files](docs/indexed-replay.md#quantified-files) with
+`--quantified`. It also accepts [higher-order
 reasoning proofs](docs/higher-reasoning.md) with `--reasoning`. This
 separate R judgment includes generic names and mutually inductive and
 coinductive definitions. The [Prover plan](prover/README.md) adds
-quantified SL replay, proof export and interactive construction.
+proof export and interactive construction.
 
 ## Build and check
 
 Run these commands from the repository root with [Elan](https://github.com/leanprover/elan)
 and GNU Make on your path. Elan reads `lean-toolchain` and installs the pinned Lean
 release if needed. The current library has no external Lean dependencies.
+The native example targets x86-64 Linux and needs a C11 toolchain and
+Clang. Make can use the Clang bundled with Lean.
 
 ```sh
 make             # build every implemented component
-make check       # check ASCII, build, test derivations and audit axioms
+make check       # check ASCII, build, test proofs and native code, audit axioms
 ```
 
 For Logic alone, run `lake build` or `make logic`. Use `make test` for the
 regressions, `make audit` for the dependency report and `make clean` to remove
-generated Lake output.
+generated Lake output and example binaries.
+
+### Run the first LLVM example
+
+```sh
+make random-sum
+./build/random-sum 3
+make test-random-sum
+./build/random-sum-test 3
+```
+
+The [native example](docs/random-list.md) opens the RNG, builds a
+heap list of the requested length, closes the RNG, computes the sum,
+frees every node and writes the signed decimal sum plus LF to stdout.
+The test executable draws 7, 2 and 5 for length 3 and prints `14`.
+These two targets use handwritten LLVM IR. The typed example also
+compiles to LLVM IR through `gnosis-compile`. The generated target
+passes the scripted suite. Compiler preservation and universal program
+verification remain open.
 
 ## Components
 
 | Directory | Responsibility | Status |
 | --- | --- | --- |
 | [logic](logic/) | Calculi, models and metatheory in Lean 4 | Specification reference, typed certificates and reasoning core checked. Internal specification proofs in progress |
-| [prover](prover/) | Standalone replay and interactive proof construction | Planned, reusing the checkers in Logic |
-| [language](language/) | SML-inspired language with operational semantics defined in the logic | Planned |
-| [verifier](verifier/) | Deductive verifier connecting programs to the logic | Planned |
-| [compiler](compiler/) | Verified compilation to LLVM IR | Planned |
-| [runtime](runtime/) | Runtime implementations of logical APIs, including explicit memory management | Planned |
-| [libraries](libraries/) | Reusable theories, data structures and logical APIs | Layout documented; source language deferred |
+| [prover](prover/) | Standalone replay and interactive proof construction | Logic provides replay. Initial Prover modules build. The interactive executable is planned |
+| [language](language/) | SML-inspired language with operational semantics defined in the logic | Typed fragment, interpreter and SL API trace agreement checked. Program control in SL is open |
+| [verifier](verifier/) | Deductive verifier connecting programs to the logic | Listed execution evidence linked to SL traces |
+| [compiler](compiler/) | Verified compilation to LLVM IR | Initial lowering tested. Preservation open |
+| [runtime](runtime/) | Runtime implementations of logical APIs, including explicit memory management | Native and scripted services for the LLVM example, unverified |
+| [libraries](libraries/) | Reusable theories, data structures and logical APIs | Positive SL clause library, memory, RNG and stdout acceptance checked |
 
 Libraries keep related `.spec`, `.bind`, `.impl` and `.proof` files together.
-Component tests stay with their component. Shared examples and integration tests
-will get root directories when implemented. See the
+Component tests stay with their component. Shared [examples](examples/) and
+[integration tests](tests/integration/) live at the root. See the
 [repository layout](docs/architecture.md#repository-layout) for these boundaries.
 
 ## Planned Gnosis source files
@@ -68,7 +90,7 @@ executable code (`.impl`) and Prover proofs (`.proof`) without human
 review. The planned verifier must check each revision against the audited
 contracts. See [source files and review](docs/architecture.md#gnosis-source-files-and-review).
 
-## Planned logical APIs
+## Logical APIs
 
 Logical APIs will be the common interface between verification and execution
 for streams and standard I/O, files, sockets, memory, threads, synchronization,
@@ -77,6 +99,10 @@ be defined inside Logic; Lean will justify the generic interpretation and
 its metatheory. Verifier will reason about those models, Compiler will lower typed
 calls through a specified ABI, and Runtime will provide implementations with
 explicit refinement proofs, enforcement guarantees or conformance assumptions.
+
+The [checked API fragment](docs/api-adequacy.md) relates typed API
+histories to cut-free SL proofs. The replay checker is exact for a
+given typed event list from a well-formed state.
 
 The [logical API design](docs/logical-apis.md) covers asynchronous requests,
 linear configurations, observable traces and heterogeneous execution. These

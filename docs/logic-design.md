@@ -559,6 +559,28 @@ adequacy and verification/refinement theorems. Language typing remains
 independent of specification ownership; no linear Language type discipline is
 implied. See [logical APIs](logical-apis.md) for the complete future design.
 
+The [checked fragment](api-adequacy.md) compiles positive relational
+clauses to SL. Finite evaluations interpret all recursive slots together.
+The interpreted ground call holds exactly at the resource unit when a
+finite evaluation exists. Separate SL atoms carry ownership. The initial
+service bundle uses this distinction to keep a compatible frame unchanged
+during a trace. The language control relation is still open.
+
+For the [proposed startup example](random-list.md), the initial
+ownership context is empty and the heap is the empty map. If the
+configuration uses a linear control fact, only that fact is present
+initially. Reusable declarations describe available operations. They
+grant no live handle or cell. An open step introduces the RNG resource.
+Each allocation introduces a fresh identity, and the stores must make
+both fields readable before the new head is published. Prove that
+worker entry entails the full list footprint in the same heap. Prove
+cleanup against the entire live state, including unpublished cells on
+failure. After cleanup, require the concatenation of accepted stdout
+bytes on success to equal the signed decimal sum plus LF. On error
+account for any prefix already accepted. The handwritten LLVM test
+does not discharge these obligations for the operational theory and
+its adequacy proof.
+
 In the [planned source format](architecture.md#gnosis-source-files-and-review),
 a `.spec` file defines a Logic contract. A `.bind` file selects a Language
 signature and identifies how its arguments and outcomes instantiate the
@@ -628,8 +650,8 @@ boundary, never unconditional logical axioms.
 
 The required metatheorems and research questions are listed in
 [the API design](logical-apis.md#required-metatheorems-and-acceptance-gates).
-This is future work outside the current logical milestone. It adds no checked
-API, concurrency or Language result and does not alter existing theorem claims.
+The remaining concurrency and refinement work is separate from the
+checked sequential API fragment.
 
 ### Nominal formulas inside the ordinary connectives
 

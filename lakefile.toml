@@ -7,8 +7,61 @@ name = "Logic"
 srcDir = "logic"
 leanOptions = { autoImplicit = false, warningAsError = true }
 
+[[lean_lib]]
+name = "GnosisLibraries"
+roots = ["Libraries"]
+srcDir = "libraries"
+leanOptions = { autoImplicit = false, warningAsError = true }
+
 [[lean_exe]]
 name = "logic-check"
 root = "CheckMain"
 srcDir = "logic"
+leanOptions = { autoImplicit = false, warningAsError = true }
+
+[[lean_lib]]
+name = "Prover"
+srcDir = "prover"
+leanOptions = { autoImplicit = false, warningAsError = true }
+
+[[lean_lib]]
+name = "GnosisLanguage"
+roots = ["Language"]
+srcDir = "language"
+leanOptions = { autoImplicit = false, warningAsError = true }
+
+[[lean_lib]]
+name = "GnosisVerifier"
+roots = ["Verifier"]
+srcDir = "verifier"
+leanOptions = { autoImplicit = false, warningAsError = true }
+
+[[lean_lib]]
+name = "GnosisCompiler"
+roots = ["Compiler"]
+srcDir = "compiler"
+leanOptions = { autoImplicit = false, warningAsError = true }
+
+[[lean_exe]]
+name = "gnosis-run"
+root = "RunMain"
+srcDir = "language"
+leanOptions = { autoImplicit = false, warningAsError = true }
+
+[[lean_exe]]
+name = "gnosis-compile"
+root = "CompileMain"
+srcDir = "compiler"
+leanOptions = { autoImplicit = false, warningAsError = true }
+
+[[lean_exe]]
+name = "gnosis-verify"
+root = "VerifyMain"
+srcDir = "verifier"
+leanOptions = { autoImplicit = false, warningAsError = true }
+
+[[lean_exe]]
+name = "gnosis-workflow"
+root = "WorkflowMain"
+srcDir = "verifier"
 leanOptions = { autoImplicit = false, warningAsError = true }

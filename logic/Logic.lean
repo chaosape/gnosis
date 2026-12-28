@@ -227,3 +227,5 @@ import Logic.Reasoning.Adequacy.Propositional.Replay
 import Logic.Reasoning.Adequacy.Quantified.Obligations
 import Logic.Reasoning.Adequacy.Quantified.Basics
 import Logic.Reasoning.Adequacy.Quantified.Formation
+import Logic.Reasoning.Adequacy.Quantified.Traversal
+import Logic.Reasoning.Adequacy.Quantified.File

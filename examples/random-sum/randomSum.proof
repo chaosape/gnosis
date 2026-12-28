@@ -1,0 +1,81 @@
+(proof random_sum
+  (case normal
+    (count 3)
+    (draws 7 2 5)
+    (exit 0)
+    (stdout 49 52 10))
+  (case normal-zero
+    (count 0)
+    (draws)
+    (exit 0)
+    (stdout 48 10))
+  (case normal-one
+    (count 1)
+    (draws 7)
+    (exit 0)
+    (stdout 55 10))
+  (case high
+    (count 2)
+    (draws 2147483647 2147483647)
+    (exit 0)
+    (stdout 52 50 57 52 57 54 55 50 57 52 10))
+  (case low
+    (count 2)
+    (draws -2147483648 -2147483648)
+    (exit 0)
+    (stdout 45 52 50 57 52 57 54 55 50 57 54 10))
+  (case open-error
+    (count 3)
+    (draws)
+    (exit 1)
+    (stdout))
+  (case alloc-first
+    (count 3)
+    (draws 7 2 5)
+    (exit 1)
+    (stdout))
+  (case alloc-second
+    (count 3)
+    (draws 7 2 5)
+    (exit 1)
+    (stdout))
+  (case draw-first
+    (count 3)
+    (draws)
+    (exit 1)
+    (stdout))
+  (case draw-second
+    (count 3)
+    (draws 7)
+    (exit 1)
+    (stdout))
+  (case draw-last
+    (count 3)
+    (draws 7 2)
+    (exit 1)
+    (stdout))
+  (case close-error
+    (count 3)
+    (draws 7 2 5)
+    (exit 1)
+    (stdout))
+  (case short
+    (count 3)
+    (draws 7 2 5)
+    (exit 0)
+    (stdout 49 52 10))
+  (case prefix-error
+    (count 3)
+    (draws 7 2 5)
+    (exit 1)
+    (stdout 49))
+  (case write-error
+    (count 3)
+    (draws 7 2 5)
+    (exit 1)
+    (stdout))
+  (case zero-write
+    (count 3)
+    (draws 7 2 5)
+    (exit 1)
+    (stdout)))

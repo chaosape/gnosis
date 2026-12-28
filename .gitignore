@@ -1,5 +1,9 @@
 # Lake dependencies and generated build artifacts.
 .lake/
+/build/
+
+# Local OpenCode configuration may contain credentials.
+/opencode.json
 
 # Lean artifacts produced outside Lake's build directory.
 *.olean

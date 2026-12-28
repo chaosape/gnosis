@@ -2,10 +2,8 @@
 
 Read `AGENTS.md`, the current section of `HANDOFF.md` and the active
 [roadmap](docs/roadmap.md#working-order) before acting. Follow the next
-open ID. T03.3 and T03.4 are checked. The next open laws are
-[T03a and T03b](docs/roadmap-tensor.md#t03a-select-one-occurrence).
-Their internal relations still need a justified definition and
-inversion principle. Load only the current task and its
+open ID. See the [implementation handoff](docs/deepseek-plan.md) for
+current proof and program tasks. Load only the current task and its
 reference files. Follow the [build and audit loop](docs/roadmap.md#build-and-audit-loop)
 and record the last checked ID and the next concrete proof obligation.
 The existing Lean reference must stay independent of R.

@@ -21308,6 +21308,21 @@ run_cmd do
 #print axioms Logic.Reasoning.Adequacy.Quantified.Basics.supported
 #print axioms Logic.Reasoning.Adequacy.Quantified.Basics.included_iff
 #print axioms Logic.Reasoning.Adequacy.Quantified.Basics.checkTree_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.many
+#print axioms Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.legacy
+#print axioms Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.formula
+#print axioms Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.formula_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.context
+#print axioms Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.derivable_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.slotRenames_lift
+#print axioms Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.formula_rename
+#print axioms Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.formula_rename_output_unique
+#print axioms Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.formula_rename_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.formula_replace
+#print axioms Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.formula_replace_output_unique
+#print axioms Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.formula_replace_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.replacement_single
+#print axioms Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.instantiatePredicate
 #print axioms Logic.Reasoning.Specification.Indexed.Formation.program
 #print axioms Logic.Reasoning.Specification.Indexed.Formation.core
 #print axioms Logic.Reasoning.Specification.Indexed.Formation.program_iff
@@ -21431,6 +21446,21 @@ run_cmd do
     (``Logic.Reasoning.Adequacy.Quantified.Basics.supported, "restore", [``propext, ``Classical.choice]),
     (``Logic.Reasoning.Adequacy.Quantified.Basics.included_iff, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.Reasoning.Adequacy.Quantified.Basics.checkTree_iff, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.many, "residual", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.legacy, "residual", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.formula, "residual", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.formula_iff, "residual", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.context, "residual", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.derivable_iff, "residual", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.slotRenames_lift, "residual", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.formula_rename, "residual", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.formula_rename_output_unique, "residual", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.formula_rename_iff, "residual", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.formula_replace, "residual", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.formula_replace_output_unique, "residual", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.formula_replace_iff, "residual", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.replacement_single, "residual", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.instantiatePredicate, "residual", [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.Reasoning.Specification.Indexed.Formation.program, "raw", [``propext]),
     (``Logic.Reasoning.Specification.Indexed.Formation.core, "raw", [``propext]),
     (``Logic.Reasoning.Specification.Indexed.Formation.program_iff, "relation", [``propext]),

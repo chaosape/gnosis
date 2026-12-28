@@ -17,9 +17,17 @@ supported tree, including repeated occurrences and pure assumptions,
 suffice for each individual SL type. A single finite table cannot
 represent every possible arity function for all future type queries.
 
-**Next proof.** Reconstruct a typed variable from its position in the
-quoted scope. Then check constant instantiation, application and
-abstraction. P5 needs formation of the entire hidden cut formula.
+**G1 checked.** G1's local `Lookup`, `Terms` and `Action` bridges and
+raw `Indexed.Traversal` now prove agreement with typed formula
+substitution, typed predicate renaming and typed predicate replacement.
+Substitution covers every formula constructor, both binder forms and
+all fixed leaves. Renaming has output uniqueness and an exact iff.
+Replacement covers formal-argument opening, capture movement beneath
+term binders, lifting beneath predicate binders and single-predicate
+instantiation. It also has output uniqueness and an exact iff.
+
+**Next proof.** Q03 still needs mixed-history formation. P5 needs
+formation of the entire hidden cut formula.
 Keep the typed decoder as an independent comparison. In particular,
 `typed_iff` quantifies over well-typed evidence in Lean. Q09 requires
 quantification over evidence inside R for the entire grammar.
@@ -221,7 +229,8 @@ P1-P4 use `Basics.internal_iff` and `Basics.raw_iff` in
 also has the separate `obligations_iff` result for typed inputs.
 The external column refers to `check_iff` and `coverage` in
 [Replay.lean](../logic/Logic/Reasoning/Adequacy/Quantified/Replay.lean).
-The signature must be supplied. General file input is still planned.
+The signature must be supplied. The [file command](indexed-replay.md#quantified-files)
+supports signatures given by finite prefixes with fixed defaults.
 
 | Row | Exact reference constructors | Count | Internal indices | Token replay |
 | --- | --- | ---: | --- | --- |

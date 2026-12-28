@@ -12,13 +12,14 @@ against an independently supplied claim.
 | [logic-check](../logic/CheckMain.lean) | External JSON claims and certificates for propositional and typed first-order logic |
 | [Quantified checker](../docs/quantified-certificates.md) | Typed trees and [token replay](../docs/indexed-replay.md) for all 37 rules at a supplied signature |
 | [Higher-order R](../docs/higher-reasoning.md) | `logic-check --reasoning` checks typed evidence, induction and coinduction, and references to earlier theorems |
-| Joint generated-data R replay, quantified SL file input and ITP | Planned |
+| [Quantified files](../docs/indexed-replay.md#quantified-files) | `logic-check --quantified` replays claims with finite signature prefixes |
+| [Interactive construction](Prover/) | Initial Lean library modules. No interactive executable yet |
+| Joint generated-data R replay | Planned |
 
 The existing typed checkers and proofs live in [Logic](../logic/).
 The quantified SL decoder checks the supplied indices and reconstructs
-typed trees. The remaining file interface must identify the signature
-and handle input and resource failures. The following sections describe
-the next steps.
+typed trees. The [implementation handoff](../docs/deepseek-plan.md)
+lists remaining file audits, replay tests and interactive tasks.
 
 ## What counts as a proof
 

@@ -10913,6 +10913,180 @@ example : Not (Raw (Tree.cut unitTree (Tree.id (A := unit)))) := by
 
 end Logic.Reasoning.Adequacy.Quantified.Tests
 
+namespace Logic.Reasoning.Adequacy.Quantified.Traversal.Tests
+
+open Logic.HigherOrder
+open Logic.HigherOrder.Nominal.PredicateWorld
+open Logic.HigherOrder.Nominal.PredicateWorld.Binding
+open Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate
+open Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness
+open Logic.Reasoning.Adequacy.Quantified
+open Logic.Reasoning.Adequacy.Quantified.Action
+open BinderTrial (Bits)
+open Logic.Reasoning.Specification.Indexed.Traversal
+  (Eval legacy act terms slots replace supplyOne original)
+
+private abbrev S := ImpredicativeIdentity.signature
+private abbrev s : Ty S.arity := .base 0
+private def older : _root_.Logic.HigherOrder.Term S [s, s] s :=
+  .var (_root_.Logic.HigherOrder.Var.there .here)
+private def newer : _root_.Logic.HigherOrder.Term S [s, s] s :=
+  .var .here
+
+private def swapTwo : Substitution S [s, s] [s, s] := fun v =>
+  match v with
+  | .here => .var (.there .here)
+  | .there .here => .var .here
+  | .there (.there j) => nomatch j
+
+private def positive : Logic.HigherOrder.Nominal.Inductive.Positive.Formula S [] [s, s] :=
+  .equal older newer
+private def binding : Binding.Formula S [] [] [s, s] := .fixed positive
+private def nested : Binding.Formula S [] [] [] :=
+  .all s (.all s (.fixed (.equal (.var (.there .here)) (.var .here))))
+
+private def captured : Substitution S [s, s] [s] := fun v =>
+  match v with
+  | .here => .var .here
+  | .there .here => .const 0 Fin.elim0
+  | .there (.there j) => nomatch j
+private def pred : Binding.Formula S [] [[s, s]] [s] := .pred .here captured
+
+private abbrev K : List (Ty S.arity) := [s]
+private abbrev Two : List (List (Ty S.arity)) := K :: K :: []
+
+private def oneArgument {G : List (Ty S.arity)}
+    (t : _root_.Logic.HigherOrder.Term S G s) : Substitution S K G :=
+  fun i => match i with
+    | .here => t
+    | .there j => nomatch j
+
+private def olderSlot : _root_.Logic.HigherOrder.Nominal.Inductive.Kernel.Predicate.Slot Two K :=
+  .there .here
+
+private def newerSlot : _root_.Logic.HigherOrder.Nominal.Inductive.Kernel.Predicate.Slot Two K :=
+  .here
+
+private def swapSlots : Renaming Two Two :=
+  fun i => match i with
+    | .here => .there .here
+    | .there .here => .here
+    | .there (.there j) => nomatch j
+
+private def swapSlotsCode : Bits :=
+  Logic.Reasoning.Specification.Indexed.Action.push
+    (_root_.Logic.Reasoning.Specification.Indexed.Terms.varCode (data olderSlot))
+    (Logic.Reasoning.Specification.Indexed.Action.push
+      (_root_.Logic.Reasoning.Specification.Indexed.Terms.varCode (data newerSlot))
+      Logic.Reasoning.Specification.Indexed.Action.unitEnv)
+
+private theorem swapSlotsCode_realizes :
+    Traversal.Syntax.SlotRenames swapSlotsCode swapSlots := by
+  intro J i
+  cases i with
+  | here => exact .head
+  | there i =>
+      cases i with
+      | here => exact .tail .head
+      | there j => cases j
+
+private def slotFormula : Binding.Formula S [] Two [s] :=
+  .all s (.allPred K (.tensor
+    (.pred .here (oneArgument (.var .here)))
+    (.pred (.there .here) (oneArgument (.var .here)))))
+
+private def replacementValue : Binding.Formula S [] (K :: []) [s, s] :=
+  .pred .here (oneArgument (.var (.there .here)))
+
+private def instantiatedSlotFormula : Binding.Formula S [] (K :: []) [s] :=
+  slotFormula.instantiatePredicate replacementValue
+
+-- The action preserves the identity substitution under a fixed leaf.
+example : Eval (legacy
+      (explicit (S := S) (G := [s, s]) (D := [s, s])
+        (Logic.HigherOrder.Quantified.identitySubstitution (S := S) [s, s])) (data positive))
+      (data (Logic.HigherOrder.Nominal.Inductive.Positive.substituteFormula
+        (Logic.HigherOrder.Quantified.identitySubstitution (S := S) [s, s]) positive)) :=
+  Traversal.Syntax.legacy (realizesTable (S := S) (G := [s, s]) (D := [s, s])
+    (Logic.HigherOrder.Quantified.identitySubstitution (S := S) [s, s])) positive
+
+-- Opening two equal-sort binders keeps the older occurrence distinct.
+example : Eval (act (terms (explicit (S := S) (G := []) (D := [])
+      (Logic.HigherOrder.Quantified.identitySubstitution (S := S) []))) (data nested))
+      (data (nested.substitute
+        (Logic.HigherOrder.Quantified.identitySubstitution (S := S) []))) :=
+  Traversal.Syntax.formula (realizesTable (S := S) (G := []) (D := [])
+    (Logic.HigherOrder.Quantified.identitySubstitution (S := S) [])) nested
+
+-- A swap is reflected by the action, including its effect on a fixed leaf.
+example : Eval (legacy (explicit swapTwo) (data positive))
+      (data (Logic.HigherOrder.Nominal.Inductive.Positive.substituteFormula swapTwo positive)) :=
+  Traversal.Syntax.legacy (realizesTable swapTwo) positive
+
+-- A predicate with two formal arguments retains the captured term.
+example : Eval (act (terms (explicit (S := S) (G := [s]) (D := [s])
+      (Logic.HigherOrder.Quantified.identitySubstitution (S := S) [s]))) (data pred))
+      (data (pred.substitute
+        (Logic.HigherOrder.Quantified.identitySubstitution (S := S) [s]))) :=
+  Traversal.Syntax.formula (realizesTable (S := S) (G := [s]) (D := [s])
+    (Logic.HigherOrder.Quantified.identitySubstitution (S := S) [s])) pred
+
+-- A stale output is rejected by the exact indexed agreement theorem.
+example {y : Bits} (h : Not (y = data (binding.substitute swapTwo))) :
+    Not (Logic.Reasoning.Specification.Indexed.Theory.Reach
+      Logic.Reasoning.Specification.Indexed.Traversal.program
+      (Logic.Reasoning.Specification.Indexed.Theory.mark 1
+        (Bits.pair (act (terms (explicit swapTwo)) (data binding)) y))) := by
+  intro proof
+  have eq := (Traversal.Syntax.derivable_iff (realizesTable swapTwo) binding y).mp proof
+  exact h eq
+
+-- Predicate renaming swaps the two outer slots while preserving a newly
+-- introduced predicate binder and every term argument.
+example : Eval (act (slots swapSlotsCode) (data slotFormula))
+      (data (slotFormula.rename swapSlots)) :=
+  Traversal.Syntax.formula_rename swapSlotsCode_realizes slotFormula
+
+example : Traversal.Syntax.SlotRenames
+      (Logic.Reasoning.Specification.Indexed.Action.under swapSlotsCode)
+      (liftRenaming K swapSlots) :=
+  Traversal.Syntax.slotRenames_lift swapSlotsCode_realizes K
+
+-- A different output cannot masquerade as the renamed formula.
+example {y : Bits} (h : Not (y = data (slotFormula.rename swapSlots))) :
+    Not (Eval (act (slots swapSlotsCode) (data slotFormula)) y) := by
+  intro action
+  exact h (Traversal.Syntax.formula_rename_output_unique
+    swapSlotsCode_realizes slotFormula action)
+
+-- Predicate instantiation keeps captures inside a term binder and a nested
+-- predicate binder while replacing only the selected outer predicate slot.
+example : Eval
+      (act (replace (supplyOne (data replacementValue) original)) (data slotFormula))
+      (data instantiatedSlotFormula) :=
+  Traversal.Syntax.instantiatePredicate slotFormula replacementValue
+
+-- The retained formal arguments are protected before the captured term moves
+-- beneath the term binder. The indexed action has exactly one output.
+example {y : Bits} (h : Not (y = data instantiatedSlotFormula)) :
+    Not (Eval
+      (act (replace (supplyOne (data replacementValue) original)) (data slotFormula)) y) := by
+  intro action
+  exact h (Traversal.Syntax.formula_replace_output_unique
+    (Traversal.Syntax.replacement_single (P := K :: []) (J := K) (F := [s])
+      replacementValue) slotFormula action)
+
+-- A purported output different from the exact result is rejected by the iff.
+example {y : Bits} (h : Not (y = data instantiatedSlotFormula))
+    (action : Eval
+      (act (replace (supplyOne (data replacementValue) original)) (data slotFormula)) y) :
+    False :=
+  h ((Traversal.Syntax.formula_replace_iff
+    (Traversal.Syntax.replacement_single (P := K :: []) (J := K) (F := [s])
+      replacementValue) slotFormula y).mp action)
+
+end Logic.Reasoning.Adequacy.Quantified.Traversal.Tests
+
 namespace Logic.Reasoning.Adequacy.Quantified.Formation.Tests
 open Logic.HigherOrder
 open Specification.Indexed

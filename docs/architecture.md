@@ -2,9 +2,10 @@
 
 Gnosis has six component directories and a separate `libraries/` directory.
 The root Makefile coordinates builds. A component can use its own construction
-tools behind a Make target. Today only `logic` has buildable sources, and the
-root Lake package locates them under `logic/`. The other directories describe
-intended interfaces; their implementations remain planned.
+tools behind a Make target. The root Lake package builds Logic and
+`logic-check` by default. The initial Prover library also builds through
+explicit module targets. The root Makefile additionally builds a native
+[random sum example](random-list.md) from handwritten LLVM IR and C.
 
 ## Two logical levels
 
@@ -19,9 +20,9 @@ calculus is to let authors state, prove and replay such claims in Gnosis.
 | --- | --- | --- |
 | Linear specification logic | Resource assertions, linear sequents and admissible definitions | Typed rules, semantics, metatheory and certificates checked in Lean |
 | Intuitionistic reasoning logic | Quantify over syntax, contexts, evidence, configurations and runs | Generated-data induction and finite recursive theories use explicit realizations. [Higher-order R](higher-reasoning.md) separately checks typed binders, generic names, mutual induction and coinduction. [Shared tensor](propositional-bridge.md) uses positive relations in higher-order R |
-| Operational theories | Define Language and API steps in the specification logic | Planned. Require interpretation, operational adequacy and proofs of locality |
+| Operational theories | Define Language and API steps in the specification logic | [Initial API theory](api-adequacy.md), trace adequacy and passive framing checked. Program control remains open |
 | Lean | Check both calculi and the correspondence between them | Existing specification reference, proof heights and abstract transition experiments. Propositional correspondence is checked. Quantified correspondence remains open |
-| Prover | Construct proofs interactively and check submitted evidence independently | Logic checks propositional and first-order SL files and higher-order R files. [Quantified SL tokens](indexed-replay.md) are checked at a supplied signature. File replay and interactive tooling are planned |
+| Prover | Construct proofs interactively and check submitted evidence independently | Logic checks propositional, first-order and [quantified SL files](indexed-replay.md#quantified-files) and higher-order R files. Interactive construction is in progress |
 
 The linear checker can validate a particular sequent directly. To reason
 about that judgment, represent its syntax and proof conditions inside
@@ -47,6 +48,8 @@ gnosis/
   compiler/       # compilation and preservation proofs
   runtime/        # concrete services and refinement evidence
   libraries/      # reusable theories, data structures and logical APIs
+  examples/       # cross-component programs and target examples
+  tests/integration/  # native and end-to-end checks
   docs/
   Makefile
   lakefile.toml
@@ -54,7 +57,7 @@ gnosis/
 ```
 
 The Lean entry module is `logic/Logic.lean`. Use `import Logic` or a narrower
-`Logic.*` import. The current executable is `logic-check`, built with the
+`Logic.*` import. The Lean executable is `logic-check`, built with the
 logic library. Its checked certificate machinery remains here while the
 interactive prover and specification parser are deferred.
 
@@ -64,15 +67,14 @@ their implementations grow. Keep each library's specifications, bindings,
 implementations and proofs together. A library may omit roles it does not
 need. See [library layout](../libraries/README.md).
 
-The runtime will separate shared implementation machinery in `common/`,
-platform services in `platforms/posix/` or `platforms/windows/`, and testing
-implementations in `testing/`. These directories are proposed locations,
-not implemented backends. Their logical API contracts belong in the libraries;
-their concrete implementations and refinement evidence belong in the runtime.
+The first runtime services live in `runtime/platforms/posix/` and
+`runtime/testing/`. They implement the example's memory, RNG and stdout
+calls. Their logical API contracts belong in the libraries. The runtime
+is responsible for concrete implementations and refinement evidence.
 
 Tests for one component stay with that component. Root `tests/integration/`
-will hold checks spanning components, and root `examples/` will hold complete
-Gnosis examples. Add these directories when they have real content. The existing
+holds checks spanning components, and root `examples/` holds shared examples.
+The existing
 logic fixtures remain under `logic/Examples/`. The logical kernel must not
 depend on standard libraries, platform services or the programming language.
 
@@ -181,8 +183,9 @@ The stronger progress and termination claims require separate proofs.
 
 See [logical APIs, asynchronous I/O and concurrent execution](logical-apis.md)
 for proposed mechanisms, research precedents, required metatheorems, open
-questions and trust boundaries. None of this operational/API framework is
-checked yet. The abstract frame experiment leaves their operational adequacy open.
+questions and trust boundaries. The [checked API fragment](api-adequacy.md)
+separates reusable SL clauses in Libraries from typed event encodings in
+Language and submitted execution evidence in Verifier.
 Language-specific theories and runtime implementations
 must not become dependencies of Logic's generic logical kernel.
 
@@ -369,6 +372,14 @@ checked; raw nominal input and an interactive frontend remain open.
   guarantee or explicit conformance assumption for the linked runtime.
 
 ## Memory boundary
+
+At launch the program owns an empty heap and has no open RNG.
+The [first program](random-list.md) must open the RNG interface,
+allocate each list node and write its value and link before publishing
+the node. The sum worker receives the constructed heap. After traversal
+the caller releases the list and writes one decimal line to stdout.
+Initialization and output must be covered by the entry contract. Neither the test
+harness nor a binding may supply the worker's precondition for free.
 
 Language must give allocation, aliasing and deallocation operational meanings.
 These will be internal Logic definitions connected to the memory API.

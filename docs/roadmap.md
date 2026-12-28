@@ -12,8 +12,37 @@ checks on typed certificates have equivalent R formulas. R also reconstructs raw
 evidence for the 20 cut-free propositional tags on indexed formulas.
 [Type formation](indexed-replay.md#forming-types-against-a-supplied-signature)
 is checked for finite selections from any arity function.
-Continue Q03 with variable lookup and typed term formation.
+The working tree also builds lookup, typed terms, term actions and raw
+formula traversal. Agreement with typed formula substitution, typed
+predicate renaming and typed predicate replacement is checked,
+including formal-argument opening, capture movement, output uniqueness
+and exact iff statements. The next quantified bridge obligation is
+mixed-history formation.
+Mixed histories and the hidden cut formula still require formation
+proofs.
 Keep the existential over raw evidence inside R for Q09.
+
+Use the [implementation handoff](deepseek-plan.md) for stepwise tasks.
+The first program test is [random list construction](random-list.md).
+Start from an empty heap and no RNG handle. Include opening the RNG,
+allocating and initializing each cell, calling sum, cleaning up and
+writing the decimal sum plus LF to stdout in the entry contract.
+A handwritten LLVM executable runs with native and scripted services.
+The first typed imperative AST, its executable type checker, the typed
+`randomSum` program, a scripted interpreter, a generated LLVM target,
+listed-execution replay and a four-file structural workflow are now
+implemented and tested. `Language.Operational` has a proof-producing
+Lean API transition checker. The interpreter constructs its API history
+from checked transitions and exposes a Lean proof that every resulting
+event list has the recorded final state, including on failure. The
+[logical API adequacy proofs](api-adequacy.md) connect those histories
+to SL and establish exact replay of a given typed event list.
+
+[G4 and G5](deepseek-plan.md#g4-build-the-first-program-and-its-proof)
+still require program control in SL, a proof over
+every permitted execution, compiler preservation and runtime
+refinement. The generated LLVM target passes the scripted suite but its
+lowering is not proved semantics-preserving.
 
 | Stage | Checked now | Scope |
 | --- | --- | --- |
@@ -64,12 +93,36 @@ reading the historical proof archive or entire audit file to start.
 | 3c | [T10-T14](roadmap-tensor.md#t10-build-the-internal-proof-library) after T09 | Checked | Closed R proofs for arbitrary splits, with and without the original bound |
 | 4a | [Q01-Q08](roadmap-quantified.md#q01-fix-the-target-and-representation) after T14 | Internal P1-P4, typed obligations for all 37 | Reconstruct hidden cut and binder indices and pure evidence inside R |
 | 4b | [Q09-Q10](roadmap-quantified.md#q09-establish-correspondence-and-demonstrate-reuse) after Q08 | Open | Full correspondence, derived definitions and a general R theorem using binders |
-| 5 | [L01-L07, M01-M05, I01-I05](#5-deliver-proof-checking-and-the-interactive-prover) | R19 replay and direct quantified SL token replay checked | Produce concrete tensor files and a quantified SL file interface before interactive construction |
+| 5 | [L01-L07, M01-M05, I01-I05](#5-deliver-proof-checking-and-the-interactive-prover) | R19 replay, quantified SL token and file replay, initial Prover modules | Finish file audits, export concrete tensor files and build the interactive executable |
 | 6 | [E01-E07](#6-define-execution-and-prove-a-termination-example) | Open | Operational adequacy and termination for every permitted choice |
-| 7 | [V01-V08](#7-connect-language-libraries-and-verifier) | Open | A typed stream program with generated, justified obligations |
-| 8 | [S01-S06](#8-deliver-the-audited-source-workflow) | Open | Checked replacement under fixed audited specifications and bindings |
-| 9 | [C01-C07](#9-connect-compiler-and-runtime) | Open | Preservation, ABI and runtime refinement of that program |
-| APIs | [A0-A7](#future-logical-api-and-concurrency-program) alongside 6-9 | Open | One checked theory and refinement boundary per service |
+| 7 | [V01-V08](#7-connect-language-libraries-and-verifier) | Typed AST, interpreter and SL API trace adequacy checked. Program control and universal proof open | First prove the heap and RNG example, then the stream program with generated obligations |
+| 8 | [S01-S06](#8-deliver-the-audited-source-workflow) | Partial four-file structural workflow | Checked replacement under fixed audited specifications and bindings |
+| 9 | [C01-C07](#9-connect-compiler-and-runtime) | Generated target passes tests; preservation open | Preservation, ABI and runtime refinement of that program |
+| APIs | [A0-A7](#future-logical-api-and-concurrency-program) alongside 6-9 | First synchronous fragment checked | One checked theory and refinement boundary per service |
+
+The [API checkpoint](api-adequacy.md) covers the following parts of G4.
+
+- **API-1 and API-2.** Every program of positive tree clauses compiles to
+  an accepted SL family. Closed queries agree with finite runs in both
+  proof modes. All ten event forms and finite traces in the 18-slot
+  library agree with typed transitions from good states. Unique live
+  keys and monotone allocation are preserved. General nominal and
+  permutation laws remain open.
+- **API-3 and API-4.** Independent families link conservatively. Exclusive
+  ownership has a partial map model. The service footprint preserves
+  compatible passive frames with future allocation IDs reserved.
+  Fine-grained transfers, interference and concurrent safety remain open.
+- **API-6.** The scripted interpreter produces SL API traces. Replay is
+  exact for a given typed history. Accepted workflow cases have a
+  unique final API state for their submitted events. This does not
+  prove source-level evaluation or native conformance.
+
+**Next for G4.** Define control steps in SL for the actual typed AST.
+Check an API call against its current instruction and continuation.
+Prove both directions for the call and absence of API effects for
+internal steps. Reject a legal event issued at the wrong instruction.
+Then prove projection to the existing SL trace and interpreter agreement,
+including failed execution. Use R for general program properties.
 
 The table is the default sequence for one agent. The file interface can proceed independently. The R19 checker runs
 independently. The [R18 investigation](reasoning-binders.md)
@@ -283,9 +336,10 @@ height bound or executable algorithm.
 
 The [indexed adapter](indexed-replay.md) proves exact decoding and
 replay for the expected claim and all 37 typed certificate tags.
-It covers the token layer of L01-L06 at a supplied signature. Resolve
-external signature identification, file encoding, resource limits and
-the remaining malformed-input fixtures before closing L07.
+It covers the token layer of L01-L06 at a supplied signature. The
+[`--quantified` file interface](indexed-replay.md#quantified-files)
+uses explicit finite signature prefixes. Audit resource limits, malformed
+inputs and the boundary between file handling and replay before closing L07.
 Keep [logic-check](../logic/CheckMain.lean) and its existing propositional
 and first-order file tests working. No source parser is needed.
 
@@ -419,8 +473,13 @@ explicit scheduler assumptions.
 
 ### 7. Connect Language, libraries and Verifier
 
-Start with typed data, before source parsing. Use the same example
-through milestones 7 to 9. A function allocates a byte buffer, fills it,
+Start with typed data, before source parsing. Exercise the
+[heap and RNG example](random-list.md) first. Its entry claim covers
+the entire run from an empty heap, including errors during initialization,
+close and output. Prove that each short write consumes only the accepted
+prefix and that the final stdout bytes encode the sum of this run's draws.
+Keep the following stream example through milestones 7 to 9.
+A function allocates a byte buffer, fills it,
 attempts one stream write and reports the accepted count or an error.
 It must release any allocated buffer on every return path. State
 blocking and progress assumptions separately.
@@ -472,6 +531,11 @@ and the [stream example](logical-apis.md#example-of-an-audited-stream-operation)
 
 ### 9. Connect Compiler and Runtime
 
+The first [native target](random-list.md#build-and-run) is a working
+example of the intended ABI. Generate LLVM IR from the same typed input
+used by Verifier and repeat its output and failure tests. The handwritten
+IR and C services have no preservation or refinement proof.
+
 1. **C01.** State source observations, failures, allowed external calls
    and initial state assumptions. Define a target LLVM IR subset and
    identify undefined behavior that must be ruled out.
@@ -496,7 +560,7 @@ and the [stream example](logical-apis.md#example-of-an-audited-stream-operation)
    Include hardware, firmware, OS, native libraries, Clang and the LLVM
    backend. Compare linked traces with the audited stream contract.
 
-**Finish the first example when** every observable trace of the linked
+**Finish the stream example when** every observable trace of the linked
 program at the verified boundary is allowed by the audited model under
 the listed assumptions. Verify accepted bytes, cleanup and error paths.
 Delivery and progress require separate guarantees. Expand the language,
@@ -539,7 +603,7 @@ Related(S,M,T) -> Split(S,S1,S2) ->
 ## Future logical API and concurrency program
 
 These tracks refine milestones 6 through 9. See the [API obligations](logical-apis.md#required-metatheorems-and-acceptance-gates)
-for API-1 through API-8. All remain open. A first stream implementation
+for API-1 through API-8. The [checked subset](api-adequacy.md) covers parts of A0, A1 and A5. A first stream implementation
 can proceed independently of device and weak-memory research.
 
 | Track | Work and evidence | Depends on |

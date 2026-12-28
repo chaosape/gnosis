@@ -8,7 +8,11 @@ expect_status() {
     expected=$1
     shift
     status=0
-    "$checker" "$@" >/dev/null 2>&1 || status=$?
+    output=$("$checker" "$@" 2>/dev/null) || status=$?
+    if [ "$expected" -ne 0 ] && [ -n "$output" ]; then
+        echo "CLI regression: unexpected output on failure for $*" >&2
+        exit 1
+    fi
     if [ "$status" -ne "$expected" ]; then
         echo "CLI regression: expected status $expected, got $status: $*" >&2
         exit 1
@@ -50,4 +54,26 @@ for text in '0' '1 1' '00 1 1' '0  1 1' '1junk'; do
     printf '%s\n' "$text" > "$reasoning/malformed.txt"
     expect_status 1 --reasoning "$reasoning/generic-claim.txt" "$reasoning/malformed.txt"
 done
+lake env lean -DautoImplicit=false -DwarningAsError=true --run logic/Tests/QuantifiedFiles.lean "$reasoning"
+for name in poly self pair name name2 older recent unit different scheme; do
+    expect_status 0 --quantified "$reasoning/$name-claim.txt" "$reasoning/$name.txt"
+done
+for name in freecut dup; do
+    expect_status 1 --quantified "$reasoning/$name-claim.txt" "$reasoning/$name.txt"
+done
+for name in truncated trailing; do
+    expect_status 1 --quantified "$reasoning/pair-claim.txt" "$reasoning/$name.txt"
+done
+for name in depth oversize; do
+    expect_status 2 --quantified "$reasoning/unit-claim.txt" "$reasoning/$name.txt"
+done
+expect_status 1 --quantified "$reasoning/name-claim.txt" "$reasoning/wrong-variable.txt"
+expect_status 1 --quantified "$reasoning/unit-claim.txt" "$reasoning/unrelated.txt"
+expect_status 1 --quantified "$reasoning/unit-claim.txt" "$reasoning/different.txt"
+expect_status 1 --quantified "$reasoning/recent-claim.txt" "$reasoning/older.txt"
+expect_status 1 --quantified "$reasoning/self-claim.txt" "$reasoning/poly.txt"
+expect_status 1 --quantified "$reasoning/unit-claim.txt" "$reasoning/generic.txt"
+expect_status 1 --reasoning "$reasoning/generic-claim.txt" "$reasoning/unit.txt"
+expect_status 2 --quantified "$reasoning/generic-claim.txt" "$reasoning/unit.txt"
+expect_status 2 --quantified "$reasoning/invalid.txt" "$reasoning/unit.txt"
 echo "Certificate CLI regressions passed."

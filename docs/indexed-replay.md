@@ -39,6 +39,23 @@ These statements cover the natural-number token interface. A file
 format for signatures, byte parsing, process exit status and resource
 limits for quantified SL are outside this result.
 
+## Quantified files
+
+The separate [file interface](../logic/Logic/Reasoning/Adequacy/Quantified/File.lean)
+is available through `logic-check --quantified EXPECTED.txt CERTIFICATE.txt`.
+The expected claim fixes finite prefixes of type constructor arities and
+constant schemes. Beyond those prefixes, constructors are nullary and
+constants have base type zero. Evidence must repeat the complete expected
+presentation, including unused declarations.
+
+`File.sound` and `File.textSound` establish derivability on acceptance
+at a typed expected claim. `File.coverage` characterizes existence of
+accepted token evidence for that claim. File I/O and process behavior
+remain outside these theorems. The [input limits](../logic/Logic/Certificate/BoundedInput.lean)
+restrict bytes, tokens, decimal length and tree depth. They do not
+bound the cost of term conversion. See [G3](deepseek-plan.md#g3-make-a-proof-usable-outside-lean)
+for an executable example.
+
 ## Which checks run in R
 
 `Representation.lean` quotes any value with an existing witness codec
