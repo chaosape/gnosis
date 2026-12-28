@@ -114,11 +114,10 @@ The proof uses kernel soundness, legal formal-argument environments, template
 substitution agreement and semantic simultaneous induction. Its transitive
 dependencies are checked to contain no cut theorem.
 
-`normalizeObligations` separately applies the established kernel cut-elimination
+`eliminateObligationCuts` separately applies the established kernel cut-elimination
 theorem to every obligation. `obligationsIffCutFree` states the resulting
-equivalence. This normalizes proofs of the obligations; it does not normalize
-a new derivation language with family calls. No such language is defined by
-`Obligations`.
+equivalence. This result eliminates cuts from obligation proofs.
+`Obligations` defines no derivation language with family calls.
 
 ## Examples and negative checks
 
@@ -151,19 +150,19 @@ Generic simultaneous fixed points and Bekic decomposition use at most
 `propext` and `Quot.sound`. Joint formula interpretation and invariant
 soundness also use `Classical.choice`, inherited from the existing supported
 formula interpretation. Family syntax, invariant-obligation statements and
-the explicitly constructed family examples require no axioms. Obligation
-normalization uses `propext` and `Quot.sound`.
+the explicitly constructed family examples require no axioms. Eliminating
+cuts from the obligations uses `propext` and `Quot.sound`.
 
 The audit traverses the dependency graph of the simultaneous fixed-point
 results, joint interpretation, equations and invariant soundness, rejecting
-any cut-admissibility or cut-elimination theorem. Normalization is deliberately
+any cut-admissibility or cut-elimination theorem. Cut elimination is deliberately
 outside this independence check, since its purpose is to use the proved cut
 theorem. There are no new project axioms or proof placeholders.
 
 The final verification ran `lake clean`, a clean `lake build` (778 jobs),
 and root `make check`, all successfully with warnings treated as errors.
 The root check included ASCII validation, all Lean regressions, the certificate
-CLI suite, existing executable normalization tests and the new dependency
+CLI suite, existing executable cut elimination tests and the new dependency
 traversal. A source scan found no proof placeholders, project axioms or
 unchecked implementation overrides in the new modules.
 

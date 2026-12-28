@@ -15,10 +15,13 @@ not proofs of the mechanisms below. See the [current roadmap](roadmap.md),
 [logical design](logic-design.md) and
 [combined completeness boundary](combined-algebraic-completeness.md).
 
-This update changes documentation only. It does not expand the current
-Logic mechanization milestone, introduce a parser, implement the other
-components or add a trusted logical rule. Soundness and cut elimination remain
-the acceptance criteria for foundational changes.
+Define transitions in the specification logic. Use the planned
+[reasoning logic](two-level-logic.md) for general theorems about
+configurations and executions. Lean checks the underlying metatheory.
+The [abstract frame experiment](context-shape.md#checked-results-about-transitions)
+checks generic conditions and counterexamples. Relating internal transition
+definitions and the chosen resource interpretation to that theorem is
+[proposed work](roadmap.md#6-define-execution-and-prove-a-termination-example).
 
 ## Established architectural decisions
 
@@ -179,6 +182,14 @@ configuration and emitted event may refer to the new names in their common
 extended history. A framed operation cannot test absence in the
 entire configuration or mutate an unmentioned shared authority and still be
 called local. Aliased handles must resolve to the same underlying state.
+
+The [checked abstract examples](context-shape.md#two-counterexamples)
+show the limit of this implication. The larger state can enable an extra
+write or an infinite loop. For a passive frame, the checked sufficient
+conditions require safety preservation, reflection of terminal states
+and projection of **every** framed step to a local step with the same
+event and a preserved frame. This transfers partial and total correctness.
+It does not discharge API-4 for any concrete operation.
 
 For concurrent verification, this existence-of-extension theorem alone is
 insufficient. Also investigate projection of permitted combined executions,

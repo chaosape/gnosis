@@ -74,9 +74,9 @@ theorem applyResult (b : Kernel.Predicate.Definition S N [K] J J) (h : acceptedB
     (producer : Derives l w gamma (substituteFormula actual (result b h args)))
     (step : Derives m (parameterWorld K) [Template.instantiate (Single.singleAssignment inv) (.mu b args)] inv)
     (client : Derives n w (substituteFormula actual inv :: delta) c) : CutFree w (gamma ++ delta) c := by
-  have use := instantiateProof (sourceInduction b h args inv (normalize step)) w actual
+  have use := instantiateProof (sourceInduction b h args inv (eliminateCuts step)) w actual
   have value : CutFree w gamma (substituteFormula actual inv) := by
-    simpa only [List.append_nil] using cutAdmissible (d := []) (normalize producer) use
-  exact cutAdmissible value (normalize client)
+    simpa only [List.append_nil] using cutAdmissible (d := []) (eliminateCuts producer) use
+  exact cutAdmissible value (eliminateCuts client)
 
 end Logic.HigherOrder.Nominal.Inductive.Mutual.Lowering.NestedRoot

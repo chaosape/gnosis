@@ -1,20 +1,9 @@
 import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.CandidateReduction
-import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.EvaluationContext
 import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.ReusableTermination
+import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.TwoUse
 
 namespace Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate
 variable {S : Signature} {N : List (Ty S.arity)} {P G} {h : History S N P G}
-
-def twoUseInteraction {g d e a c} (p : Tree .full h g a) (q : Tree .full h d a)
-    (r : Tree .full h (a :: a :: e) c) : Tree .full h (g ++ (d ++ e)) c :=
-  .cut p (.exchange (Permutation.pullFront a d e) (.cut q r))
-
-def twoUseEvaluation {g d e a c} (p : Tree .full h g a) (q : Tree .full h d a)
-    (hp : p.hasCut = false) (hq : q.hasCut = false) :
-    EvaluationContext h h (a :: a :: e) (g ++ (d ++ e)) c c :=
-  (EvaluationContext.cutRight p hp).compose
-    ((EvaluationContext.unary (UnarySweep.exchange (Permutation.pullFront a d e))).compose
-      (EvaluationContext.cutRight q hq))
 
 theorem derelictPrincipalTerminates {g d a c} (p : Tree .full h g a)
     (q : Tree .full h (a :: d) c) (hp : p.hasCut = false) (hq : q.hasCut = false)
@@ -63,35 +52,35 @@ namespace Candidates
 def exponentialSeed {a} (x : Saturated h a) : Predicate h (.bang a) := fun {g} p =>
   Exists fun body : Tree .full h g a => p = .promote body /\ reusable g = true /\ x.predicate body
 
-theorem exponentialSeedNormalizing {a} (x : Saturated h a) : Normalizing (exponentialSeed x) := by
+theorem exponentialSeedTerminates {a} (x : Saturated h a) : AllTerminate (exponentialSeed x) := by
   intro g p member
   let .intro body pair := member
   cases pair.1
-  have normal := x.normalizing body pair.2.2
-  exact .intro (Bool.and_eq_true_iff.mpr (.intro pair.2.1 normal.1))
-    (UnarySweep.promote.terminates body normal.2)
+  have checkedRun := x.membersTerminate body pair.2.2
+  exact .intro (Bool.and_eq_true_iff.mpr (.intro pair.2.1 checkedRun.1))
+    (UnarySweep.promote.terminates body checkedRun.2)
 
 def exponential {a} (x : Saturated h a) : Saturated h (.bang a) :=
-  .closure (exponentialSeed x) (exponentialSeedNormalizing x)
+  .closure (exponentialSeed x) (exponentialSeedTerminates x)
 
 theorem exponentialIntro {g a} (x : Saturated h a) (p : Tree .full h g a)
     (legal : reusable g = true) (member : x.predicate p) :
     (exponential x).predicate (.promote p) :=
-  enter (exponentialSeedNormalizing x) _ (.intro p (.intro rfl (.intro legal member)))
+  enter (exponentialSeedTerminates x) _ (.intro p (.intro rfl (.intro legal member)))
 
 theorem exponentialDerelictTest {d a c} (x : Saturated h a)
     (q : Tree .full h (a :: d) c) (test : Tests x.predicate q) :
     Tests (exponential x).predicate (.derelict q) := by
-  apply (testsClose_iff (exponentialSeedNormalizing x) (.derelict q)).mpr
+  apply (testsClose_iff (exponentialSeedTerminates x) (.derelict q)).mpr
   refine .intro (.intro test.1.1 (UnarySweep.derelict.terminates q test.1.2)) ?_
   intro g producer member
   let .intro p pair := member
   cases pair.1
-  have normal := x.normalizing p pair.2.2
-  let .intro n producerDone := normal.2
+  have checkedRun := x.membersTerminate p pair.2.2
+  let .intro n producerDone := checkedRun.2
   let .intro m consumerDone := test.1.2
-  have pm := (x.reduceMember_iff p n normal.1).mpr pair.2.2
-  have interaction := (test.reduce x.normalizing m).2 _ pm
+  have pm := (x.reduceMember_iff p n checkedRun.1).mpr pair.2.2
+  have interaction := (test.reduce x.membersTerminate m).2 _ pm
   apply (cutReduceLeftTerminates_iff (.promote p) (.derelict q) n).mp
   rw [show ((Tree.promote p).reduce n).val = .promote (p.reduce n).val from
     UnarySweep.promote.reduce p n]
@@ -102,15 +91,15 @@ theorem exponentialDerelictTest {d a c} (x : Saturated h a)
   exact derelictPrincipalTerminates _ _ producerDone consumerDone interaction
 
 theorem exponentialWeakenTest {d a c} (x : Saturated h a)
-    (q : Tree .full h d c) (normal : Normal q) :
+    (q : Tree .full h d c) (checkedRun : CheckedTerminating q) :
     Tests (exponential x).predicate (.weaken q) := by
-  apply (testsClose_iff (exponentialSeedNormalizing x) (.weaken q)).mpr
-  refine .intro (.intro normal.1 (UnarySweep.weaken.terminates q normal.2)) ?_
+  apply (testsClose_iff (exponentialSeedTerminates x) (.weaken q)).mpr
+  refine .intro (.intro checkedRun.1 (UnarySweep.weaken.terminates q checkedRun.2)) ?_
   intro g producer member
   let .intro p pair := member
   cases pair.1
-  let .intro n producerDone := (x.normalizing p pair.2.2).2
-  let .intro m consumerDone := normal.2
+  let .intro n producerDone := (x.membersTerminate p pair.2.2).2
+  let .intro m consumerDone := checkedRun.2
   apply (cutReduceLeftTerminates_iff (.promote p) (.weaken q) n).mp
   rw [show ((Tree.promote p).reduce n).val = .promote (p.reduce n).val from
     UnarySweep.promote.reduce p n]
@@ -123,21 +112,21 @@ theorem exponentialWeakenTest {d a c} (x : Saturated h a)
 /-- A continuation with two occurrences accepts two independent realizers.
     This premise is used with the same promoted realizer for contraction. -/
 def TwoUseTest {d a c} (x : Saturated h a) (r : Tree .full h (a :: a :: d) c) : Prop :=
-  Normal r /\ forall {g e} (p : Tree .full h g a) (q : Tree .full h e a),
+  CheckedTerminating r /\ forall {g e} (p : Tree .full h g a) (q : Tree .full h e a),
     x.predicate p -> x.predicate q -> Terminates (twoUseInteraction p q r)
 
 theorem exponentialContractTest {d a c} (x : Saturated h a)
     (q : Tree .full h (.bang a :: .bang a :: d) c) (test : TwoUseTest (exponential x) q) :
     Tests (exponential x).predicate (.contract q) := by
-  apply (testsClose_iff (exponentialSeedNormalizing x) (.contract q)).mpr
+  apply (testsClose_iff (exponentialSeedTerminates x) (.contract q)).mpr
   refine .intro (.intro test.1.1 (UnarySweep.contract.terminates q test.1.2)) ?_
   intro g producer member
   let .intro p pair := member
   cases pair.1
-  have normal := x.normalizing p pair.2.2
-  let .intro n producerDone := normal.2
+  have checkedRun := x.membersTerminate p pair.2.2
+  let .intro n producerDone := checkedRun.2
   let .intro m consumerDone := test.1.2
-  have pm := (x.reduceMember_iff p n normal.1).mpr pair.2.2
+  have pm := (x.reduceMember_iff p n checkedRun.1).mpr pair.2.2
   have promoted := exponentialIntro x (p.reduce n).val pair.2.1 pm
   have initial := test.2 (.promote (p.reduce n).val) (.promote (p.reduce n).val) promoted promoted
   have interaction := ((twoUseEvaluation (e := d) (c := c) (.promote (p.reduce n).val)

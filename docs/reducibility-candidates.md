@@ -4,9 +4,9 @@
 
 Use Girard's reducibility-candidate method for the impredicative extension.
 The quantified core now has checked independent resource soundness and
-cut elimination using its continuation-saturation presentation. The remaining
-integration with signed inductive bodies must preserve
-these obligations for the combined judgment. Shared generic discharge and
+cut elimination using its continuation-saturation presentation. The
+[encoded induction rules](quantified-induction.md) use the same judgment.
+Shared generic discharge and
 history-generated and assumed equality/freshness now satisfy the same obligations; see
 [generic blocks and facts](quantified-nominal-facts.md) and
 [assumed facts](quantified-assumed-facts.md). General equality rewriting now
@@ -32,17 +32,17 @@ Logic's linear resources, shared nominal histories or inductive definitions.
 
 ## Candidate domain and closure obligations
 
-The direct proof-object presentation uses a precisely defined, oriented
-reduction relation. Its candidates satisfy:
+In a direct proof-object argument, first specify an oriented reduction
+relation. The usual candidate conditions are as follows.
 
-1. Every member is strongly normalizing for that relation.
+1. Every reduction sequence from a member terminates.
 2. Membership is preserved by reduction.
 3. A neutral object belongs when all its immediate reducts belong.
 
 Define neutrality and reduction before proving these conditions. Exchange
 must not introduce bidirectional permutation reductions that create loops.
-Typing preservation, reduction under binders, and the relation between normal
-proof objects and cut-free sequents are separate obligations. The current
+Typing preservation, reduction under binders, and the relation between
+irreducible proof objects and cut-free sequents are separate obligations. The current
 `Derives` judgment lives in `Prop`; it is not an executable reduction syntax.
 Proof objects, if used, belong in a separate `Type` with a checked typing
 judgment. No parser or certificate format is needed for this proof.
@@ -50,11 +50,9 @@ judgment. No parser or certificate format is needed for this proof.
 The existing continuation-closure presentation is another possible vehicle
 for the candidate argument. Reuse requires proving the corresponding closure,
 substitution, and cut-free representation properties for the extended
-judgment. Do not equate its existing `Closed` field with the three direct
-normalization conditions without establishing the needed connection.
-The required project result is cut elimination. A claim of strong
-normalization additionally requires the specified reduction relation and its
-normalization theorem; the old proof-existence result does not establish it.
+judgment. Its `Closed` field alone does not establish the three conditions
+above. Proving that a cut-free proof exists leaves termination of any
+particular reduction strategy as a separate question.
 
 Candidates must respect typed argument contexts and the shared declaration
 history. Term variables, predicate parameters and fresh names cannot be
@@ -96,7 +94,7 @@ acceptance conditions for extending it with additional inference rules:
    final bridge; do not include it as an unproved global assumption.
 
 A candidate valuation may carry candidate laws as hypotheses. The fundamental
-lemma may not assume that all derivations normalize, that arbitrary cuts are
+lemma may not assume that all derivations terminate, that arbitrary cuts are
 admissible, or that every arbitrary candidate is the meaning of an object
 formula. Concrete candidate inhabitants and all constructor-preservation
 proofs must be supplied.
@@ -113,7 +111,7 @@ The milestone is complete only when the same explicit judgment has:
 
 - Independent resource soundness.
 - Candidate closure and substitution, and adequacy for every rule.
-- Cut elimination with no missing representation or normalization hypothesis.
+- Cut elimination with no missing representation or termination hypothesis.
 - Consistency against a concrete model, representative quantified derivations,
   rejection cases, and axiom/dependency audits.
 
@@ -126,9 +124,11 @@ keep full-logic completion open.
 
 ## Executable certificate strategy: remaining obligation
 
-The proof-existence obligations above are checked. They do not prove that the
-concrete certificate runner reaches cut-free output. Its current exact target
-is in `Certificate.Termination`:
+The proof-existence obligations above are checked. A separate theorem proves
+[termination of innermost cut elimination](quantified-certificates.md#termination-of-innermost-cut-elimination)
+using the total single-cut algorithm. Its search fallback makes a whole
+replacement terminate. The candidate obligation here concerns the original
+sweep without search. Its exact target is in `Certificate.Termination`.
 
 ```text
 forall p, p.check = true -> Acc Next p
@@ -136,7 +136,7 @@ forall p, p.check = true -> Acc Next p
 
 `Next q p` is the guarded actual sweep, with the successor first. Checked
 bridges equate this accessibility with finite fuel success of `reduce` and,
-for accepted inputs, success of `normalizeWithin`. The equivalent global
+for accepted inputs, success of `eliminateCutsWithin`. The equivalent global
 well-foundedness statement is checked as an equivalence only. A rejected
 raw self-loop shows why the global target must restrict inputs to accepted
 certificates. Neither guard availability nor input preservation proves progress.
@@ -146,21 +146,21 @@ The current context-based continuation candidates forget that data. New
 proof-specific candidates still need arbitrary admissible predicate families,
 a captured-substitution lemma and general adequacy for every certificate
 constructor, including equality, pure facts and cuts. Their laws
-must not assume global normalization. Establish the connection to the actual
+must not assume global sweep termination. Establish the connection to the actual
 sweep, rather than concluding success from the existence of a different
 cut-free proof. Accessibility for this deterministic strategy would not prove
-strong normalization of all possible proof reductions.
+termination under arbitrary proof reductions.
 
 ## Checked certificate reflection; remaining adequacy
 
 `Certificate.Candidates` now implements proof-specific biorthogonal saturation
 at a fixed mixed history and formula. Tests carry actual consumer trees and
 proofs of their own termination. Orthogonality requires the actual cut of
-producer and consumer to terminate. The normalization requirement concerns
+producer and consumer to terminate. The termination requirement concerns
 members and tests individually; it never assumes that all accepted trees
-normalize. The old context-only candidate interpretation is not imported.
+terminate. The old context-only candidate interpretation is not imported.
 
-`closeNormalizing` proves that saturation of any normalizing seed preserves
+`closeTerminates` proves that saturation of any terminating seed preserves
 termination of that same input tree. `identityClose` and
 `Saturated.identityMember` prove the identity case uniformly for arbitrary
 candidates. Monotonicity, idempotence, least closure, arbitrary intersections
@@ -169,7 +169,7 @@ bounded by the pole. Accepted cut-free certificates supply concrete seeds.
 
 The runner evaluates cut premises before the root identity interaction.
 Identity-cut termination equivalences justify candidate reflection and its
-operational meaning. `Saturated.reflects` gives accessibility; `Saturated.normalize`
+operational meaning. `Saturated.reflects` gives accessibility; `Saturated.eliminateCuts`
 executes without fuel on members. Agreement with finite bounded evaluation
 and independence of the chosen candidate witness are checked.
 
@@ -181,21 +181,26 @@ constructs the candidate parameter generated by an arbitrary replacement body.
 Its laws compare generated parameters after term substitution, predicate
 renaming, world transport and each kind of binder. `interpretation_replace`
 proves replacement naturality for every formula constructor. These proofs use
-fixed leaves only as opaque cut-free seeds and do not assert constructor
-membership.
+opaque cut-free seeds for fixed leaves other than equality and freshness.
+The two equality and freshness leaves use the checked semantic fact
+candidate described below.
 
 The remaining obligations for this certificate-specific layer are:
 
 1. Constructor adequacy, including principal impredicative cuts, equality,
    pure facts, generic blocks and exponential duplication.
 2. Membership for every accepted certificate, then unconditional executable
-   normalization using the already checked reflection/evaluator bridge.
+   cut elimination using the already checked reflection/evaluator bridge.
 
 This fixed-history saturation is not yet the complete Girard interpretation.
 Closure under actual forward reduction and accepted backwards expansion is
 now proved in `Certificate.CandidateReduction`. This is still not a complete
-Girard interpretation. Membership in `normalCandidate` requires a termination
-witness; it does not establish global normalization.
+Girard interpretation. Membership in `terminatingCandidate` requires a termination
+witness; it does not establish global sweep termination.
+
+The [total certificate algorithm](quantified-certificates.md#total-executable-cut-elimination)
+uses the established mathematical candidate theorem to justify a fair search.
+The following obligations concern termination using only the original sweep.
 
 ## Actual cut evaluation and remaining adequacy
 
@@ -250,7 +255,7 @@ and exchanges generated by principal reduction. `ReusableTermination` proves
 that the executable weakening and contraction wrappers preserve termination.
 The additive proofs evaluate unused branches too, as the actual strategy does.
 These proofs extend the interpreted-connective obligations, not just membership
-in the maximal normalizing candidate. They still lack the full sequent
+in the maximal terminating candidate. They still lack the full sequent
 interpretation under reducible substitutions for assumptions.
 
 `GenericCandidates` closes the shared-name generic block introduction and
@@ -258,12 +263,12 @@ elimination pair. For an arbitrary saturated candidate `x`, the already checked
 `blockIntro` places every `blockR` premise member into the saturated candidate
 for `.nabla`. `blockLeftTest` proves that every test of an `x` member against
 the opened body is a test of the saturated block candidate against `blockL`.
-Its termination proof follows the real reducer: normalize the `blockR`
-premise, normalize the `blockL` continuation, then prove termination of the
+Its termination proof follows the real reducer: reduce the `blockR`
+premise, reduce the `blockL` continuation, then prove termination of the
 principal interaction with the exact exchange, split and shared-history
 routing. The candidate and test range over arbitrary saturated inputs. This
 closes one constructor-adequacy obligation. It does not prove full sequent
-membership or global normalization.
+membership or global sweep termination.
 
 `ClosedGenericCandidates` connects that pair to the actual closed formula
 interpretation. `closedAssignment_fresh_apply` proves that the fresh
@@ -274,13 +279,89 @@ that body. `closed_blockIntro` and `closed_blockLeftTest` carry the checked
 introduction member and every one-step opened elimination test into the
 actual closed interpretation. These are exact wrappers around the existing
 block laws. They still do not prove full sequent membership under arbitrary
-assumptions or establish executable normalization.
+assumptions or establish executable cut elimination.
+
+`ClosedConnectiveCandidates` proves the corresponding candidate identities
+for `one`, `**`, `-o`, `&`, `+` and `!`. The closed assignment cast is split
+through each constructor and then combined with the checked saturated-candidate
+retyping laws. Every ordinary connective introduction and principal
+elimination test is carried to the closed formula interpretation. The
+implication, tensor and exponential wrappers keep `FunctionBody`,
+`TensorTest`, `CheckedTerminating` and `TwoUseTest` as explicit hypotheses. Thus these
+results close the closed-formula constructor wrappers for the ordinary
+connectives without deriving the contextual semantic premises or full sequent
+membership.
+
+`NullaryCandidates` gives additive `top` its saturated terminating candidate
+and proves that `topR` belongs to it at every assumption context.
+`ClosedNullaryCandidates.closedCandidate_top` identifies that candidate with
+the closed interpretation of `.fixed .top`, and `closed_topIntro` transports
+the rule wrapper to the actual closed interpretation. This is a complete
+constructor obligation for top, which has no left rule.
+
+The same modules close the local constructor account for additive `zero`.
+`ZeroConsume.zeroConsumeInactive` proves that consuming an accepted cut-free
+producer from a `zeroL` rule leaves an inactive skeleton. The proof traverses
+every certificate constructor, including binders, blocks, pure facts,
+rewriting and structural cuts. `Tree.zeroL_cutTerminates` then proves the
+strategy-level implication: if an accepted consumer terminates under the
+actual runner, the cut with a `zeroL` producer terminates under that runner.
+The proof follows the real evaluation order and conditionally removes the
+inactive final cut. It does not assume global sweep termination.
+
+`NullaryCandidates` interprets `zero` as the saturated intersection of all
+saturated candidates. `Saturated.zeroLeftMember` proves the stronger general
+fact that the checked `zeroL` producer belongs to every saturated candidate,
+not only to the candidate that interprets `zero`. `ClosedNullaryCandidates`
+identifies `Candidates.zero` with the closed interpretation of
+`.fixed .zero` and transports the membership wrapper to that closed candidate.
+Together these are the semantic and operational accounts of the additive-zero
+constructor. They do not establish full sequent adequacy, membership for a
+sequent with arbitrary linear resources, or executable cut elimination of every
+accepted input.
+
+`ClosedQuantifierCandidates` proves the corresponding identities for `.all`
+and `.ex` over ordinary term variables. `closedTermInstance` connects an
+explicit closed term environment to closed interpretation after term
+substitution, with the precise retyping retained. The universal and
+existential introductions and elimination-test wrappers then follow from the
+checked quantified candidate rules. Existential tests still require the
+per-witness testing family. These results do not identify the formally
+transported instance candidate with a different semantic candidate in all
+contexts, and they do not cover assumption contexts. The subsequent
+`closedPredicateBody`, `closedCandidate_allPred`,
+`closed_allPredIntro` and `closed_allPredTest` results close the universal
+predicate identity, formal-parameter interpretation and elimination wrapper.
+For existential predicates, `closedPredicateParameter` keeps both the
+selected label and arbitrary admissible candidate of each parameter.
+`closedCandidate_exPred` proves the exact saturated existential identity,
+and `closed_exPredIntro` proves every syntactic-witness introduction. The
+checked `closed_exPredTest` wrapper retains a test for every parameter as a
+required family; it does not replace that family by tests of syntactic
+formula instances. At a replacement-generated parameter,
+`closed_replacementParameter_candidate` recovers the exact closed formula
+candidate and `closed_replacementPredicateTest` transfers the matching
+formula-instance test. That correspondence covers generated parameters only.
+`tests_of_terminatingCandidate` shows that testing the maximal terminating
+candidate suffices for every saturated parameter candidate.
+`closed_exPredTest_maximal` therefore replaces the arbitrary parameter family
+by a candidate determined only by each witness formula.
+`closed_exPredTest_of_terminatingCut` states the exact remaining premise in terms
+of the actual runner: every terminating witness consumer must terminate when
+cut with every accepted terminating producer of the witness formula. Instantiating a
+terminating predicate consumer preserves termination. This cut-closure
+obligation remains unproved.
+`terminatingParameter` supplies an admissible parameter whose
+candidate is the maximal terminating candidate. A parameter's label therefore
+does not determine its candidate by construction. Relating arbitrary
+parameter candidates to formula interpretations is an open representation
+obligation for the existential-predicate elimination family.
 
 `QuantifierInteraction` proves the four principal sweep equations and four
-termination equivalences for arbitrary active premises with finite normalizing
+termination equivalences for arbitrary active premises with finite terminating
 runs. The universal-predicate residual, for example, is exactly a cut of
-`(p.reduce n).val.universalPredicateInstance v` with the normalized consumer.
-The existential case instantiates the normalized consumer instead. Captures
+`(p.reduce n).val.universalPredicateInstance v` with the cut-free consumer.
+The existential case instantiates the cut-free consumer instead. Captures
 and witnesses are unrestricted by any formula-size condition.
 
 ## Checked certificate transport
@@ -321,7 +402,7 @@ fuel value. They succeed at exactly the same bounds, so termination and
 ## Transport of candidates and tests
 
 For any saturated candidate `X` and legal map `m`, `X.push m` is the
-saturation of the exact images of members. `imageNormal` follows from
+saturation of the exact images of members. `imageRun` follows from
 termination transport. `Saturated.pushLeast` proves minimality.
 `cutTransport_iff` shows that transporting producer and test separately
 preserves and reflects termination of their cut. Thus each source test
@@ -356,7 +437,7 @@ using the transported eigenbody candidate. `ExistentialCandidates` proves the
 two existential elimination tests from an explicit family of per-witness
 consumer tests. The existential family is a hypothesis, not a consequence of
 the eigenbody interpretation. The proofs follow the executable order: reduce
-both premises, instantiate the normalized eigenbody or consumer, and apply the
+both premises, instantiate the cut-free eigenbody or consumer, and apply the
 checked principal termination equation. They do not prove the captured
 candidate-substitution law or full sequent membership.
 
@@ -366,22 +447,125 @@ freshness are fixed leaves. Their `facts` constructor supplies cut-free pure
 evidence, and `factR` supplies the termination argument from the unit
 candidate. `ClosedFixedCandidates` proves that these checked `facts` evidence
 and `factR` resources belong to the actual interpretation of the closed
-equality and freshness formulas. These results do not account for `factL`
-against the opaque cut-free interpretation, arbitrary pure-fact rewriting, or
-a cut against an equality or freshness producer.
+equality and freshness formulas. These are introduction results. The semantic
+fixed-leaf definition below also supplies the `factL` test.
 
 `PureFactCandidates` supplies a semantic candidate for one pure fact. Its
 checked seeds are finite `facts` evidence and `factR` evidence supported by a
 member of the saturated unit candidate. The candidate is closed and
-normalizing. `factLeftTest` proves that `factL` is a test of this candidate.
+terminating. `factLeftTest` proves that `factL` is a test of this candidate.
 The proof follows the executable reduction. Finite evidence reduces to a
 weakened continuation. A resource-carrying seed reduces to a unit-resource
 cut, which is supported by `oneTest`. `factCandidateBelowCutFree` proves that
 this semantic candidate lies below the opaque cut-free candidate. Equality of
-the candidates and a `factL` test for the larger opaque candidate remain open.
-`ClosedPureFactCandidates.closed_factCandidateMember` proves that every member
-of the semantic candidate belongs to the actual closed formula interpretation
-under the closed assignment. It is a containment result.
+the semantic and opaque candidates remains open, but the actual equality and
+freshness interpretation no longer depends on identifying them.
+
+`Interpretation.fixedInterpretation` now sends equality and freshness to
+`factCandidate`. The substitution, renaming and replacement laws account for
+this definition. `ClosedPureFactCandidates.closedCandidate_fact` proves that
+the closed equality or freshness candidate is exactly the semantic fact
+candidate. `closed_factLeftTest` then proves that `factL` is an elimination
+test of the actual closed formula interpretation. Thus this local constructor
+rule no longer needs the opaque cut-free candidate.
+
+The contraction test now requires only acceptance and termination of the
+two-occurrence consumer. `ClosedValueCuts.cutTerminates` proves termination
+of each generated evidence cut, including after exchange or under binders.
+A `factR` seed spends its unit resource once.
+`factContractTestOfTerminating` and `closed_factContractTestOfTerminating` apply this
+argument to the semantic candidate and its closed interpretation.
+
+The cut-free pair criterion in `RemainingCuts` isolates the remaining
+operational claim. All cuts in the multiplicative-additive term- and
+predicate-quantified fragment terminate with the computable bound in
+`LinearQuantifiedCuts`. The separate [cost proof](quantified-certificates.md#executable-cut-elimination-with-reusable-boxes)
+covers multiplicatives, boxed exponentials and all four quantifiers.
+`Cost.Candidate` ranges over sets of observation graphs closed under finite
+additional charges and binary union. Universal predicate interpretation
+ranges over every such candidate. Existential elimination uses a continuation
+valid for every witness candidate. `Cost.replace` and `Cost.instantiate`
+justify captured predicate replacement in this interpretation. It is
+independent of the proof-existence cut theorem. Finiteness of these costs
+alone gives no membership theorem in the history-indexed certificate
+candidates.
+
+Across the full calculus, neutral producers and
+closed unit or fact values with any number of promotions satisfy every
+saturated candidate at their result. `oneTestOfTerminating` therefore allows
+a member of the unit candidate in any accepted terminating continuation.
+
+`FunctionInteraction.applicationMember_iff` identifies application with
+argument substitution followed by the result continuation at every
+saturated result candidate. The theorem holds even when all three operands
+start with cuts. `derelictionMember_iff` gives the corresponding result for
+a legal promotion. These laws justify inverting candidate membership for
+literal lambdas and promotions.
+
+`SplitUse.contractMember_iff` removes the structural contractions of a
+promoted proof's captures and gives the exact two-use membership obligation.
+`IteratedApplication.boxedFunctionMember` discharges it for two successive
+calls to the same boxed lambda. The first result becomes the argument to
+the second call. The proof extracts the function action by inverting
+membership of the promotion and lambda. `Substitutions.withMember` in
+`SharedUse` checks the shared additive introduction under an arbitrary
+sequence of accepted substitutions given membership of the substituted
+branches. For general contraction, `SplitUse.contractTest_iff` reduces testing
+every boxed input to proving that the same promoted member can be supplied
+twice. The outstanding substitution theorem must establish this for an
+arbitrary consumer.
+
+For open certificates, `Contextual.GeneratorValid` now closes contraction
+and weakening for both reusable heads under any finite sequence of supported
+capture substitutions. Promotion preserves that same interpretation.
+`identitySubstitution` shows how an open supplier with a contextual witness
+can discharge the identity case, even when its outer rule is noncanonical.
+Proving such a witness from bare termination for all admissible suppliers
+would already prove termination on all accepted inputs. Lean checks this equivalence using
+only identity at `one` for the candidate of accepted terminating proofs in
+each history. The next induction needs witnesses for what open suppliers do
+when their captures are filled. [Checked statements and encoding](quantified-certificates.md#substituting-into-the-captures-of-an-open-proof)
+
+`EvidenceCost.cutTerminates` proves termination for every checked
+`facts` producer against an accepted terminating consumer. Contraction
+charges both uses to the demand of one occurrence. Under generator
+substitutions both `facts` and identity at a fact are contextually valid
+for any candidate assignment. `Contextual.openApplication` composes a
+contextually valid function body with an admissible argument and a
+continuation accepting valid results, even after filling captures. This
+still requires the body witness.
+
+`acceptedAccessible_iff_residualCuts` now leaves function introduction,
+promotion and certain rewrite stacks between accepted cut-free operands.
+The weighted rank handles rewrites except when the first underlying rule
+is `lolliR` or identity outside the unit and fact plans. A regression
+proves that direct rank descent misses a terminating contraction. See [the residual theorem](quantified-certificates.md#which-certificate-cuts-still-need-a-termination-proof).
+
+`UnitTermination` and `FactTermination` close single cuts at `one`,
+equality and freshness for arbitrary accepted terminating operands.
+Consequently each saturated candidate at those formulas contains exactly
+the accepted terminating proofs. This supports `GeneratorValid.lolliRFact`
+for a fact domain and a fact or unit result. `factRFuel` proves exact
+agreement on cut activity between a unit premise and `factR` after any
+accepted sequence of substitutions. Both contextual validity judgments
+therefore support `factR`. The single-cut theorems place no bound on the
+formulas supplied to later captures. Full sequent membership remains open.
+
+### The missing composition argument
+
+The difficult schedule is `cut z (cut p q)` when the selected input of
+the outer cut came from `p`. Supplying `z` to `p` first gives a different
+evaluation order. The current proofs cover exchange, structural rules,
+the `factR` wrapper and specific applications. They do not justify moving
+a cut through an arbitrary open proof. An unrestricted conversion between
+these two schedules is not an assumption of the candidate interpretation.
+
+A useful comparison is [Accattoli, Theorem 13.12](https://lmcs.episciences.org/12692/pdf#page=55).
+That adequacy proof uses extension, root cut expansion and structural
+stability. For this runner a corresponding proof would need to relate
+the actual evaluation orders under tests, including when the supplied
+proof is promoted or rewritten. Literal equality of the exchanged trees
+would be too strong. The comparison is a research direction only.
 
 `AbsurdCandidates` closes constructor adequacy for `absurdFacts`. For every
 accepting conflict certificate, the generated proof belongs to every
@@ -389,14 +573,15 @@ saturated candidate, even when arbitrary linear resources remain after the
 contradictory fact prefix. The consumer traversal is checked for every
 constructor, including exact binder transport, casts after weakening, pure
 fact and contradiction consumers, rewriting, generic blocks and cuts. The
-public theorem first normalizes the consumer, evaluates the actual producer,
+public theorem first reduces the consumer to a cut-free tree, evaluates the actual producer,
 and reflects termination back to the original cut. This does not establish
-cut adequacy for equality or freshness producers, arbitrary pure assumptions,
-rewriting adequacy or termination of every accepted input.
-The next theorem remains full sequent membership for all constructors,
+arbitrary contextual substitutions, general rewriting adequacy or
+termination of every accepted input.
+The open theorem for the separate guarded sweep investigation is full
+sequent membership for all constructors,
 including other cut, pure-fact and rewriting forms. The closed shared generic
-introduction and opened elimination test and the local quantified tests still
-have to be integrated into that full sequent interpretation under reducible
-assumption substitutions.
+introduction, the closed ordinary connective rules, the opened elimination
+test and the local quantified tests still have to be integrated into that full
+sequent interpretation under reducible assumption substitutions.
 The theorem
 `forall p, p.check = true -> Acc Next p` remains open.

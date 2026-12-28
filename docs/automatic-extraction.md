@@ -102,7 +102,7 @@ No primitive inference constructor is added. These proofs use the established
 contextual extraction rules and simultaneous cut theorem. Principal theorem
 application uses the original invariant obligations after reconstruction;
 commuting cut cases remain those of the checked target calculus. The result
-is cut-free proof existence, not executable normalization of these proofs.
+is cut-free proof existence, not executable cut elimination of these proofs.
 
 ## Independent semantic correctness and compatibility
 

@@ -47,8 +47,8 @@ theorem replaceFacts {fs : List (Equational.Fact S N G)} {g : Context S N P G} {
 
 theorem Derives.transport {mode : Mode} {Q H} {v : World S N Q H} (m : World.Map w v)
     {g : Context S N P G} {c} (p : Derives mode w g c) : Derives mode v (mapContext m.scope g) (m.scope.apply c) := by
-  have normalized := Quantified.cutElimination (p.changeMode (fun _ => rfl))
-  have transported := normalized.substitute m.scope
+  have freeProof := Quantified.cutElimination (p.changeMode (fun _ => rfl))
+  have transported := freeProof.substitute m.scope
   simp only [mapContext, List.map_append, worldMapFactContext] at transported
   have result : CutFree v (mapContext m.scope g) (m.scope.apply c) := by
     apply replaceFacts (fs := w.facts.map (Equational.Fact.substitute m.scope.terms)) ?_ transported

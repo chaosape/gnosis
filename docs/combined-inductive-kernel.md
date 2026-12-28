@@ -122,7 +122,7 @@ bodies, including arbitrary inductive invariants.
 
 `cutElimination` proves existence in `Prop` of a cut-free derivation with
 exactly the original world and end sequent. It is not an executable proof
-normalizer or a certificate checker for the new syntax.
+cut eliminator or a certificate checker for the new syntax.
 
 ## Conservativity and completeness boundary
 
@@ -131,7 +131,7 @@ new judgment. `eraseCutFree` reflects proofs whose end sequents contain no
 inductive formulas. A cut-free proof cannot introduce a principal mu rule
 into such an end sequent. Combining this with cut elimination gives
 `coreConservative`, including old-language proofs that used induction
-internally before normalization.
+internally before cut elimination.
 
 Consequently the earlier invalid sequent `one & p |- !p` remains
 underivable in the extended logic. This is checked by `noBangFromWith`.
@@ -164,7 +164,7 @@ Validation on 2026-12-23: `lake clean`, a clean `lake build` (722 jobs),
 and `make check` all passed with warnings treated as errors. The increment
 contains 36 kernel modules, 45 regression examples, and printed/enforced
 bounds for 455 public declarations. The root check also ran the existing
-CLI, certificate and executable-normalization regression suites. A source
+CLI, certificate and cut elimination regression suites. A source
 scan found no proof placeholders, project axioms or unchecked implementation
 overrides in the new modules.
 
@@ -183,6 +183,6 @@ The subsequent [simultaneous kernel](mutual-inductive-kernel.md) supplies
 family-call rules and their cut proof for strictly positive, closed-nesting
 families. Remaining work includes dependent nested capture, object predicate
 quantification, combined
-algebraic completeness, and executable normalization/certificates.
+algebraic completeness, and executable cut elimination/certificates.
 The specification parser remains deferred. The other toolkit components
 are unchanged.

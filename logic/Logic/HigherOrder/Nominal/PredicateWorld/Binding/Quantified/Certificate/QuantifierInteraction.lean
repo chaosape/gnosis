@@ -63,8 +63,8 @@ theorem unaryCutReduce_iff {Q R H J} {k : History S N Q H} {j : History S N R J}
   exact first.trans second
 
 /-- These equivalences identify the exact residual obligation for active
-    quantified premises. The residual contains an instance of the normalized
-    body, not a normalization of the original instance. They do not assume
+    quantified premises. The residual contains an instance of the cut-free
+    body, not the result of reducing the original instance. They do not assume
     or prove a candidate substitution lemma. -/
 theorem universalTermTerminates_iff {g d} {s : Ty S.arity} {a : Formula S N P (s :: G)} {c : Formula S N P G}
     (p : Tree .full (.ordinary s h) (weakenTerm s g) a) (t : Term S G s)

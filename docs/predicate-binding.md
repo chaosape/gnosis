@@ -5,8 +5,8 @@ predicate-binder syntax, capture-avoiding formula replacement and syntactic
 substitutions between shared declaration histories. Their supported resource
 semantics and preservation properties are checked in Lean. This is a syntax
 and substitution milestone. The subsequent [quantified development
-core](quantified-core.md) introduces a judgment with independent soundness;
-its candidate adequacy and general cut elimination remain unfinished.
+core](quantified-core.md) introduces a judgment with independent soundness,
+candidate adequacy and general cut elimination.
 
 ## Syntax and capture
 
@@ -162,9 +162,8 @@ steps. Its general cut theorem is still open.
 
 The source binders and their substitution semantics are now implemented.
 The [selected proof method](reducibility-candidates.md) is Girard's
-reducibility-candidate argument. Prioritize the quantified judgment and its
-soundness/cut proof; do not treat the order below as permission to defer that
-proof behind another independent syntax extension. The remaining work includes:
+reducibility-candidate argument. The original plan for this binding layer
+identified the following obligations.
 
 1. Integration with a unified inductive syntax. Currently fixed leaves contain
    checked inductive formulas, but those fixed-point bodies are closed over
@@ -181,9 +180,11 @@ proof behind another independent syntax extension. The remaining work includes:
    The current theorem covers generic blocks, assumed facts and general
    predicate congruence. The inductive rules remain to be integrated.
 
-The substitution and support theorems above are inputs to those extensions.
-The quantified core now has its own candidate representation and cut proof. Combined algebraic
-completeness and the checker/normalizer roadmap also remain unfinished.
+The later quantified core uses the substitution and support theorems above.
+It has its own candidate representation and cut proof. Subsequent work
+checks [encoded induction](quantified-induction.md),
+[combined algebraic completeness](combined-algebraic-completeness.md)
+and [executable cut elimination](quantified-certificates.md#total-executable-cut-elimination).
 
 ## Verification
 

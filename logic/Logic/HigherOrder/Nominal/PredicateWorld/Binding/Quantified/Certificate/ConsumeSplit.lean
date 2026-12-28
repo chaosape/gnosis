@@ -6,7 +6,7 @@ variable {S : Signature} {N : List (Ty S.arity)}
 variable {P G} {h : History S N P G} {xs ys : Context S N P G} {a b c : Formula S N P G}
 
 /-- Strong induction hypothesis for consumer routing. Both inputs are
-    accepted and in normal form when the runner reaches this operation. -/
+    accepted and cut-free when the runner reaches this operation. -/
 def Routes (q : Tree .full h xs c) : Prop :=
   forall {g a rest} (p : Tree .full h g a) (f : Focus a xs rest),
     p.check = true -> q.check = true -> p.hasCut = false -> q.hasCut = false ->

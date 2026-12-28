@@ -11,15 +11,15 @@ theorem sweepTerminates_iff {g a} (p : Tree .full h g a) :
   | false => rw [p.sweepCutFree active]
   | true => exact nextTerminates_iff (.intro active rfl)
 
-theorem Normal.sweep {g a} {p : Tree .full h g a} (normal : Normal p) : Normal p.sweep.val :=
-  .intro (p.sweepAccepted normal.1) ((sweepTerminates_iff p).mpr normal.2)
+theorem CheckedTerminating.sweep {g a} {p : Tree .full h g a} (checkedRun : CheckedTerminating p) : CheckedTerminating p.sweep.val :=
+  .intro (p.sweepAccepted checkedRun.1) ((sweepTerminates_iff p).mpr checkedRun.2)
 
 /-- Every arbitrary saturated candidate is stable under actual evaluation.
     This is derived from its tests, not imposed as a candidate axiom. -/
 theorem Saturated.sweepMember {g a} (x : Saturated h a) (p : Tree .full h g a)
     (member : x.predicate p) : x.predicate p.sweep.val := by
   apply x.closed
-  refine .intro (p.sweepAccepted (x.normalizing p member).1) ?_
+  refine .intro (p.sweepAccepted (x.membersTerminate p member).1) ?_
   intro d c q test
   exact (cutLeftTerminates_iff p q).mpr (test.2 p member)
 
@@ -36,19 +36,19 @@ theorem Saturated.sweepMember_iff {g a} (x : Saturated h a) (p : Tree .full h g 
   .intro (x.expandMember p accepted) (x.sweepMember p)
 
 /-- Consumer tests are also stable under actual reduction, using the
-    producer-normalization condition already established by the candidate. -/
-theorem Tests.sweep {a d c} {x : Predicate h a} (normal : Normalizing x)
+    producer-termination condition already established by the candidate. -/
+theorem Tests.sweep {a d c} {x : Predicate h a} (checkedRun : AllTerminate x)
     {q : Tree .full h (a :: d) c} (test : Tests x q) : Tests x q.sweep.val := by
   refine .intro test.1.sweep ?_
   intro g p member
-  exact (cutRightTerminates_iff p q (normal p member).2).mpr (test.2 p member)
+  exact (cutRightTerminates_iff p q (checkedRun p member).2).mpr (test.2 p member)
 
-theorem Tests.expand {a d c} {x : Predicate h a} (normal : Normalizing x)
+theorem Tests.expand {a d c} {x : Predicate h a} (checkedRun : AllTerminate x)
     {q : Tree .full h (a :: d) c} (accepted : q.check = true)
     (test : Tests x q.sweep.val) : Tests x q := by
   refine .intro (.intro accepted ((sweepTerminates_iff q).mp test.1.2)) ?_
   intro g p member
-  exact (cutRightTerminates_iff p q (normal p member).2).mp (test.2 p member)
+  exact (cutRightTerminates_iff p q (checkedRun p member).2).mp (test.2 p member)
 
 theorem Saturated.reduceMember_iff {g a} (x : Saturated h a) (p : Tree .full h g a)
     (fuel : Nat) (accepted : p.check = true) :
@@ -66,7 +66,7 @@ theorem Saturated.member_iff_output {g a} (x : Saturated h a) (p : Tree .full h 
       Exists fun fuel => (p.reduce fuel).val.hasCut = false /\ x.predicate (p.reduce fuel).val := by
   constructor
   . intro member
-    let .intro fuel done := (x.normalizing p member).2
+    let .intro fuel done := (x.membersTerminate p member).2
     exact .intro fuel (.intro done ((x.reduceMember_iff p fuel accepted).mpr member))
   . intro output
     let .intro fuel found := output
@@ -123,14 +123,14 @@ theorem Saturated.cutReduceRightMember_iff {g d a c} (x : Saturated h c)
     rw [q.reduceSuccessor fuel, ih q.sweep.val swept]
     exact x.cutRightMember_iff p q accepted finite
 
-theorem Tests.reduce {a d c} {x : Predicate h a} (normal : Normalizing x)
+theorem Tests.reduce {a d c} {x : Predicate h a} (checkedRun : AllTerminate x)
     {q : Tree .full h (a :: d) c} (test : Tests x q) (fuel : Nat) :
     Tests x (q.reduce fuel).val := by
   induction fuel generalizing q with
   | zero => exact test
   | succ fuel ih =>
     rw [q.reduceSuccessor fuel]
-    exact ih (test.sweep normal)
+    exact ih (test.sweep checkedRun)
 
 theorem Saturated.contextCastMember_iff {g d a} (x : Saturated h a)
     (eq : g = d) (p : Tree .full h g a) :
@@ -139,14 +139,14 @@ theorem Saturated.contextCastMember_iff {g d a} (x : Saturated h a)
   rfl
 
 /-- Identity application preserves membership in every arbitrary candidate,
-    including candidates smaller than the maximal normalizing one. -/
+    including candidates smaller than the maximal terminating one. -/
 theorem Saturated.rightIdentityMember {g a} (x : Saturated h a) (p : Tree .full h g a)
     (member : x.predicate p) : x.predicate (.cut p .id) := by
   have acc := x.reflects p member
   induction acc with
   | intro p next ih =>
     have accepted : (Tree.cut p .id).check = true := by
-      simpa only [Tree.check, fullMode, Bool.true_and, Bool.and_true] using (x.normalizing p member).1
+      simpa only [Tree.check, fullMode, Bool.true_and, Bool.and_true] using (x.membersTerminate p member).1
     cases active : p.hasCut with
     | true =>
       apply (x.cutLeftMember_iff p .id accepted).mp

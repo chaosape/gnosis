@@ -36,11 +36,11 @@ private theorem factRPureCutTerminates {P G} {h : History S N P G} {g d c f}
     (resource : Tree .full h g (.fixed .one))
     (q : Tree .full h d c)
     (resourceMember : Candidates.one.predicate resource)
-    (normalQ : Candidates.Normal q) :
+    (runQ : Candidates.CheckedTerminating q) :
     Terminates ((Tree.factR evidence resource).pureCut
       (fs := [f]) (rest := []) (.drop q) Focus.head rfl).tree := by
   simp only [Tree.pureCut, PureConsumer.splice, PureConsumer.build]
-  exact (Candidates.oneTest q normalQ).2 resource resourceMember
+  exact (Candidates.oneTest q runQ).2 resource resourceMember
 
 private theorem factsCutFactLSweep {P G} {h : History S N P G} {pre d c f}
     (evidence : FactTree h.terms pre f)
@@ -71,10 +71,10 @@ private theorem factRResourceCutFactLSweep {P G} {h : History S N P G} {g d c f}
 
 private theorem factsCutFactLTerminates {P G} {h : History S N P G} {pre d c f}
     (evidence : FactTree h.terms pre f)
-    (q : Tree .full h d c) (normal : Candidates.Normal q) :
+    (q : Tree .full h d c) (checkedRun : Candidates.CheckedTerminating q) :
     Terminates (Tree.cut (.facts (m := .full) (h := h) (fs := pre) evidence)
       (.factL f q)) := by
-  let .intro m done := normal.2
+  let .intro m done := checkedRun.2
   let p : Tree .full h (pre.map Formula.fact) (.fact f) := .facts evidence
   have finiteP : Terminates p := terminatesOfCutFree p rfl
   have qFree : (q.reduce m).val.hasCut = false := done
@@ -99,18 +99,18 @@ private theorem factRResourceCutFactLTerminates {P G} {h : History S N P G} {g d
     (resource : Tree .full h g (.fixed .one))
     (q : Tree .full h d c)
     (resourceMember : Candidates.one.predicate resource)
-    (normal : Candidates.Normal q) :
+    (checkedRun : Candidates.CheckedTerminating q) :
     Terminates (Tree.cut (Tree.factR evidence resource) (.factL f q)) := by
-  let .intro resourceFuel resourceDone := (Candidates.one.normalizing resource resourceMember).2
-  let .intro qFuel qDone := normal.2
+  let .intro resourceFuel resourceDone := (Candidates.one.membersTerminate resource resourceMember).2
+  let .intro qFuel qDone := checkedRun.2
   let resource0 := (resource.reduce resourceFuel).val
   let q0 := (q.reduce qFuel).val
   have resource0Member : Candidates.one.predicate resource0 :=
     (Candidates.one.reduceMember_iff resource resourceFuel
-      (Candidates.one.normalizing resource resourceMember).1).mpr resourceMember
+      (Candidates.one.membersTerminate resource resourceMember).1).mpr resourceMember
   have resource0Free : resource0.hasCut = false := resourceDone
   have q0Free : q0.hasCut = false := qDone
-  have q0Accepted : q0.check = true := Tree.reduceAccepted q qFuel normal.1
+  have q0Accepted : q0.check = true := Tree.reduceAccepted q qFuel checkedRun.1
   have reduced : Terminates (Tree.cut (Tree.factR evidence resource0) (.factL f q0)) := by
     have step : Next
         (((Tree.factR evidence resource0).pureCut
@@ -149,51 +149,63 @@ inductive FactSeed (f : Equational.Fact S N G) :
       (resourceMember : one.predicate resource) :
       FactSeed f (.factR evidence resource)
 
-theorem factSeedNormalizing (f : Equational.Fact S N G) :
-    Normalizing (FactSeed (h := h) f) := by
+theorem factSeedTerminates (f : Equational.Fact S N G) :
+    AllTerminate (FactSeed (h := h) f) := by
   intro g p member
   cases member with
   | facts evidence accepted =>
       exact .intro accepted (terminatesOfCutFree (.facts evidence) rfl)
   | resource evidence resource accepted resourceMember =>
-      have normalResource := one.normalizing resource resourceMember
+      have resourceRun := one.membersTerminate resource resourceMember
       have acceptedTree : (Tree.factR evidence resource).check = true := by
-        exact Bool.and_eq_true_iff.mpr (.intro accepted normalResource.1)
+        exact Bool.and_eq_true_iff.mpr (.intro accepted resourceRun.1)
       exact .intro acceptedTree
-        ((UnarySweep.factR (h := h) evidence).terminates resource normalResource.2)
+        ((UnarySweep.factR (h := h) evidence).terminates resource resourceRun.2)
 
 /-- Saturated semantics for one pure fact. Its seeds are checked evidence and
     resource-carrying evidence supported by the unit candidate. -/
 def factCandidate (f : Equational.Fact S N G) : Saturated h (Formula.fact f) :=
-  .closure (FactSeed f) (factSeedNormalizing f)
+  .closure (FactSeed f) (factSeedTerminates f)
+
+/-- Equality of fixed fact formulas transports the semantic fact candidate by
+    the same formula cast that retypes its members and consumers. -/
+theorem factCandidate_retype {P G} {h : History S N P G}
+    {f f' : Equational.Fact S N G} (eq : Formula.fact f = Formula.fact f') :
+    Eq.ndrec (motive := fun a => Saturated h a)
+      (factCandidate (h := h) (f := f)) eq =
+      factCandidate (h := h) (f := f') := by
+  have same : f = f' := factInjective eq
+  cases same
+  cases eq
+  rfl
 
 theorem factCandidateEvidenceMember (f : Equational.Fact S N G)
     (evidence : FactTree h.terms [] f) (accepted : evidence.check = true) :
     (factCandidate f).predicate (.facts evidence) :=
-  enter (factSeedNormalizing f) _ (.facts evidence accepted)
+  enter (factSeedTerminates f) _ (.facts evidence accepted)
 
 theorem factCandidateResourceMember (f : Equational.Fact S N G)
     {g : Context S N P G}
     (evidence : FactTree h.terms [] f) (resource : Tree .full h g (.fixed .one))
     (accepted : evidence.check = true) (resourceMember : one.predicate resource) :
     (factCandidate f).predicate (.factR evidence resource) :=
-  enter (factSeedNormalizing f) _ (.resource evidence resource accepted resourceMember)
+  enter (factSeedTerminates f) _ (.resource evidence resource accepted resourceMember)
 
 /-- `factL` is an elimination test of the saturated pure-fact candidate. The
     proof follows the real reducer: reduce the continuation, then evaluate the
     selected seed. It establishes the local elimination rule, not full
-    assumption-context adequacy or global normalization. -/
+    assumption-context adequacy or global termination. -/
 theorem factLeftTest {f : Equational.Fact S N G} {d c}
-    (q : Tree .full h d c) (normal : Normal q) :
+    (q : Tree .full h d c) (checkedRun : CheckedTerminating q) :
     Tests (factCandidate f).predicate (.factL f q) := by
-  apply (testsClose_iff (factSeedNormalizing f) (.factL f q)).mpr
-  refine .intro (.intro normal.1 ((UnarySweep.factL f).terminates q normal.2)) ?_
+  apply (testsClose_iff (factSeedTerminates f) (.factL f q)).mpr
+  refine .intro (.intro checkedRun.1 ((UnarySweep.factL f).terminates q checkedRun.2)) ?_
   intro g p member
   cases member with
   | facts evidence accepted =>
-      exact factsCutFactLTerminates evidence q normal
+      exact factsCutFactLTerminates evidence q checkedRun
   | resource evidence resource accepted resourceMember =>
-      exact factRResourceCutFactLTerminates evidence resource q resourceMember normal
+      exact factRResourceCutFactLTerminates evidence resource q resourceMember checkedRun
 
 /-- The semantic pure-fact candidate is below the opaque cut-free candidate
     for the same formula. This shows compatibility with the existing fixed

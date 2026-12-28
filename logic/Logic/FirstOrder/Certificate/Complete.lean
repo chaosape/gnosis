@@ -160,7 +160,7 @@ theorem complete {m H G A} (p : Derives m (G := H) G A) : Exists fun c => accept
   (completeWithMode p).elim (fun c h => .intro c h.1)
 
 /-- Every theorem has a certificate containing no primitive cut. This is an
-    existence result; it does not implement normalization on certificate data. -/
+    existence result; it does not eliminate cuts on certificate data. -/
 theorem existsCutFreeCertificate {H G A} (p : Provable (G := H) G A) :
     Exists fun c => accepts c (.mk H G A) = true /\ c.hasCut = false :=
   (completeWithMode (cutElimination p)).elim (fun c h => .intro c (.intro h.1 (h.2 rfl)))

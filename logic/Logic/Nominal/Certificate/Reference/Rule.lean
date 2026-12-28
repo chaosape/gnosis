@@ -110,7 +110,7 @@ def Rule.allowed : Rule -> Bool
   | _ => true
 
 /-- Application is also flagged: it is an admissible composition, not an
-    executable production of a normalized proof certificate. -/
+    executable production of a cut-free proof certificate. -/
 def Rule.isCut : Rule -> Bool
   | .fo r => r.isCut
   | .goalCut _ _ _ _ _ | .useCut _ _ _ _ _ _ | .apply _ _ _ _ _ => true

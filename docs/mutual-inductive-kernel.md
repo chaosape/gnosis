@@ -107,7 +107,7 @@ repeated throughout. The proof neither assumes finite semantic unfolding nor
 uses a previous cut theorem.
 
 Cut elimination here is existence of a cut-free derivation in `Prop`. It is
-not an executable normalization algorithm or a certificate checker.
+not an executable cut elimination algorithm or a certificate checker.
 
 ## Independent resource semantics
 
@@ -150,8 +150,8 @@ Representative object derivations include:
   quantification and tensor, without an inhabitance assumption for the type.
 - Invariants containing other simultaneous families, and cycles under nabla
   and existential term quantification.
-- A real cut between construction and induction, normalized while preserving
-  two repeated residual resources.
+- Eliminating a cut between construction and induction preserves both
+  occurrences of a repeated residual resource.
 
 A negative rule test uses `A = B; B = one`. Both calls have closed proofs.
 The first component alone admits the zero-invariant step, but the second does

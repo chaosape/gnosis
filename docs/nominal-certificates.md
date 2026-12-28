@@ -79,7 +79,7 @@ plan. `existsPlan_iff` equates accepted-plan existence with cut-free prefix
 derivability.
 
 Plans retain all source evidence for rechecking. They do not perform proof
-search. Executable production of normalized cut-free certificate data remains
+search. Executable production of cut-free certificate data remains
 open, as does an interactive tactic frontend.
 
 ## Verification and limits

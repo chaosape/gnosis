@@ -55,6 +55,14 @@ theorem reverse_keep (r : Route) : (keep r).reverse = keep r.reverse := by cases
 
 end Route
 
+theorem Route.front_at_zero (n : Nat) : ((Route.front n).pull 0).1 = n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    change (((Route.keep (Route.front n)).pull 1).1) = n + 1
+    rw [Route.pull_keep_succ, ih]
+
+
 variable {X Y : Type} {xs ys rest : List X} {a : X}
 
 def Permutation.route {xs ys : List X} : Permutation xs ys -> Route

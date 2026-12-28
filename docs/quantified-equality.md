@@ -14,8 +14,9 @@ Fixed inductive leaves still lack unfolding/induction rules in this judgment.
 The subsequent [encoded induction](quantified-induction.md) and
 [deep integration](deep-legacy-embedding.md) provide that integration.
 [Combined algebraic completeness](combined-algebraic-completeness.md) now covers
-all these core rules in mixed-history linear doctrines. Full executable
-normalization remains unfinished.
+all these core rules in mixed-history linear doctrines. The later
+[certificate algorithm](quantified-certificates.md#total-executable-cut-elimination)
+handles cuts involving equality rewriting.
 
 ## Explicit rewrite certificates
 

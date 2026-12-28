@@ -1,4 +1,4 @@
-import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.UnitCandidates
+import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.NullaryCandidates
 import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.TensorCandidates
 import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.ImplicationCandidates
 import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.AdditiveCandidates
@@ -7,6 +7,7 @@ import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.I
 import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.ActionArguments
 import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.QuantifierCandidates
 import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Scope
+import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.PureFactCandidates
 
 namespace Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation
 
@@ -30,6 +31,18 @@ theorem Saturated.ext {P G} {h : History S N P G} {a : Formula S N P G}
 def Saturated.retype {P G} {h : History S N P G} {a b : Formula S N P G}
     (eq : a = b) (x : Saturated h a) : Saturated h b :=
   Eq.rec (motive := fun z _ => Saturated h z) x eq
+
+/-- Reindexing a saturated candidate by a formula equality is the same as
+    retyping every consumer by the reverse equality. No semantic hypothesis
+    about formula equality is needed. -/
+theorem Saturated.retypeTests_iff {P G} {h : History S N P G}
+    {a b : Formula S N P G} (eq : a = b) (x : Saturated h a) {d c}
+    (q : Tree .full h (b :: d) c) :
+    Tests (Saturated.retype eq x).predicate q <->
+      Tests x.predicate
+        (q.retype (congrArg (fun formula => formula :: d) eq.symm) rfl) := by
+  cases eq
+  rfl
 
 theorem Saturated.retypeMember {P G} {h : History S N P G}
     {a b : Formula S N P G} (eq : a = b)
@@ -60,22 +73,22 @@ theorem Saturated.retype_trans {P G} {h : History S N P G}
 
 namespace PushSame
 
-theorem normalOfShape {Q H} {k : History S N Q H}
+theorem terminationOfShape {Q H} {k : History S N Q H}
     {g1 g2 : Context S N Q H} {c1 c2 : Formula S N Q H}
     (p : Tree .full k g1 c1) (q : Tree .full k g2 c2)
     (checkEq : p.check = q.check) (shapeEq : p.shape = q.shape) :
-    Normal p <-> Normal q := by
+    CheckedTerminating p <-> CheckedTerminating q := by
   constructor
   case mp =>
-    intro normal
+    intro checkedRun
     have ok : q.check = true :=
-      Eq.rec (motive := fun z _ => z = true) normal.1 checkEq
-    exact .intro ok ((Tree.sameShape_terminates_iff p q normal.1 ok shapeEq).mp normal.2)
+      Eq.rec (motive := fun z _ => z = true) checkedRun.1 checkEq
+    exact .intro ok ((Tree.sameShape_terminates_iff p q checkedRun.1 ok shapeEq).mp checkedRun.2)
   case mpr =>
-    intro normal
+    intro checkedRun
     have ok : p.check = true :=
-      Eq.rec (motive := fun z _ => z = true) normal.1 checkEq.symm
-    exact .intro ok ((Tree.sameShape_terminates_iff p q ok normal.1 shapeEq).mpr normal.2)
+      Eq.rec (motive := fun z _ => z = true) checkedRun.1 checkEq.symm
+    exact .intro ok ((Tree.sameShape_terminates_iff p q ok checkedRun.1 shapeEq).mpr checkedRun.2)
 
 theorem imageTestsOfShape {P G} {h : History S N P G} {Q H} {k : History S N Q H}
     {a : Formula S N P G} (x : Saturated h a)
@@ -87,12 +100,12 @@ theorem imageTestsOfShape {P G} {h : History S N P G} {Q H} {k : History S N Q H
   constructor
   case mp =>
     intro test
-    refine .intro ((normalOfShape qm qn checkEq shapeEq).mp test.1) ?_
+    refine .intro ((terminationOfShape qm qn checkEq shapeEq).mp test.1) ?_
     intro side r member
     cases member with
     | mapped p hp =>
       have pm := test.2 _ (.mapped p hp)
-      have okp := x.normalizing p hp
+      have okp := x.membersTerminate p hp
       have okpm := p.transportAccepted m okp.1
       have okpn := p.transportAccepted n okp.1
       have pShape : (p.transport m).tree.shape = (p.transport n).tree.shape :=
@@ -110,12 +123,12 @@ theorem imageTestsOfShape {P G} {h : History S N P G} {Q H} {k : History S N Q H
       exact (Tree.sameShape_terminates_iff _ _ leftOk rightOk cutShape).mp pm
   case mpr =>
     intro test
-    refine .intro ((normalOfShape qm qn checkEq shapeEq).mpr test.1) ?_
+    refine .intro ((terminationOfShape qm qn checkEq shapeEq).mpr test.1) ?_
     intro side r member
     cases member with
     | mapped p hp =>
       have pn := test.2 _ (.mapped p hp)
-      have okp := x.normalizing p hp
+      have okp := x.membersTerminate p hp
       have okpm := p.transportAccepted m okp.1
       have okpn := p.transportAccepted n okp.1
       have pShape : (p.transport m).tree.shape = (p.transport n).tree.shape :=
@@ -341,6 +354,11 @@ def predicates (e : Assignment k P G) : Replacement S N P Q H :=
 
 def apply (e : Assignment k P G) (a : Formula S N P G) : Formula S N Q H :=
   (a.substitute e.terms).replace e.predicates
+
+theorem applyFact (e : Assignment k P G) (f : Equational.Fact S N G) :
+    e.apply (Formula.fact f) = Formula.fact (P := Q) (f.substitute e.terms) := by
+  unfold apply
+  rw [Formula.factSubstitute, Formula.factReplace]
 
 def restrictTerms {D} (sigma : Substitution S G D) (e : Assignment k P D) :
     Assignment k P G where
@@ -660,12 +678,18 @@ def fixedInterpretation {P G Q H} {k : History S N Q H} (e : Assignment k P G) :
     (f : Logic.HigherOrder.Nominal.Inductive.Positive.Formula S N G) ->
       Saturated k (e.apply (.fixed f))
   | .one => one
+  | .top => top
+  | .zero => zero
+  | .equal t u => factCandidate (h := k) (f := .equal (subst e.terms t) (subst e.terms u))
+  | .fresh _ allowed name value => factCandidate (h := k)
+      (f := .fresh allowed (subst e.terms name) (subst e.terms value))
   | f => cutFreeCandidate k (e.apply (.fixed f))
 
-/- The interpretation is structural in the formula and always returns a
-   candidate at the exact conclusion produced by the current assignment.
-   Fixed leaves other than `one` are deliberately opaque cut-free seeds;
-   equality and freshness adequacy is a later constructor obligation. -/
+/-- The interpretation is structural in the formula and always returns a
+    candidate at the exact conclusion produced by the current assignment.
+    Additive `zero` is the intersection of all candidates. Equality and
+    freshness use the checked semantic pure-fact candidate. Other fixed
+    leaves remain deliberately opaque cut-free seeds. -/
 def interpretation {P G Q H} {k : History S N Q H} :
     (a : Formula S N P G) -> (e : Assignment k P G) -> Saturated k (e.apply a)
   | .fixed f, e => fixedInterpretation e f

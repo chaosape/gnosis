@@ -22,7 +22,7 @@ ordinary term assignment, weakening, lifting and composition. Function
 symbols can refer to a finite set of fixed parameters. This accommodates
 nullary symbols whose interpretation contains a name.
 
-## Rules and normalization
+## Rules and cut elimination
 
 - Generic right extends the shared history by a fresh declaration and
   raises the entire ordinary resource context without changing multiplicity.

@@ -4,6 +4,26 @@ Gnosis is a formal verification toolkit under development. Its guiding principle
 **knowledge, freedom, and power**. The aim is to reason about programs with explicit
 memory management while keeping the programming language independent of the proof system.
 
+## Current direction
+
+The [roadmap](docs/roadmap.md) plans two user-facing logical levels.
+The linear specification logic describes resources and operations.
+A small intuitionistic reasoning logic will let authors prove theorems
+about arbitrary contexts, derivations and runs in Gnosis. Lean 4 remains
+the metalogic that verifies both levels and their correspondence.
+
+The [first reference theorem](docs/two-level-logic.md#first-reference-theorem)
+is checked in Lean. The reasoning core has soundness, consistency and
+cut elimination. The [current proof](docs/permutation-evidence.md)
+develops permutation of linear contexts inside that core using checked
+equations. Internal shared tensor and its agreement with Lean remain open.
+
+The [typed checker](docs/quantified-certificates.md) covers all 37 rules
+of the quantified linear core. The current `logic-check` command accepts
+propositional and first-order files. The [Prover plan](prover/README.md)
+adds standalone checking of quantified and reasoning proofs, then an
+interactive theorem prover for both.
+
 ## Build and check
 
 Run these commands from the repository root with [Elan](https://github.com/leanprover/elan)
@@ -23,8 +43,8 @@ generated Lake output.
 
 | Directory | Responsibility | Status |
 | --- | --- | --- |
-| [logic](logic/) | Logic, models and metatheory in Lean 4 | Typed nominal simultaneous inductive kernel checked |
-| [prover](prover/) | Interactive prover and verified proof checker | Planned |
+| [logic](logic/) | Calculi, models and metatheory in Lean 4 | Specification reference, typed certificates and reasoning core checked. Internal specification proofs in progress |
+| [prover](prover/) | Standalone replay and interactive proof construction | Planned, reusing the checkers in Logic |
 | [language](language/) | SML-inspired language with operational semantics defined in the logic | Planned |
 | [verifier](verifier/) | Deductive verifier connecting programs to the logic | Planned |
 | [compiler](compiler/) | Verified compilation to LLVM IR | Planned |
@@ -57,7 +77,7 @@ explicit refinement proofs, enforcement guarantees or conformance assumptions.
 The [logical API design](docs/logical-apis.md) covers asynchronous requests,
 linear configurations, observable traces and heterogeneous execution. These
 are architectural decisions and research proposals, not checked mechanisms.
-They leave the current Logic proof milestone unchanged. See the
+See the
 [future roadmap](docs/roadmap.md#future-logical-api-and-concurrency-program).
 
 ## Checked results
@@ -95,8 +115,8 @@ also checks direct core definitions with predicate binders and non-strict local
 self-recursion. [Combined algebraic completeness](docs/combined-algebraic-completeness.md)
 now equates validity in mixed-history linear doctrines with full and cut-free
 derivability, including predicate binders, shared generic blocks, equality and
-encoded induction. The full intended logic
-remains unfinished; see the [completion boundary](docs/roadmap.md).
+encoded induction. See the [completion boundary](docs/roadmap.md#current-completion-boundary)
+and [detailed proof record](docs/logic-milestones.md).
 
 The first-order calculus also has checked resource soundness and cut elimination
 for typed universal and existential term quantification. It has
@@ -249,18 +269,16 @@ positive derivation and the existing compiler outputs into the core. The
 [signed source elaboration](docs/signed-source-elaboration.md) extends compilation
 to all existing positive source trees, preserving their original resource
 semantics and deriving cut-free source rules. [Combined algebraic completeness](docs/combined-algebraic-completeness.md)
-is now checked for an independent mixed-history doctrine class. Full executable
-normalization remains open. The
-full intended logic is not complete.
+is now checked for an independent mixed-history doctrine class. The full
+typed quantified core also has executable cut elimination.
 
-[Executable propositional cut elimination](docs/certificate-normalization.md)
-now normalizes accepted tree and reference certificates, preserving the exact
-claim and producing independently checkable cut-free output. Saved theorems
-can be applied and normalized through the same typed API.
-[First-order normalization](docs/first-order-normalization.md) now also handles
-quantified trees and references, including typed substitution and theorem use
-across variable scopes. Higher-order, nominal and inductive certificate
-normalization remain open.
+[Propositional cut elimination](docs/certificate-cut-elimination.md)
+and [first-order cut elimination](docs/first-order-cut-elimination.md)
+produce independently checkable cut-free trees for the original claim.
+Both support saved theorems and reference tables. The first-order API
+also supports typed substitution across variable scopes. General cut
+elimination on the separate nominal and inductive certificate formats
+remains open.
 
 General first-order round-trip proofs cover the typed-to-raw encoding used by
 these documents; JSON text round trips still have regression coverage only.
@@ -297,8 +315,9 @@ resource-formula replacement under binders with checked proof transport and
 semantics. Dependent nesting is now checked for strictly positive finite
 block hierarchies, and predicate templates accept the resulting formulas.
 The later combined core checks impredicative predicate quantification and
-signed recursive-family elaboration. Complete executable beta/eta term
-checking is now checked too, with strong normalization and confluence.
+signed recursive-family elaboration. Lean also proves strong normalization
+and confluence for beta/eta term reduction and completeness of the
+executable conversion checker.
 [Full typed quantified certificates](docs/quantified-certificates.md) now
 have executable checks, soundness and coverage proofs for every core rule.
 Executable transport, occurrence-sensitive commuting conversions and a bounded
@@ -308,8 +327,20 @@ returns an accepted cut-free certificate for the original sequent. Producer
 rewriting and cut-free identity expansion are checked too.
 [World transport](docs/reducibility-candidates.md#checked-certificate-transport)
 preserves and reflects bounded success, termination and candidate membership
-on accepted images. Eventual success for every accepted input remains open.
-Full proof normalization and a decoder for external certificate data remain open. The specification parser is deferred.
+on accepted images.
+
+**Proof checking does not require cut elimination or a particular rule
+order.** `Tree.check` accepts valid full certificates containing cuts.
+For a cut-free certificate of the same sequent, use [`Tree.eliminateCuts`](docs/quantified-certificates.md#total-executable-cut-elimination)
+with evidence of acceptance, or `Tree.tryEliminateCuts` to check the
+input first. The search fallback can be very slow. [Innermost cut elimination](docs/quantified-certificates.md#termination-of-innermost-cut-elimination)
+terminates and gives the same result in every allowed order.
+
+[Optional eager inversion](docs/quantified-certificates.md#optional-eager-inversion)
+checks whether a proof exhausts invertible rules before each choice.
+Termination of sweeps alone, unbounded production of eager proofs and
+a decoder for external certificate data remain open.
+The specification parser is deferred.
 
 Use only characters directly available on a standard English keyboard
 throughout the project. For example, `A -o B, A |- B` applies

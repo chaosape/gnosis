@@ -4,7 +4,7 @@ namespace Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificat
 variable {S : Signature} {N : List (Ty S.arity)}
 
 /-- A context that follows the actual sweep of an active hole. The surrounding
-    context may contain cuts after the hole becomes cut-free. No normalization
+    context may contain cuts after the hole becomes cut-free. No termination
     of those surrounding cuts is postulated. -/
 structure EvaluationContext {P Q G H} (h : History S N P G) (k : History S N Q H)
     (g : Context S N P G) (d : Context S N Q H) (a : Formula S N P G) (c : Formula S N Q H) where

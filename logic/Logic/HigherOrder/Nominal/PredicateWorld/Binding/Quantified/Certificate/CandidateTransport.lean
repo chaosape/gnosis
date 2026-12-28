@@ -33,11 +33,11 @@ theorem Saturated.agreesTests_iff (x : Saturated h a) {q r : Tree .full h (a :: 
   . intro test
     refine .intro (.intro eq.2.1 (eq.terminates_iff.mp test.1.2)) ?_
     intro g p member
-    exact (Tree.Agrees.cut (.refl (x.normalizing p member).1) eq).terminates_iff.mp (test.2 p member)
+    exact (Tree.Agrees.cut (.refl (x.membersTerminate p member).1) eq).terminates_iff.mp (test.2 p member)
   . intro test
     refine .intro (.intro eq.1 (eq.terminates_iff.mpr test.1.2)) ?_
     intro g p member
-    exact (Tree.Agrees.cut (.refl (x.normalizing p member).1) eq).terminates_iff.mpr (test.2 p member)
+    exact (Tree.Agrees.cut (.refl (x.membersTerminate p member).1) eq).terminates_iff.mpr (test.2 p member)
 
 /-- The producer and its test may be transported independently. Their
     interaction still takes exactly the same route. -/
@@ -55,20 +55,20 @@ inductive Image (x : Saturated h a) (m : WorldMap h k) :
     {side : Context S N Q H} -> Tree .full k side (m.apply a) -> Prop where
   | mapped {src : Context S N P G} (p : Tree .full h src a) : x.predicate p -> Image x m (p.transport m).tree
 
-theorem imageNormal (x : Saturated h a) (m : WorldMap h k) : Normalizing (Image x m) := by
+theorem imageRun (x : Saturated h a) (m : WorldMap h k) : AllTerminate (Image x m) := by
   intro side q member
   cases member with
   | mapped p mem =>
-    have ok := x.normalizing p mem
+    have ok := x.membersTerminate p mem
     exact .intro (p.transportAccepted m ok.1) ((p.transport_terminates_iff m ok.1).mpr ok.2)
 
 /-- The least saturated target containing all transported members. -/
 def Saturated.push (x : Saturated h a) (m : WorldMap h k) : Saturated k (m.apply a) :=
-  .closure (Image x m) (imageNormal x m)
+  .closure (Image x m) (imageRun x m)
 
 theorem Saturated.transportMember (x : Saturated h a) (m : WorldMap h k)
     (p : Tree .full h g a) (mem : x.predicate p) : (x.push m).predicate (p.transport m).tree :=
-  enter (imageNormal x m) _ (.mapped p mem)
+  enter (imageRun x m) _ (.mapped p mem)
 
 theorem Saturated.pushLeast (x : Saturated h a) (m : WorldMap h k) (y : Saturated k (m.apply a))
     (maps : forall {g} (p : Tree .full h g a), x.predicate p -> y.predicate (p.transport m).tree) :
@@ -81,13 +81,13 @@ theorem Saturated.pushLeast (x : Saturated h a) (m : WorldMap h k) (y : Saturate
 theorem Saturated.transportTest (x : Saturated h a) (m : WorldMap h k)
     (q : Tree .full h (a :: d) c) (test : Tests x.predicate q) :
     Tests (d := mapContext m d) (x.push m).predicate (q.transport m).tree := by
-  apply (testsClose_iff (imageNormal x m) _).mpr
+  apply (testsClose_iff (imageRun x m) _).mpr
   refine .intro (.intro (q.transportAccepted m test.1.1)
     ((q.transport_terminates_iff m test.1.1).mpr test.1.2)) ?_
   intro side r member
   cases member with
   | mapped p mem =>
-    exact (cutTransport_iff m p q (x.normalizing p mem).1 test.1.1).mpr (test.2 p mem)
+    exact (cutTransport_iff m p q (x.membersTerminate p mem).1 test.1.1).mpr (test.2 p mem)
 
 /-- Reflection needs no inverse world map. Every source test is still
     a test after transport, even if substitution identifies formulas. -/
@@ -109,7 +109,7 @@ theorem Saturated.transportTest_iff (x : Saturated h a) (m : WorldMap h k)
   intro test
   refine .intro (.intro ok ((q.transport_terminates_iff m ok).mp test.1.2)) ?_
   intro g p mem
-  exact (cutTransport_iff m p q (x.normalizing p mem).1 ok).mp
+  exact (cutTransport_iff m p q (x.membersTerminate p mem).1 ok).mp
     (test.2 _ (x.transportMember m p mem))
 
 /-- For an arbitrary target candidate, instantiation after any finite
@@ -127,7 +127,7 @@ theorem Saturated.reduceTests_iff (x : Saturated h a) (q : Tree .full h (a :: d)
   | zero => rfl
   | succ n ih =>
     rw [q.reduceSuccessor n, ih _ (q.sweepAccepted ok)]
-    exact .intro (Tests.expand x.normalizing ok) (Tests.sweep x.normalizing)
+    exact .intro (Tests.expand x.membersTerminate ok) (Tests.sweep x.membersTerminate)
 
 theorem Saturated.transportReduceTests_iff (m : WorldMap h k) (x : Saturated k (m.apply a))
     (q : Tree .full h (a :: d) c) (n : Nat) (ok : q.check = true) :

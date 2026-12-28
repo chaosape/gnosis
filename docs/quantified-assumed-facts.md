@@ -148,5 +148,5 @@ has independent soundness and candidate cut elimination. This does not restrict
 predicate quantification to formula-generated candidates. The subsequent [encoded induction](quantified-induction.md),
 [finite families](quantified-families.md) and [deep integration](deep-legacy-embedding.md)
 now integrate signed induction. [Combined algebraic completeness](combined-algebraic-completeness.md)
-also covers this pure-prefix interface. Full executable normalization remains
-unfinished.
+also covers this pure-prefix interface. The [typed certificate API](quantified-certificates.md#total-executable-cut-elimination)
+separately computes cut-free certificates for the quantified core.

@@ -34,7 +34,7 @@ namespace Candidates
 inductive OneSeed : {g : Context S N P G} -> Tree .full h g (Formula.fixed .one) -> Prop where
   | intro : OneSeed (g := []) (.oneR : Tree .full h [] (Formula.fixed .one))
 
-theorem oneSeedNormalizing : Normalizing (OneSeed (h := h)) := by
+theorem oneSeedTerminates : AllTerminate (OneSeed (h := h)) := by
   intro g p member
   cases member with
   | intro =>
@@ -42,22 +42,22 @@ theorem oneSeedNormalizing : Normalizing (OneSeed (h := h)) := by
 
 /-- The saturated candidate interpreting the multiplicative unit `one`. -/
 def one : Saturated h (Formula.fixed .one) :=
-  .closure OneSeed oneSeedNormalizing
+  .closure OneSeed oneSeedTerminates
 
 theorem oneIntro : one.predicate (.oneR : Tree .full h [] (Formula.fixed .one)) :=
-  enter oneSeedNormalizing _ .intro
+  enter oneSeedTerminates _ .intro
 
-/-- `oneL` is a test of the unit candidate when its premise is normalizing.
+/-- `oneL` is a test of the unit candidate when its premise is terminating.
     The principal cut of the seed `oneR` against `oneL` reduces to the
     premise, so termination of the premise suffices. -/
-theorem oneTest {d c} (q : Tree .full h d c) (normal : Normal q) :
+theorem oneTest {d c} (q : Tree .full h d c) (checkedRun : CheckedTerminating q) :
     Tests one.predicate (.oneL q) := by
-  apply (testsClose_iff oneSeedNormalizing (.oneL q)).mpr
-  refine .intro (.intro normal.1 (UnarySweep.oneL.terminates q normal.2)) ?_
+  apply (testsClose_iff oneSeedTerminates (.oneL q)).mpr
+  refine .intro (.intro checkedRun.1 (UnarySweep.oneL.terminates q checkedRun.2)) ?_
   intro g producer member
   cases member with
   | intro =>
-    let .intro m qDone := normal.2
+    let .intro m qDone := checkedRun.2
     apply (cutReduceRightTerminates_iff (.oneR : Tree .full h [] (Formula.fixed .one)) (.oneL q) m
       (terminatesOfCutFree .oneR rfl)).mp
     have hred : ((Tree.oneL q).reduce m).val = Tree.oneL (q.reduce m).val := by

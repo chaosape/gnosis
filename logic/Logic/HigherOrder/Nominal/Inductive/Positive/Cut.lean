@@ -50,7 +50,7 @@ theorem candidateSoundness {m : Mode} {w : World S N G} {g c} (p : Derives m w g
   | cut _ _ _ ih jh => exact ih.cut jh
 
 /-- Cut elimination for the typed nominal simultaneous fixed-point judgment.
-    This is proof existence in Prop, not an executable normalization algorithm. -/
+    This is proof existence in Prop, not an executable cut elimination algorithm. -/
 theorem cutElimination {w : World S N G} {g c} (p : Provable w g c) : CutFree w g c :=
   Realizes.reflects (candidateSoundness p)
 

@@ -28,16 +28,16 @@ theorem sourceEliminate (f : Kernel.Predicate.Family.System S N P) (h : checkFam
     (equal : SubstitutionsEqual w args args')
     (client : Derives n w (substituteFormula args' (inv i) :: delta) c) :
     CutFree w (.mu (lowerFamily f h) i args :: delta) c := by
-  apply Derives.muL (I := inv) _ equal (Nested.normalize client)
+  apply Derives.muL (I := inv) _ equal (Nested.eliminateCuts client)
   intro J j
-  simpa only [lowerFamilyFill] using Nested.normalize (steps j)
+  simpa only [lowerFamilyFill] using Nested.eliminateCuts (steps j)
 
 theorem sourceIntro (f : Kernel.Predicate.Family.System S N P) (h : checkFamily f = true)
     {K G m} (i : Slot P K) {w : World S N G} (args : Substitution S K G) {gamma}
     (value : Derives m w gamma (substituteFormula args (Template.instantiate (definition (lowerFamily f h)) (f.body i)))) :
     CutFree w gamma (.mu (lowerFamily f h) i args) := by
   apply Derives.muR
-  simpa only [lowerFamilyFill] using Nested.normalize value
+  simpa only [lowerFamilyFill] using Nested.eliminateCuts value
 
 theorem sourceApply (f : Kernel.Predicate.Family.System S N P) (h : checkFamily f = true)
     (inv : Assignment S N P) {K G l m n} (i : Slot P K) {w : World S N G}
@@ -47,6 +47,6 @@ theorem sourceApply (f : Kernel.Predicate.Family.System S N P) (h : checkFamily 
     (equal : SubstitutionsEqual w args args')
     (client : Derives n w (substituteFormula args' (inv i) :: delta) c) :
     CutFree w (gamma ++ delta) c :=
-  cutAdmissible (Nested.normalize value) (sourceEliminate f h inv i steps equal client)
+  cutAdmissible (Nested.eliminateCuts value) (sourceEliminate f h inv i steps equal client)
 
 end Logic.HigherOrder.Nominal.Inductive.Mutual.Lowering

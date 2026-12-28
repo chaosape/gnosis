@@ -26,7 +26,7 @@ theorem sourceIntro (f : Kernel.Predicate.Family.System S N P) (h : check f = tr
     (producer : Derives m w gamma (substituteFormula args (Template.instantiate (result f h) (f.body i)))) :
     CutFree w gamma (substituteFormula args (result f h i)) := by
   have fold := instantiateProof (sourceFold f h i) w args
-  simpa only [List.append_nil] using cutAdmissible (d := []) (Nested.normalize producer) fold
+  simpa only [List.append_nil] using cutAdmissible (d := []) (Nested.eliminateCuts producer) fold
 
 theorem sourceEliminate (f : Kernel.Predicate.Family.System S N P) (h : check f = true) (inv : Assignment S N P)
     {K G m n} (i : Slot P K) {w : World S N G} {args args' : Substitution S K G} {delta c}
@@ -43,6 +43,6 @@ theorem sourceApply (f : Kernel.Predicate.Family.System S N P) (h : check f = tr
     (steps : forall {J} (j : Slot P J), Derives m (parameterWorld J) [Template.instantiate inv (f.body j)] (inv j))
     (equal : SubstitutionsEqual w args args')
     (client : Derives n w (substituteFormula args' (inv i) :: delta) c) : CutFree w (gamma ++ delta) c :=
-  cutAdmissible (Nested.normalize producer) (sourceEliminate f h inv i steps equal client)
+  cutAdmissible (Nested.eliminateCuts producer) (sourceEliminate f h inv i steps equal client)
 
 end Logic.HigherOrder.Nominal.Inductive.Mutual.Lowering.Deep

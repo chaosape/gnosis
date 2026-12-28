@@ -192,11 +192,10 @@ of interpretation in the existing term models. Regressions exercise both
 successful conversions and rejection of capture, dependent eta patterns
 and distinct constants, including compiled execution.
 
-No complexity or practical resource bound is claimed. This is strong
-normalization of simply typed terms, not strong normalization of Logic
-proof reductions. [Full typed quantified certificates](quantified-certificates.md)
-now have checking, soundness and coverage. Executable cut normalization and
-external certificate decoding remain separate tasks; the parser stays deferred.
+No complexity or practical resource bound is claimed. Strong normalization
+here concerns simply typed terms. [Full typed quantified certificates](quantified-certificates.md)
+have checking, soundness, coverage and executable cut elimination.
+External certificate decoding remains open. The parser stays deferred.
 
 | Checked claim | Declaration in `Logic.HigherOrder` |
 | --- | --- |

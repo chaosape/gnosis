@@ -49,7 +49,7 @@ and reflection then proves `transport` and `definitionTransport`.
 The standard `Template.mapProof` and `Definition.mapProof` now delegate to
 these proofs. This replaces their former use of cut admissibility in the local
 fixed-point case. Their statements and the public template API are unchanged.
-Sequent transport and obligation normalization still have their separately
+Sequent transport and cut elimination for the obligations still have their separately
 specified uses of the existing cut theorem.
 
 ## Family intersection and invariant continuations

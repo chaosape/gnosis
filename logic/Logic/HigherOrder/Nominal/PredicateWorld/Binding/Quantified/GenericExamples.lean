@@ -21,7 +21,7 @@ theorem sharedContraction (a : Formula S N P (s :: G)) :
     CutFree h [.nabla s allowed (.bang a)] (.nabla s allowed (.tensor a a)) :=
   Derives.generic (.contract (.tensorR (.derelict .id) (.derelict .id)))
 
-/-- Normalize an actual cut between shared blocks. Both copies of the
+/-- Eliminate an actual cut between shared blocks. Both copies of the
     resource in the consumer remain distinct occurrences. -/
 theorem sharedCut (a b : Formula S N P (s :: G)) :
     CutFree h [.nabla s allowed (.lolli a b), .nabla s allowed a, .nabla s allowed b]

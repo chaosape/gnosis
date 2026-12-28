@@ -8,8 +8,8 @@ variable {S : Signature} {N : List (Ty S.arity)}
 variable {P Q : List (List (Ty S.arity))}
 
 /-- Derived rules accept premises in either proof mode and return a proof
-    without cuts. This is proof existence, not executable normalization. -/
-theorem normalize {G m} {w : World S N G} {g c} (proof : Derives m w g c) : CutFree w g c := by
+    without cuts. This is proof existence, not executable cut elimination. -/
+theorem eliminateCuts {G m} {w : World S N G} {g c} (proof : Derives m w g c) : CutFree w g c := by
   cases m with
   | free => exact proof
   | full => exact cutElimination proof
@@ -41,7 +41,7 @@ theorem outerIntro (b : Family S N (P ++ Q)) {K G m} (k : Slot P K)
     (proof : Derives m w gamma
       (substituteFormula args ((b (Slots.left Q k)).fill (Slots.join (outer b) (inner b (outer b)))))) :
     CutFree w gamma (substituteFormula args (outer b k)) := by
-  simpa only [List.append_nil] using cutAdmissible (d := []) (normalize proof) (outerFoldAt b k w args)
+  simpa only [List.append_nil] using cutAdmissible (d := []) (eliminateCuts proof) (outerFoldAt b k w args)
 
 /-- Elimination checks all outer invariant steps. Inner steps are discharged
     by the actual inner folds; no ambient resources enter those obligations.
@@ -53,10 +53,10 @@ theorem outerEliminate (b : Family S N (P ++ Q)) (i : Assignment S N P)
     (equal : SubstitutionsEqual w args args')
     (client : Derives n w (substituteFormula args' (i k) :: delta) c) :
     CutFree w (substituteFormula args (outer b k) :: delta) c := by
-  have ih := instantiateProof (outerInduction b i (fun j => normalize (steps j)) k) w args'
+  have ih := instantiateProof (outerInduction b i (fun j => eliminateCuts (steps j)) k) w args'
   have same : CutFree w [substituteFormula args (outer b k)] (substituteFormula args' (outer b k)) :=
     muEquality w b (Slots.left Q k) args args' equal
-  exact cutAdmissible (compose same ih) (normalize client)
+  exact cutAdmissible (compose same ih) (eliminateCuts client)
 
 /-- The principal derived cut uses the actual introduction context exactly
     once and retains every residual client occurrence, including duplicates. -/
@@ -68,6 +68,6 @@ theorem outerApply (b : Family S N (P ++ Q)) (i : Assignment S N P)
     (equal : SubstitutionsEqual w args args')
     (client : Derives n w (substituteFormula args' (i k) :: delta) c) :
     CutFree w (gamma ++ delta) c :=
-  cutAdmissible (normalize value) (outerEliminate b i k steps equal client)
+  cutAdmissible (eliminateCuts value) (outerEliminate b i k steps equal client)
 
 end Logic.HigherOrder.Nominal.Inductive.Positive.Nested

@@ -177,12 +177,12 @@ It is preserved under every binder and holds for the identity assignment. Its cu
 candidate inclusions. `Candidates.Realizes.reflects` applies it to the canonical
 identity assignment and exact assumption context. These two results establish
 `cutElimination`, `cutAdmissible` and `provableIffCutFree` without an assumed
-normalization, representation or completeness theorem.
+termination, representation or completeness theorem.
 
 This is the continuation-saturation presentation of the reducibility-candidate
 argument. It establishes proof-existence cut elimination in `Prop`. It does
-not provide an executable proof-object normalizer or establish strong
-normalization for a reduction relation, nor identify its closure laws with
+not itself compute a cut-free proof or establish termination for a
+reduction relation, nor identify its closure laws with
 Girard's direct CR1-CR3 conditions.
 
 ## Verification

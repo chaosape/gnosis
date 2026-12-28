@@ -9,46 +9,46 @@ def conjunctionSeed {a b} (x : Saturated h a) (y : Saturated h b) : Predicate h 
   fun {g} p => Exists fun left : Tree .full h g a => Exists fun right : Tree .full h g b =>
     p = .withR left right /\ x.predicate left /\ y.predicate right
 
-theorem conjunctionSeedNormalizing {a b} (x : Saturated h a) (y : Saturated h b) :
-    Normalizing (conjunctionSeed x y) := by
+theorem conjunctionSeedTerminates {a b} (x : Saturated h a) (y : Saturated h b) :
+    AllTerminate (conjunctionSeed x y) := by
   intro g p member
   let .intro left (.intro right pair) := member
   cases pair.1
-  have hl := x.normalizing left pair.2.1
-  have hr := y.normalizing right pair.2.2
+  have hl := x.membersTerminate left pair.2.1
+  have hr := y.membersTerminate right pair.2.2
   exact .intro (Bool.and_eq_true_iff.mpr (.intro hl.1 hr.1))
     (BinarySweep.withR.terminates left right hl.2 hr.2)
 
 def conjunction {a b} (x : Saturated h a) (y : Saturated h b) : Saturated h (.conj a b) :=
-  .closure (conjunctionSeed x y) (conjunctionSeedNormalizing x y)
+  .closure (conjunctionSeed x y) (conjunctionSeedTerminates x y)
 
 theorem conjunctionIntro {g a b} (x : Saturated h a) (y : Saturated h b)
     (p : Tree .full h g a) (q : Tree .full h g b) (hp : x.predicate p) (hq : y.predicate q) :
     (conjunction x y).predicate (.withR p q) :=
-  enter (conjunctionSeedNormalizing x y) _ (.intro p (.intro q (.intro rfl (.intro hp hq))))
+  enter (conjunctionSeedTerminates x y) _ (.intro p (.intro q (.intro rfl (.intro hp hq))))
 
 /-- Any test of the selected component induces a test of conjunction. This
     includes arbitrary saturated members, not only constructor seeds. -/
 theorem conjunctionLeftTest {d a b c} (x : Saturated h a) (y : Saturated h b)
     (q : Tree .full h (a :: d) c) (test : Tests x.predicate q) :
     Tests (conjunction x y).predicate (.withL1 q) := by
-  apply (testsClose_iff (conjunctionSeedNormalizing x y) (.withL1 q)).mpr
+  apply (testsClose_iff (conjunctionSeedTerminates x y) (.withL1 q)).mpr
   refine .intro (.intro test.1.1 (UnarySweep.withL1.terminates q test.1.2)) ?_
   intro g p member
   let .intro left (.intro right pair) := member
   cases pair.1
-  exact withLeftTerminates left right q (y.normalizing right pair.2.2).2
+  exact withLeftTerminates left right q (y.membersTerminate right pair.2.2).2
     (test.2 left pair.2.1)
 
 theorem conjunctionRightTest {d a b c} (x : Saturated h a) (y : Saturated h b)
     (q : Tree .full h (b :: d) c) (test : Tests y.predicate q) :
     Tests (conjunction x y).predicate (.withL2 q) := by
-  apply (testsClose_iff (conjunctionSeedNormalizing x y) (.withL2 q)).mpr
+  apply (testsClose_iff (conjunctionSeedTerminates x y) (.withL2 q)).mpr
   refine .intro (.intro test.1.1 (UnarySweep.withL2.terminates q test.1.2)) ?_
   intro g p member
   let .intro left (.intro right pair) := member
   cases pair.1
-  exact withRightTerminates left right q (x.normalizing left pair.2.1).2
+  exact withRightTerminates left right q (x.membersTerminate left pair.2.1).2
     (test.2 right pair.2.2)
 
 /-- Disjunction is the saturation of either tagged component realizer. -/
@@ -56,39 +56,39 @@ def disjunctionSeed {a b} (x : Saturated h a) (y : Saturated h b) : Predicate h 
   fun {g} p => (Exists fun left : Tree .full h g a => p = .plusR1 left /\ x.predicate left) \/
     (Exists fun right : Tree .full h g b => p = .plusR2 right /\ y.predicate right)
 
-theorem disjunctionSeedNormalizing {a b} (x : Saturated h a) (y : Saturated h b) :
-    Normalizing (disjunctionSeed x y) := by
+theorem disjunctionSeedTerminates {a b} (x : Saturated h a) (y : Saturated h b) :
+    AllTerminate (disjunctionSeed x y) := by
   intro g p member
   cases member with
   | inl member =>
     let .intro left pair := member
     cases pair.1
-    have normal := x.normalizing left pair.2
-    exact .intro normal.1 (UnarySweep.plusR1.terminates left normal.2)
+    have checkedRun := x.membersTerminate left pair.2
+    exact .intro checkedRun.1 (UnarySweep.plusR1.terminates left checkedRun.2)
   | inr member =>
     let .intro right pair := member
     cases pair.1
-    have normal := y.normalizing right pair.2
-    exact .intro normal.1 (UnarySweep.plusR2.terminates right normal.2)
+    have checkedRun := y.membersTerminate right pair.2
+    exact .intro checkedRun.1 (UnarySweep.plusR2.terminates right checkedRun.2)
 
 def disjunction {a b} (x : Saturated h a) (y : Saturated h b) : Saturated h (.plus a b) :=
-  .closure (disjunctionSeed x y) (disjunctionSeedNormalizing x y)
+  .closure (disjunctionSeed x y) (disjunctionSeedTerminates x y)
 
 theorem disjunctionLeftIntro {g a b} (x : Saturated h a) (y : Saturated h b)
     (p : Tree .full h g a) (member : x.predicate p) :
     (disjunction x y).predicate (.plusR1 p) :=
-  enter (disjunctionSeedNormalizing x y) _ (.inl (.intro p (.intro rfl member)))
+  enter (disjunctionSeedTerminates x y) _ (.inl (.intro p (.intro rfl member)))
 
 theorem disjunctionRightIntro {g a b} (x : Saturated h a) (y : Saturated h b)
     (p : Tree .full h g b) (member : y.predicate p) :
     (disjunction x y).predicate (.plusR2 p) :=
-  enter (disjunctionSeedNormalizing x y) _ (.inr (.intro p (.intro rfl member)))
+  enter (disjunctionSeedTerminates x y) _ (.inr (.intro p (.intro rfl member)))
 
 theorem disjunctionTest {d a b c} (x : Saturated h a) (y : Saturated h b)
     (q : Tree .full h (a :: d) c) (r : Tree .full h (b :: d) c)
     (left : Tests x.predicate q) (right : Tests y.predicate r) :
     Tests (disjunction x y).predicate (.plusL q r) := by
-  apply (testsClose_iff (disjunctionSeedNormalizing x y) (.plusL q r)).mpr
+  apply (testsClose_iff (disjunctionSeedTerminates x y) (.plusL q r)).mpr
   refine .intro (.intro (Bool.and_eq_true_iff.mpr (.intro left.1.1 right.1.1))
     (BinarySweep.plusL.terminates q r left.1.2 right.1.2)) ?_
   intro g p member

@@ -187,9 +187,8 @@ errors. The 7 executable checks run the Option-returning compilers on
 successful, unsupported and heterogeneous examples; they supplement the
 general correctness theorems rather than replacing them.
 
-The full intended logic remains unfinished. Outstanding work includes
-general source-template recursion, object predicate quantification with
-support-aware eigenvariable worlds and a cut proof, generalized algebraic
-completeness for the combined nominal inductive calculus, and complete
-beta/eta automation. Higher-order/nominal/inductive executable proof
-normalization also remains open. The specification parser is still deferred.
+This pass retains its original acceptance criteria. The later
+[signed elaboration](signed-source-elaboration.md) uses the predicate-quantified
+core, which has [combined algebraic completeness](combined-algebraic-completeness.md),
+complete beta/eta checking and [executable cut elimination](quantified-certificates.md#total-executable-cut-elimination).
+The specification parser remains deferred.

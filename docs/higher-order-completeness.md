@@ -138,6 +138,7 @@ public theorems. Indexed soundness and completeness use `propext` and
 `Quot.sound`. Cut-free equivalence and the separation proof also use
 `Classical.choice`. No project axioms or proof holes are used.
 
-Nominal and datatype integration, impredicative predicate quantification,
-complete beta/eta automation and certificate normalization remain open.
+The later [quantified core](quantified-core.md) adds shared nominal histories
+and predicate quantification. Its [typed certificate API](quantified-certificates.md)
+checks beta/eta conversion and supports executable cut elimination.
 The specification parser remains deferred.

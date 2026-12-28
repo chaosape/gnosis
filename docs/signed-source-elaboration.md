@@ -75,8 +75,8 @@ of any core proof of an elaborated source sequent, with the original source
 System supplying its predicate meanings. It allows impredicative intermediate
 formulas. Environment legality remains an explicit soundness hypothesis.
 
-The new rules inherit general core cut elimination; they do not prove strong
-normalization or supply an executable proof normalizer. Semantic agreement may
+The new rules inherit general core cut elimination. This result alone
+does not compute cut-free certificates. Semantic agreement may
 use core soundness and cut to establish closure of the encoded least point.
 It uses no legacy object soundness or cut theorem. Compiler code, literal
 filling and positivity are independent of resource semantics and object proofs.
@@ -103,8 +103,9 @@ dependency audits enforce compiler, source-rule and semantic-comparison boundari
 
 The subsequent [combined algebraic completeness theorem](combined-algebraic-completeness.md)
 now covers these elaborated specifications in a generalized mixed-history
-model class. Complete automated beta/eta checking, full executable normalization
-and strong normalization remain open.
+model class. Later work checks beta/eta conversion, total executable cut
+elimination and [termination of innermost cut elimination](quantified-certificates.md#termination-of-innermost-cut-elimination).
+Termination of the original sweep alone remains open.
 The specification parser remains deferred. No other toolkit component is
 implemented by this increment.
 

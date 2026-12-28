@@ -118,7 +118,7 @@ theorem quantifiedFixedPoint :
       ((fill quantified (least quantified) .here).openArguments noArgs) :=
   Positive.fixedPoint quantifiedPositive h .here noArgs
 
-theorem normalizeFamilyCut : CutFree h [] (leastAt seeded .here noArgs) := by
+theorem eliminateFamilyCut : CutFree h [] (leastAt seeded .here noArgs) := by
   have fold := Positive.constructor (seededPositive (S := S) (N := N) (P := P) (G := G)) h .here noArgs
   rw [seededFillHead, leastOpen] at fold
   exact cutElimination (.cut rfl (seededTail.ofCutFree .full) (fold.ofCutFree .full))

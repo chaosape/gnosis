@@ -48,7 +48,7 @@ uses `propext`, and the largest proof and semantic bounds are `propext` and
 `Quot.sound`. Dependency-graph checks keep acceptance independent of object
 proofs and resource interpretations, and derived rules independent of resource
 semantics and legacy cut. This checking increment does not itself establish semantic completeness,
-strong normalization or an executable proof normalizer. The subsequent
+termination of every reduction sequence or an executable cut elimination procedure. The subsequent
 [combined algebraic layer](combined-algebraic-completeness.md) now establishes
 completeness for the entire encoded judgment in its stated model class.
 

@@ -85,7 +85,7 @@ No new inference constructor is added. The target calculus's soundness and
 cut-elimination theorems therefore cover the generated formulas and proofs.
 The derived principal case uses source induction followed by checked cut;
 commuting cases are those already proved for the target rules. This is a
-proof-existence result, not executable normalization of the new proofs.
+proof-existence result, not executable cut elimination of the new proofs.
 
 ## Independent resource correctness
 

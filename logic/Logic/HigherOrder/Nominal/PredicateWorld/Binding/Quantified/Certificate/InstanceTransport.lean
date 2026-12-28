@@ -7,6 +7,21 @@ namespace Candidates
 variable {P G Q H R J} {h : History S N P G} {k : History S N Q H} {l : History S N R J}
     {g : Context S N P G} {a : Formula S N P G}
 
+/-- Instantiating a terminating predicate consumer preserves termination.
+    Acceptance comes from the transport result and termination comes from its
+    exact sweep shape, without assuming global cut termination. -/
+theorem Tree.existentialPredicateInstanceTerminates {K}
+    {body : Formula S N (K :: P) G} {c : Formula S N P G}
+    (q : Tree .full (.predicate K h) (body :: weakenPredicate K g)
+      (c.rename (fun i => .there i)))
+    (v : Formula S N P (K ++ G)) (checkedRun : Candidates.CheckedTerminating q) :
+    Candidates.CheckedTerminating (q.existentialPredicateInstance v).tree := by
+  have accepted := (q.existentialPredicateInstance v).acceptance checkedRun.1
+  have shape := Tree.shape_existentialPredicateInstance q v checkedRun.1
+  exact .intro accepted
+    ((Tree.sameShape_terminates_iff
+      (q.existentialPredicateInstance v).tree q accepted checkedRun.1 shape).mpr checkedRun.2)
+
 /-- The two routes through the diagram agree at every transported
     member, with no surjectivity requirement on the maps. -/
 theorem Saturated.pushCompose_iff (x : Saturated h a) (p : Tree .full h g a)

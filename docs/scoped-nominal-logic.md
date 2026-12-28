@@ -99,7 +99,7 @@ commutations retain the same test and history.
 
 `cutAdmissible` accepts two cut-free premises and returns a cut-free proof
 of the exact concatenated context. `cutElimination` handles every full
-derivation. These are theorems in `Prop`; no executable normalization
+derivation. These are theorems in `Prop`; no executable cut elimination
 algorithm for the new scoped formulas is claimed.
 
 ## Semantics and nonvacuity

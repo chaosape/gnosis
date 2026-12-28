@@ -76,7 +76,7 @@ nominal binders, remain cases of that calculus's established cut theorem.
 `sourceApply` preserves exactly `G ++ D`, including duplicate residual
 assumptions, and accepts equality evidence in the client's shared world.
 No new primitive cut case is asserted without proof. These results prove
-cut-free derivability, not an executable normalization algorithm.
+cut-free derivability, not an executable cut elimination algorithm.
 
 ## Independent resource semantics
 

@@ -6,7 +6,7 @@ open Equational
 open Kernel.Predicate (Slot)
 variable {S : Signature} {N : List (Ty S.arity)} {P : List (List (Ty S.arity))}
 
-theorem normalize {G m} {w : World S N G} {g c} (p : Derives m w g c) : CutFree w g c := by
+theorem eliminateCuts {G m} {w : World S N G} {g c} (p : Derives m w g c) : CutFree w g c := by
   cases m with
   | free => exact p
   | full => exact cutElimination p
@@ -34,9 +34,9 @@ theorem sourceEliminate (f : Equations S N P) (h : check f = true) (inv : Assign
     (steps : forall {J} (j : Slot P J), Derives m (parameterWorld J) [(f j).fill inv] (inv j))
     (equal : SubstitutionsEqual w args args') (client : Derives n w (substituteFormula args' (inv i) :: delta) c) :
     CutFree w (substituteFormula args (result f h i) :: delta) c := by
-  apply Derives.muL (I := inv) _ equal (normalize client)
+  apply Derives.muL (I := inv) _ equal (eliminateCuts client)
   intro J j
-  simpa only [prepareFill] using normalize (steps j)
+  simpa only [prepareFill] using eliminateCuts (steps j)
 
 theorem sourceApply (f : Equations S N P) (h : check f = true) (inv : Assignment S N P)
     {K G l m n} (i : Slot P K) {w : World S N G} {args args' : Substitution S K G} {gamma delta c}
@@ -44,6 +44,6 @@ theorem sourceApply (f : Equations S N P) (h : check f = true) (inv : Assignment
     (steps : forall {J} (j : Slot P J), Derives m (parameterWorld J) [(f j).fill inv] (inv j))
     (equal : SubstitutionsEqual w args args') (client : Derives n w (substituteFormula args' (inv i) :: delta) c) :
     CutFree w (gamma ++ delta) c :=
-  cutAdmissible (normalize producer) (sourceEliminate f h inv i steps equal client)
+  cutAdmissible (eliminateCuts producer) (sourceEliminate f h inv i steps equal client)
 
 end Logic.HigherOrder.Nominal.Inductive.Positive.Specification

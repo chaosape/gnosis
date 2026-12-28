@@ -1,8 +1,104 @@
 # Prover
 
-Planned interactive theorem prover and specification/proof tooling for Gnosis.
-Tactics and search may propose certificates. Acceptance must imply derivability
-through a Lean-checked soundness theorem.
+Plan for one interactive theorem prover (ITP) and a standalone proof
+checker. An AI agent can produce evidence directly. A person or agent
+can also build it interactively. Both workflows end with the same check
+against an independently supplied claim.
 
-The existing certificate checkers and their metatheory remain in `logic/`.
-No interactive prover or specification parser is implemented here yet.
+## What works today
+
+| Interface | Checked scope |
+| --- | --- |
+| [logic-check](../logic/CheckMain.lean) | External JSON claims and certificates for propositional and typed first-order logic |
+| [Quantified checker](../docs/quantified-certificates.md) | Typed Lean trees for all 37 linear rules, with soundness and certificate coverage |
+| Reasoning checker, quantified file input and ITP | Planned |
+
+The existing typed checkers and proofs live in [Logic](../logic/).
+Lean currently ensures many indices match before the quantified checker
+can run. Prover must handle malformed input before it can rely on those
+guarantees. The remaining sections describe future work.
+
+## What counts as a proof
+
+| Claim | Required evidence |
+| --- | --- |
+| A particular linear sequent, such as `[p,q] ; [] |- p ** q` | A checked linear derivation for exactly that sequent and mode |
+| A property of arbitrary sequents, such as [tensor sharing](../docs/two-level-logic.md#what-a-theorem-author-sees) | A checked proof in the reasoning logic R |
+| Use of a general theorem to close a linear goal | Replay an ordinary linear certificate, or check the R application and invoke a proved correspondence for its precise conclusion |
+
+For the first implementation, use direct replay for linear goals. A proof
+that some certificate exists gives no executable procedure to extract it.
+Any later bridge accepting reasoning evidence directly needs its own
+acceptance theorem. Never treat an arbitrary reasoning proposition as a
+linear fact.
+
+## Build order
+
+### 5a. Check a submitted linear proof
+
+1. Fix an expected claim independently of the proof. Include the logical
+   level, signature, admitted definitions, shared history, proof mode,
+   context occurrences and conclusion. Compare any claimed bounds too.
+2. Define finite raw evidence and a decoder that validates scope, sorts,
+   arities, references, binders, substitutions and each premise. Construct
+   typed values only after checking their indices. Retain the current
+   checks for promotion, cut mode and term conversion.
+3. Prove that successful decoding and checking entail derivability of
+   the expected claim. Establish representability and replay for all
+   supported proofs. Cover both modes and every quantified constructor.
+   Include the byte format in the proof boundary or identify exactly which
+   parts of deserialization and claim interpretation remain trusted.
+4. Run a standalone command with separate claim and evidence inputs.
+   Report the first failed obligation. Invalid evidence, unsupported input
+   and resource exhaustion must never report acceptance.
+
+This low-level proof format can precede the Gnosis source parser.
+Full-mode checking can accept cut directly. Eliminating cuts, searching
+for proofs and choosing a preferred order of rules are optional.
+
+### 5b. Check reasoning proofs and composed claims
+
+Add an independent checker for R with soundness and coverage. Validate
+definitions and induction evidence. Restrict imports to checked,
+acyclic dependencies. Check the [two-level correspondence](../docs/two-level-logic.md#adequacy)
+for each supported fragment. A reference to a general theorem must carry
+checked instantiations and discharge all premises.
+
+The first exercise uses the tensor theorem on two identity proofs.
+Verify that the combined context contains both occurrences. Then use
+one shared boxed assumption and verify that only this assumption can
+be contracted. Test a shared nominal history when binders are supported.
+
+### 5c. Build the interactive theorem prover
+
+- Show the current level, goal, scoped declarations, proof mode and
+  remaining holes. Distinguish reusable assumptions from individual
+  linear occurrences, including equal ones.
+- For linear goals, offer introduction, explicit splitting, exchange,
+  instantiation, rewriting and use of saved lemmas. Expose the resulting
+  subgoals and check fresh-name and promotion conditions.
+- For reasoning goals, offer case analysis, inversion, induction over
+  data and proof evidence, and application of general lemmas.
+- Support saving incomplete sessions, undo and replay. Export complete
+  evidence for batch checking. Tactics, search and AI suggestions have
+  no authority to mark an obligation proved.
+
+At [milestone 8](../docs/roadmap.md#8-deliver-the-audited-source-workflow),
+connect `.spec` and `.proof` elaboration and the exact obligations from
+Verifier. Revalidate dependencies when a theorem, definition, binding
+or implementation changes.
+
+## Acceptance tests
+
+| Accept | Reject |
+| --- | --- |
+| Two uses of identity with two occurrences of `p` | The same split with one occurrence |
+| Sharing `!p` with checked structural rules | Sharing `p` or promoting `one & p` to `!p` |
+| A valid cut in full mode | The same cut node in free mode |
+| A scoped predicate instance and a common nominal history | A captured variable, changed sort or inconsistent name across branches |
+| A proved theorem applied at its declared level | A wrong level, missing premise, circular reference or unproved assumption |
+| Fresh replay of complete evidence without tactics | A hole, altered goal, stale import or changed audited contract |
+
+See the [roadmap](../docs/roadmap.md) for dependencies. No interactive
+frontend, reasoning kernel or general Gnosis file reader is implemented
+in this directory yet.

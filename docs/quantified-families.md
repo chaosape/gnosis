@@ -86,8 +86,9 @@ component would not establish this argument.
 There are no additional primitive principal or commuting cut cases: expanded
 proofs use the existing predicate/term quantifiers, conjunction, implication
 and exponential rules. The quantified Girard-candidate theorem already covers
-cuts through those formulas. This is proof-existence cut elimination in `Prop`;
-it is not an executable normalization algorithm or strong normalization.
+cuts through those formulas. This establishes proof existence in `Prop`.
+A [separate algorithm](quantified-certificates.md#total-executable-cut-elimination)
+computes cut-free certificates.
 
 ## Semantics and legacy agreement
 
@@ -141,7 +142,9 @@ checked proof and meaning preservation. Its strict accepted grammar is unchanged
 The separate [signed source elaborator](signed-source-elaboration.md) now accepts
 all existing positive template trees. The [direct quantified checker](quantified-positivity-checking.md)
 also accepts core definitions with predicate binders and non-strict local
-recursion, with exact syntactic acceptance and checked derived rules. Combined
-algebraic completeness, complete beta/eta checking, executable normalization
-and strong normalization remain separate obligations. The specification parser
-remains deferred. The full intended logic is not yet complete.
+recursion, with exact syntactic acceptance and checked derived rules.
+Later work checks [combined algebraic completeness](combined-algebraic-completeness.md),
+beta/eta checking, total executable cut elimination and
+[termination of innermost cut elimination](quantified-certificates.md#termination-of-innermost-cut-elimination).
+Termination of the original sweep alone remains open. The specification
+parser remains deferred.

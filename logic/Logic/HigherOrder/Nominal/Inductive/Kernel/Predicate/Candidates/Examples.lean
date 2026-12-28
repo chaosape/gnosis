@@ -65,7 +65,7 @@ theorem seedUseWithCut (a b : Formula S N K) (w : World S N G) (args : Substitut
     .cut rfl (.id : Provable (parameterWorld K) [a] a) (.tensorR .id .id)
   exact useInvariant _ _ (Family.seedObligations a) .here w args _ (seedIdentity a w args) client
 
-/-- Obligation proofs containing cut are accepted without normalizing them
+/-- Obligation proofs containing cut are accepted without first eliminating their cuts
     with a cut theorem first. -/
 theorem seedObligationsWithCut (a : Formula S N K) :
     Family.Obligations .full (Family.seedCycle a) (Family.seedAssignment a) := by

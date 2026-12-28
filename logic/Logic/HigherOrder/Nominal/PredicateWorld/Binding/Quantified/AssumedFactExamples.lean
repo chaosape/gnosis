@@ -37,7 +37,7 @@ theorem retainResource {s} (a b : Term S G s) (p : Formula S N P G) :
 
 /-- A genuine full-mode cut on a test that is copied and promoted by its
     consumer. The general theorem supplies its cut-free proof. -/
-theorem normalizeFactCut {s} (a b c : Term S G s) :
+theorem eliminateFactCut {s} (a b c : Term S G s) :
     CutFree h [.fact (.equal a b), .fact (.equal b c)]
       (.bang (.tensor (.fact (.equal a c)) (.fact (.equal a c)))) :=
   cutElimination (.cut rfl ((transitivity a b c).ofCutFree .full)

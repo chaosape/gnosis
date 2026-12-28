@@ -70,6 +70,12 @@ theorem interpretation_fixed {P G Q H} {k : History S N Q H}
     (e : Assignment k P G) (f : Logic.HigherOrder.Nominal.Inductive.Positive.Formula S N G) :
     interpretation (.fixed f) e = fixedInterpretation e f := rfl
 
+theorem Saturated.retype_factCandidate {P G} {k : History S N P G}
+    {f f' : Equational.Fact S N G} (eq : Formula.fact f = Formula.fact f') :
+    Saturated.retype eq (Candidates.factCandidate (h := k) (f := f)) =
+      Candidates.factCandidate (h := k) (f := f') :=
+  Candidates.factCandidate_retype eq
+
 theorem interpretation_pred {P G K Q H} {k : History S N Q H}
     (i : Logic.HigherOrder.Nominal.Inductive.Kernel.Predicate.Slot P K)
     (args : Substitution S K G) (e : Assignment k P G) :
@@ -278,13 +284,15 @@ theorem fixedInterpretation_atom {P G Q H} {k : History S N Q H}
 
 theorem fixedInterpretation_equal {P G Q H} {k : History S N Q H}
     (e : Assignment k P G) {s} (t u : Term S G s) :
-    fixedInterpretation e (.equal t u) = cutFreeCandidate k (e.apply (.fixed (.equal t u))) := rfl
+    fixedInterpretation e (.equal t u) =
+      factCandidate (h := k) (f := .equal (subst e.terms t) (subst e.terms u)) := rfl
 
 theorem fixedInterpretation_fresh {P G Q H} {k : History S N Q H}
     (e : Assignment k P G) {s t} (allowed : List.Mem s N)
     (name : Term S G s) (value : Term S G t) :
     fixedInterpretation e (.fresh s allowed name value) =
-      cutFreeCandidate k (e.apply (.fixed (.fresh s allowed name value))) := rfl
+      factCandidate (h := k)
+        (f := .fresh allowed (subst e.terms name) (subst e.terms value)) := rfl
 
 theorem fixedInterpretation_tensor {P G Q H} {k : History S N Q H}
     (e : Assignment k P G) (a b : Logic.HigherOrder.Nominal.Inductive.Positive.Formula S N G) :
@@ -309,12 +317,12 @@ theorem fixedInterpretation_plus {P G Q H} {k : History S N Q H}
 theorem fixedInterpretation_top {P G Q H} {k : History S N Q H}
     (e : Assignment k P G) :
     fixedInterpretation e (.top : Logic.HigherOrder.Nominal.Inductive.Positive.Formula S N G) =
-      cutFreeCandidate k (e.apply (.fixed .top)) := rfl
+      top := rfl
 
 theorem fixedInterpretation_zero {P G Q H} {k : History S N Q H}
     (e : Assignment k P G) :
     fixedInterpretation e (.zero : Logic.HigherOrder.Nominal.Inductive.Positive.Formula S N G) =
-      cutFreeCandidate k (e.apply (.fixed .zero)) := rfl
+      zero := rfl
 
 theorem fixedInterpretation_bang {P G Q H} {k : History S N Q H}
     (e : Assignment k P G) (a : Logic.HigherOrder.Nominal.Inductive.Positive.Formula S N G) :
@@ -372,14 +380,65 @@ theorem interpretation_substitute_fixed {P G D Q H} {k : History S N Q H}
     simp only [Logic.HigherOrder.Nominal.Inductive.Positive.substituteFormula]
     rw [interpretation_fixed, fixedInterpretation_equal, interpretation_fixed,
       fixedInterpretation_equal]
-    rw [Saturated.retype_cutFree]
-    rfl
+    let fLeft : Equational.Fact S N H :=
+      .equal (subst e.terms (subst sigma t)) (subst e.terms (subst sigma u))
+    let fRight : Equational.Fact S N H :=
+      .equal (subst (e.restrictTerms sigma).terms t)
+        (subst (e.restrictTerms sigma).terms u)
+    change Candidates.factCandidate (h := k) (f := fLeft) =
+      Saturated.retype (Assignment.applyRestrictTerms sigma e (.fixed (.equal t u))).symm
+        (Candidates.factCandidate (h := k) (f := fRight))
+    have leftApply : e.apply (.fixed (.equal (subst sigma t) (subst sigma u))) =
+        Formula.fact (P := Q) fLeft := by
+      simpa only [fLeft, Formula.fact, Equational.Fact.substitute, Formula.substitute,
+        Formula.replace] using
+        e.applyFact (.equal (subst sigma t) (subst sigma u))
+    have rightApply : (e.restrictTerms sigma).apply (.fixed (.equal t u)) =
+        Formula.fact (P := Q) fRight := by
+      simpa only [fRight, Assignment.restrictTerms, Formula.fact,
+        Equational.Fact.substitute, Formula.substitute, Formula.replace] using
+        (e.restrictTerms sigma).applyFact (.equal t u)
+    cases leftApply
+    cases rightApply
+    have factEq : Formula.fact (P := Q) fLeft = Formula.fact (P := Q) fRight := by
+      simp only [fLeft, fRight, Formula.fact, Assignment.restrictTerms,
+        substComposition]
+    have castEq : Assignment.applyRestrictTerms sigma e (.fixed (.equal t u)) = factEq :=
+      Subsingleton.elim _ _
+    rw [castEq]
+    exact (Saturated.retype_factCandidate factEq.symm).symm
   | fresh s allowed n v =>
     simp only [Logic.HigherOrder.Nominal.Inductive.Positive.substituteFormula]
     rw [interpretation_fixed, fixedInterpretation_fresh, interpretation_fixed,
       fixedInterpretation_fresh]
-    rw [Saturated.retype_cutFree]
-    rfl
+    let fLeft : Equational.Fact S N H :=
+      .fresh allowed (subst e.terms (subst sigma n)) (subst e.terms (subst sigma v))
+    let fRight : Equational.Fact S N H :=
+      .fresh allowed (subst (e.restrictTerms sigma).terms n)
+        (subst (e.restrictTerms sigma).terms v)
+    change Candidates.factCandidate (h := k) (f := fLeft) =
+      Saturated.retype
+        (Assignment.applyRestrictTerms sigma e (.fixed (.fresh s allowed n v))).symm
+        (Candidates.factCandidate (h := k) (f := fRight))
+    have leftApply : e.apply (.fixed (.fresh s allowed (subst sigma n) (subst sigma v))) =
+        Formula.fact (P := Q) fLeft := by
+      simpa only [fLeft, Formula.fact, Equational.Fact.substitute, Formula.substitute,
+        Formula.replace] using
+        e.applyFact (.fresh allowed (subst sigma n) (subst sigma v))
+    have rightApply : (e.restrictTerms sigma).apply (.fixed (.fresh s allowed n v)) =
+        Formula.fact (P := Q) fRight := by
+      simpa only [fRight, Assignment.restrictTerms, Formula.fact,
+        Equational.Fact.substitute, Formula.substitute, Formula.replace] using
+        (e.restrictTerms sigma).applyFact (.fresh allowed n v)
+    cases leftApply
+    cases rightApply
+    have factEq : Formula.fact (P := Q) fLeft = Formula.fact (P := Q) fRight := by
+      simp only [fLeft, fRight, Formula.fact, Assignment.restrictTerms,
+        substComposition]
+    have castEq : Assignment.applyRestrictTerms sigma e (.fixed (.fresh s allowed n v)) = factEq :=
+      Subsingleton.elim _ _
+    rw [castEq]
+    exact (Saturated.retype_factCandidate factEq.symm).symm
   | tensor a b =>
     simp only [Logic.HigherOrder.Nominal.Inductive.Positive.substituteFormula]
     rw [interpretation_fixed, fixedInterpretation_tensor, interpretation_fixed,
@@ -408,13 +467,15 @@ theorem interpretation_substitute_fixed {P G D Q H} {k : History S N Q H}
     simp only [Logic.HigherOrder.Nominal.Inductive.Positive.substituteFormula]
     rw [interpretation_fixed, fixedInterpretation_top, interpretation_fixed,
       fixedInterpretation_top]
-    rw [Saturated.retype_cutFree]
+    rw [Subsingleton.elim
+      (Assignment.applyRestrictTerms sigma e (.fixed .top)).symm rfl]
     rfl
   | zero =>
     simp only [Logic.HigherOrder.Nominal.Inductive.Positive.substituteFormula]
     rw [interpretation_fixed, fixedInterpretation_zero, interpretation_fixed,
       fixedInterpretation_zero]
-    rw [Saturated.retype_cutFree]
+    rw [Subsingleton.elim
+      (Assignment.applyRestrictTerms sigma e (.fixed .zero)).symm rfl]
     rfl
   | bang a =>
     simp only [Logic.HigherOrder.Nominal.Inductive.Positive.substituteFormula]

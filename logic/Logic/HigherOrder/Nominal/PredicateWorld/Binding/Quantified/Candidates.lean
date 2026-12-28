@@ -5,7 +5,7 @@ variable {S : Signature} {N : List (Ty S.arity)} {P G} {h : History S N P G}
 
 /-- Sequent candidates range over future mixed worlds and exact linear
     contexts. This is continuation saturation for proof-existence cut
-    elimination, not a claim of strong normalization for a reduction syntax. -/
+    elimination, not a termination claim for a reduction syntax. -/
 abbrev Predicate (h : History S N P G) :=
   {Q : List (List (Ty S.arity))} -> {H : List (Ty S.arity)} ->
     (k : History S N Q H) -> Action h k -> Context S N Q H -> Prop

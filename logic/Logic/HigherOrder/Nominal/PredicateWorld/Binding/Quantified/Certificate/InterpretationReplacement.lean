@@ -901,14 +901,39 @@ theorem interpretation_same {P G Q H} {k : History S N Q H}
     cases positive with
     | one => rfl
     | atom _ _ => exact Saturated.cutFree_eq_retype (same.apply _)
-    | equal _ _ => exact Saturated.cutFree_eq_retype (same.apply _)
-    | fresh _ _ _ _ => exact Saturated.cutFree_eq_retype (same.apply _)
+    | equal t u =>
+      let fLeft : Equational.Fact S N H :=
+        .equal (subst e.terms t) (subst e.terms u)
+      let fRight : Equational.Fact S N H :=
+        .equal (subst f.terms t) (subst f.terms u)
+      change Candidates.factCandidate (h := k) (f := fLeft) =
+        Saturated.retype (same.apply (.fixed (.equal t u))).symm
+          (Candidates.factCandidate (h := k) (f := fRight))
+      have factEq : Formula.fact (P := Q) fLeft = Formula.fact (P := Q) fRight := by
+        simp only [fLeft, fRight, Formula.fact, same.terms]
+      have castEq : same.apply (.fixed (.equal t u)) = factEq := Subsingleton.elim _ _
+      rw [castEq]
+      exact (Saturated.retype_factCandidate factEq.symm).symm
+    | fresh s allowed name value =>
+      let fLeft : Equational.Fact S N H :=
+        .fresh allowed (subst e.terms name) (subst e.terms value)
+      let fRight : Equational.Fact S N H :=
+        .fresh allowed (subst f.terms name) (subst f.terms value)
+      change Candidates.factCandidate (h := k) (f := fLeft) =
+        Saturated.retype (same.apply (.fixed (.fresh s allowed name value))).symm
+          (Candidates.factCandidate (h := k) (f := fRight))
+      have factEq : Formula.fact (P := Q) fLeft = Formula.fact (P := Q) fRight := by
+        simp only [fLeft, fRight, Formula.fact, same.terms]
+      have castEq : same.apply (.fixed (.fresh s allowed name value)) = factEq :=
+        Subsingleton.elim _ _
+      rw [castEq]
+      exact (Saturated.retype_factCandidate factEq.symm).symm
     | tensor _ _ => exact Saturated.cutFree_eq_retype (same.apply _)
     | lolli _ _ => exact Saturated.cutFree_eq_retype (same.apply _)
     | conj _ _ => exact Saturated.cutFree_eq_retype (same.apply _)
     | plus _ _ => exact Saturated.cutFree_eq_retype (same.apply _)
-    | top => exact Saturated.cutFree_eq_retype (same.apply _)
-    | zero => exact Saturated.cutFree_eq_retype (same.apply _)
+    | top => rfl
+    | zero => rfl
     | bang _ => exact Saturated.cutFree_eq_retype (same.apply _)
     | all _ _ => exact Saturated.cutFree_eq_retype (same.apply _)
     | ex _ _ => exact Saturated.cutFree_eq_retype (same.apply _)
@@ -1885,9 +1910,33 @@ theorem fixedInterpretation_replacement
         (fixedInterpretation (e.replacement r) f) := by
   let eq := Assignment.applyReplacement r e (.fixed f)
   cases f with
-  | one =>
+  | one | top | zero =>
     dsimp only [fixedInterpretation]
     exact (Saturated.retype_proofIrrel eq.symm rfl _).trans (by cases rfl; rfl)
+  | equal t u =>
+    dsimp only [fixedInterpretation]
+    let fLeft : Equational.Fact S N H := .equal (subst e.terms t) (subst e.terms u)
+    let fRight : Equational.Fact S N H :=
+      .equal (subst (e.replacement r).terms t) (subst (e.replacement r).terms u)
+    change Candidates.factCandidate (h := k) (f := fLeft) =
+      Saturated.retype eq.symm (Candidates.factCandidate (h := k) (f := fRight))
+    have factEq : Formula.fact (P := Q) fLeft = Formula.fact (P := Q) fRight := rfl
+    have castEq : eq = factEq := Subsingleton.elim _ _
+    rw [castEq]
+    exact (Saturated.retype_factCandidate factEq.symm).symm
+  | fresh s allowed name value =>
+    dsimp only [fixedInterpretation]
+    let fLeft : Equational.Fact S N H :=
+      .fresh allowed (subst e.terms name) (subst e.terms value)
+    let fRight : Equational.Fact S N H :=
+      .fresh allowed (subst (e.replacement r).terms name)
+        (subst (e.replacement r).terms value)
+    change Candidates.factCandidate (h := k) (f := fLeft) =
+      Saturated.retype eq.symm (Candidates.factCandidate (h := k) (f := fRight))
+    have factEq : Formula.fact (P := Q) fLeft = Formula.fact (P := Q) fRight := rfl
+    have castEq : eq = factEq := Subsingleton.elim _ _
+    rw [castEq]
+    exact (Saturated.retype_factCandidate factEq.symm).symm
   | _ =>
     exact Saturated.cutFree_eq_retype eq
 

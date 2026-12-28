@@ -53,7 +53,7 @@ theorem underGenericBinder {s v} (allowed : List.Mem v N) (body : Formula S N P 
     CutFree h [.fact (.equal t u), (Formula.nabla v allowed body).instantiateTerm t]
       ((Formula.nabla v allowed body).instantiateTerm u) := arbitraryContext _ t u
 
-theorem normalizeRewriteCut {s} (body : Formula S N P (s :: G)) (t u : Term S G s) :
+theorem eliminateRewriteCut {s} (body : Formula S N P (s :: G)) (t u : Term S G s) :
     CutFree h [.fact (.equal t u), body.instantiateTerm t]
       (.tensor (body.instantiateTerm u) (.fixed .one)) := by
   apply cutElimination
@@ -62,7 +62,7 @@ theorem normalizeRewriteCut {s} (body : Formula S N P (s :: G)) (t u : Term S G 
     .tensorR .id .oneR
   exact .cut rfl producer consumer
 
-theorem normalizeFactCutIntoRewrite {s} (body : Formula S N P (s :: G)) (t u : Term S G s) :
+theorem eliminateFactCutIntoRewrite {s} (body : Formula S N P (s :: G)) (t u : Term S G s) :
     CutFree h [.fact (.equal u t), body.instantiateTerm t] (body.instantiateTerm u) :=
   cutElimination (.cut rfl ((AssumedFactExamples.symmetry u t).ofCutFree .full)
     ((arbitraryContext body t u).ofCutFree .full))

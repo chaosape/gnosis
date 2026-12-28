@@ -37,8 +37,8 @@ theorem BinarySweep.member {g d out a b c} (u : BinarySweep h g d out a b c)
     (x : Candidates.Saturated h a) (y : Candidates.Saturated h b)
     (p : Tree .full h g a) (q : Tree .full h d b)
     (hp : x.predicate p) (hq : y.predicate q) (accepted : (u.apply p q).check = true) :
-    (Candidates.normalCandidate h c).predicate (u.apply p q) :=
-  .intro accepted (u.terminates p q (x.normalizing p hp).2 (y.normalizing q hq).2)
+    (Candidates.terminatingCandidate h c).predicate (u.apply p q) :=
+  .intro accepted (u.terminates p q (x.membersTerminate p hp).2 (y.membersTerminate q hq).2)
 
 namespace BinarySweep
 

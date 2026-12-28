@@ -292,7 +292,7 @@ example {G : List Ty} {s : Ty} (P : Formula (s :: G)) (t : Term G s) :
 example : Not (Proof .full [Countermodel.owned] (.tensor Countermodel.owned Countermodel.owned)) :=
   Countermodel.noDuplication
 
--- Normalize a displayed cut with an induction derivation as its producer.
+-- Eliminate a displayed cut with an induction derivation as its producer.
 example {G : List Ty} {s : Ty} (P : Formula (s :: G)) :
     Proof .free [.listOf P .param] (.listOf P .param) := by
   have inductionProof : Proof .full [.listOf P .param] (.listOf P .param) := by
@@ -320,7 +320,7 @@ example {G : List Ty} {s : Ty} (P Q R : FirstOrder.Formula (s :: G))
     Derivation [Entry.listOf P, .listOf Q, .listOf R] .free [.atom 0] (.atom 2) :=
   cutAdmissible (D := []) (mapAt 0 1 rfl rfl pq) (mapAt 1 2 rfl rfl qr)
 
--- Normalize a primitive cut between two nontrivial finite induction proofs.
+-- Eliminate a primitive cut between two nontrivial finite induction proofs.
 example {G : List Ty} {s : Ty} (P : FirstOrder.Formula (s :: G)) :
     Derivation [Entry.listOf P, .listOf (.conj P .top)] .free [.atom 0] (.atom 0) := by
   let S := [Entry.listOf P, .listOf (.conj P .top)]
@@ -343,7 +343,7 @@ end Logic.Finitary.Tests
 
 namespace Logic.Positive.Tests
 
--- The producer uses both child hypotheses at a fork. Normalize its cut
+-- The producer uses both child hypotheses at a fork. Eliminate its cut
 -- against a consumer with a disjunctive conclusion in the same signature.
 example {G s} (P Q : FirstOrder.Formula (s :: G)) (f : FirstOrder.Provable [] (.lolli P Q)) :
     Derivation (trees P Q) .free [.atom 0] (.plus (.atom 1) .zero) :=
@@ -495,7 +495,7 @@ end Logic.Nominal.Prefix.Tests
 namespace Logic.Mutual.Tests
 
 -- The tree and forest computations share code, but their invariants differ.
--- Normalize a cut between a forest induction and a second use of that rule.
+-- Eliminate a cut between a forest induction and a second use of that rule.
 example {G s} (P : FirstOrder.Formula (s :: G)) :
     Derivation (treeForest P) .free 1 [] (.atom 1) := by
   have producer := treeForestTags (m := .full) P 1
@@ -1863,7 +1863,7 @@ private def cutGoal : Certificate.Tree old :=
 
 end Logic.Nominal.Prefix.Certificate.Reference.Tests
 
-namespace Logic.Certificate.Normalization.Tests
+namespace Logic.Certificate.CutElimination.Tests
 open Formula
 
 private def p : Formula := .atom 0
@@ -1926,33 +1926,33 @@ private def samples : List Sample := [
 
 -- Uniform guarantees quantify over arbitrary executable derivations and
 -- arbitrary untrusted trees, not just the concrete samples above.
-example {G A} (proof : Full G A) : (normalize proof.toTree (G,A)).isSome = true :=
-  (normalizeSucceeds_iff _ _).mpr proof.toTreeAccepted
-example {t claim u} (h : normalize t claim = some u) :
-    accepts u claim = true /\ u.hasCut = false := normalizeCorrect h
-example {t claim u} (h : normalize t claim = some u) : normalize u claim = some u :=
-  normalizeIdempotent h
-example {es claim u} (h : normalizeReferences es claim = some u) :
-    Logic.Valid claim.1 claim.2 := normalizeReferencesValid h
+example {G A} (proof : Full G A) : (tryEliminateCuts proof.toTree (G,A)).isSome = true :=
+  (tryEliminateCutsSucceeds_iff _ _).mpr proof.toTreeAccepted
+example {t claim u} (h : tryEliminateCuts t claim = some u) :
+    accepts u claim = true /\ u.hasCut = false := tryEliminateCutsCorrect h
+example {t claim u} (h : tryEliminateCuts t claim = some u) : tryEliminateCuts u claim = some u :=
+  tryEliminateCutsIdempotent h
+example {es claim u} (h : eliminateReferenceCuts es claim = some u) :
+    Logic.Valid claim.1 claim.2 := eliminateReferenceCutsValid h
 example {G D A C} (left : Free G A) (right : Free (A :: D) C) :
     Logic.CutFree (G ++ D) C := (cutAdmissible left right).derivation
 example {G C} (proof : Full G C) : Logic.CutFree G C := (cutElimination proof).derivation
 example {t claim} (h : accepts t claim = true) (free : t.hasCut = false) :
-    normalize t claim = some t := normalizeOfCutFree h free
+    tryEliminateCuts t claim = some t := tryEliminateCutsOfCutFree h free
 
 private def identity : Tree := .node (.identity p) []
 private def hiddenCut : Tree := .node (.cut [p] [] p p) [identity,identity]
-example : (normalize hiddenCut ([p],p)).isSome = true := by cbv
-example : (normalize hiddenCut ([p],p)).map Tree.hasCut = some false := by cbv
+example : (tryEliminateCuts hiddenCut ([p],p)).isSome = true := by cbv
+example : (tryEliminateCuts hiddenCut ([p],p)).map Tree.hasCut = some false := by cbv
 
 -- General impossibility results survive the transformation interface.
-example (t : Tree) : normalize t ([p],p ** p) = none := by
-  apply (normalizeRejects_iff _ _).mpr
+example (t : Tree) : tryEliminateCuts t ([p],p ** p) = none := by
+  apply (tryEliminateCutsRejects_iff _ _).mpr
   cases h : accepts t ([p],p ** p) with
   | false => rfl
   | true => exact False.elim (Logic.noDuplication 0 (Certificate.sound h))
-example (t : Tree) : normalize t ([p],one) = none := by
-  apply (normalizeRejects_iff _ _).mpr
+example (t : Tree) : tryEliminateCuts t ([p],one) = none := by
+  apply (tryEliminateCutsRejects_iff _ _).mpr
   cases h : accepts t ([p],one) with
   | false => rfl
   | true => exact False.elim (Logic.noDiscard 0 (Certificate.sound h))
@@ -1971,41 +1971,41 @@ private def invalidExchange : Tree := .node (.exchange [p] [p,p] p) [identity]
     let sample : Sample := sample
     unless sample.tree.hasCut do
       throw (IO.userError (sample.label ++ ": test contains no cut"))
-    let some result := normalize sample.tree sample.claim
-      | throw (IO.userError (sample.label ++ ": accepted proof failed to normalize"))
+    let some result := tryEliminateCuts sample.tree sample.claim
+      | throw (IO.userError (sample.label ++ ": tree cut elimination failed"))
     unless accepts result sample.claim && !result.hasCut do
-      throw (IO.userError (sample.label ++ ": invalid normalized tree"))
+      throw (IO.userError (sample.label ++ ": invalid cut-free tree"))
     unless checkReferences result.entries sample.claim do
-      throw (IO.userError (sample.label ++ ": normalized reference export rejected"))
-    let some fromReferences := normalizeReferences sample.tree.entries sample.claim
-      | throw (IO.userError (sample.label ++ ": reference normalization failed"))
+      throw (IO.userError (sample.label ++ ": cut-free reference export rejected"))
+    let some fromReferences := eliminateReferenceCuts sample.tree.entries sample.claim
+      | throw (IO.userError (sample.label ++ ": reference cut elimination failed"))
     unless accepts fromReferences sample.claim && !fromReferences.hasCut do
-      throw (IO.userError (sample.label ++ ": invalid normalized reference proof"))
-  let some shared := normalizeReferences sharedReferences ([p,p],p ** p)
-    | throw (IO.userError "Shared-reference cut failed to normalize")
+      throw (IO.userError (sample.label ++ ": invalid cut-free reference proof"))
+  let some shared := eliminateReferenceCuts sharedReferences ([p,p],p ** p)
+    | throw (IO.userError "Shared-reference cut elimination failed")
   unless accepts shared ([p,p],p ** p) && !shared.hasCut do
-    throw (IO.userError "Shared-reference normalization lost multiplicity")
-  if (normalizeReferences sharedReferences ([p],p ** p)).isSome then
+    throw (IO.userError "Shared-reference cut elimination lost multiplicity")
+  if (eliminateReferenceCuts sharedReferences ([p],p ** p)).isSome then
     throw (IO.userError "Shared references duplicated a linear resource")
-  if (normalizeReferences selfReference ([],one)).isSome then
-    throw (IO.userError "Forward reference survived normalization")
-  if (normalize invalidPromotion ([p],!p)).isSome then
-    throw (IO.userError "Illegal promotion survived normalization")
-  if (normalize invalidExchange ([p,p],p)).isSome then
-    throw (IO.userError "Invalid exchange survived normalization")
-  if (normalize hiddenCut ([],p)).isSome then
-    throw (IO.userError "Normalization ignored the requested claim")
-  let some applied := applyNormalized promoted.toTree useTwice.toTree [!p] [] (!p) (p ** p)
-    | throw (IO.userError "Normalized theorem application failed")
+  if (eliminateReferenceCuts selfReference ([],one)).isSome then
+    throw (IO.userError "Forward reference survived cut elimination")
+  if (tryEliminateCuts invalidPromotion ([p],!p)).isSome then
+    throw (IO.userError "Illegal promotion survived cut elimination")
+  if (tryEliminateCuts invalidExchange ([p,p],p)).isSome then
+    throw (IO.userError "Invalid exchange survived cut elimination")
+  if (tryEliminateCuts hiddenCut ([],p)).isSome then
+    throw (IO.userError "Cut elimination ignored the requested claim")
+  let some applied := applyAndEliminateCuts promoted.toTree useTwice.toTree [!p] [] (!p) (p ** p)
+    | throw (IO.userError "Cut-free theorem application failed")
   unless accepts applied ([!p],p ** p) && !applied.hasCut do
-    throw (IO.userError "Normalized theorem application changed its context")
-  if (applyNormalized identity identity [] [] p p).isSome then
+    throw (IO.userError "Cut-free theorem application changed its context")
+  if (applyAndEliminateCuts identity identity [] [] p p).isSome then
     throw (IO.userError "Theorem application discarded its producer context")
-  IO.println ("Executable cut normalization passed " ++ toString samples.length ++ " tree/reference cases.")
+  IO.println ("Executable cut elimination passed " ++ toString samples.length ++ " tree/reference cases.")
 
-end Logic.Certificate.Normalization.Tests
+end Logic.Certificate.CutElimination.Tests
 
-namespace Logic.FirstOrder.Certificate.Normalization.Tests
+namespace Logic.FirstOrder.Certificate.CutElimination.Tests
 local infixr:70 " ** " => Formula.tensor
 local infixr:66 " & " => Formula.conj
 local infixr:60 " -o " => Formula.lolli
@@ -2117,14 +2117,14 @@ private def quantifiedSamples : List Sample := [
 
 -- The guarantees apply to every accepted certificate and every typed proof.
 example {H} {G : Context H} {A : Formula H} (proof : Full G A) :
-    (normalize proof.toTree (.mk H G A)).isSome = true :=
-  (normalizeSucceeds_iff _ _).mpr proof.toTreeAccepted
-example {t claim u} (h : normalize t claim = some u) :
-    accepts u claim = true /\ u.hasCut = false := normalizeCorrect h
-example {t claim u} (h : normalize t claim = some u) : normalize u claim = some u :=
-  normalizeIdempotent h
-example {es claim u} (h : normalizeReferences es claim = some u) :
-    FirstOrder.Indexed.Valid claim.assumptions claim.conclusion := normalizeReferencesAlgebraValid h
+    (tryEliminateCuts proof.toTree (.mk H G A)).isSome = true :=
+  (tryEliminateCutsSucceeds_iff _ _).mpr proof.toTreeAccepted
+example {t claim u} (h : tryEliminateCuts t claim = some u) :
+    accepts u claim = true /\ u.hasCut = false := tryEliminateCutsCorrect h
+example {t claim u} (h : tryEliminateCuts t claim = some u) : tryEliminateCuts u claim = some u :=
+  tryEliminateCutsIdempotent h
+example {es claim u} (h : eliminateReferenceCuts es claim = some u) :
+    FirstOrder.Indexed.Valid claim.assumptions claim.conclusion := eliminateReferenceCutsAlgebraValid h
 example {H} {G D : Context H} {A C : Formula H} (left : Free G A) (right : Free (A :: D) C) :
     FirstOrder.CutFree (G ++ D) C := (cutAdmissible left right).derivation
 example {H} {G : Context H} {C : Formula H} (proof : Full G C) :
@@ -2157,7 +2157,7 @@ private def sharedReferences : List Entry := [
 -- Kernel reduction also exercises a quantified principal cut.
 private def quantifiedCut : Tree :=
   (Proof.cut rfl universal (Proof.allL (t := witness 0) .id)).toTree
-example : (normalize quantifiedCut (.mk [] [] (.lolli pc pc))).isSome = true := by cbv
+example : (tryEliminateCuts quantifiedCut (.mk [] [] (.lolli pc pc))).isSome = true := by cbv
 
 #eval do
   let samples := propositionalSamples ++ quantifiedSamples
@@ -2165,28 +2165,28 @@ example : (normalize quantifiedCut (.mk [] [] (.lolli pc pc))).isSome = true := 
     let sample : Sample := sample
     unless sample.tree.hasCut do
       throw (IO.userError (sample.label ++ ": test contains no cut"))
-    let some result := normalize sample.tree sample.claim
-      | throw (IO.userError (sample.label ++ ": first-order tree normalization failed"))
+    let some result := tryEliminateCuts sample.tree sample.claim
+      | throw (IO.userError (sample.label ++ ": first-order tree cut elimination failed"))
     unless accepts result sample.claim && !result.hasCut do
-      throw (IO.userError (sample.label ++ ": normalized first-order tree rejected"))
+      throw (IO.userError (sample.label ++ ": cut-free first-order tree rejected"))
     unless checkReferences result.entries sample.claim do
-      throw (IO.userError (sample.label ++ ": normalized reference export rejected"))
-    let some fromReferences := normalizeReferences sample.tree.entries sample.claim
-      | throw (IO.userError (sample.label ++ ": first-order reference normalization failed"))
+      throw (IO.userError (sample.label ++ ": cut-free reference export rejected"))
+    let some fromReferences := eliminateReferenceCuts sample.tree.entries sample.claim
+      | throw (IO.userError (sample.label ++ ": first-order reference cut elimination failed"))
     unless accepts fromReferences sample.claim && !fromReferences.hasCut do
-      throw (IO.userError (sample.label ++ ": normalized reference proof rejected"))
-  let some collapsed := instantiateNormalized collapse [newer,older] (.tensor newer older) pairSource.toTree
+      throw (IO.userError (sample.label ++ ": cut-free reference proof rejected"))
+  let some collapsed := instantiateAndEliminateCuts collapse [newer,older] (.tensor newer older) pairSource.toTree
     | throw (IO.userError "Substitution with repeated images failed")
   unless accepts collapsed (.mk [] [pc,pc] (.tensor pc pc)) && !collapsed.hasCut do
     throw (IO.userError "Substitution did not retain both assumptions")
   if accepts collapsed (.mk [] [pc] (.tensor pc pc)) then
     throw (IO.userError "Substitution collapsed distinct resource occurrences")
-  let some scopedResult := instantiateNormalized sameWitness []
+  let some scopedResult := instantiateAndEliminateCuts sameWitness []
     (.all 1 (.lolli (weakenFormula 1 body) (weakenFormula 1 body))) scopeProof.toTree
     | throw (IO.userError "Substitution beneath a differently sorted binder failed")
   unless accepts scopedResult (.mk [] [] (.all 1 (.lolli (weakenFormula 1 pc) (weakenFormula 1 pc)))) do
     throw (IO.userError "Substitution captured an ordinary parameter")
-  let some captureResult := instantiateNormalized sameWitness []
+  let some captureResult := instantiateAndEliminateCuts sameWitness []
     (.all 0 (.lolli mixedScope mixedScope)) captureProof.toTree
     | throw (IO.userError "Substitution beneath a same-sort binder failed")
   let expectedBody : Formula [0] := .tensor body (weakenFormula 0 pc)
@@ -2198,23 +2198,23 @@ example : (normalize quantifiedCut (.mk [] [] (.lolli pc pc))).isSome = true := 
     | throw (IO.userError "Instantiated theorem application failed")
   unless accepts applied (.mk [] [pc] (.conj pc pc)) && !applied.hasCut do
     throw (IO.userError "Instantiated theorem application lost its context")
-  let some shared := normalizeReferences sharedReferences (.mk [] [p,p] (.tensor p p))
+  let some shared := eliminateReferenceCuts sharedReferences (.mk [] [p,p] (.tensor p p))
     | throw (IO.userError "Shared-reference first-order cut failed")
   unless accepts shared (.mk [] [p,p] (.tensor p p)) && !shared.hasCut do
     throw (IO.userError "Reference sharing changed linear multiplicity")
-  if (normalizeReferences sharedReferences (.mk [] [p] (.tensor p p))).isSome then
+  if (eliminateReferenceCuts sharedReferences (.mk [] [p] (.tensor p p))).isSome then
     throw (IO.userError "Shared first-order references duplicated a resource")
-  if (normalize wrongScope (.mk [0] [] .one)).isSome then
-    throw (IO.userError "First-order normalizer ignored the variable scope")
-  if (normalize wrongEigenvariable (.mk [] [] (.all 0 .one))).isSome then
-    throw (IO.userError "First-order normalizer accepted a wrong eigenvariable sort")
-  if (normalize invalidPromotion (.mk [] [p] (!p))).isSome then
-    throw (IO.userError "First-order normalizer accepted illegal promotion")
-  if (normalizeReferences selfReference (.mk [] [] .one)).isSome then
-    throw (IO.userError "First-order normalizer accepted a forward reference")
-  IO.println ("Executable first-order cut normalization passed " ++ toString samples.length ++ " tree/reference cases.")
+  if (tryEliminateCuts wrongScope (.mk [0] [] .one)).isSome then
+    throw (IO.userError "First-order cut eliminator ignored the variable scope")
+  if (tryEliminateCuts wrongEigenvariable (.mk [] [] (.all 0 .one))).isSome then
+    throw (IO.userError "First-order cut eliminator accepted a wrong eigenvariable sort")
+  if (tryEliminateCuts invalidPromotion (.mk [] [p] (!p))).isSome then
+    throw (IO.userError "First-order cut eliminator accepted illegal promotion")
+  if (eliminateReferenceCuts selfReference (.mk [] [] .one)).isSome then
+    throw (IO.userError "First-order cut eliminator accepted a forward reference")
+  IO.println ("Executable first-order cut elimination passed " ++ toString samples.length ++ " tree/reference cases.")
 
-end Logic.FirstOrder.Certificate.Normalization.Tests
+end Logic.FirstOrder.Certificate.CutElimination.Tests
 
 namespace Logic.Nominal.Synchronized.Tests
 open FirstOrder
@@ -3448,7 +3448,7 @@ example : Not ((scopedBagModel S N).resources.pcm.star
     (Logic.Nominal.Bag.single 0)) := seedTokenNotDuplicated
 
 example (invariants : Assignment S N P) (proofs : Obligations .full F invariants) :
-    Obligations .free F invariants := normalizeObligations F invariants proofs
+    Obligations .free F invariants := eliminateObligationCuts F invariants proofs
 example (invariants : Assignment S N P) : Obligations .full F invariants <-> Obligations .free F invariants :=
   obligationsIffCutFree F invariants
 example (invariants : Assignment S N P) (proofs : Obligations .full F invariants) :
@@ -4924,7 +4924,7 @@ example {g d a c} (p : CutFree h g (.bang a)) (q : CutFree h (.bang a :: .bang a
     CutFree h (g ++ d) c := CutExamples.exponentialContraction p q
 example {g a} (p : CutFree h g a) : CutFree h (g ++ [a]) (.tensor a a) := CutExamples.preserveSecondOccurrence p
 example {k : History S N Q H} {g c} (p : Provable h g c) (m : Action h k) :
-    CutFree k (m.context g) (m.apply c) := CutExamples.normalizeAfterAction p m
+    CutFree k (m.context g) (m.apply c) := CutExamples.eliminateCutsAfterAction p m
 example {k : History S N Q H} (a : Formula S N P G) (e : Candidates.Assignment k P G) (he : e.Represented) :
     Candidates.Represents (e.apply a) ((Candidates.interpretation a).eval e) := Candidates.interpretationRepresents a e he
 example {T} {k : History S N Q H} (a : Formula S N P G) (r : Replacement S N P T G) (e : Candidates.Assignment k T G) :
@@ -5039,7 +5039,7 @@ example {s} (a b : Term S G s) (p : Formula S N P G) :
 example {s} (a b c : Term S G s) :
     CutFree h [.fact (.equal a b), .fact (.equal b c)]
       (.bang (.tensor (.fact (.equal a c)) (.fact (.equal a c)))) := by
-  exact AssumedFactExamples.normalizeFactCut a b c
+  exact AssumedFactExamples.eliminateFactCut a b c
 example {s} (a b : Term S G s) :
     CutFree h [.fact (.equal a b)] (.exPred [] (Binding.Examples.nullary .here)) := by
   exact AssumedFactExamples.predicateWitness a b
@@ -5123,11 +5123,11 @@ example {s v} (allowed : List.Mem v N) (body : Formula S N P (v :: s :: G))
 example {s} (body : Formula S N P (s :: G)) (t u : Term S G s) :
     CutFree h [.fact (.equal t u), body.instantiateTerm t]
       (.tensor (body.instantiateTerm u) (.fixed .one)) := by
-  apply EqualityExamples.normalizeRewriteCut <;> assumption
+  apply EqualityExamples.eliminateRewriteCut <;> assumption
 
 example {s} (body : Formula S N P (s :: G)) (t u : Term S G s) :
     CutFree h [.fact (.equal u t), body.instantiateTerm t] (body.instantiateTerm u) := by
-  apply EqualityExamples.normalizeFactCutIntoRewrite <;> assumption
+  apply EqualityExamples.eliminateFactCutIntoRewrite <;> assumption
 
 example {s} (body : Formula S N P (s :: G)) (t u : Term S G s) :
     AssumedFacts.CutFree (.mk h [.equal t u]) [body.instantiateTerm t] (body.instantiateTerm u) := by
@@ -5262,7 +5262,7 @@ example : Not (Provable (S := S) (N := N) (.predicate [] .empty)
   apply Examples.noInductiveDuplication <;> assumption
 
 example (i : Slot P []) : CutFree h [.pred i noArgs] (.pred i noArgs) := by
-  apply Examples.normalizeInductiveCut <;> assumption
+  apply Examples.eliminateInductiveCut <;> assumption
 
 end Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Regression
 
@@ -5325,7 +5325,7 @@ example :
   apply Examples.quantifiedFixedPoint <;> assumption
 
 example : CutFree h [] (leastAt seeded .here noArgs) := by
-  apply Examples.normalizeFamilyCut <;> assumption
+  apply Examples.eliminateFamilyCut <;> assumption
 
 example : Positive (resource (S := S) (N := N) (G := G)) := by
   apply Examples.resourcePositive <;> assumption
@@ -6050,21 +6050,21 @@ example {S N P G} {h : History S N P G} {g c} (p : Tree .full h g c)
     throw (IO.userError "mode conversion hid an actual cut")
   unless (identity.reclassify .full).check do
     throw (IO.userError "mode conversion rejected a cut-free proof")
-  let normalized := [
-    (predicateCut.normalizeWithin 3).isSome, (termCut.normalizeWithin 3).isSome,
-    (existentialTermCut.normalizeWithin 3).isSome, (existentialPredicateCut.normalizeWithin 3).isSome,
-    (tensorCut.normalizeWithin 3).isSome, (implicationCut.normalizeWithin 3).isSome,
-    (leftConjunctionCut.normalizeWithin 3).isSome, (rightConjunctionCut.normalizeWithin 3).isSome,
-    (leftDisjunctionCut.normalizeWithin 3).isSome, (rightDisjunctionCut.normalizeWithin 3).isSome,
-    (boxCut.normalizeWithin 3).isSome, (unitCut.normalizeWithin 3).isSome,
-    (identityLeftCut.normalizeWithin 3).isSome, (identityRightCut.normalizeWithin 3).isSome,
-    (underBinder.normalizeWithin 3).isSome, ((identity.reclassify .full).normalizeWithin 0).isSome,
-    (unitCommutation.normalizeWithin 8).isSome,
-    (closedFactCut.normalizeWithin 8).isSome, (principalGenericCut.normalizeWithin 8).isSome]
-  unless normalized.all id do
+  let cutFreeResults := [
+    (predicateCut.eliminateCutsWithin 3).isSome, (termCut.eliminateCutsWithin 3).isSome,
+    (existentialTermCut.eliminateCutsWithin 3).isSome, (existentialPredicateCut.eliminateCutsWithin 3).isSome,
+    (tensorCut.eliminateCutsWithin 3).isSome, (implicationCut.eliminateCutsWithin 3).isSome,
+    (leftConjunctionCut.eliminateCutsWithin 3).isSome, (rightConjunctionCut.eliminateCutsWithin 3).isSome,
+    (leftDisjunctionCut.eliminateCutsWithin 3).isSome, (rightDisjunctionCut.eliminateCutsWithin 3).isSome,
+    (boxCut.eliminateCutsWithin 3).isSome, (unitCut.eliminateCutsWithin 3).isSome,
+    (identityLeftCut.eliminateCutsWithin 3).isSome, (identityRightCut.eliminateCutsWithin 3).isSome,
+    (underBinder.eliminateCutsWithin 3).isSome, ((identity.reclassify .full).eliminateCutsWithin 0).isSome,
+    (unitCommutation.eliminateCutsWithin 8).isSome,
+    (closedFactCut.eliminateCutsWithin 8).isSome, (principalGenericCut.eliminateCutsWithin 8).isSome]
+  unless cutFreeResults.all id do
     throw (IO.userError "bounded certificate reduction failed a supported regression")
-  if (predicateCut.normalizeWithin 0).isSome ||
-      ((badPromotion.reclassify .full).normalizeWithin 8).isSome then
+  if (predicateCut.eliminateCutsWithin 0).isSome ||
+      ((badPromotion.reclassify .full).eliminateCutsWithin 8).isSome then
     throw (IO.userError "bounded certificate reduction falsely reported success")
   IO.println "Certificate transport passed 8 accepted cases; bounded reduction passed 19 success and 2 failure cases."
 
@@ -6074,11 +6074,11 @@ private def focusPosition {X : Type} {a : X} {xs rest} : Focus a xs rest -> Nat
 
 private def consumeUnit {P G} {h : History signature [nat] P G} {ctx}
     (p : Tree .full h ctx (unit (P := P) (G := G))) : Bool :=
-  ((Tree.cut p (.oneL .oneR)).normalizeWithin 16).isSome
+  ((Tree.cut p (.oneL .oneR)).eliminateCutsWithin 16).isSome
 
 private def focusFinishes {P G} {h : History signature [nat] P G} {g ds rest a c}
     (p : Tree .full h g a) (q : Tree .full h ds c) (f : Focus a ds rest) : Bool :=
-  p.check && q.check && ((p.consumerCut q f).tree.normalizeWithin 16).isSome
+  p.check && q.check && ((p.consumerCut q f).tree.eliminateCutsWithin 16).isSome
 
 private def unitProducer : Tree .full history [unit] unit := .oneL .oneR
 private def scopedUnitConsumer : Tree .full history [unit] (.all nat unit) :=
@@ -6157,9 +6157,9 @@ private def absurdSideConsumer : Tree .full freshHistory (badFacts.map Formula.f
     ("rewrite linear side", focusFinishes unitProducer rewriteSideConsumer (.tail .head)),
     ("contradiction linear side", focusFinishes (.oneL .oneR) absurdSideConsumer (.tail (.tail .head))),
     ("promotion", focusFinishes boxProducer promotionConsumer .head),
-    ("box weakening", ((Tree.cut boxProducer boxWeakening).normalizeWithin 16).isSome),
-    ("box contraction", ((Tree.cut boxProducer boxContraction).normalizeWithin 16).isSome),
-    ("mixed reusable contraction", ((Tree.cut mixedBoxProducer boxContraction).normalizeWithin 16).isSome)]
+    ("box weakening", ((Tree.cut boxProducer boxWeakening).eliminateCutsWithin 16).isSome),
+    ("box contraction", ((Tree.cut boxProducer boxContraction).eliminateCutsWithin 16).isSome),
+    ("mixed reusable contraction", ((Tree.cut mixedBoxProducer boxContraction).eliminateCutsWithin 16).isSome)]
   for (label, passed) in consumerCases do
     unless passed == true do throw (IO.userError ("consumer/exponential reduction failed: " ++ label))
   let selected := (Permutation.swap (unit (P := [[]]) (G := [])) unit []).pullback (a := unit) .head
@@ -6219,7 +6219,7 @@ private def rewriteProducerBoundary : Tree .full (.empty : History signature [na
   .cut (.rewrite boxRewriteEvidence (.promote (.factR (.convert (numeral 0) (numeral 0)) .oneR)))
     (.derelict .id)
 
-private def rewriteBoundaryNormal : Tree .free (.empty : History signature [nat] [] [])
+private def rewriteBoundaryCutFree : Tree .free (.empty : History signature [nat] [] [])
     (rewriteFacts.map Formula.fact) ((rewriteBody.substitute rightSub).replace noPredicates) :=
   .facts (fs := rewriteFacts) (.convert (numeral 1) (numeral 1))
 
@@ -6227,21 +6227,21 @@ example : rewriteProducerBoundary.check = true := by
   change (true && (true && (true && (checkBetaEta (numeral (G := []) 0) (numeral 0) && true)))) && true = true
   simp only [Bool.true_and, Bool.and_true, decide_true]
   exact (checkBetaEta_iff _ _).mpr (.refl _)
-example : rewriteBoundaryNormal.check = true := by
+example : rewriteBoundaryCutFree.check = true := by
   change checkBetaEta (numeral (G := []) 1) (numeral 1) = true
   exact (checkBetaEta_iff _ _).mpr (.refl _)
 
 #eval do
   let genericCases : List (Prod String Bool) := [
-    ("generic principal elimination", (principalGenericCut.normalizeWithin 16).isSome),
+    ("generic principal elimination", (principalGenericCut.eliminateCutsWithin 16).isSome),
     ("shared predicate occurrence", focusFinishes genericIdentity (sharedGeneric.reclassify .full) (.tail .head)),
     ("generic middle occurrence, right", focusFinishes manyGenericProducer manyGenericRight (.tail .head)),
     ("generic middle occurrence, left", focusFinishes manyGenericProducer manyGenericLeft (.tail .head)),
-    ("freshness body", ((Tree.cut genericFreshProducer genericFreshConsumer).normalizeWithin 16).isSome)]
+    ("freshness body", ((Tree.cut genericFreshProducer genericFreshConsumer).eliminateCutsWithin 16).isSome)]
   for (label, passed) in genericCases do
     unless passed == true do throw (IO.userError ("principal generic cut failed: " ++ label))
   let pureCases : List (Prod String Bool) := [
-    ("closed fact", (closedFactCut.normalizeWithin 16).isSome),
+    ("closed fact", (closedFactCut.eliminateCutsWithin 16).isSome),
     ("linear unit resource retained", focusFinishes factProducerWithResource factConsumer .head),
     ("finite fact composition", focusFinishes factAssumptionProducer factConsumer .head),
     ("first equal fact occurrence", focusFinishes factProducerWithResource duplicateFactConsumer .head),
@@ -6260,11 +6260,11 @@ example : rewriteBoundaryNormal.check = true := by
   let secondSplice := badEquality.splice (.tail .head : Focus falseFact [falseFact, falseFact] [falseFact]) duplicateUses
   unless firstSplice.val.check && !secondSplice.val.check do
     throw (IO.userError "fact splicing confused distinct occurrences of the same assumption")
-  unless rewriteProducerBoundary.check && rewriteBoundaryNormal.check do
-    throw (IO.userError "rewrite regression and its direct normal proof must both be accepted")
-  unless (rewriteProducerBoundary.normalizeWithin 16).isSome do
-    throw (IO.userError "boxed producer rewriting did not normalize")
-  IO.println "Principal generic cuts passed 5 cases; pure cuts passed 10 cases; boxed producer rewriting now normalizes."
+  unless rewriteProducerBoundary.check && rewriteBoundaryCutFree.check do
+    throw (IO.userError "rewrite regression and its direct cut-free proof must both be accepted")
+  unless (rewriteProducerBoundary.eliminateCutsWithin 16).isSome do
+    throw (IO.userError "boxed producer rewriting did not eliminate all cuts")
+  IO.println "Principal generic cuts passed 5 cases; pure cuts passed 10 cases; boxed producer rewriting now terminates."
 
 
 -- Producer rewriting: each connective is tested against its elimination.
@@ -6338,11 +6338,11 @@ private def capturedRewrite := Tree.cut (m := .full) (.rewrite capturedInstance 
 -- A rewritten compound identity needs the checked identity expansion.
 private def rewrittenIdentityBoundary := Tree.cut (m := .full)
   (.rewrite (simpleInstance boxRewriteBody) (Tree.id (m := .full))) (.derelict .id)
-private def rewrittenIdentityNormal := Tree.rewrite (simpleInstance rewriteBody)
+private def rewrittenIdentityCutFree := Tree.rewrite (simpleInstance rewriteBody)
   (Tree.derelict (Tree.id (m := .free)))
 
 private def rewriteFinishes {P G} {h : History signature [nat] P G} {g c} (p : Tree .full h g c) : Bool :=
-  p.check && (p.normalizeWithin 32).isSome
+  p.check && (p.eliminateCutsWithin 32).isSome
 
 #eval do
   let cases : List (Prod String Bool) := [
@@ -6362,11 +6362,11 @@ private def rewriteFinishes {P G} {h : History signature [nat] P G} {g c} (p : T
     ("captured replacement and beta argument", rewriteFinishes capturedRewrite)]
   for (label, accepted) in cases do
     unless accepted == true do throw (IO.userError ("producer rewriting failed: " ++ label))
-  unless rewrittenIdentityBoundary.check && rewrittenIdentityNormal.check && !rewrittenIdentityNormal.hasCut do
-    throw (IO.userError "rewritten identity boundary lost its accepted input or direct normal proof")
-  unless (rewrittenIdentityBoundary.normalizeWithin 32).isSome do
-    throw (IO.userError "rewritten compound identity did not normalize")
-  IO.println "Producer rewrite normalization passed 14 cases and the rewritten compound identity."
+  unless rewrittenIdentityBoundary.check && rewrittenIdentityCutFree.check && !rewrittenIdentityCutFree.hasCut do
+    throw (IO.userError "rewritten identity boundary lost its accepted input or direct cut-free proof")
+  unless (rewrittenIdentityBoundary.eliminateCutsWithin 32).isSome do
+    throw (IO.userError "rewritten compound identity did not eliminate all cuts")
+  IO.println "Producer rewrite reduction passed 14 cases and the rewritten compound identity."
 
 
 private def rewrittenFactAssumption := Tree.cut (m := .full)
@@ -6375,6 +6375,37 @@ private def rewrittenFactAssumption := Tree.cut (m := .full)
 private def rewrittenFactResource := Tree.cut (m := .full)
   (.rewrite (simpleInstance rewriteBody) (.factR (.convert _ _) (.oneL .oneR)))
   (.facts (fs := [.equal (numeral 1) (numeral 1)]) (.hyp .head))
+-- A rewritten fact can expose a live cut that spends its unit premise.
+-- All subsequent sweeps on that producer respect the same rank bound.
+private def unitPayment : Tree .full (.empty : History signature [nat] [] [])
+    [unit, .fact (.equal (numeral 0) (numeral 1))] (.fact (.equal (numeral 0) (numeral 1))) :=
+  .cut (.oneL .oneR) (.oneL (.facts (fs := rewriteFacts) (.hyp .head)))
+
+example (n : Nat) : ProducerDescent.rank (unitPayment.reduce n).val.shape <=
+    ProducerDescent.rank unitPayment.shape :=
+  RewriteDescent.paymentBound unitPayment rfl
+    (.intro (.intro rfl (.intro 1 rfl)) (.intro trivial trivial)) n
+
+example : (rewrittenFactResource.reduce 1).val.hasCut = true := rfl
+
+example {d c} (q : Tree .full (.empty : History signature [nat] [] [])
+    (.fact (.equal (numeral 1) (numeral 1)) :: d) c) (aq : q.check = true) (fq : q.hasCut = false) :
+    let p := Tree.rewrite (simpleInstance rewriteBody) factZero
+    (p.shape.interact q.shape).AllCuts (RewriteDescent.Below p.shape) :=
+  RewriteDescent.belowInteraction (.rewrite (simpleInstance rewriteBody) factZero) q
+    (n := 1) (t := .factR .oneR) rfl (fun no => no) rfl aq fq
+
+example (n : Nat) : RewriteDescent.Drops (demand rewriteBody) n .id :=
+  RewriteDescent.identityDrops rewriteBody (fun no => no (.inl rfl)) n
+
+-- Expanding a compound identity and exposing a lambda still require more.
+example : RewriteDescent.Blocked (demand boxRewriteBody) (.rewrite 2 .id) := by
+  intro eq
+  rcases eq with bad | bad <;> cases bad
+
+example : RewriteDescent.Blocked (demand (.lolli rewriteBody rewriteBody))
+    (.rewrite 3 (.rewrite 2 (.lolliR .id))) := trivial
+
 private def rewrittenFreshness := Tree.cut (m := .full)
   (.rewrite (simpleInstance (.fixed (.fresh nat allowed x x)))
     (.facts (fs := [.fresh allowed (numeral 0) (numeral 0)]) (.hyp .head)))
@@ -6416,9 +6447,9 @@ private def rewrittenGenericLeft := Tree.cut (m := .full)
 -- reusable. The resource proof must be factored outside promotion.
 private def factPromotionResource := Tree.cut factProducerWithResource (.promote .id)
 #eval do
-  unless factPromotionResource.check && (factPromotionResource.normalizeWithin 32).isSome do
+  unless factPromotionResource.check && (factPromotionResource.eliminateCutsWithin 32).isSome do
     throw (IO.userError "closed fact evidence did not cross promotion with its resource retained")
-  IO.println "Pure fact promotion retains its producer resource and normalizes."
+  IO.println "Pure fact promotion retains its producer resource and terminates."
 
 private def cutFreeRewrite := Tree.rewrite (m := .full)
   (simpleInstance (.lolli rewriteBody rewriteBody)) (.lolliR .id)
@@ -6429,7 +6460,7 @@ example (fuel : Nat) : (cutFreeRewrite.reduce fuel).val = cutFreeRewrite :=
 #eval do
   unless cutFreeRewrite.check && !cutFreeRewrite.hasCut && !cutFreeRewrite.sweep.val.hasCut do
     throw (IO.userError "cut-free rewrite changed during a sweep")
-  unless (cutFreeRewrite.normalizeWithin 0).isSome && (cutFreeRewrite.normalizeWithin 32).isSome do
+  unless (cutFreeRewrite.eliminateCutsWithin 0).isSome && (cutFreeRewrite.eliminateCutsWithin 32).isSome do
     throw (IO.userError "extra fuel lost a cut-free certificate")
   IO.println "Cut-free early stopping preserves success with extra fuel."
 
@@ -6465,17 +6496,55 @@ example : polymorphicSelfApplication.check = true := by
   rw [polymorphicConsumer.property]
   rfl
 -- This is a runtime instance, not a general predicate-substitution
--- normalization theorem. The witness is the quantified formula itself.
+-- termination theorem. The witness is the quantified formula itself.
 #eval do
-  unless polymorphicSelfApplication.check && (polymorphicSelfApplication.normalizeWithin 32).isSome do
-    throw (IO.userError "impredicative self-instantiation did not normalize")
-  unless !(rejectedLoop.normalizeWithin 32).isSome do
+  unless polymorphicSelfApplication.check && (polymorphicSelfApplication.eliminateCutsWithin 32).isSome do
+    throw (IO.userError "impredicative self-instantiation did not eliminate all cuts")
+  unless !(rejectedLoop.eliminateCutsWithin 32).isSome do
     throw (IO.userError "a rejected looping certificate passed the bounded API")
   IO.println "Termination contracts cover accepted output, a rejected self-loop and impredicative self-instantiation."
+-- Every case below runs without a fuel bound or a strategy termination proof.
+private def totalPasses {P G} {h : History signature [nat] P G} {g c} (p : Tree .full h g c) : Bool :=
+  match p.tryEliminateCuts with
+  | none => false
+  | some q => q.val.check && !q.val.hasCut
+
+-- Force the search to make progress with an unproductive fast path.
+-- Trial zero only reconstructs oneR, which cannot prove top.
+private def searchTop : Witness.CutFreeTree history [] (.fixed .top) :=
+  Witness.seek (Witness.trial history [] (.fixed .top)) (fun (_ : Unit) => .inr ()) 0
+    (Witness.reachable (.intro (.mk .topR (.intro rfl rfl)))) ()
+
+private def keyPasses {P G} {h : History signature [nat] P G} {g c} (p : Tree .full h g c) : Bool :=
+  let n := Witness.emit (Witness.putTree p) 0
+  match Witness.getTree .full h g c (Witness.enumerate n) with
+  | some q => q.check && (q.hasCut == p.hasCut)
+  | none => false
+
+#eval do
+  if (Witness.trial history [] (.fixed .top) 0).isSome ||
+      !searchTop.val.check || searchTop.val.hasCut then
+    throw (IO.userError "search failed to advance past a mismatched goal")
+  let l : Tree .free history [unit] unit := .oneL .oneR
+  let r : Tree .free history [unit, unit] (.tensor unit unit) := .tensorR .id .id
+  let joined := l.cutTotal r rfl rfl
+  unless joined.val.check && !joined.val.hasCut do
+    throw (IO.userError "single cut lost duplicate resources")
+  let cases := [totalPasses polymorphicSelfApplication, totalPasses capturedRewrite,
+    totalPasses rewrittenIdentityBoundary, totalPasses rewrittenGenericLeft,
+    totalPasses rewrittenFreshness, totalPasses factPromotionResource,
+    totalPasses (Tree.cut manyGenericProducer manyGenericLeft),
+    totalPasses (Tree.cut genericFreshProducer genericFreshConsumer),
+    totalPasses cutFreeRewrite, keyPasses capturedRewrite, keyPasses genericFreshProducer,
+    keyPasses polymorphicSelfApplication, keyPasses absurdSideConsumer]
+  unless cases.all id && !rejectedLoop.tryEliminateCuts.isSome do
+    throw (IO.userError "total cut elimination, key round trip or rejection failed")
+  IO.println "Total certificate elimination passed mixed cuts, forced search, evidence decoding and rejection."
+
 example : Terminates fullCut := .intro 1 rfl
 example : Acc Next fullCut := terminatesAccessible _ (.intro 1 rfl)
-example (more : Nat) : fullCut.normalizeWithin (1 + more) = fullCut.normalizeWithin 1 :=
-  normalizeWithinStable fullCut 1 more ((normalizeWithinSome_iff fullCut 1).mpr (.intro rfl rfl))
+example (more : Nat) : fullCut.eliminateCutsWithin (1 + more) = fullCut.eliminateCutsWithin 1 :=
+  eliminateCutsWithinStable fullCut 1 more ((eliminateCutsWithinSome_iff fullCut 1).mpr (.intro rfl rfl))
 
 -- Candidate reflection concerns the actual proof tree, including cuts.
 private def identityChain : Nat -> Tree .full history [atom] atom
@@ -6492,14 +6561,14 @@ private theorem identityChainTerminates (n : Nat) : Terminates (identityChain n)
   | zero => exact terminatesOfCutFree .id rfl
   | succ n ih => exact (terminatesCutLeftIdentity_iff (identityChain n)).mpr ih
 
-private def normalAtom := Candidates.normalCandidate history atom
-private theorem chainMember (n : Nat) : normalAtom.predicate (identityChain n) :=
+private def atomCandidate := Candidates.terminatingCandidate history atom
+private theorem chainMember (n : Nat) : atomCandidate.predicate (identityChain n) :=
   .intro (identityChainAccepted n) (identityChainTerminates n)
 
-example (n : Nat) : Acc Next (identityChain n) := normalAtom.reflects _ (chainMember n)
-example (n : Nat) : Exists fun fuel => (identityChain n).normalizeWithin fuel =
-    some (normalAtom.normalize (identityChain n) (chainMember n)) :=
-  normalAtom.normalizeAgreement _ (chainMember n)
+example (n : Nat) : Acc Next (identityChain n) := atomCandidate.reflects _ (chainMember n)
+example (n : Nat) : Exists fun fuel => (identityChain n).eliminateCutsWithin fuel =
+    some (atomCandidate.eliminateCuts (identityChain n) (chainMember n)) :=
+  atomCandidate.eliminateCutsAgreement _ (chainMember n)
 
 -- Identity testing preserves cut-free rewriting without exposing new cuts.
 example : Terminates (Tree.cut cutFreeRewrite .id) :=
@@ -6508,7 +6577,7 @@ example : (Tree.cut cutFreeRewrite .id).sweep.val.hasCut = false := by
   rw [cutFreeRewrite.sweepCutRightIdentity rfl]
   rfl
 
-example : Not ((Candidates.normalCandidate history unit).predicate rejectedLoop) := by
+example : Not ((Candidates.terminatingCandidate history unit).predicate rejectedLoop) := by
   intro member
   exact selfLoopNotTerminates rejectedLoop rfl rfl member.2
 
@@ -6517,7 +6586,7 @@ example : (Candidates.Saturated.intersection emptyFamily).predicate (.id : Tree 
   .intro (.intro rfl (terminatesOfCutFree .id rfl)) (fun i => nomatch i)
 
 example (x : Candidates.Saturated history atom) :
-    Exists fun fuel => Exists fun q => (Tree.id (m := .full) (g := history) (A := atom)).normalizeWithin fuel = some q :=
+    Exists fun fuel => Exists fun q => (Tree.id (m := .full) (g := history) (A := atom)).eliminateCutsWithin fuel = some q :=
   x.success .id x.identityMember
 
 private def emptyUnitFamily : Empty -> Candidates.Saturated history unit := fun i => nomatch i
@@ -6527,16 +6596,16 @@ example : Not ((Candidates.Saturated.intersection emptyUnitFamily).predicate rej
 
 #eval do
   let p := identityChain 64
-  let result := normalAtom.normalize p (chainMember 64)
+  let result := atomCandidate.eliminateCuts p (chainMember 64)
   unless result.val.check && !result.val.hasCut do
-    throw (IO.userError "candidate evaluator did not normalize identity cuts")
+    throw (IO.userError "candidate evaluator failed to eliminate identity cuts")
   let seed := Candidates.cutFreeCandidate history atom
-  let direct := seed.normalize .id (Candidates.identityMember history atom)
+  let direct := seed.eliminateCuts .id (Candidates.identityMember history atom)
   unless direct.val.check && !direct.val.hasCut do
     throw (IO.userError "cut-free candidate reflection failed")
   IO.println "Candidate reflection executes 64 identity cuts without fuel and checks the cut-free seed."
 
--- Arbitrarily many cuts normalize underneath predicate introduction, not
+-- Arbitrarily many cuts terminate underneath predicate introduction, not
 -- merely in a hand-picked cut-free instance of that rule.
 private def quantifiedChain (n : Nat) : Tree .full (.empty : History signature [nat] [] []) [] predicateIdentity :=
   .allPredR (.lolliR (identityChain n))
@@ -6564,17 +6633,17 @@ example : Terminates TransportBoundary.image := TransportBoundary.imageTerminate
 
 #eval do
   let p := quantifiedChain 32
-  let out := p.normalizeAccessible (quantifiedChainAccepted 32)
+  let out := p.eliminateCutsOfAccessible (quantifiedChainAccepted 32)
     (terminatesAccessible p (quantifiedChainTerminates 32))
   unless out.val.check && !out.val.hasCut do
-    throw (IO.userError "normalization did not lift through a predicate binder")
+    throw (IO.userError "termination did not lift through a predicate binder")
   unless seedCapturedInstance.tree.check && !seedCapturedInstance.tree.hasCut do
     throw (IO.userError "captured seed substitution failed")
   unless !TransportBoundary.original.sweep.val.hasCut && !TransportBoundary.image.sweep.val.hasCut do
     throw (IO.userError "demand-driven rewriting changed the cut-free transported branch")
-  unless (TransportBoundary.image.normalizeWithin 8).isSome do
+  unless (TransportBoundary.image.eliminateCutsWithin 8).isSome do
     throw (IO.userError "the transported regression must terminate")
-  IO.println "Unary constructor normalization, captured seed substitution and repaired transport regression passed."
+  IO.println "Unary constructor reduction, captured seed substitution and repaired transport regression passed."
 
 end Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tests
 
@@ -6584,7 +6653,7 @@ example : Terminates (RewriteDemand.nested 2) := RewriteDemand.nestedTerminates
 
 #eval (do
   for depth in [0, 1, 2, 4, 8, 16] do
-    unless ((RewriteDemand.nested depth).normalizeWithin (64 * (depth + 1))).isSome do
+    unless ((RewriteDemand.nested depth).eliminateCutsWithin (64 * (depth + 1))).isSome do
       throw (IO.userError s!"nested rewrite demand failed at depth {depth}")
   IO.println "Nested rewrite demand passed six depths, including the former accepted self-loop." : IO Unit)
 
@@ -6616,7 +6685,7 @@ private def wrappers (p : UnitProof) : List UnitProof := [
     let inners : List (Prod UnitProof Nat) := (wrappers i).zipIdx
     for inner in inners do
       let j : UnitProof := inner.1
-      unless (j.normalizeWithin 128).isSome do
+      unless (j.eliminateCutsWithin 128).isSome do
         throw (IO.userError s!"failed {outer.2}/{inner.2}")
       count := count + 1
   IO.println s!"Composed cuts passed {count} cases" : IO Unit)
@@ -6628,7 +6697,7 @@ example (n : Nat) : Terminates (ImpredicativeIdentity.chain n) :=
 
 #eval (do
   let p := ImpredicativeIdentity.chain 24
-  let result := p.normalizeAccessible (ImpredicativeIdentity.chainAccepted 24)
+  let result := p.eliminateCutsOfAccessible (ImpredicativeIdentity.chainAccepted 24)
     (terminatesAccessible p (ImpredicativeIdentity.chainTerminates 24))
   unless result.val.check && !result.val.hasCut do
     throw (IO.userError "impredicative self-instantiation chain failed")
@@ -6648,8 +6717,8 @@ private theorem interpretedFunctionAccepted (n : Nat) : (interpretedFunction n).
   rw [identityChainAccepted n]
   rfl
 private theorem interpretedFunctionTerminates (n : Nat) : Terminates (interpretedFunction n) :=
-  (Candidates.implicationTest normalAtom normalAtom (identityChain n) .id (chainMember n)
-    (Candidates.identityTest normalAtom.normalizing)).2 _ (Candidates.implicationIdentity normalAtom)
+  (Candidates.implicationTest atomCandidate atomCandidate (identityChain n) .id (chainMember n)
+    (Candidates.identityTest atomCandidate.membersTerminate)).2 _ (Candidates.implicationIdentity atomCandidate)
 
 private def interpretedConjunction (n : Nat) :=
   Tree.cut (.withR (identityChain n) (identityChain n)) (.withL2 .id)
@@ -6658,8 +6727,8 @@ private theorem interpretedConjunctionAccepted (n : Nat) : (interpretedConjuncti
   rw [identityChainAccepted n]
   rfl
 private theorem interpretedConjunctionTerminates (n : Nat) : Terminates (interpretedConjunction n) :=
-  (Candidates.conjunctionRightTest normalAtom normalAtom .id (Candidates.identityTest normalAtom.normalizing)).2 _
-    (Candidates.conjunctionIntro normalAtom normalAtom _ _ (chainMember n) (chainMember n))
+  (Candidates.conjunctionRightTest atomCandidate atomCandidate .id (Candidates.identityTest atomCandidate.membersTerminate)).2 _
+    (Candidates.conjunctionIntro atomCandidate atomCandidate _ _ (chainMember n) (chainMember n))
 
 private def interpretedDisjunction (n : Nat) :=
   Tree.cut (Tree.plusR2 (A := atom) (identityChain n)) (.plusL .id .id)
@@ -6668,12 +6737,12 @@ private theorem interpretedDisjunctionAccepted (n : Nat) : (interpretedDisjuncti
   rw [identityChainAccepted n]
   rfl
 private theorem interpretedDisjunctionTerminates (n : Nat) : Terminates (interpretedDisjunction n) :=
-  (Candidates.disjunctionTest normalAtom normalAtom .id .id (Candidates.identityTest normalAtom.normalizing)
-    (Candidates.identityTest normalAtom.normalizing)).2 _
-      (Candidates.disjunctionRightIntro normalAtom normalAtom _ (chainMember n))
+  (Candidates.disjunctionTest atomCandidate atomCandidate .id .id (Candidates.identityTest atomCandidate.membersTerminate)
+    (Candidates.identityTest atomCandidate.membersTerminate)).2 _
+      (Candidates.disjunctionRightIntro atomCandidate atomCandidate _ (chainMember n))
 
 private def reusableBody (n : Nat) := Tree.derelict (identityChain n)
-private theorem reusableBodyMember (n : Nat) : normalAtom.predicate (reusableBody n) :=
+private theorem reusableBodyMember (n : Nat) : atomCandidate.predicate (reusableBody n) :=
   .intro (identityChainAccepted n) (UnarySweep.derelict.terminates _ (identityChainTerminates n))
 private def interpretedBox (n : Nat) := Tree.cut (.promote (reusableBody n)) (.derelict .id)
 private theorem interpretedBoxAccepted (n : Nat) : (interpretedBox n).check = true := by
@@ -6681,12 +6750,12 @@ private theorem interpretedBoxAccepted (n : Nat) : (interpretedBox n).check = tr
   rw [identityChainAccepted n]
   rfl
 private theorem interpretedBoxTerminates (n : Nat) : Terminates (interpretedBox n) :=
-  (Candidates.exponentialDerelictTest normalAtom .id (Candidates.identityTest normalAtom.normalizing)).2 _
-    (Candidates.exponentialIntro normalAtom _ rfl (reusableBodyMember n))
+  (Candidates.exponentialDerelictTest atomCandidate .id (Candidates.identityTest atomCandidate.membersTerminate)).2 _
+    (Candidates.exponentialIntro atomCandidate _ rfl (reusableBodyMember n))
 
-example (n : Nat) : Not ((Candidates.exponential normalAtom).predicate (.promote (identityChain n))) := by
+example (n : Nat) : Not ((Candidates.exponential atomCandidate).predicate (.promote (identityChain n))) := by
   intro member
-  have accepted := ((Candidates.exponential normalAtom).normalizing _ member).1
+  have accepted := ((Candidates.exponential atomCandidate).membersTerminate _ member).1
   change false = true at accepted
   cases accepted
 
@@ -6698,21 +6767,21 @@ private theorem interpretedContractionTerminates : Terminates interpretedContrac
   contractPrincipalTerminates _ _ rfl rfl rfl (.intro 32 rfl)
 
 #eval (do
-  let functions := (interpretedFunction 12).normalizeAccessible (interpretedFunctionAccepted 12)
+  let functions := (interpretedFunction 12).eliminateCutsOfAccessible (interpretedFunctionAccepted 12)
     (terminatesAccessible _ (interpretedFunctionTerminates 12))
-  let conjunctions := (interpretedConjunction 12).normalizeAccessible (interpretedConjunctionAccepted 12)
+  let conjunctions := (interpretedConjunction 12).eliminateCutsOfAccessible (interpretedConjunctionAccepted 12)
     (terminatesAccessible _ (interpretedConjunctionTerminates 12))
-  let disjunctions := (interpretedDisjunction 12).normalizeAccessible (interpretedDisjunctionAccepted 12)
+  let disjunctions := (interpretedDisjunction 12).eliminateCutsOfAccessible (interpretedDisjunctionAccepted 12)
     (terminatesAccessible _ (interpretedDisjunctionTerminates 12))
-  let boxes := (interpretedBox 12).normalizeAccessible (interpretedBoxAccepted 12)
+  let boxes := (interpretedBox 12).eliminateCutsOfAccessible (interpretedBoxAccepted 12)
     (terminatesAccessible _ (interpretedBoxTerminates 12))
-  let contraction := interpretedContraction.normalizeAccessible rfl
+  let contraction := interpretedContraction.eliminateCutsOfAccessible rfl
     (terminatesAccessible _ interpretedContractionTerminates)
   unless functions.val.check && !functions.val.hasCut && conjunctions.val.check && !conjunctions.val.hasCut &&
       disjunctions.val.check && !disjunctions.val.hasCut && boxes.val.check && !boxes.val.hasCut &&
       contraction.val.check && !contraction.val.hasCut do
     throw (IO.userError "interpreted candidate elimination failed")
-  IO.println "Interpreted connective candidates normalize active premises; reusable contraction preserves resources." : IO Unit)
+  IO.println "Interpreted connective candidates handle active premises; reusable contraction preserves resources." : IO Unit)
 
 -- The multiplicative unit candidate: introduction and the `oneL` test.
 example : (Candidates.one (h := history)).predicate
@@ -6730,11 +6799,11 @@ private theorem interpretedUnitCutTerminates (n : Nat) : Terminates (interpreted
     (.oneR : Tree .full history [] unit) Candidates.oneIntro
 
 #eval (do
-  let unitCut := (interpretedUnitCut 12).normalizeAccessible (interpretedUnitCutAccepted 12)
+  let unitCut := (interpretedUnitCut 12).eliminateCutsOfAccessible (interpretedUnitCutAccepted 12)
     (terminatesAccessible _ (interpretedUnitCutTerminates 12))
   unless unitCut.val.check && !unitCut.val.hasCut do
     throw (IO.userError "unit candidate elimination failed")
-  IO.println "Unit candidate introduction and oneL test normalize active premises." : IO Unit)
+  IO.println "Unit candidate introduction and oneL test handle active premises." : IO Unit)
 
 -- The shared-name generic block has both introduction and elimination tests.
 -- Evaluation selects the first opened body, recombines all other resources,
@@ -6758,20 +6827,20 @@ private def genericUnitCut := Tree.cut genericUnitProducer genericUnitConsumer
 example : Candidates.Tests (Candidates.block genericUnitCandidate).predicate genericUnitConsumer :=
   Candidates.blockLeftTest (rest := []) (d := []) (c := genericClosedUnit)
     genericUnitCandidate genericUnitContinuation
-    (Candidates.identityTest genericUnitCandidate.normalizing)
+    (Candidates.identityTest genericUnitCandidate.membersTerminate)
 
 example : Terminates genericUnitCut :=
   (Candidates.blockLeftTest (rest := []) (d := []) (c := genericClosedUnit)
     genericUnitCandidate genericUnitContinuation
-    (Candidates.identityTest genericUnitCandidate.normalizing)).2 genericUnitProducer
+    (Candidates.identityTest genericUnitCandidate.membersTerminate)).2 genericUnitProducer
     (Candidates.blockIntro (bodies := [genericUnit]) (g := []) genericUnitCandidate
       (.id : Tree .full genericUnitHistory
       [genericUnit] genericUnit) (Candidates.identityMember genericUnitHistory genericUnit))
 
 #eval (do
-  unless genericUnitCut.normalizeWithin 8 |>.isSome do
-    throw (IO.userError "generic block elimination did not normalize")
-  IO.println "Shared generic block introduction and elimination normalize through the actual reducer." : IO Unit)
+  unless genericUnitCut.eliminateCutsWithin 8 |>.isSome do
+    throw (IO.userError "generic block elimination did not eliminate all cuts")
+  IO.println "Shared generic block introduction and elimination terminate through the actual reducer." : IO Unit)
 
 -- The same generic introduction and elimination tests are checked at the
 -- closed formula interpretation, not only at an arbitrary saturated block.
@@ -6803,19 +6872,203 @@ example : Candidates.Tests genericClosedInterpretation.predicate
   Interpretation.closed_blockLeftTest (s := nat) (allowed := genericAllowed)
     (a := genericUnit) (rest := []) (d := []) (result := genericClosedUnit)
     (History.empty : History signature [nat] [] []) genericUnitContinuation
-    (Candidates.identityTest genericOpenedInterpretation.normalizing)
+    (Candidates.identityTest genericOpenedInterpretation.membersTerminate)
 
 example : Terminates genericUnitCut :=
   (Interpretation.closed_blockLeftTest (s := nat) (allowed := genericAllowed)
     (a := genericUnit) (rest := []) (d := []) (result := genericClosedUnit)
     (History.empty : History signature [nat] [] []) genericUnitContinuation
-    (Candidates.identityTest genericOpenedInterpretation.normalizing)).2
+    (Candidates.identityTest genericOpenedInterpretation.membersTerminate)).2
       genericUnitProducer
       (Interpretation.closed_blockIntro (s := nat) (allowed := genericAllowed)
         (bodies := [genericUnit]) (g := [])
         (History.empty : History signature [nat] [] [])
         (.id : Tree .full genericUnitHistory [genericUnit] genericUnit)
         genericOpenedInterpretation.identityMember)
+
+namespace ClosedConnectiveCandidateTests
+
+private abbrev sig := ImpredicativeIdentity.signature
+private def h : History sig [] [] [] := .empty
+private def unitFormula : Formula sig [] [] [] := .fixed .one
+private def tensorTree : Tree .full h [] (.tensor unitFormula unitFormula) :=
+  .tensorR .oneR .oneR
+
+example : Interpretation.closedCandidate h (.tensor unitFormula unitFormula) =
+    Candidates.tensor (Interpretation.closedCandidate h unitFormula)
+      (Interpretation.closedCandidate h unitFormula) :=
+  Interpretation.closedCandidate_tensor h unitFormula unitFormula
+
+example : (Interpretation.closedCandidate h
+    (.tensor unitFormula unitFormula)).predicate tensorTree :=
+  Interpretation.closed_tensorIntro h .oneR .oneR
+    (Interpretation.closed_oneIntro h) (Interpretation.closed_oneIntro h)
+
+private def unitIdentity : Tree .full h [unitFormula] unitFormula := .id
+private theorem unitIdentityTerminates : Candidates.CheckedTerminating unitIdentity :=
+  .intro rfl (terminatesOfCutFree .id rfl)
+
+example : Candidates.Tests (Interpretation.closedCandidate h unitFormula).predicate
+    (.oneL unitIdentity) :=
+  Interpretation.closed_oneTest h unitIdentity unitIdentityTerminates
+
+example : (Interpretation.closedCandidate h (.bang unitFormula)).predicate
+    (.promote (.oneR : Tree .full h [] unitFormula)) :=
+  Interpretation.closed_exponentialIntro h .oneR rfl
+    (Interpretation.closed_oneIntro h)
+
+example : Interpretation.closedCandidate h (.fixed .top) =
+    Candidates.top (h := h) :=
+  Interpretation.closedCandidate_top h
+
+-- The top introduction is available under an arbitrary linear assumption.
+-- This is a membership result for the semantic top candidate, not an
+-- assumption that every accepted top proof terminates.
+example : (Interpretation.closedCandidate h (.fixed .top)).predicate
+    (.topR : Tree .full h [unitFormula] (.fixed .top)) :=
+  Interpretation.closed_topIntro h [unitFormula]
+
+example : Interpretation.closedCandidate h (.fixed .zero) =
+    Candidates.zero (h := h) :=
+  Interpretation.closedCandidate_zero h
+
+-- The closed additive-zero candidate contains its zero-left elimination.
+example : (Interpretation.closedCandidate h (.fixed .zero)).predicate
+    (Tree.zeroL : Tree .full h
+      (Formula.fixed .zero :: [unitFormula]) (Formula.fixed .zero)) :=
+  Interpretation.closed_zeroLeftMember h [unitFormula]
+
+-- The same rule belongs to an arbitrary saturated candidate at an arbitrary
+-- conclusion, including the maximal candidate for additive top.
+example : Candidates.top.predicate
+    (Tree.zeroL : Tree .full h
+      (Formula.fixed .zero :: [unitFormula]) (Formula.fixed .top)) :=
+  Candidates.Saturated.zeroLeftMember (g := [unitFormula]) (c := .fixed .top)
+    Candidates.top
+
+-- The operationally useful zero-producer cut terminates for every finite
+-- cut-free consumer.
+example : Terminates
+    (Tree.cut (Tree.zeroL : Tree .full h [.fixed .zero] (.fixed .top))
+      (.id : Tree .full h [.fixed .top] (.fixed .top))) :=
+  Tree.zeroL_cutTerminates .id rfl (terminatesOfCutFree .id rfl)
+
+end ClosedConnectiveCandidateTests
+
+namespace ClosedQuantifierCandidateTests
+
+private abbrev sig := ImpredicativeIdentity.signature
+private def h : History sig [] [] [] := .empty
+private abbrev ty : Ty sig.arity := TypeExpr.arrow (.base 0) (.base 0)
+private def unitFormula : Formula sig [] [] (ty :: []) := .fixed .one
+private def identityTerm : Term sig [] ty := .lam (.var .here)
+private def ordinary : History sig [] [] [ty] := .ordinary ty h
+private def universalTree : Tree .full h [] (.all ty unitFormula) :=
+  .allR (.oneR : Tree .full ordinary [] unitFormula)
+private def existentialTree : Tree .full h [] (.ex ty unitFormula) :=
+  .exR identityTerm (.oneR : Tree .full h []
+    (unitFormula.instantiateTerm identityTerm))
+
+example : Interpretation.closedCandidate h (.all ty unitFormula) =
+    Candidates.universal (Interpretation.closedCandidate ordinary unitFormula) :=
+  Interpretation.closedCandidate_all h unitFormula
+
+example : (Interpretation.closedCandidate h (.all ty unitFormula)).predicate
+    universalTree :=
+  Interpretation.closed_allIntro h (g := []) (a := unitFormula)
+    (.oneR : Tree .full ordinary [] unitFormula)
+    (Interpretation.closed_oneIntro ordinary)
+
+private def universalInstance : Candidates.Saturated ordinary unitFormula :=
+  Interpretation.closedCandidate ordinary unitFormula
+private def universalIdentity : Tree .full h
+    [(unitFormula.instantiateTerm (s := ty) identityTerm)]
+    (unitFormula.instantiateTerm (s := ty) identityTerm) := .id
+
+example : Candidates.Tests
+    (Interpretation.closedCandidate h (.all ty unitFormula)).predicate
+    (.allL identityTerm universalIdentity) :=
+  Interpretation.closed_allTermTest h identityTerm universalIdentity
+    (Candidates.identityTest
+      (Candidates.universalTermInstance universalInstance identityTerm).membersTerminate)
+
+example : Interpretation.closedCandidate h (.ex ty unitFormula) =
+    Candidates.existential
+      (fun t : Term sig [] ty =>
+        Interpretation.closedCandidate h (unitFormula.instantiateTerm t)) :=
+  Interpretation.closedCandidate_ex h unitFormula
+
+example : (Interpretation.closedCandidate h (.ex ty unitFormula)).predicate
+    existentialTree :=
+  Interpretation.closed_exIntro h (a := unitFormula) identityTerm
+    (.oneR : Tree .full h [] (unitFormula.instantiateTerm identityTerm))
+    (Interpretation.closed_oneIntro h)
+
+private def predicateHistory : History sig [] [[]] [] :=
+  .predicate [] h
+private def openUnit : Formula sig [] [[]] [] := .fixed .one
+
+example : Interpretation.closedCandidate h (.allPred [] openUnit) =
+    Candidates.universalPredicate
+      (Interpretation.closedPredicateBody h openUnit) :=
+  Interpretation.closedCandidate_allPred h openUnit
+
+private def openedUnit : Tree .full predicateHistory [] openUnit := .oneR
+private theorem openedUnitMember :
+    (Interpretation.closedPredicateBody h openUnit).predicate openedUnit := by
+  change (Candidates.one (h := predicateHistory)).predicate openedUnit
+  exact Candidates.oneIntro
+
+example : (Interpretation.closedCandidate h (.allPred [] openUnit)).predicate
+    (.allPredR (g := []) openedUnit) :=
+  Interpretation.closed_allPredIntro h (g := []) openedUnit openedUnitMember
+
+private def closedUnit : Formula sig [] [] [] := .fixed .one
+private def predicateIdentity : Tree .full h [closedUnit] closedUnit := .id
+private def predicateTest : Candidates.Saturated h closedUnit :=
+  Interpretation.closedCandidate h closedUnit
+
+example : Candidates.Tests
+    (Interpretation.closedCandidate h (.allPred [] openUnit)).predicate
+    (.allPredL closedUnit predicateIdentity) :=
+  Interpretation.closed_allPredTest h (a := openUnit) closedUnit predicateIdentity
+    (Candidates.identityTest
+      (Candidates.universalPredicateInstance
+        (Interpretation.closedPredicateBody h openUnit) closedUnit).membersTerminate)
+
+private def existentialPredicateTree : Tree .full h [] (.exPred [] openUnit) :=
+  .exPredR closedUnit (.oneR : Tree .full h [] (openUnit.instantiatePredicate closedUnit))
+
+private def predicateIdentityConsumer : Tree .full predicateHistory [openUnit]
+    (closedUnit.rename (fun i => .there i)) := .id
+
+example : (Interpretation.closedCandidate h (.exPred [] openUnit)).predicate
+    existentialPredicateTree :=
+  Interpretation.closed_exPredIntro h (a := openUnit) closedUnit
+    (.oneR : Tree .full h [] (openUnit.instantiatePredicate closedUnit))
+    (Interpretation.closed_oneIntro h)
+
+example : Candidates.CheckedTerminating
+    (predicateIdentityConsumer.existentialPredicateInstance
+      (P := []) (G := []) (K := []) (h := h) (g := [])
+      (a := openUnit) (c := closedUnit) closedUnit).tree :=
+  Candidates.Tree.existentialPredicateInstanceTerminates (K := [])
+    (P := []) (G := []) (h := h) (g := [])
+    (body := openUnit) (c := closedUnit)
+    predicateIdentityConsumer closedUnit
+    (.intro rfl (terminatesOfCutFree .id rfl))
+
+example : Interpretation.closedCandidate h (.exPred [] openUnit) =
+    Candidates.existentialPredicate
+      (fun parameter : Interpretation.Parameter h [] => parameter.label)
+      (Interpretation.closedPredicateParameter h openUnit) :=
+  Interpretation.closedCandidate_exPred h openUnit
+
+example : (Interpretation.terminatingParameter (G := []) (K := []) h closedUnit).candidate =
+    Candidates.terminatingCandidate (History.arguments [] h) closedUnit :=
+  Interpretation.terminatingParameter_candidate (G := []) (K := []) h closedUnit
+
+end ClosedQuantifierCandidateTests
 
 -- Universal term and predicate elimination tests use the transported
 -- eigenbody candidate. The concrete cuts below retain their unit resources.
@@ -6842,7 +7095,7 @@ private theorem universalUnitTermTest :
     Candidates.Tests (Candidates.universalTermInstance universalUnitCandidate
       universalUnitTerm).predicate universalUnitConsumer :=
   Candidates.identityTest (Candidates.universalTermInstance universalUnitCandidate
-    universalUnitTerm).normalizing
+    universalUnitTerm).membersTerminate
 private def universalUnitTermCut :
     Tree .full universalHistory [] universalUnitClosed :=
   Tree.cut universalUnitProducer (Tree.allL universalUnitTerm universalUnitConsumer)
@@ -6854,9 +7107,9 @@ example : Terminates universalUnitTermCut :=
       (Candidates.cutFreeMember universalUnitBody rfl rfl))
 
 #eval (do
-  unless universalUnitTermCut.normalizeWithin 8 |>.isSome do
-    throw (IO.userError "universal term elimination did not normalize")
-  IO.println "Universal term introduction and elimination normalize through the transported candidate." : IO Unit)
+  unless universalUnitTermCut.eliminateCutsWithin 8 |>.isSome do
+    throw (IO.userError "universal term elimination did not eliminate all cuts")
+  IO.println "Universal term introduction and elimination terminate through the transported candidate." : IO Unit)
 
 private def universalPredicateTree :
     Tree .full universalPredicateHistory [] universalPredicateBody := .oneR
@@ -6872,7 +7125,7 @@ private theorem universalPredicateTest :
     Candidates.Tests (Candidates.universalPredicateInstance universalPredicateCandidate
       universalUnitOpen).predicate universalPredicateConsumer :=
   Candidates.identityTest (Candidates.universalPredicateInstance universalPredicateCandidate
-    universalUnitOpen).normalizing
+    universalUnitOpen).membersTerminate
 private def universalPredicateCut :
     Tree .full universalHistory [] universalUnitClosed :=
   Tree.cut universalPredicateProducer
@@ -6886,9 +7139,9 @@ example : Terminates universalPredicateCut :=
       (Candidates.cutFreeMember universalPredicateTree rfl rfl))
 
 #eval (do
-  unless universalPredicateCut.normalizeWithin 8 |>.isSome do
-    throw (IO.userError "universal predicate elimination did not normalize")
-  IO.println "Universal predicate introduction and elimination normalize through the transported candidate." : IO Unit)
+  unless universalPredicateCut.eliminateCutsWithin 8 |>.isSome do
+    throw (IO.userError "universal predicate elimination did not eliminate all cuts")
+  IO.println "Universal predicate introduction and elimination terminate through the transported candidate." : IO Unit)
 
 private def existentialTermFamily (t : Term signature [] nat) :
     Candidates.Saturated universalHistory (universalUnitOpen.instantiateTerm t) :=
@@ -6904,7 +7157,7 @@ private theorem existentialTermEvidence :
   refine .mk ?_ ?_
   exact .intro rfl (terminatesOfCutFree .id rfl)
   intro t
-  exact Candidates.identityTest (existentialTermFamily t).normalizing
+  exact Candidates.identityTest (existentialTermFamily t).membersTerminate
 private def existentialTermProducer :
     Tree .full universalHistory [] (.ex nat universalUnitOpen) :=
   Tree.exR universalUnitTerm
@@ -6924,9 +7177,9 @@ example : Terminates candidateExistentialTermCut :=
           (universalUnitOpen.instantiateTerm universalUnitTerm)) rfl rfl))
 
 #eval (do
-  unless candidateExistentialTermCut.normalizeWithin 8 |>.isSome do
-    throw (IO.userError "existential term elimination did not normalize")
-  IO.println "Existential term introduction and elimination normalize through witness tests." : IO Unit)
+  unless candidateExistentialTermCut.eliminateCutsWithin 8 |>.isSome do
+    throw (IO.userError "existential term elimination did not eliminate all cuts")
+  IO.println "Existential term introduction and elimination terminate through witness tests." : IO Unit)
 
 private def existentialPredicateFamily
     (v : Formula signature [nat] [] [nat]) :
@@ -6943,7 +7196,7 @@ private theorem existentialPredicateEvidence :
   refine .mk ?_ ?_
   exact .intro rfl (terminatesOfCutFree .id rfl)
   intro v
-  exact Candidates.identityTest (existentialPredicateFamily v).normalizing
+  exact Candidates.identityTest (existentialPredicateFamily v).membersTerminate
 private def existentialPredicateProducer :
     Tree .full universalHistory [] (.exPred [nat] universalPredicateBody) :=
   Tree.exPredR (a := universalPredicateBody) universalUnitOpen
@@ -6971,9 +7224,9 @@ example : Terminates candidateExistentialPredicateCut :=
           (universalPredicateBody.instantiatePredicate universalUnitOpen)) rfl rfl))
 
 #eval (do
-  unless candidateExistentialPredicateCut.normalizeWithin 8 |>.isSome do
-    throw (IO.userError "existential predicate elimination did not normalize")
-  IO.println "Existential predicate introduction and elimination normalize through open-formula witness tests." : IO Unit)
+  unless candidateExistentialPredicateCut.eliminateCutsWithin 8 |>.isSome do
+    throw (IO.userError "existential predicate elimination did not eliminate all cuts")
+  IO.println "Existential predicate introduction and elimination terminate through open-formula witness tests." : IO Unit)
 
 end Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tests
 
@@ -6992,6 +7245,20 @@ private def universal : Tree .full h [] ImpredicativeIdentity.poly :=
 private theorem universalTerminates : Terminates universal :=
   (universalPredicateTerminates_iff (g := []) (d := []) body ImpredicativeIdentity.poly continuation 1 64 rfl rfl).mpr
     (.intro 64 rfl)
+private theorem chainFragment (n : Nat) :
+    LinearQuantifiedCuts.Fragment (ImpredicativeIdentity.chain n).shape := by
+  induction n with
+  | zero => exact True.intro
+  | succ n ih => exact .intro trivial (.intro ih trivial)
+
+example : Exists fun checkedRun =>
+    universal.eliminateCutsWithin (LinearQuantifiedCuts.cost universal.shape) = some checkedRun := by
+  apply LinearQuantifiedCuts.eliminateCutsWithin_cost
+  . exact rfl
+  . exact .intro (.intro trivial trivial) (.intro (chainFragment 2) trivial)
+
+example : Not (LinearQuantifiedCuts.Fragment (.contract .id)) := fun bad => bad
+
 private def existentialBody : Tree .full (.predicate [] h) [atom] (.fixed .top) := .cut .id .topR
 private def existential : Tree .full h [] (.fixed .top) := Tree.cut (.exPredR (a := atom) ImpredicativeIdentity.poly
   (ImpredicativeIdentity.chain 2)) (.exPredL (g := []) (c := .fixed .top) existentialBody)
@@ -7021,14 +7288,23 @@ example : TransportBoundary.commutingImage.sweep.val =
   TransportBoundary.commutingIdentityTransport
 
 #eval (do
-  let up := universal.normalizeAccessible rfl (terminatesAccessible _ universalTerminates)
-  let ep := existential.normalizeAccessible rfl (terminatesAccessible _ existentialTerminates)
-  let ut := termUniversal.normalizeAccessible rfl (terminatesAccessible _ termUniversalTerminates)
-  let et := termExistential.normalizeAccessible rfl (terminatesAccessible _ termExistentialTerminates)
+  let up := universal.eliminateCutsOfAccessible rfl (terminatesAccessible _ universalTerminates)
+  let ep := existential.eliminateCutsOfAccessible rfl (terminatesAccessible _ existentialTerminates)
+  let ut := termUniversal.eliminateCutsOfAccessible rfl (terminatesAccessible _ termUniversalTerminates)
+  let et := termExistential.eliminateCutsOfAccessible rfl (terminatesAccessible _ termExistentialTerminates)
   unless up.val.check && !up.val.hasCut && ep.val.check && !ep.val.hasCut &&
       ut.val.check && !ut.val.hasCut && et.val.check && !et.val.hasCut do
-    throw (IO.userError "normalized quantifier instances failed")
-  IO.println "All four principal quantifiers normalize active premises; recursive identity transport checked." : IO Unit)
+    throw (IO.userError "cut-free quantifier instances failed")
+  IO.println "All four principal quantifiers handle active premises; recursive identity transport checked." : IO Unit)
+#eval (do
+  let a := universal.eliminateCuts rfl
+  let b := existential.eliminateCuts rfl
+  let c := termUniversal.eliminateCuts rfl
+  let d := termExistential.eliminateCuts rfl
+  unless a.val.check && !a.val.hasCut && b.val.check && !b.val.hasCut &&
+      c.val.check && !c.val.hasCut && d.val.check && !d.val.hasCut do
+    throw (IO.userError "total cut elimination failed on a quantified cut")
+  IO.println "Total elimination passed all four principal quantifier cuts." : IO Unit)
 end Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.QuantifierTests
 
 namespace Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate
@@ -7069,8 +7345,8 @@ private theorem factResourceAccepted : factResource.check = true := by
 
 example : (Candidates.cutFreeCandidate h (.fixed (.equal t t))).predicate
     factResource <->
-      Candidates.Normal factResource :=
-  Candidates.cutFreeCandidate_member_iff_normal factResource factResourceAccepted
+      Candidates.CheckedTerminating factResource :=
+  Candidates.cutFreeCandidate_member_iff_terminating factResource factResourceAccepted
 
 private def rawFactFormula : Formula sig [] [] [s] :=
   Formula.fact (.equal t t)
@@ -7094,11 +7370,395 @@ example : (Interpretation.interpretation rawFactFormula
     equalityAccepted resourceMember
 
 #eval (do
-  unless factResource.normalizeWithin 2 |>.isSome do
-    throw (IO.userError "fixed fact resource did not normalize")
-  IO.println "Fixed equality evidence and its resource-carrying constructor are accepted by the cut-free candidate." : IO Unit)
+  unless factResource.eliminateCutsWithin 2 |>.isSome do
+    throw (IO.userError "fixed fact resource did not eliminate all cuts")
+  IO.println "Fixed equality evidence and its resource-carrying constructor belong to the closed semantic fixed-leaf interpretation." : IO Unit)
 
 end Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.FixedCandidateTests
+
+namespace Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.CostTests
+open ImpredicativeIdentity
+
+private abbrev h : History signature [] [] [] := .empty
+private abbrev box := Formula.bang poly
+private abbrev openProof := Tree .full h [box] poly
+
+-- A single open box supplies both the operator and the argument of
+-- impredicative self-application. Neither call is eliminated by weakening.
+private def twice : Tree .full h [box] poly :=
+  .contract (.derelict (.allPredL poly (.lolliL (.derelict .id) .id)))
+
+private def tower : Nat -> openProof
+  | 0 => .derelict .id
+  | n+1 => .cut (.promote (tower n)) twice
+
+private theorem accepted (n) : (tower n).check = true := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    change ((true && (tower n).check) && true) = true
+    rw [ih]; rfl
+
+private theorem safe (n) : Cost.MELL.Safe (tower n).shape := by
+  induction n with
+  | zero => trivial
+  | succ n ih => exact .intro (.intro rfl ih) (.intro trivial trivial)
+
+example (n) : Acc Next (tower n) := Cost.MELL.accessible _ (accepted n) (safe n)
+
+-- The result is tested at a witness containing predicate quantification.
+private def closeTower (n : Nat) : Proof := .cut (.promote identity) (tower n)
+
+private theorem closedOk (n) : (closeTower n).check = true := by
+  change (true && (tower n).check) = true
+  rw [accepted]; rfl
+
+private theorem closedSafe (n) : Cost.MELL.Safe (closeTower n).shape :=
+  .intro (.intro rfl trivial) (safe n)
+
+example (n) : Exists fun fuel => (closeTower n).eliminateCutsWithin fuel =
+    some (Cost.MELL.eliminateCuts _ (closedOk n) (closedSafe n)) :=
+  Cost.MELL.agreement _ _ _
+
+-- Contraction may capture multiple indistinguishable occurrences.
+private def pair : Tree .full h [box, box] (.tensor poly poly) :=
+  .tensorR (.derelict .id) (.derelict .id)
+private def duplicate : Tree .full h [box, box]
+    (.tensor (.tensor poly poly) (.tensor poly poly)) :=
+  .cut (.promote pair) (.contract (.derelict (.exchange (.swap _ _ _) (.derelict
+    (.exchange (.swap _ _ _) (.tensorR .id .id))))))
+
+private theorem duplicateSafe : Cost.MELL.Safe duplicate.shape :=
+  .intro (.intro rfl (.intro trivial trivial)) (.intro trivial trivial)
+
+-- The all-constructor finite bound alone also holds outside this fragment.
+private def other : Tree .full h [box] (.conj poly poly) := .withR twice twice
+example : Cost.FiniteCost (Cost.eval other.shape (fun _ => Cost.Value.empty)) :=
+  Cost.finite other
+example : Not (Cost.MELL.Safe other.shape) := fun bad => bad
+
+#eval (do
+  let a := Cost.MELL.eliminateCuts (tower 6) (accepted _) (safe _)
+  let b := Cost.MELL.eliminateCuts (closeTower 6) (closedOk _) (closedSafe _)
+  let c := Cost.MELL.eliminateCuts duplicate rfl duplicateSafe
+  unless a.val.check && b.val.check && c.val.check &&
+      !(a.val.hasCut || b.val.hasCut || c.val.hasCut) do
+    throw (IO.userError "cost-based cut elimination failed")
+  IO.println "Open and closed impredicative contractions and repeated captures terminate without fuel." : IO Unit)
+
+private abbrev u : Formula signature [] [] [] := .fixed .one
+private abbrev param : Formula signature [] [[]] [] := .pred .here Term.var
+private abbrev body := Formula.tensor param (.lolli param (.fixed .one))
+private abbrev package := Formula.exPred [] body
+private def makePackage : Tree .full h [] package :=
+  .exPredR u (.tensorR .oneR (.lolliR .id))
+private def openPackage : Tree .full h [package] u :=
+  .exPredL (.tensorL (.exchange (.swap _ _ _) (.lolliL .id .id)))
+private def consumePackage : Tree .full h [.bang package] u := .derelict openPackage
+private def reusePackage : Tree .full h [] (.tensor u u) :=
+  .cut (.promote makePackage)
+    (.contract (SplitUse.branches consumePackage consumePackage))
+private theorem reuseSafe : Cost.MELL.Safe reusePackage.shape :=
+  .intro (.intro rfl (.intro trivial trivial))
+    (.intro (.intro trivial trivial) (.intro trivial trivial))
+
+#eval (do
+  let t := Cost.MELL.eliminateCuts reusePackage rfl reuseSafe
+  unless t.val.check && !t.val.hasCut do
+    throw (IO.userError "duplicated existential package did not eliminate all cuts")
+  IO.println "Both copies of the existential package open and apply their functions." : IO Unit)
+
+-- Rewriting identity can expose a promotion. The source has zero initial
+-- charge while the very next sweep has a positive charge.
+private def selfBox : InstanceTree h [] (.bang u) (.bang u) :=
+  .substitute (P := []) (.bang u) Term.var Term.var (Replacement.identity [] [])
+    (fun v => nomatch v)
+private def exposeBox : Tree .full h [.bang u] u :=
+  .cut (.rewrite selfBox .id) (.weaken .oneR)
+
+private abbrev neutral : Cost.Env := fun _ => Cost.Value.empty
+
+example : exposeBox.check = true := rfl
+example : Cost.Bound (Cost.eval exposeBox.shape neutral) 0 := by
+  change Cost.Bound (Cost.Value.pay (Cost.Value.pay Cost.Value.empty Cost.Value.empty)
+    Cost.Value.empty) 0
+  rw [Cost.pay_empty, Cost.pay_empty]
+  exact Cost.empty_bound
+
+private theorem tickPay {x y : Cost.Value} {i j : Nat}
+    (l : x.has (.tick i)) (r : y.has (.tick j)) :
+    (Cost.Value.pay x y).has (.tick (i+j)) :=
+  .intro i (.intro j (.intro l (.intro r rfl)))
+
+private theorem tickUnit : Cost.Value.unit.has (.tick 1) := .inr rfl
+
+example : Not (Cost.Bound (Cost.eval exposeBox.sweep.val.shape neutral) 0) := by
+  rw [Tree.shape_sweep exposeBox rfl]
+  intro cap
+  have h := cap 1 (tickPay
+    (tickPay tickUnit (Cost.Value.base _)) Cost.Value.empty.base)
+  exact Nat.not_succ_le_zero 0 h
+
+example : Terminates exposeBox := .intro 6 rfl
+
+-- A larger, unchanged alternative can mask a strict decrease in its sibling.
+private abbrev big := Formula.bang (.bang (.bang u))
+private def spendBranch : Tree .full h [big] big :=
+  .cut (.promote (.oneR (g := h))) (.contract (.weaken (.weaken .id)))
+private def fixedBranch : Tree .full h [u] big :=
+  .oneL (.promote (.promote (.promote .oneR)))
+private def mask : Tree .full h [.plus big u] big := .plusL spendBranch fixedBranch
+example : mask.check = true := rfl
+
+private theorem spendDecreases : Cost.Decreases spendBranch.shape spendBranch.shape.sweep := by
+  rw [show spendBranch.shape = .cut (.promote [] .oneR)
+      (.contract (.weaken (.weaken .id))) from rfl, Skeleton.cut_sweep_free rfl rfl]
+  exact Cost.contraction (.oneR (g := h))
+    (.weaken (A := u) (.weaken (A := u) (.id (A := big) (g := h))))
+
+private theorem maskBound : Cost.Bound (Cost.eval mask.shape neutral) 3 := by
+  have left : Cost.Bound (Cost.eval spendBranch.shape neutral) 3 :=
+    (Cost.unit_bound.pay Cost.empty_bound).pay
+      ((Cost.unit_bound.pay Cost.empty_bound).pay
+        ((Cost.unit_bound.pay Cost.empty_bound).pay Cost.empty_bound))
+  have right : Cost.Bound (Cost.eval fixedBranch.shape neutral) 3 :=
+    Cost.empty_bound.pay (Cost.unit_bound.pay (Cost.unit_bound.pay
+      (Cost.unit_bound.pay Cost.empty_bound)))
+  have eq (tag : Cost.Token -> Cost.Token) (no : forall t, Not (tag t = .tick 0)) :
+      Cost.Value.project tag Cost.Value.empty = Cost.Value.empty := by
+    apply Cost.Value.ext _ (Cost.Value.bottom _)
+    rintro t (rfl | a)
+    . exact Cost.Value.empty.base
+    . cases a with
+      | inl l => exact False.elim (no t l)
+      | inr r => cases r
+  have l := eq .left (fun _ h => by cases h)
+  have r := eq .right (fun _ h => by cases h)
+  change Cost.Bound (Cost.Value.pay Cost.Value.empty (Cost.Value.join
+    (Cost.eval spendBranch.shape (Cost.push (Cost.Value.project .left Cost.Value.empty) neutral))
+    (Cost.eval fixedBranch.shape (Cost.push (Cost.Value.project .right Cost.Value.empty) neutral)))) 3
+  rw [l, r, Cost.pay_empty, show Cost.push Cost.Value.empty neutral = neutral by
+    funext i; cases i <;> rfl]
+  exact fun i h => h.elim (left i) (right i)
+
+example : Not (Cost.Decreases mask.shape mask.shape.sweep) := by
+  intro d
+  let .intro n (.intro lt bound) := d.strict maskBound
+  have three := tickPay tickUnit (tickPay tickUnit (tickPay tickUnit Cost.Value.empty.base))
+  have right : (Cost.eval fixedBranch.shape
+      (Cost.push (Cost.Value.project .right Cost.Value.empty) neutral)).has (.tick 3) :=
+    tickPay (Cost.Value.base _) three
+  have bad := bound 3 (tickPay Cost.Value.empty.base (y := Cost.Value.join _ _)
+    (j := 3) (.inr right))
+  omega
+
+-- Compare the new cuts in each alternative independently. This works
+-- even though the preceding regression rules out a whole-tree drop.
+private theorem localSpend : Cost.LocalDecrease spendBranch.shape spendBranch.shape.sweep := by
+  have d := spendDecreases
+  rw [<- Tree.shape_sweep spendBranch rfl] at d |-
+  exact Cost.localOfStrict _ d
+
+example : Cost.LocalDecrease mask.shape mask.shape.sweep :=
+  localSpend.plusL (Cost.localOfFree fixedBranch.shape (q := fixedBranch.shape.sweep) rfl)
+
+example : Cost.LocalDecrease (Tree.withR spendBranch spendBranch).shape
+    (Tree.withR spendBranch spendBranch).shape.sweep := localSpend.withR localSpend
+
+-- The selected box travels through an exchange, a case split and a
+-- second exchange on both sides. Only the first branch copies it.
+private def source : Tree .full h [] (.bang u) := .promote .oneR
+private def copyInput : Tree .full h [.bang u, .bang u, u] u :=
+  .weaken (.derelict (.oneL .id))
+private def useInput : Tree .full h [u, u] u := .oneL .id
+private def swapped : Tree .full h [.bang u, .plus u u] u :=
+  .exchange (.swap _ _ _) (.plusL
+    (.exchange (.swap _ _ _) (.contract copyInput))
+    (.exchange (.swap _ _ _) (.derelict useInput)))
+
+private theorem routed : Cost.LocalRoute source.shape swapped.shape 0 := by
+  apply Cost.LocalRoute.exchange source (r := .swap)
+  apply Cost.LocalRoute.plusL source (i := 0)
+  . apply Cost.LocalRoute.exchange source (r := .swap)
+    exact Cost.LocalRoute.contract (.oneR (g := h)) copyInput rfl rfl rfl rfl
+  . apply Cost.LocalRoute.exchange source (r := .swap)
+    exact Cost.LocalRoute.derelict (.oneR (g := h)) useInput rfl rfl rfl rfl
+
+example : Cost.LocalDecrease (Tree.cut source swapped).shape
+    (Tree.cut source swapped).sweep.val.shape := by
+  rw [Tree.shape_sweep _ rfl, Tree.shape, Skeleton.cut_sweep_free rfl rfl]
+  exact (Cost.LocalRoute.atHead (p := source.shape) (fun bad => by cases bad)).mp routed
+
+#eval (do
+  let t := (tower 5).eliminateCuts (accepted 5)
+  let a := mask.eliminateCuts rfl
+  let b := exposeBox.eliminateCuts rfl
+  let c := (Tree.cut source swapped).eliminateCuts rfl
+  unless t.val.check && !t.val.hasCut && a.val.check && !a.val.hasCut &&
+      b.val.check && !b.val.hasCut && c.val.check && !c.val.hasCut do
+    throw (IO.userError "total elimination failed on reusable or branching cuts")
+  IO.println "Total elimination passed nested contractions and both cost counterexamples." : IO Unit)
+end Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.CostTests
+
+namespace Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.BranchInteractionTests
+
+private abbrev sig := ImpredicativeIdentity.signature
+private def h : History sig [] [] [] := .empty
+private abbrev u : Formula sig [] [] [] := .fixed .one
+private abbrev f : Formula sig [] [] [] := .lolli u u
+
+-- Each leaf consumes the same open function in a different way. One applies
+-- it, the other returns the box. The producer captures a reusable assumption.
+private def producer : Tree .full h [.bang f] f := .derelict .id
+private def call : Tree .full h [.bang f, u] u := .derelict (.lolliL .id .id)
+private def keep : Tree .full h [.bang f] (.bang f) := .id
+
+example : Terminates (.cut (.promote producer) (.contract (SplitUse.branches call keep))) := by
+  apply (SplitUse.contractBranches_iff producer call keep rfl rfl rfl).mpr
+  exact .intro (.intro 12 rfl) ((terminatesCutRightIdentity_iff _).mpr (terminatesOfCutFree _ rfl))
+
+-- The shared alternatives may each use both copies.
+private def twice : Tree .full h [.bang f, .bang f, u] u :=
+  .derelict (.lolliL call .id)
+private def choose : Tree .full h [.bang f, .bang f, u] (.fixed .top) := .topR
+
+example : Terminates (.cut (.promote producer) (.contract (.withR twice choose))) := by
+  apply (SharedUse.contractWith_iff producer twice choose rfl rfl rfl).mpr
+  exact .intro (.intro 40 rfl) (.intro 16 rfl)
+
+-- Two nested splits form three tests, with no constraint on the candidate.
+example {a : Formula sig [] [] []} (x : Candidates.Saturated h a) :
+    Candidates.Tests (Candidates.exponential x).predicate
+      (.contract (SplitUse.branches (.contract (SplitUse.branches .id .id)) .id)) := by
+  have leaf := Candidates.identityTest (Candidates.exponential x).membersTerminate
+  exact SplitUse.contractTest x _ _ (SplitUse.contractTest x _ _ leaf leaf) leaf
+
+-- Testing a contraction on promoted generators recovers a test applicable
+-- to any boxed member, including one whose last rule is not promotion.
+example {a b d g} (x : Candidates.Saturated h a) (q : Tree .full h (.bang a :: .bang a :: d) b)
+    (nq : Candidates.CheckedTerminating q) (diagonal : forall {j} (v : Tree .full h j a),
+      reusable j = true -> x.predicate v -> Terminates (twoUseInteraction (.promote v) (.promote v) q))
+    (p : Tree .full h g (.bang a)) (pm : (Candidates.exponential x).predicate p) :
+    Terminates (.cut p (.contract q)) :=
+  ((SplitUse.contractTest_iff x q).mpr (.intro nq diagonal)).2 p pm
+
+-- The same box supplies both function calls. The first return value is the
+-- second argument. The domain candidate and argument may be arbitrary.
+example {a b d e} (x : Candidates.Saturated h a) (arg : Tree .full h d a)
+    (k : Tree .full h (a :: e) b) (m : x.predicate arg) (t : Candidates.Tests x.predicate k) :
+    Terminates (.cut (.promote (.lolliR (.id : Tree .full h [a] a)))
+      (.contract (IteratedApplication.twice arg k))) :=
+  IteratedApplication.terminates x .id arg k rfl (.intro rfl (fun p hp => x.rightIdentityMember p hp)) m t
+
+-- An application and its continuation can both contain active cuts.
+-- The result stays in the same candidate with either evaluation spelling.
+example {g d e a b c} (x : Candidates.Saturated h c) (body : Tree .full h (a :: g) b)
+    (arg : Tree .full h d a) (k : Tree .full h (b :: e) c)
+    (ab : body.check = true) (aa : arg.check = true) (ak : k.check = true) :
+    x.predicate (.cut (.lolliR (.cut (.id : Tree .full h [a] a) body))
+        (.lolliL arg (.cut (.id : Tree .full h [b] b) k))) <->
+      x.predicate (.cut (.cut arg (.cut (.id : Tree .full h [a] a) body))
+        (.cut (.id : Tree .full h [b] b) k)) := by
+  apply FunctionInteraction.applicationMember_iff <;> simp [Tree.check, fullMode, ab, aa, ak]
+
+-- The function may capture reusable assumptions. Membership of the box
+-- supplies the application law and the check on those captures.
+example {g a b d e} (x : Candidates.Saturated h a) (y : Candidates.Saturated h b)
+    (body : Tree .full h (a :: g) a) (arg : Tree .full h d a) (k : Tree .full h (a :: e) b)
+    (boxed : (Candidates.exponential (Candidates.implication x x)).predicate (.promote (.lolliR body)))
+    (argMember : x.predicate arg) (acceptsResult : Candidates.FunctionBody x y k) :
+    y.predicate (.cut (.promote (.lolliR body)) (.contract (IteratedApplication.twice arg k))) :=
+  IteratedApplication.boxedFunctionMember x y body arg k boxed argMember acceptsResult
+
+-- A concrete successful contraction lies outside the local size argument.
+-- The first residual has the same producer and a consumer with a live cut.
+example : Not (DescendingInteraction (.promote [] (.lolliR .id))
+    (.contract (IteratedApplication.twice (.id : Tree .full h [u] u) .id).shape)) := by
+  intro descent
+  have first := descent.1
+  cases first with
+  | inl value => cases value with | box child => cases child
+  | inr other =>
+    cases other with
+    | inl neutral => exact neutral
+    | inr sizes =>
+      cases sizes.2 with
+      | inl small => exact Nat.lt_irrefl _ small
+      | inr measured => cases measured.1
+
+-- Equal-looking occurrences may exchange positions in a realizer.
+example {a b} (x : Candidates.Saturated h b) (p : Tree .full h [a, a] b) :
+    x.predicate (.exchange (.swap a a []) p) <-> x.predicate p :=
+  x.exchangeMember_iff _ p
+
+-- Both later suppliers fill captures introduced by the preceding one.
+private def captured : Tree .full h [.bang u] u := .derelict .id
+private def twiceUnit : Tree .full h [.bang u, .bang u] (.tensor u u) :=
+  .tensorR (.derelict .id) (.derelict .id)
+
+private def fillCaptures : SharedUse.Substitutions h [.bang u] [] :=
+  .supply (.supply (.supply .empty (.promote captured)) (.promote captured)) (.promote .oneR)
+
+example : (fillCaptures.apply (.contract twiceUnit)).check = true := rfl
+example : Terminates (fillCaptures.apply (.contract twiceUnit)) := .intro 64 rfl
+
+-- A final observer may have side resources and an unrelated conclusion.
+example {a b t c out d} (I : Contextual.Assignment h)
+    (q : Tree .full h [.bang a, .bang a] c) (v : Contextual.GeneratorValid I q)
+    (p : Tree .full h [.bang b] a) (r : Tree .full h [.bang t] b) (w : Tree .full h [] t)
+    (mp : (I (.bang a)).predicate (.promote p)) (mr : (I (.bang b)).predicate (.promote r))
+    (mw : (I (.bang t)).predicate (.promote w)) (observer : Tree .full h (c :: d) out)
+    (test : Candidates.Tests (I c).predicate observer) :
+    Terminates (.cut (.cut (.promote w) (.cut (.promote r) (.cut (.promote p) (.contract q)))) observer) := by
+  let s : SharedUse.Substitutions h [.bang a] [] :=
+    .supply (.supply (.supply .empty (.promote p)) (.promote r)) (.promote w)
+  apply test.2 _ (Contextual.contractUnderSubstitutions q v s _ _)
+  . exact .intro (.intro (.intro trivial mp) mr) mw
+  . exact .intro (.intro (.intro trivial (.promote p rfl)) (.promote r rfl)) (.promote w rfl)
+
+-- This accepted cut-free proof of a box ends in dereliction.
+-- It witnesses the present boundary on substitution at a reusable formula.
+example : Not (Contextual.AdmissibleInput (Tree.derelict (.id : Tree .full h [.bang u] (.bang u)))) := by
+  intro supplied
+  cases supplied 0 rfl with
+  | inl eq => cases eq
+  | inr gen =>
+    let .intro _ (.intro body eq) := gen.1 u rfl
+    cases eq
+
+-- Construct the premise as well. This test has no premise-validity
+-- hypothesis, and quantifies over every supported substitution sequence.
+example (I : Contextual.Assignment h) (box : I (.bang u) = Candidates.exponential (I u)) :
+    Contextual.GeneratorValid I
+      (.promote (.contract (.weaken (.weaken (.oneR : Tree .full h [] u)))) :
+        Tree .full h [.bang u] (.bang u)) := by
+  have unit : Contextual.GeneratorValid I (.oneR : Tree .full h [] u) := by
+    intro _ s good _
+    exact Contextual.valid_emptyContext I _ ((I u).closedValueMember .oneR rfl .one) s good
+  let w := Tree.weaken (A := u) (.oneR : Tree .full h [] u)
+  have v : Contextual.GeneratorValid I w := by intro _ s ok gs; exact unit.weaken s ok gs
+  have two : Contextual.GeneratorValid I (.weaken (A := u) w) := by intro _ s ok gs; exact v.weaken s ok gs
+  have one : Contextual.GeneratorValid I (.contract (.weaken (A := u) w)) := by
+    intro _ s ok gs; exact two.contract s ok gs
+  intro _ s ok gs
+  exact one.promote rfl box s ok gs
+
+-- The first identity supplier can have a non-introduction head. Its
+-- contextual witness is constructed here, including all future capture cuts.
+example (I : Contextual.Assignment h)
+    (pre : SharedUse.Substitutions h [.bang u] [.bang u]) (waits : Contextual.OnlyExchanges pre) :
+    Contextual.GeneratorValid I (.cut (Tree.weaken (A := u) (.promote (.oneR : Tree .full h [] u)))
+      (pre.apply (.id : Tree .full h [.bang u] (.bang u)))) := by
+  let closed := Tree.promote (.oneR : Tree .full h [] u)
+  have seed : Contextual.GeneratorValid I closed := by
+    intro _ s good _
+    exact Contextual.valid_emptyContext I _ ((I _).closedValueMember closed rfl (.box .one)) s good
+  have input : Contextual.GeneratorValid I (.weaken (A := u) closed) := by
+    intro _ s ok gs; exact seed.weaken s ok gs
+  intro _ s ok gs
+  exact Contextual.identitySubstitution _ input pre waits s ok gs
+
+end Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.BranchInteractionTests
 
 namespace Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.PureFactCandidateTests
 
@@ -7141,12 +7801,65 @@ example : (Interpretation.interpretation (Formula.fact equalityFact)
       equalityAccepted resourceMember)
 
 private def continuation : Tree .full h [.fact equalityFact] (.fact equalityFact) := .id
-private theorem continuationNormal : Candidates.Normal continuation :=
+private theorem continuationRun : Candidates.CheckedTerminating continuation :=
   .intro rfl (terminatesOfCutFree .id rfl)
+
+example : Interpretation.closedCandidate h (Formula.fact equalityFact) =
+    Candidates.factCandidate (h := h) (f := equalityFact) :=
+  Interpretation.closedCandidate_fact h equalityFact
 
 example : Candidates.Tests (Candidates.factCandidate equalityFact).predicate
     (.factL equalityFact continuation) :=
-  Candidates.factLeftTest continuation continuationNormal
+  Candidates.factLeftTest continuation continuationRun
+
+example : Candidates.Tests
+    (Interpretation.closedCandidate h (Formula.fact equalityFact)).predicate
+    (.factL equalityFact continuation) :=
+  Interpretation.closed_factLeftTest h equalityFact continuation continuationRun
+
+example {d c} (q : Tree .full h
+    (.fact equalityFact :: .fact equalityFact :: d) c)
+    (test : Candidates.FactTwoUseTest equalityFact q) :
+    Candidates.Tests (Candidates.factCandidate equalityFact).predicate
+      (.contractFact equalityFact q) :=
+  Candidates.factContractTest q test
+
+example {d c} (q : Tree .full h
+    (.fact equalityFact :: .fact equalityFact :: d) c)
+    (test : Candidates.FactTwoUseTest equalityFact q) :
+    Candidates.Tests
+      (Interpretation.closedCandidate h (Formula.fact equalityFact)).predicate
+      (.contractFact equalityFact q) :=
+  Interpretation.closed_factContractTest h equalityFact q test
+
+example {d c} (q : Tree .full h
+    (.fact equalityFact :: .fact equalityFact :: d) c) (checkedRun : Candidates.CheckedTerminating q) :
+    Candidates.Tests
+      (Interpretation.closedCandidate h (Formula.fact equalityFact)).predicate
+      (.contractFact equalityFact q) :=
+  Interpretation.closed_factContractTestOfTerminating h equalityFact q checkedRun
+
+example {a b : Formula sig [] [] _} (x : Candidates.Saturated h b) :
+    x.predicate (.lolliL (.id : Tree .full h [a] a) (.id : Tree .full h [b] b)) :=
+  x.neutralMember _ rfl (.intro rfl trivial)
+
+example (x : Candidates.Saturated h (.fact equalityFact)) : x.predicate evidence :=
+  x.closedValueMember evidence equalityAccepted .evidence
+
+example : Not (NeutralCuts.Head (.allPredR .id)) := fun bad => bad
+
+private def twiceBoxed : Tree .full h [] (.bang (.bang (.fixed .one))) :=
+  .promote (.promote .oneR)
+
+example {d c} (q : Tree .full h
+    (.bang (.bang (.fixed .one)) :: .bang (.bang (.fixed .one)) :: d) c)
+    (checkedRun : Candidates.CheckedTerminating q) : Terminates (.cut twiceBoxed (.contract q)) :=
+  ClosedValueCuts.cutTerminates twiceBoxed (.box (.box .one)) rfl _ checkedRun.1
+    (UnarySweep.contract.terminates q checkedRun.2)
+
+example {g d c} (p : Tree .full h g (.fixed .one)) (member : Candidates.one.predicate p)
+    (q : Tree .full h (.fixed .one :: d) c) (checkedRun : Candidates.CheckedTerminating q) :
+    Terminates (.cut p q) := (Candidates.oneTestOfTerminating q checkedRun).2 p member
 
 private def evidenceElimination : Tree .full h [.fact equalityFact] (.fact equalityFact) :=
   .cut evidence (.factL equalityFact continuation)
@@ -7154,11 +7867,164 @@ private def resourceElimination : Tree .full h [.fact equalityFact] (.fact equal
   .cut resourceProof (.factL equalityFact continuation)
 
 #eval (do
-  unless (evidenceElimination.normalizeWithin 8).isSome do
+  unless (evidenceElimination.eliminateCutsWithin 8).isSome do
     throw (IO.userError "pure fact evidence did not eliminate through factL")
-  unless (resourceElimination.normalizeWithin 8).isSome do
+  unless (resourceElimination.eliminateCutsWithin 8).isSome do
     throw (IO.userError "resource-carrying fact did not eliminate through factL")
-  IO.println "Pure fact evidence and resource-carrying facts pass the factL candidate test and normalize." : IO Unit)
+  IO.println "Closed facts use the semantic candidate and its factL test through the actual interpretation." : IO Unit)
+
+private def twoUseContinuation :
+    Tree .full h [.fact equalityFact, .fact equalityFact] (.fact equalityFact) :=
+  .factL equalityFact (.factL equalityFact (.facts equality))
+private def contractionConsumer : Tree .full h [.fact equalityFact] (.fact equalityFact) :=
+  .contractFact equalityFact twoUseContinuation
+private def evidenceContraction :
+    Tree .full h [] (.fact equalityFact) :=
+  .cut evidence contractionConsumer
+private def resourceContraction :
+    Tree .full h [] (.fact equalityFact) :=
+  .cut resourceProof contractionConsumer
+
+example : Acc Next evidenceContraction :=
+  ClosedValueCuts.accessible evidenceContraction
+    (by simp [evidenceContraction, evidence, contractionConsumer, twoUseContinuation,
+      Tree.check, fullMode, equalityAccepted]) (And.intro .evidence trivial)
+
+#eval (do
+  unless (evidenceContraction.eliminateCutsWithin 12).isSome do
+    throw (IO.userError "pure fact evidence did not contract through contractFact")
+  unless (resourceContraction.eliminateCutsWithin 12).isSome do
+    throw (IO.userError "resource-carrying fact did not contract through contractFact")
+  IO.println "Closed facts reduce through reusable contractFact for both seed forms." : IO Unit)
+
+-- Nonempty evidence prefixes can fill, duplicate, or discard a captured
+-- equality assumption before the resulting proof is promoted.
+example {fs} (I : Contextual.Assignment h) (box : I (.bang (.fixed .one)) = Candidates.exponential (I (.fixed .one)))
+    (p : FactTree h.terms fs equalityFact) (m : (I (.fact equalityFact)).predicate (.facts p)) :
+    (I (.bang (.fixed .one))).predicate
+      (.cut (.facts p) (.promote (.contractFact equalityFact (.factL equalityFact (.factL equalityFact resource))))) := by
+  have unit : Contextual.GeneratorValid I resource := by
+    intro _ s good _
+    exact Contextual.valid_emptyContext I _ ((I _).closedValueMember resource rfl .one) s good
+  let dropped := Tree.factL equalityFact resource
+  have left : Contextual.GeneratorValid I dropped := by intro _ s ok gs; exact unit.factL equalityFact s ok gs
+  have both : Contextual.GeneratorValid I (.factL equalityFact dropped) := by
+    intro _ s ok gs; exact left.factL equalityFact s ok gs
+  have one : Contextual.GeneratorValid I (.contractFact equalityFact (.factL equalityFact dropped)) := by
+    intro _ s ok gs; exact both.contractFact equalityFact s ok gs
+  have v : Contextual.GeneratorValid I (.promote (.contractFact equalityFact (.factL equalityFact dropped))) := by
+    intro _ s ok gs; exact one.promote rfl box s ok gs
+  exact v (.supply .empty (.facts p)) (.intro trivial m) (.intro trivial (.facts p))
+
+private abbrev atomFact : Formula sig [] [] [s] := .fact equalityFact
+private def twoInputs : FactTree h.terms [equalityFact, equalityFact] equalityFact := .hyp .head
+private def openEvidence : Tree .full h [atomFact, atomFact] atomFact := .facts twoInputs
+private def copied : Tree .full h [atomFact, atomFact] (.tensor atomFact atomFact) :=
+  .cut openEvidence (.contractFact equalityFact (.tensorR .id .id))
+
+-- Copying the two-assumption producer exposes two cuts. The bound is sharp.
+example : copied.check = true := rfl
+example : EvidenceCost.work copied.shape = 3 := rfl
+example : (copied.reduce 2).val.hasCut = true := rfl
+example : (copied.reduce 3).val.hasCut = false :=
+  EvidenceCost.terminatesWithin copied rfl (.intro (.intro 1 rfl)
+    (.intro trivial (.intro trivial trivial))) 3 (Nat.le_refl 3)
+
+example : ((Tree.cut openEvidence copied).reduce 6).val.hasCut = false :=
+  EvidenceCost.terminatesWithin (.cut openEvidence copied) rfl
+    (.intro (.intro 1 rfl) (.intro trivial (.intro (.intro 1 rfl)
+      (.intro trivial (.intro trivial trivial))))) 6 (Nat.le_refl 6)
+
+example (x : Candidates.Saturated h atomFact) : x.predicate openEvidence :=
+  x.evidenceMember openEvidence (n := 2) rfl rfl
+
+private theorem copiedTerminates : Terminates copied :=
+  EvidenceCost.cutTerminates openEvidence (n := 2) rfl rfl
+    (.contractFact equalityFact (.tensorR .id .id)) rfl (terminatesOfCutFree _ rfl)
+
+#eval (do
+  let checkedRun := copied.eliminateCutsOfAccessible rfl (terminatesAccessible copied copiedTerminates)
+  unless checkedRun.val.check && !checkedRun.val.hasCut do
+    throw (IO.userError "unbounded open evidence cut elimination failed")
+  IO.println "Open evidence with two shared assumptions reached a cut-free result without fuel." : IO Unit)
+
+-- The function's captured input is filled before application. Its argument
+-- also has two assumptions. Later supplies can target any of the four.
+private def beforeCall : SharedUse.Substitutions h [atomFact] [atomFact, atomFact] :=
+  .supply .empty openEvidence
+
+private def openCall : Tree .full h [atomFact, atomFact, atomFact, atomFact] atomFact :=
+  .cut (beforeCall.apply (.lolliR openEvidence)) (.lolliL openEvidence .id)
+
+private theorem openCallValid (I : Contextual.Assignment h) : Contextual.GeneratorValid I openCall := by
+  have mem := (I atomFact).evidenceMember openEvidence (n := 2) rfl rfl
+  have body : Contextual.GeneratorValid I openEvidence :=
+    Contextual.GeneratorValid.facts I twoInputs rfl
+  intro _ s ok gs
+  exact Contextual.openApplication (w := .generators) (I := I) openEvidence body beforeCall
+    (.intro trivial mem) (.intro trivial (.facts twoInputs)) openEvidence mem (.facts twoInputs)
+    continuation (Contextual.receivesIdentity I atomFact) s ok gs
+
+example (I : Contextual.Assignment h) : (I atomFact).predicate (.cut evidence openCall) := by
+  have m := (I atomFact).evidenceMember evidence (n := 0) rfl equalityAccepted
+  exact openCallValid I (.supply .empty evidence) (.intro trivial m) (.intro trivial (.facts equality))
+
+example (I : Contextual.Assignment h) : Contextual.GeneratorValid I continuation :=
+  Contextual.GeneratorValid.factIdentity I equalityFact
+
+-- The operands may contain cuts. The producer can be an application,
+-- receive further input under promotion, or end in a rewrite.
+example {g d c} (p : Tree .full h g atomFact) (q : Tree .full h (atomFact :: d) c)
+    (hp : Candidates.CheckedTerminating p) (hq : Candidates.CheckedTerminating q) : Acc Next (.cut p q) :=
+  terminatesAccessible _ (FactTermination.cutTerminates equalityFact p q hp hq)
+
+example (x : Candidates.Saturated h atomFact) : x.predicate openCall := by
+  apply (FactTermination.member_iff equalityFact x _).mpr
+  exact openCallValid (Candidates.terminatingCandidate h) .empty trivial trivial
+
+example (I : Contextual.Assignment h)
+    (arrow : I (.lolli atomFact atomFact) = Candidates.implication (I atomFact) (I atomFact)) :
+    Contextual.GeneratorValid I (.lolliR openEvidence) := by
+  intro _ s ok gs
+  exact Contextual.GeneratorValid.lolliRFact (I := I) (body := openEvidence) equalityFact
+    (Contextual.GeneratorValid.facts I twoInputs rfl) arrow (.inr (.intro equalityFact rfl)) s ok gs
+
+example (I : Contextual.Assignment h) : Contextual.Valid I resourceProof := by
+  have one : Contextual.Valid I resource := by
+    intro _ s ok
+    exact Contextual.valid_emptyContext I resource ((I _).closedValueMember resource rfl .one) s ok
+  intro _ s ok
+  exact one.factR equality equalityAccepted s ok
+
+example {g} (p : Tree .full h g (.fixed .one)) (hp : Candidates.CheckedTerminating p)
+    (x : Candidates.Saturated h (.fixed .one)) : x.predicate p :=
+  (UnitTermination.member_iff x p).mpr hp
+
+-- An active fact supplier is routed to the discarded assumption.
+example (fuel : Nat) :
+    ((Tree.cut openCall (.factR equality (.factL equalityFact resource))).reduce fuel).val.hasCut =
+      ((Tree.cut openCall (.factL equalityFact resource)).reduce fuel).val.hasCut :=
+  Contextual.factRFuel equality equalityAccepted (.factL equalityFact resource) rfl
+    (.supply .empty openCall) (.intro trivial rfl) fuel
+
+-- The supplier carries one linear unit. Promotion must leave that unit
+-- outside the box and contract only the pure conclusion.
+private def paidFact : Tree .full h [.fixed .one] atomFact :=
+  .factR equality (.oneL .oneR)
+private def boxedConsumer : Tree .full h [atomFact] (.bang (.tensor atomFact atomFact)) :=
+  .promote (.contractFact equalityFact (.tensorR .id .id))
+private def boxedUse := Tree.cut paidFact boxedConsumer
+private theorem paidOk : paidFact.check = true := Bool.and_eq_true_iff.mpr (.intro equalityAccepted rfl)
+private theorem boxedRun : Terminates boxedUse :=
+  FactTermination.cutTerminates equalityFact paidFact boxedConsumer
+    (.intro paidOk (terminatesOfCutFree _ rfl)) (.intro rfl (terminatesOfCutFree _ rfl))
+
+#eval (do
+  let out := boxedUse.eliminateCutsOfAccessible (Bool.and_eq_true_iff.mpr (.intro paidOk rfl))
+    (terminatesAccessible _ boxedRun)
+  unless out.val.check && !out.val.hasCut do
+    throw (IO.userError "a non-generator fact failed under promotion and contraction")
+  IO.println "A linear unit backed both uses of a fact under promotion without fuel." : IO Unit)
 
 end Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.PureFactCandidateTests
 
@@ -7286,8 +8152,8 @@ example (t : Ty sig.arity) :
   active.transport_compose mapBox (.dropOrdinary target t) rfl
 
 example (n : Nat) :
-    (Exists fun q => (active.transport mapBox).tree.normalizeWithin n = some q) <->
-    (Exists fun r => active.normalizeWithin n = some r) := active.transport_success_iff mapBox n rfl
+    (Exists fun q => (active.transport mapBox).tree.eliminateCutsWithin n = some q) <->
+    (Exists fun r => active.eliminateCutsWithin n = some r) := active.transport_success_iff mapBox n rfl
 
 open Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates
 
@@ -7384,3 +8250,1984 @@ example {S : Signature} {N : List (Ty S.arity)}
   Assignment.replacementPredicate r e p
 
 end Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.InterpretationTests
+
+namespace Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.InnermostTests
+open Innermost
+private abbrev h : History ImpredicativeIdentity.signature [] [] [] := .empty
+private abbrev u : Formula ImpredicativeIdentity.signature [] [] [] := .fixed .one
+private def producer : Tree .free h [] u := .oneR
+private def consumer : Tree .free h [u] u := .id
+private def redex := Tree.cut (producer.reclassify .full) (consumer.reclassify .full)
+private def result := (producer.cutTotal consumer rfl rfl).val.reclassify .full
+
+private theorem rootStep : Reduces result redex := cutTotal_step producer consumer rfl rfl
+
+private def start := Tree.tensorR redex redex
+private def left := Tree.tensorR result redex
+private def right := Tree.tensorR redex result
+private def done := Tree.tensorR result result
+
+example : start.check = true := rfl
+example : start.cutCount = 2 := rfl
+example : Acc Reduces start := Innermost.termination.apply start
+
+-- The first steps really are different. Both schedules reach the same tree.
+private def leftCount {g c} : Tree .full h g c -> Nat
+  | .tensorR p _ => p.cutCount
+  | _ => 0
+
+example : Not (left = right) := by
+  intro same
+  have eq : result.cutCount = redex.cutCount := congrArg leftCount same
+  have := rootStep.count
+  omega
+
+private theorem leftFirst : Steps 2 done start :=
+  .cons (.tensorRLeft rootStep) (.cons (.tensorRRight rootStep) (.nil _))
+
+private theorem rightFirst : Steps 2 done start :=
+  .cons (.tensorRRight rootStep) (.cons (.tensorRLeft rootStep) (.nil _))
+
+example : done = (start.eliminateCuts rfl).val.reclassify .full :=
+  (maximalRun leftFirst rfl ((rightFirst.terminal_iff rfl).mpr rfl)).2.2.2
+
+example : Exists fun q => Steps left.cutCount q left /\ Steps right.cutCount q right :=
+  Run.confluent (show Steps 1 left start from .cons (.tensorRLeft rootStep) (.nil _))
+    (show Steps 1 right start from .cons (.tensorRRight rootStep) (.nil _)) rfl
+
+-- An outer cut must wait for its premises. Either inner cut can go first.
+private def inner := Tree.cut (consumer.reclassify .full) (consumer.reclassify .full)
+private def nested := Tree.cut redex inner
+
+example : nested.cutCount = 3 := rfl
+example : Reduces (.cut result inner) nested := .cutLeft rootStep
+example : Exists fun q => Reduces (Tree.cut redex q) nested :=
+  .intro _ (.cutRight (cutTotal_step consumer consumer rfl rfl))
+
+example {q} (step : Reduces q nested) : q.hasCut = true := by
+  have count : 3 = q.cutCount + 1 := step.count
+  apply Bool.eq_true_of_ne_false
+  intro no
+  have zero := (Tree.cutCount_zero_iff q).mpr no
+  omega
+
+example (n : Nat) : Acc Reduces (ImpredicativeIdentity.chain n) :=
+  Innermost.termination.apply _
+
+-- Contraction can turn one cut into two in a single sweep.
+private def box : Tree .full h [] (.bang u) := .promote .oneR
+private def uses : Tree .full h [.bang u, .bang u] (.tensor u u) :=
+  .tensorR (.derelict .id) (.derelict .id)
+private def duplicate := Tree.cut box (.contract uses)
+
+example : duplicate.check = true := rfl
+example : duplicate.cutCount = 1 := rfl
+example : duplicate.sweep.val.cutCount = 2 := rfl
+example : Not (Reduces duplicate.sweep.val duplicate) := by
+  intro step
+  have count := step.count
+  change 1 = 2 + 1 at count
+  cases count
+
+example : Steps 1 ((duplicate.eliminateCuts rfl).val.reclassify .full) duplicate :=
+  cutFreeResultReachable duplicate rfl
+
+end Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.InnermostTests
+
+namespace Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.InversionTests
+private abbrev sig := ImpredicativeIdentity.signature
+private abbrev h : History sig [] [[]] [] := .predicate [] .empty
+private abbrev atom : Formula sig [] [[]] [] := .pred .here (fun i => nomatch i)
+private abbrev pair := Formula.tensor atom atom
+private abbrev both := Formula.conj atom atom
+private abbrev sum := Formula.plus atom atom
+
+private def short : Tree .full h [pair] pair := .id
+private def expanded : Tree .full h [pair] pair := .tensorL (.tensorR .id .id)
+
+-- The two cut-free proofs have the same sequent. Only one has exhausted inversion.
+example : short.check = true := rfl
+example : short.hasCut = false := rfl
+example : short.checkEager = false := rfl
+example : expanded.checkEager = true := rfl
+example (n : Nat) : (expanded.invertThrough rfl n).val = expanded.reclassify .free :=
+  expanded.invertThrough_eager rfl n rfl
+
+-- A surrounding choice must not hide a premature identity in its premise.
+private def late : Tree .full h [both] (.plus both atom) := .plusR1 .id
+example : late.inversionOK (some 0) = true := rfl
+example : late.inversionOK (some 1) = false := rfl
+example : late.checkEager = false := rfl
+example : (Tree.plusR1 (B := atom) (Tree.withR (.withL1 .id) (.withL2 .id)) :
+    Tree .full h [both] (.plus both atom)).checkEager = true := rfl
+
+-- An invertible assumption can occur away from the head, even behind
+-- an identical pair of atoms. Exchange alone cannot satisfy the test.
+private def buried : Tree .full h [atom, atom, pair] (.tensor pair pair) :=
+  .tensorR (.tensorR .id .id) .id
+example : buried.inversionOK (some 0) = false := rfl
+example : (Tree.exchange (.reflexive _) buried).checkEager = false := rfl
+
+private def throughCut : Tree .full h [pair] pair := .cut short short
+private def branch : Tree .full h [sum] sum := .id
+private def fn : Tree .full h [.lolli atom atom] (.lolli atom atom) := .id
+private def boxed : Tree .full h [.bang atom] (.bang atom) := .id
+private def units : Tree .full h [.fixed .one] (.fixed .one) := .id
+private abbrev s : Ty sig.arity := .base 0
+private abbrev test : Formula sig [] [[]] [s] :=
+  .fact (.equal (.var .here) (.var .here))
+private abbrev quant := Formula.all s test
+private abbrev someTerm := Formula.ex s test
+private def allId : Tree .full h [quant] quant := .id
+private def exId : Tree .full h [someTerm] someTerm := .id
+private abbrev somePred : Formula sig [] [] [] := .exPred [] atom
+private def predId : Tree .full .empty [somePred] somePred := .id
+private def polyId : Tree .full .empty [ImpredicativeIdentity.poly] ImpredicativeIdentity.poly := .id
+
+example : Inversion.right [atom] (.bang atom) = false := rfl
+example : Inversion.right [.bang atom] (.bang atom) = true := rfl
+example : throughCut.checkEager = false := rfl
+example : (Tree.topR : Tree .full h [pair] (.fixed .top)).checkEager = true := rfl
+example : (Tree.zeroL : Tree .full h [.fixed .zero] both).checkEager = true := rfl
+
+#eval (do
+  unless !(late.eagerWithin rfl 0).isSome && (late.eagerWithin rfl 1).isSome do
+    throw (IO.userError "the second inversion phase must cross the disjunction choice")
+  unless (short.eagerWithin rfl 3).isSome && (buried.eagerWithin rfl 3).isSome &&
+      (throughCut.eagerWithin rfl 3).isSome && (branch.eagerWithin rfl 3).isSome &&
+      (fn.eagerWithin rfl 3).isSome && (boxed.eagerWithin rfl 3).isSome &&
+      (units.eagerWithin rfl 3).isSome do
+    throw (IO.userError "propositional inversion failed")
+  unless (allId.eagerWithin rfl 3).isSome && (exId.eagerWithin rfl 3).isSome &&
+      (predId.eagerWithin rfl 3).isSome && (polyId.eagerWithin rfl 4).isSome do
+    throw (IO.userError "quantifier inversion failed")
+  IO.println "Eager inversion passed choices, exchange, cut and all four eigenvariable rules." : IO Unit)
+
+end Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.InversionTests
+
+namespace Logic.Tests.ContextShape
+
+open Formula Certificate.CutElimination
+variable {m : Mode} {A B : Formula}
+
+example : Within m 1 [A] A := .intro .id (Nat.le_refl _)
+example : Not (Within m 0 [A] A) := by
+  intro p
+  let .intro t ht := p
+  exact Nat.not_le_of_gt t.heightPositive ht
+
+example : Within m 2 [] one := Within.mono (i := 1) (.intro .oneR (Nat.le_refl _)) (by decide)
+example : Within m 2 [A] (A & A) :=
+  Within.withRight (i := 1) (j := 1) (.intro .id (Nat.le_refl _)) (.intro .id (Nat.le_refl _))
+example : Within m 3 [A, A] (A ** A) :=
+  Within.sharedTensor (G := [A]) (H := [A]) (D := []) (i := 1) (j := 1)
+    (.intro .id (Nat.le_refl _)) (.intro .id (Nat.le_refl _)) Reusable.nil (.refl _)
+example (i n : Nat) : Not (Within .full n [atom i] (atom i ** atom i)) :=
+  fun p => noDuplication i (within_iff.mp (.intro n p))
+
+example : Within m 6 [!A] (A ** A) := by
+  have use : Within m 2 [!A] A := .intro (.derelict .id) (Nat.le_refl _)
+  exact Within.sharedTensor (G := []) (H := []) (K := []) (D := [!A])
+    use use Reusable.nil.cons (.refl _)
+
+example : Within m 9 [!A, !A] (A ** A) := by
+  have use : Within m 3 [!A, !A] A := .intro (.weaken (.derelict .id)) (Nat.le_refl _)
+  exact Within.sharedTensor (G := []) (H := []) (K := []) (D := [!A, !A])
+    use use (Reusable.cons (Reusable.cons Reusable.nil)) (.refl _)
+
+-- The two-premise example from the design. The box is at the front after weakening.
+example : Within m 7 [A, !B] (A ** B) := by
+  have left : Within m 2 [!B, A] A := .intro (.weaken .id) (Nat.le_refl _)
+  have right : Within m 2 [!B] B := .intro (.derelict .id) (Nat.le_refl _)
+  exact Within.sharedTensor (G := [A]) (H := []) (K := [A]) (D := [!B])
+    (left.exchange (.swap _ _ _)) right Reusable.nil.cons (.refl _)
+
+example (i : Nat) : Not (Within .free 2 [atom i, !B] (atom i)) := (exchangeCost i B).2
+example (i : Nat) : Not (Reusable [atom i]) := by
+  intro h
+  let .intro _ eq := h (List.mem_cons_self ..)
+  cases eq
+example : Not (Reusable [one & A]) := by
+  intro h
+  let .intro _ eq := h (List.mem_cons_self ..)
+  cases eq
+example : persistent [atom 0, !A, atom 0, !A] = [!A, !A] := rfl
+example : linear [atom 0, !A, atom 0, !A] = [atom 0, atom 0] := rfl
+example : (Proof.cut (G := [A]) (D := []) (A := A) (C := A) rfl .id .id).height = 2 := rfl
+example : Not (Mode.free = Mode.full) := by intro h; cases h
+
+end Logic.Tests.ContextShape
+
+namespace Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.ContextBundle
+
+variable {S : Signature} {N G : List (Ty S.arity)} {P : List (List (Ty S.arity))}
+variable {m : Mode} {h : History S N P G} {a b : Formula S N P G}
+
+example (p : Derives m h [a] b) (g : Context S N P G) :
+    Derives m h (a :: g) (.tensor b (bundle g)) :=
+  (frames_iff a b).mp (frame p) g
+
+-- A genuine nullary predicate binder covers arbitrary open, repeated frames.
+example (p : Derives m h [a] b) : Derives m h [] (allFrames a b) := allFramesIntro p
+example (p : Derives m h [] (allFrames a b)) :
+    Derives m h [a, b, b] (.tensor b (bundle [b, b])) :=
+  (allFrames_iff a b).mp p [b, b]
+example (p : Derives m h [] (allFrames a b)) :
+    Derives m h [.tensor a (allFrames a b)] (.tensor b (allFrames a b)) :=
+  allFramesUse p (allFrames a b)
+
+example (p : Derives m h [bundle [a, a], b] b) : Derives m h [a, a, b] b :=
+  (derive_iff [a, a] [b] b).mpr p
+example : Derives m h [bundle []] (.fixed .one) := (derive_iff [] [] _).mp .oneR
+example (m : Mode) (h : History S N P G) : Not (Reusable [Formula.tensor a.bang b.bang]) := by
+  intro reuse
+  have bad := shapeSeparation m h a b
+  exact bad.2.2.2 reuse
+
+end Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.ContextBundle
+
+namespace Logic.TransitionFrame.Countdown
+
+example : (passive (List Nat)).Total (Star join zero (fun g => g = [9,9])) (3,[9,9]) :=
+  framed 3 [9,9]
+example : Not ((extended overwrite).Partial (Star join zero (fun b => b = true)) (1,true)) :=
+  liftInsufficientForPartial.2.2
+example : Not ((extended spin).Total (Star join zero (fun b => b = true)) (1,true)) :=
+  liftInsufficientForTotal.2.2.2
+
+end Logic.TransitionFrame.Countdown
+
+namespace Logic.Tests.ReasoningSyntax
+
+open Logic.Reasoning
+
+inductive TestSort where
+  | node
+  | count
+  deriving DecidableEq
+
+inductive TestFunction where
+  | first
+  | second
+  | rank
+  deriving DecidableEq
+
+inductive TestRelation where
+  | edge
+  deriving DecidableEq
+
+def testFunctionId : TestFunction -> Nat
+  | .first => 0
+  | .second => 1
+  | .rank => 2
+
+def testRelationId : TestRelation -> Nat
+  | .edge => 3
+
+def testSignature : Signature TestSort where
+  Function := TestFunction
+  Relation := TestRelation
+  functionId := testFunctionId
+  relationId := testRelationId
+  functionArguments
+    | .first => []
+    | .second => []
+    | .rank => [.node]
+  functionResult
+    | .first => .node
+    | .second => .node
+    | .rank => .count
+  relationArguments
+    | .edge => [.node, .node]
+  functionId_injective := by
+    intro f g h
+    cases f <;> cases g <;> simp [testFunctionId] at h
+    all_goals rfl
+  relationId_injective := by
+    intro p q h
+    cases p
+    cases q
+    rfl
+
+example : Var [TestSort.node] TestSort.node := Var.head TestSort.node
+
+example :
+    (Var.head (V := [TestSort.node]) TestSort.node =
+      Var.tail TestSort.node (Var.head (V := []) TestSort.node)) -> False :=
+  Var.head_ne_tail (Var.head (V := []) TestSort.node)
+
+example : Var [TestSort.node, TestSort.count] TestSort.node :=
+  Var.head TestSort.node
+
+example : Var [TestSort.node, TestSort.count] TestSort.count :=
+  Var.tail TestSort.node (Var.head TestSort.count)
+
+example (s : TestSort) : (Var [] s -> False) := Var.empty s
+
+example {V : List TestSort} {s : TestSort} (x y : Var V s)
+    (h : Var.weaken TestSort.count x = Var.weaken TestSort.count y) : x = y :=
+  Var.weaken_injective TestSort.count h
+
+example {V : List TestSort} {s : TestSort} (x : Var V s) :
+    (Var.weaken s x = Var.head (V := V) s) -> False :=
+  Var.weaken_ne_head x
+
+example {V : List TestSort} {s : TestSort} (x : Var V s) :
+    Var.identity x = x :=
+  Var.identity_apply x
+
+example : (testSignature.functionId .first = testSignature.functionId .second) -> False :=
+  by decide
+
+example : testSignature.functionArguments .first = ([] : List TestSort) :=
+  rfl
+
+example : testSignature.functionArguments .second = ([] : List TestSort) :=
+  rfl
+
+example : testSignature.functionResult .first = TestSort.node :=
+  rfl
+
+example : testSignature.functionResult .rank = TestSort.count :=
+  rfl
+
+example : testSignature.relationArguments .edge = [TestSort.node, TestSort.node] :=
+  rfl
+
+def firstClosed : Term testSignature [] TestSort.node :=
+  .apply (signature := testSignature) (V := []) (f := TestFunction.first)
+    (fun i : Fin 0 => Fin.elim0 i)
+
+def secondClosed : Term testSignature [] TestSort.node :=
+  .apply (signature := testSignature) (V := []) (f := TestFunction.second)
+    (fun i : Fin 0 => Fin.elim0 i)
+
+def rankOf (x : Term testSignature [] TestSort.node) :
+    Term testSignature [] TestSort.count :=
+  .apply (signature := testSignature) (V := []) (f := TestFunction.rank)
+    (fun i : Fin 1 => Fin.cases x (fun j : Fin 0 => Fin.elim0 j) i)
+
+def edgeOf (x y : Term testSignature [] TestSort.node) : Form testSignature [] :=
+  .atom (signature := testSignature) (V := []) (p := TestRelation.edge)
+    (fun i : Fin 2 =>
+      Fin.cases x (fun j : Fin 1 =>
+        Fin.cases y (fun k : Fin 0 => Fin.elim0 k) j) i)
+
+example :
+    (firstClosed = secondClosed) -> False := by
+  intro h
+  unfold firstClosed secondClosed at h
+  injection h with f_eq _
+  cases f_eq
+
+example : Form testSignature [] := .eq firstClosed secondClosed
+
+example : Form testSignature [] := edgeOf firstClosed secondClosed
+
+example : Form testSignature [] :=
+  .conj (.eq firstClosed firstClosed)
+    (.disj .false (.imp .false .false))
+
+example : Form testSignature [] :=
+  .all TestSort.node
+    (.ex TestSort.node
+      (.eq (.var (Var.head TestSort.node)) (.var (Var.head TestSort.node))))
+
+example : Form testSignature [] :=
+  .all TestSort.node
+    (.all TestSort.node
+      (.imp
+        (.eq (.var (Var.head TestSort.node))
+          (.var (Var.tail TestSort.node (Var.head TestSort.node))))
+        .false))
+
+example {V : List TestSort} {sort : TestSort} (x y : Var V sort) :
+    (Term.var (signature := testSignature) x =
+      Term.var (signature := testSignature) y) -> x = y :=
+  Term.var_injective
+
+example {V : List TestSort}
+    (xs ys : (i : Fin (testSignature.functionArguments TestFunction.first).length) ->
+      Term testSignature V ((testSignature.functionArguments TestFunction.first)[i])) :
+    (Term.apply (signature := testSignature) TestFunction.first xs =
+      Term.apply (signature := testSignature) TestFunction.first ys) -> xs = ys :=
+  Term.apply_injective
+
+def swapOld : Ren [TestSort.node, TestSort.node]
+    [TestSort.node, TestSort.node]
+  | _, .head _ => .tail TestSort.node (.head TestSort.node)
+  | _, .tail _ x =>
+      match x with
+      | .head _ => .head TestSort.node
+
+def freeNewest : Var [TestSort.node, TestSort.node, TestSort.node]
+    TestSort.node :=
+  .tail TestSort.node (.head TestSort.node)
+
+def freeOlder : Var [TestSort.node, TestSort.node, TestSort.node]
+    TestSort.node :=
+  .tail TestSort.node (.tail TestSort.node (.head TestSort.node))
+
+def swappedBody : Form testSignature
+    [TestSort.node, TestSort.node, TestSort.node] :=
+  .eq (.var freeNewest) (.var freeOlder)
+
+example :
+    Form.rename (Ren.lift TestSort.node swapOld) swappedBody =
+      .eq (.var freeOlder) (.var freeNewest) :=
+  rfl
+
+example :
+    Ren.lift TestSort.node swapOld TestSort.node
+      (Var.head (V := [TestSort.node, TestSort.node]) TestSort.node) =
+    Var.head (V := [TestSort.node, TestSort.node]) TestSort.node :=
+  rfl
+
+example {V W U : List TestSort} (sigma : Ren W U) (rho : Ren V W)
+    (sort : TestSort) (x : Var V sort) :
+    Ren.lift TestSort.node (Ren.comp sigma rho) sort
+        (.tail TestSort.node x) =
+      Ren.comp (Ren.lift TestSort.node sigma)
+        (Ren.lift TestSort.node rho) sort (.tail TestSort.node x) :=
+  Ren.lift_comp TestSort.node sigma rho sort (.tail TestSort.node x)
+
+example {V W : List TestSort} (rho : Ren V W)
+    (sort : TestSort) (x : Var V sort) :
+    Ren.lift TestSort.node rho sort
+        (Ren.weaken TestSort.node sort x) =
+      Ren.weaken TestSort.node sort (rho sort x) :=
+  Ren.lift_weaken TestSort.node rho sort x
+
+example {V : List TestSort} {sort : TestSort}
+    (t : Term testSignature V sort) :
+    Term.rename (Ren.identity V) t = t :=
+  Term.rename_identity t
+
+example {V W U : List TestSort} (sigma : Ren W U) (rho : Ren V W)
+    {sort : TestSort} (t : Term testSignature V sort) :
+    Term.rename sigma (Term.rename rho t) =
+      Term.rename (Ren.comp sigma rho) t :=
+  Term.rename_comp sigma rho t
+
+example {V : List TestSort} (formula : Form testSignature V) :
+    Form.rename (Ren.identity V) formula = formula :=
+  Form.rename_identity formula
+
+example {V W U : List TestSort} (sigma : Ren W U) (rho : Ren V W)
+    (formula : Form testSignature V) :
+    Form.rename sigma (Form.rename rho formula) =
+      Form.rename (Ren.comp sigma rho) formula :=
+  Form.rename_comp sigma rho formula
+
+example {V : List TestSort}
+    (hypotheses : List (Form testSignature V)) :
+    Form.renameList (Ren.identity V) hypotheses = hypotheses :=
+  Form.renameList_identity hypotheses
+
+def yUnderBinder : Var [TestSort.node, TestSort.node] TestSort.node :=
+  .head TestSort.node
+
+def outerXUnderBinder : Var [TestSort.node, TestSort.node] TestSort.node :=
+  .tail TestSort.node (.head TestSort.node)
+
+def universalXY : Form testSignature [TestSort.node] :=
+  .all TestSort.node
+    (.eq (.var yUnderBinder) (.var outerXUnderBinder))
+
+def existentialXY : Form testSignature [TestSort.node] :=
+  .ex TestSort.node
+    (.eq (.var yUnderBinder) (.var outerXUnderBinder))
+
+def replaceOuter : Sub testSignature [TestSort.node] []
+  | _, .head _ => firstClosed
+
+example :
+    Form.subst replaceOuter universalXY =
+      .all TestSort.node
+        (.eq (.var (Var.head (V := []) TestSort.node))
+          (Term.rename (Ren.weaken TestSort.node) firstClosed)) :=
+  rfl
+
+example :
+    Form.subst replaceOuter existentialXY =
+      .ex TestSort.node
+        (.eq (.var (Var.head (V := []) TestSort.node))
+          (Term.rename (Ren.weaken TestSort.node) firstClosed)) :=
+  rfl
+
+example {V W : List TestSort} {sort : TestSort}
+    (sigma : Sub testSignature V W)
+    (value : Term testSignature V sort) (body : Term testSignature (sort :: V) sort) :
+    Term.subst sigma (Term.openBinder value body) =
+      Term.openBinder (Term.subst sigma value)
+        (Term.subst (Sub.lift sort sigma) body) :=
+  Term.subst_open sigma value body
+
+example {V : List TestSort} {sort : TestSort} {result : TestSort}
+    (value : Term testSignature V sort)
+    (term : Term testSignature V result) :
+    Term.openBinder value (Term.rename (Ren.weaken sort) term) = term :=
+  Term.open_weaken sort value term
+
+example {V : List TestSort} {sort : TestSort} {result : TestSort}
+    (value : Term testSignature V sort) (x : Var V result) :
+    Term.openBinder value (.var (Var.tail sort x)) = .var x :=
+  Term.open_var_tail value x
+
+example {V : List TestSort} {sort : TestSort}
+    (value : Term testSignature V sort) :
+    Term.openBinder value (.var (Var.head (V := V) sort)) = value :=
+  Term.open_var_head value
+
+example {V W U : List TestSort} {sort : TestSort}
+    (tau : Sub testSignature W U) (sigma : Sub testSignature V W)
+    (x : Var V sort) :
+    Sub.lift sort (Sub.comp tau sigma) sort (.tail sort x) =
+      Sub.comp (Sub.lift sort tau) (Sub.lift sort sigma) sort
+        (.tail sort x) :=
+  Sub.lift_comp sort tau sigma sort (.tail sort x)
+
+example {V : List TestSort} {sort : TestSort}
+    (sigma : Sub testSignature V V)
+    (value : Term testSignature V sort) (body : Form testSignature (sort :: V)) :
+    Form.subst sigma (Form.openBinder value body) =
+      Form.openBinder (Term.subst sigma value)
+        (Form.subst (Sub.lift sort sigma) body) :=
+  Form.subst_open sigma value body
+
+example {V : List TestSort} {sort : TestSort}
+    (value : Term testSignature V sort) (formula : Form testSignature V) :
+    Form.openBinder value (Form.rename (Ren.weaken sort) formula) = formula :=
+  Form.open_weaken sort value formula
+
+example {V : List TestSort}
+    (hypotheses : List (Form testSignature V)) :
+    Form.substList (Sub.identity testSignature V) hypotheses = hypotheses :=
+  Form.substList_identity hypotheses
+
+example {V W U : List TestSort}
+    (tau : Sub testSignature W U) (sigma : Sub testSignature V W)
+    (hypotheses : List (Form testSignature V)) :
+    Form.substList tau (Form.substList sigma hypotheses) =
+      Form.substList (Sub.comp tau sigma) hypotheses :=
+  Form.substList_comp tau sigma hypotheses
+
+-- Reasoning logic R05: assumption use, introduction, elimination and equality.
+abbrev RDerives {V : List TestSort}
+    (mode : Logic.Reasoning.RMode)
+    (hypotheses : List (Form testSignature V))
+    (formula : Form testSignature V) : Prop :=
+  Logic.Reasoning.Derives testSignature mode hypotheses formula
+
+def simpleAtom : Form testSignature [] := edgeOf firstClosed secondClosed
+
+example : RDerives .full [simpleAtom] simpleAtom :=
+  .hyp (List.Mem.head _)
+
+example : RDerives .free [simpleAtom] simpleAtom :=
+  .hyp (List.Mem.head _)
+
+example :
+    RDerives .full [simpleAtom] (.conj simpleAtom simpleAtom) :=
+  .conjIntro
+    (.hyp (List.Mem.head (a := simpleAtom) (as := [])))
+    (.hyp (List.Mem.head (a := simpleAtom) (as := [])))
+
+example : RDerives .free [] (.imp simpleAtom simpleAtom) :=
+  .impIntro (.hyp (List.Mem.head _))
+
+example : RDerives .free
+    [.imp simpleAtom (.eq firstClosed firstClosed),
+      simpleAtom] (.eq firstClosed firstClosed) :=
+  .impElim
+    (.hyp (List.Mem.head _))
+    (.hyp (List.Mem.tail
+      (Form.imp simpleAtom (Form.eq firstClosed firstClosed))
+      (List.Mem.head (as := []))))
+
+example : RDerives .free []
+    (.all TestSort.node
+      (.eq (.var (Var.head (V := []) TestSort.node))
+        (.var (Var.head (V := []) TestSort.node)))) :=
+  .allIntro TestSort.node
+    (.eq (.var (Var.head (V := []) TestSort.node))
+      (.var (Var.head (V := []) TestSort.node)))
+    (.eqRefl (.var (Var.head (V := []) TestSort.node)))
+
+def universalClosed : Form testSignature [] :=
+  .all TestSort.node
+    (.eq (.var (Var.head (V := []) TestSort.node))
+      (.var (Var.head (V := []) TestSort.node)))
+
+example : RDerives .free [universalClosed]
+    (.eq firstClosed firstClosed) :=
+  .allElim
+    (.eq (.var (Var.head (V := []) TestSort.node))
+      (.var (Var.head (V := []) TestSort.node)))
+    firstClosed
+    (.hyp (List.Mem.head _))
+
+def existentialClosed : Form testSignature [] :=
+  .ex TestSort.node
+    (.eq (.var (Var.head (V := []) TestSort.node))
+      (.var (Var.head (V := []) TestSort.node)))
+
+example : RDerives .free [] existentialClosed :=
+  .exIntro
+    (.eq (.var (Var.head (V := []) TestSort.node))
+      (.var (Var.head (V := []) TestSort.node)))
+    secondClosed
+    (.eqRefl secondClosed)
+
+example : RDerives .free [existentialClosed]
+    (.eq firstClosed firstClosed) :=
+  .exElim
+    (.eq (.var (Var.head (V := []) TestSort.node))
+      (.var (Var.head (V := []) TestSort.node)))
+    (.eq firstClosed firstClosed)
+    (.hyp (List.Mem.head _))
+    (.eqRefl (Term.rename (Ren.weaken TestSort.node) firstClosed))
+
+example : RDerives .free
+    [.eq firstClosed secondClosed] (.eq secondClosed firstClosed) :=
+  Logic.Reasoning.Derives.equality_symm (.hyp (List.Mem.head _))
+
+example : RDerives .free
+    [.eq firstClosed secondClosed, .eq secondClosed firstClosed]
+    (.eq firstClosed firstClosed) :=
+  Logic.Reasoning.Derives.equality_trans
+    (.hyp (List.Mem.head _))
+    (.hyp (List.Mem.tail _ (List.Mem.head _)))
+
+def nestedEqualitySlot : Form testSignature [TestSort.node] :=
+  .all TestSort.node
+    (.eq (.var (Var.head (V := [TestSort.node]) TestSort.node))
+      (.var (Var.tail TestSort.node (Var.head TestSort.node))))
+
+example : RDerives .free
+    [.eq firstClosed secondClosed,
+      Form.openBinder firstClosed nestedEqualitySlot]
+    (Form.openBinder secondClosed nestedEqualitySlot) :=
+  .eqReplace
+    (.hyp (List.Mem.head _))
+    nestedEqualitySlot
+    (.hyp (List.Mem.tail _ (List.Mem.head _)))
+
+example : RDerives .full [] (.eq firstClosed firstClosed) :=
+  .comp Logic.Reasoning.FullOnly.full
+    (.eqRefl firstClosed)
+    (.hyp (List.Mem.head _))
+
+example (allowed : Logic.Reasoning.FullOnly .free) : False :=
+  Logic.Reasoning.fullOnly_free allowed
+
+-- Reasoning logic R06: reusable-context transport and syntax actions.
+def closedEquality : Form testSignature [] :=
+  .eq firstClosed firstClosed
+
+example : RDerives .free [simpleAtom, closedEquality] closedEquality :=
+  Logic.Reasoning.Derives.weaken (extra := simpleAtom)
+    (.hyp (List.Mem.head (as := []) (a := closedEquality)))
+
+example : RDerives .free [closedEquality, simpleAtom] simpleAtom :=
+  Logic.Reasoning.Derives.exchange
+    (List.Perm.swap closedEquality simpleAtom [])
+    (.hyp (List.Mem.head (as := [closedEquality]) (a := simpleAtom)))
+
+example : RDerives .free [simpleAtom, closedEquality] closedEquality :=
+  Logic.Reasoning.Derives.contract
+    (.hyp (List.Mem.tail simpleAtom
+      (List.Mem.tail simpleAtom
+        (List.Mem.head (as := []) (a := closedEquality)))))
+
+def nodeHead : Var [TestSort.node, TestSort.node] TestSort.node :=
+  .head TestSort.node
+
+def nodeOlder : Var [TestSort.node, TestSort.node] TestSort.node :=
+  .tail TestSort.node (.head TestSort.node)
+
+def nodeIdentityFormula : Form testSignature [TestSort.node, TestSort.node] :=
+  .eq (.var nodeHead) (.var nodeOlder)
+
+example : RDerives .free
+    [Form.rename swapOld nodeIdentityFormula]
+    (Form.rename swapOld nodeIdentityFormula) :=
+  Logic.Reasoning.Derives.rename swapOld
+    (mode := .free)
+    (.hyp (H := [nodeIdentityFormula]) (List.Mem.head (as := [])))
+
+def firstSubstitution : Sub testSignature [TestSort.node] [] :=
+  fun _ x =>
+    match x with
+    | .head _ => firstClosed
+
+def outerUnderUniversal : Var [TestSort.node, TestSort.node] TestSort.node :=
+  .tail TestSort.node (.head TestSort.node)
+
+theorem universalSelfProof : Logic.Reasoning.Derives testSignature .free []
+    (.all TestSort.node
+      (.eq (.var outerUnderUniversal) (.var outerUnderUniversal))) :=
+  .allIntro TestSort.node
+    (.eq (.var outerUnderUniversal) (.var outerUnderUniversal))
+    (.eqRefl (.var outerUnderUniversal))
+
+example : RDerives .free []
+    (Form.subst firstSubstitution
+      (.all TestSort.node
+        (.eq (.var outerUnderUniversal) (.var outerUnderUniversal)))) :=
+  Logic.Reasoning.Derives.subst firstSubstitution universalSelfProof
+
+-- Reasoning logic R07: simultaneous substitution and cut elimination.
+theorem duplicatedEqualityConsumer : Logic.Reasoning.Derives testSignature .free
+    [closedEquality] (.conj closedEquality closedEquality) :=
+  .conjIntro
+    (.hyp (List.Mem.head (as := []) (a := closedEquality)))
+    (.hyp (List.Mem.head (as := []) (a := closedEquality)))
+
+example : Logic.Reasoning.Derives testSignature .free []
+    (.conj closedEquality closedEquality) :=
+  Logic.Reasoning.Derives.substituteFree duplicatedEqualityConsumer (by
+    intro formula member
+    cases member with
+    | head _ => exact .eqRefl firstClosed
+    | tail _ older => cases older)
+
+example : Logic.Reasoning.Derives testSignature .free []
+    (.conj closedEquality closedEquality) :=
+  Logic.Reasoning.Derives.cutAdmissible (.eqRefl firstClosed)
+    duplicatedEqualityConsumer
+
+theorem fullComposedEquality :
+    Logic.Reasoning.Derives testSignature .full [] closedEquality :=
+  .comp Logic.Reasoning.FullOnly.full
+    (.eqRefl firstClosed)
+    (.hyp (List.Mem.head (as := []) (a := closedEquality)))
+
+example : Logic.Reasoning.Derives testSignature .free [] closedEquality :=
+  Logic.Reasoning.Derives.eliminateCuts fullComposedEquality
+
+example : Logic.Reasoning.Derives testSignature .full [] closedEquality :=
+  Logic.Reasoning.Derives.embedFree (.eqRefl firstClosed)
+
+def closedUniversalSelf : Form testSignature [] :=
+  .all TestSort.node
+    (.eq (.var (Var.head (V := []) TestSort.node))
+      (.var (Var.head (V := []) TestSort.node)))
+
+theorem closedUniversalSelfProof :
+    Logic.Reasoning.Derives testSignature .full [] closedUniversalSelf :=
+  .allIntro TestSort.node
+    (.eq (.var (Var.head (V := []) TestSort.node))
+      (.var (Var.head (V := []) TestSort.node)))
+    (.eqRefl (.var (Var.head (V := []) TestSort.node)))
+
+theorem composedBelowExistential :
+    Logic.Reasoning.Derives testSignature .full [] closedUniversalSelf :=
+  .exElim
+    (.eq (.var (Var.head (V := []) TestSort.node))
+      (.var (Var.head (V := []) TestSort.node)))
+    closedUniversalSelf
+    (.exIntro
+      (.eq (.var (Var.head (V := []) TestSort.node))
+        (.var (Var.head (V := []) TestSort.node)))
+      secondClosed (.eqRefl secondClosed))
+    (.comp Logic.Reasoning.FullOnly.full
+      (.eqRefl (.var (Var.head (V := []) TestSort.node)))
+      ((Logic.Reasoning.Derives.rename (Ren.weaken TestSort.node)
+          (mode := .full) closedUniversalSelfProof).transport (by
+        intro formula member
+        cases member)))
+
+example : Logic.Reasoning.Derives testSignature .free [] closedUniversalSelf :=
+  Logic.Reasoning.Derives.eliminateCuts composedBelowExistential
+
+-- Reasoning logic R08-R09: independent Kripke models and soundness.
+inductive TwoWorld where
+  | early
+  | late
+  deriving DecidableEq
+
+def twoWorldFrame : Logic.Reasoning.KripkeFrame where
+  World := TwoWorld
+  le := fun first second => first = .late -> second = .late
+  refl := by
+    intro world
+    exact id
+  trans := by
+    intro first second third firstSecond secondThird
+    exact fun firstLate => secondThird (firstSecond firstLate)
+
+def twoWorldModel :
+    Logic.Reasoning.KripkeModel TestSort testSignature where
+  frame := twoWorldFrame
+  Carrier := fun _ => Unit
+  functionInterpretation := fun _ _ => ()
+  relationInterpretation := fun _ world _ => world = .late
+  relation_monotone := by
+    intro relation first second arguments order holds
+    exact order holds
+
+def noWorldValues : Logic.Reasoning.Env twoWorldModel [] :=
+  fun _ entry => by cases entry
+
+example : Form.Forces twoWorldModel .late noWorldValues simpleAtom :=
+  rfl
+
+theorem earlyAtomNotForced :
+    (Form.Forces twoWorldModel .early noWorldValues simpleAtom) -> False := by
+  simp [Form.Forces, simpleAtom, edgeOf, twoWorldModel]
+
+theorem twoWorldExcludedMiddleNotForced :
+    (Form.Forces twoWorldModel .early noWorldValues
+      (.disj simpleAtom (.imp simpleAtom .false))) -> False := by
+  intro holds
+  cases holds with
+  | inl atomHolds => exact earlyAtomNotForced atomHolds
+  | inr implicationHolds =>
+      have order : twoWorldFrame.le .early .late := by
+        intro earlyLate
+        cases earlyLate
+      have atomLate : Form.Forces twoWorldModel .late noWorldValues simpleAtom :=
+        rfl
+      exact implicationHolds .late order atomLate
+
+def excludedMiddleAtom : Form testSignature [] :=
+  .disj simpleAtom (.imp simpleAtom .false)
+
+example : Logic.Reasoning.Derives testSignature .free []
+    (.eq firstClosed firstClosed) := by
+  exact .eqRefl firstClosed
+
+example : Form.Forces twoWorldModel .early noWorldValues
+    (.eq firstClosed firstClosed) := by
+  let proof : Logic.Reasoning.Derives testSignature .free []
+      (.eq firstClosed firstClosed) := .eqRefl firstClosed
+  exact proof.soundness twoWorldModel .early noWorldValues (by
+    intro formula member
+    cases member)
+
+theorem excludedMiddleNotDerivable
+    (proof : Logic.Reasoning.Derives testSignature .full [] excludedMiddleAtom) :
+    False := by
+  have satisfied := proof.soundness twoWorldModel .early noWorldValues (by
+    intro formula member
+    cases member)
+  exact twoWorldExcludedMiddleNotForced satisfied
+
+example (proof : Logic.Reasoning.Derives testSignature .full
+    ([] : List (Form testSignature [])) (.false (V := []))) : False :=
+  Logic.Reasoning.consistent (signature := testSignature) .full proof
+
+-- Reasoning logic R10: ordered, nonrecursive declarations by level.
+abbrev reasoningDefinitions :
+    Logic.Reasoning.DefinitionSignature TestSort testSignature where
+  dataCount := 2
+  propositionCount := 2
+  resourceCount := 2
+  atomCount := 1
+  dataArguments := fun _ => []
+  dataResult := fun _ => .node
+  propositionArguments := fun _ => []
+  resourceArguments := fun _ => []
+  atomArguments := fun _ => []
+
+abbrev definedData0 : Fin reasoningDefinitions.dataCount := Fin.mk 0 (by decide)
+abbrev definedData1 : Fin reasoningDefinitions.dataCount := Fin.mk 1 (by decide)
+abbrev definedProposition0 : Fin reasoningDefinitions.propositionCount :=
+  Fin.mk 0 (by decide)
+abbrev definedResource0 : Fin reasoningDefinitions.resourceCount :=
+  Fin.mk 0 (by decide)
+abbrev definedAtom0 : Fin reasoningDefinitions.atomCount := Fin.mk 0 (by decide)
+
+def identityDataBody :
+    Logic.Reasoning.DataExpr reasoningDefinitions [] TestSort.node :=
+  .term firstClosed
+
+def quantifiedDataCall : Logic.Reasoning.PropositionExpr reasoningDefinitions [] :=
+  .all TestSort.node
+    (.eq
+      (.call definedData0 (fun i =>
+        nomatch i))
+      (.term (.var (Var.head TestSort.node))))
+
+def resourceProduct : Logic.Reasoning.ResourceExpr reasoningDefinitions [] :=
+  .tensor
+    (.atom definedAtom0 (fun i => nomatch i))
+    .one
+
+def orderedDeclarations :
+    List (Logic.Reasoning.Declaration reasoningDefinitions) :=
+  [.data definedData0 identityDataBody,
+   .proposition definedProposition0 quantifiedDataCall,
+   .resource definedResource0 resourceProduct]
+
+example : (Logic.Reasoning.check orderedDeclarations).isOk = true := by decide
+
+def selfRecursiveDeclaration :
+    List (Logic.Reasoning.Declaration reasoningDefinitions) :=
+  [.data definedData0
+    (.call definedData0 (fun i => nomatch i))]
+
+example : Logic.Reasoning.blocksData definedData0 true
+    (Logic.Reasoning.check selfRecursiveDeclaration) = true := by decide
+
+def mutualRecursiveDeclarations :
+    List (Logic.Reasoning.Declaration reasoningDefinitions) :=
+  [.data definedData0 (.call definedData1 (fun i => nomatch i)),
+   .data definedData1 (.call definedData0 (fun i => nomatch i))]
+
+example : Logic.Reasoning.blocksData definedData1 true
+    (Logic.Reasoning.check mutualRecursiveDeclarations) = true := by decide
+
+def danglingDeclaration :
+    List (Logic.Reasoning.Declaration reasoningDefinitions) :=
+  [.data definedData0
+    (.call definedData1 (fun i => nomatch i))]
+
+example : Logic.Reasoning.blocksData definedData1 false
+    (Logic.Reasoning.check danglingDeclaration) = true := by decide
+
+def duplicateDeclarations :
+    List (Logic.Reasoning.Declaration reasoningDefinitions) :=
+  [.data definedData0 identityDataBody,
+   .data definedData0 identityDataBody]
+
+example : (Logic.Reasoning.check duplicateDeclarations).isOk = false := by decide
+
+example : Logic.Reasoning.asResource
+    (Logic.Reasoning.TypedValue.proposition quantifiedDataCall) = none := rfl
+
+def expandedIdentityTerm : Term testSignature [] TestSort.node :=
+  firstClosed
+
+def expandedIdentityTable :
+    Logic.Reasoning.DataTable (signature := testSignature) reasoningDefinitions :=
+  (Logic.Reasoning.emptyDataTable reasoningDefinitions).set
+    definedData0 expandedIdentityTerm
+
+def namedIdentityCall :
+    Logic.Reasoning.DataExpr reasoningDefinitions [] TestSort.node :=
+  .call definedData0 (fun i => nomatch i)
+
+theorem namedIdentityCall_expands :
+    namedIdentityCall.expand expandedIdentityTable = .ok firstClosed := by
+  simp [namedIdentityCall, expandedIdentityTable, Logic.Reasoning.DataTable.set,
+    Logic.Reasoning.DataExpr.expand, Logic.Reasoning.sequenceFin,
+    Logic.Reasoning.argumentSub, expandedIdentityTerm]
+  rw [Term.subst_congr _ (Sub.identity testSignature [])
+    (by intro sort entry; cases entry) firstClosed]
+  rw [Term.subst_identity]
+
+def declarationInterpretation :
+    Logic.Reasoning.DataInterpretation twoWorldModel reasoningDefinitions where
+  interpret := fun _ _ => ()
+
+theorem expandedIdentityTable_agrees :
+    Logic.Reasoning.DataExpr.TableAgrees declarationInterpretation
+      expandedIdentityTable := by
+  intro name body member environment arguments
+  intro terms
+  rfl
+
+example : Term.eval (model := twoWorldModel) (V := []) noWorldValues
+    firstClosed =
+    Logic.Reasoning.DataExpr.eval declarationInterpretation
+      (model := twoWorldModel) (V := []) noWorldValues
+      namedIdentityCall := by
+  exact Logic.Reasoning.DataExpr.expand_preserves_eval
+    declarationInterpretation expandedIdentityTable
+    expandedIdentityTable_agrees (model := twoWorldModel) (V := [])
+    noWorldValues namedIdentityCall firstClosed namedIdentityCall_expands
+
+end Logic.Tests.ReasoningSyntax
+
+namespace Logic.Tests.ReasoningData
+
+open Logic.Reasoning
+
+example : Logic.Reasoning.Data.Natural.depth
+    (.successor (.successor .zero)) = 2 := rfl
+
+theorem natural_depth_induction (value : Logic.Reasoning.Data.Natural.Code) :
+    Logic.Reasoning.Data.Natural.depth value = Logic.Reasoning.Data.Natural.depth value :=
+  Logic.Reasoning.Data.Natural.induction
+    (fun candidate => Logic.Reasoning.Data.Natural.depth candidate =
+      Logic.Reasoning.Data.Natural.depth candidate)
+    rfl (fun _ _ => rfl) value
+
+example : Logic.Reasoning.Data.modeTag .full = 0 := rfl
+example : Logic.Reasoning.Data.modeTag .free = 1 := rfl
+
+theorem every_mode_is_displayed (mode : Logic.Reasoning.Data.ModeTag) :
+    mode = .full \/ mode = .free :=
+  Logic.Reasoning.Data.modeTag_coverage mode
+
+theorem formula_atom_is_not_one (label : Nat) :
+    Logic.Reasoning.Data.FormulaCode.atom label = .one -> False :=
+  Logic.Reasoning.Data.FormulaCode.atom_ne_one label
+
+theorem formula_cons_injective
+    {headLeft headRight : Logic.Reasoning.Data.FormulaCode}
+    {tailLeft tailRight : Logic.Reasoning.Data.FormulaList}
+    (equal : Logic.Reasoning.Data.FormulaList.cons headLeft tailLeft =
+      .cons headRight tailRight) :
+    headLeft = headRight /\ tailLeft = tailRight :=
+  Logic.Reasoning.Data.FormulaList.cons_injective equal
+
+theorem evidence_identity_is_not_exchange :
+    Logic.Reasoning.Data.EvidenceCode.identity = .exchange -> False :=
+  Logic.Reasoning.Data.EvidenceCode.identity_ne_exchange
+
+theorem generated_natural_reflexivity :
+    GeneratedDerives Logic.Reasoning.GeneratedExamples.description .free []
+      (.all Logic.Reasoning.GeneratedExamples.ValueSort.number
+        (Logic.Reasoning.GeneratedExamples.reflexiveMotive
+          Logic.Reasoning.GeneratedExamples.ValueSort.number)) :=
+  Logic.Reasoning.GeneratedExamples.natural_reflexivity
+
+theorem generated_natural_roundtrip :
+    GeneratedDerives Logic.Reasoning.GeneratedExamples.description .free []
+      (.all Logic.Reasoning.GeneratedExamples.ValueSort.number
+        (Logic.Reasoning.GeneratedExamples.reflexiveMotive
+          Logic.Reasoning.GeneratedExamples.ValueSort.number)) :=
+  GeneratedDerives.eliminateCuts (GeneratedDerives.embedFree
+    Logic.Reasoning.GeneratedExamples.natural_reflexivity)
+
+theorem generated_parameter_renaming :
+    GeneratedDerives Logic.Reasoning.GeneratedExamples.description .free
+      (Form.renameList Logic.Reasoning.GeneratedExamples.shiftParameter
+        [Logic.Reasoning.GeneratedExamples.parameterFormula])
+      (Form.rename Logic.Reasoning.GeneratedExamples.shiftParameter
+        (.all Logic.Reasoning.GeneratedExamples.ValueSort.number
+          (Logic.Reasoning.GeneratedExamples.parameterMotive
+            Logic.Reasoning.GeneratedExamples.ValueSort.number))) :=
+  Logic.Reasoning.GeneratedExamples.parameter_renaming
+
+theorem generated_parameter_substitution :
+    GeneratedDerives Logic.Reasoning.GeneratedExamples.description .free
+      (Form.substList Logic.Reasoning.GeneratedExamples.parameterToZero
+        [Logic.Reasoning.GeneratedExamples.parameterFormula])
+      (Form.subst Logic.Reasoning.GeneratedExamples.parameterToZero
+        (.all Logic.Reasoning.GeneratedExamples.ValueSort.number
+          (Logic.Reasoning.GeneratedExamples.parameterMotive
+            Logic.Reasoning.GeneratedExamples.ValueSort.number))) :=
+  Logic.Reasoning.GeneratedExamples.parameter_substitution
+
+-- Reusing one R function for two distinct displayed constructors cannot
+-- supply the description's required injectivity proof.
+theorem generated_duplicate_constructor_rejected
+    {left right : Logic.Reasoning.GeneratedExamples.description.Constructor}
+    (different : (left = right) -> False)
+    (sameFunction : Logic.Reasoning.GeneratedExamples.description.function left =
+      Logic.Reasoning.GeneratedExamples.description.function right) : False :=
+  (Logic.Reasoning.GeneratedExamples.description.function_ne_of_constructor_ne
+    different) sameFunction
+
+-- The inductive rule's case argument has type
+-- `forall constructor, ...`. A function that omits a displayed constructor
+-- therefore cannot form an induction node.
+theorem generated_induction_case_is_total
+    {mode : RMode} {V : List Logic.Reasoning.GeneratedExamples.ValueSort}
+    {H : List (Form Logic.Reasoning.GeneratedExamples.signature V)}
+    (motive : forall sort : Logic.Reasoning.GeneratedExamples.ValueSort,
+      Form Logic.Reasoning.GeneratedExamples.signature (sort :: V))
+    (cases : forall constructor :
+      Logic.Reasoning.GeneratedExamples.description.Constructor,
+      GeneratedDerives Logic.Reasoning.GeneratedExamples.description mode H
+        (Form.inductionCase Logic.Reasoning.GeneratedExamples.description
+          motive constructor))
+    (constructor : Logic.Reasoning.GeneratedExamples.description.Constructor) :
+    GeneratedDerives Logic.Reasoning.GeneratedExamples.description mode H
+      (Form.inductionCase Logic.Reasoning.GeneratedExamples.description
+        motive constructor) :=
+  GeneratedDerives.induct_case_obligation motive cases constructor
+
+end Logic.Tests.ReasoningData
+
+namespace Logic.Tests.ReasoningRecursion
+
+open Logic.Reasoning
+open Logic.Reasoning.ListRecursionExamples
+
+theorem append_associativity :
+    RecursiveDerives functionRank appendDefinition appendChecked .free []
+      (.all ValueSort.list (associativityMotive ValueSort.list)) :=
+  appendAssociativity
+
+theorem append_associativity_after_cut_roundtrip :
+    RecursiveDerives functionRank appendDefinition appendChecked .free []
+      (.all ValueSort.list (associativityMotive ValueSort.list)) :=
+  RecursiveDerives.eliminateCuts
+    (RecursiveDerives.embedFree appendAssociativity)
+
+theorem length_two_checked :
+    lengthCode (cons twoNumber (cons oneNumber nil)) = twoNumber :=
+  length_two
+
+theorem maximum_two_checked :
+    maximumCode (cons twoNumber (cons oneNumber nil)) = twoNumber :=
+  maximum_two
+
+theorem strict_order_examples :
+    numberLess zero zero = false /\
+      numberLess zero (successor zero) = true /\
+      numberLess (successor zero) zero = false :=
+  And.intro numberLess_zero_zero
+    (And.intro numberLess_zero_one numberLess_one_zero)
+
+theorem generated_equality_positive :
+    Data.Tree.equal description.grammar nil nil = true :=
+  equal_nil_positive
+
+theorem generated_equality_negative :
+    Data.Tree.equal description.grammar nil
+        (cons oneNumber nil) = false :=
+  equal_nil_cons_negative oneNumber nil
+
+theorem missing_length_case_rejected :
+    (forall constructor : description.ConstructorAt ValueSort.list,
+      (partialLengthEquation constructor).isSome) -> False :=
+  Logic.Reasoning.ListRecursionExamples.missing_length_case_rejected
+
+theorem unchanged_append_input_rejected :
+    (appendDefinition.DirectChild consConstructor consParameter) -> False :=
+  append_unchanged_input_rejected
+
+end Logic.Tests.ReasoningRecursion
+
+namespace Logic.Tests.ReasoningBoundedProof
+
+open Logic.Reasoning.BoundedProof
+
+theorem identity_check : identityTree.check = true := identityTree_valid
+
+theorem tensor_check : tensorTree.check = true := tensorTree_valid
+
+theorem exchange_check : exchangeTree.check = true := exchangeTree_valid
+
+theorem invalid_child_rejected :
+    invalidTensorTree.check = false := invalidTensorTree_rejected
+
+theorem dropped_occurrence_rejected :
+    (.exchange
+      { mode := .free, context := [p], conclusion := p }
+      identityTree .nil : Tree).check = false :=
+  Logic.Reasoning.BoundedProof.dropped_occurrence_rejected
+
+theorem exchange_height :
+    HeightDerives .free 3 [q, p] (.tensor p q) := exchangeTree_height
+
+theorem bound_has_height_derivation :
+    exists height : Nat,
+      HeightDerives .free height [p] p /\ height <= 1 :=
+  Bound.heightDerives identity_bound
+
+end Logic.Tests.ReasoningBoundedProof
+
+namespace Logic.Tests.ReasoningScopedBinder
+
+open Logic.Reasoning.ScopedBinderTrial
+
+theorem quotation_commutes_with_opening
+    {S : Type} (signature : Reasoning.Signature S)
+    {scope : List S} {argument : S}
+    (value : Reasoning.Term signature scope argument)
+    (relation : signature.Relation)
+    (arguments : (index : Fin
+      (signature.relationArguments relation).length) ->
+        Reasoning.Term signature (argument :: scope)
+          (signature.relationArguments relation)[index]) :
+    quoteRelation signature [] relation
+        (fun index => Reasoning.Term.subst
+          (Reasoning.Sub.head argument value) (arguments index)) =
+      (quoteRelation signature [0] relation arguments).openBinder 0
+        (quoteTerm signature [] value) :=
+  quote_open signature value arguments
+
+theorem concrete_bound_and_free_are_distinct :
+    (quotedBoundOccurrence = quotedFreeOccurrence) -> False :=
+  quoted_occurrences_distinct
+
+theorem opening_replaces_only_the_bound_occurrence :
+    openedOccurrenceBody.arguments (Fin.mk 0 (by decide)) =
+        RawTerm.apply TestFunction.wrap
+          (fun _ => RawTerm.free .value 1) /\
+      openedOccurrenceBody.arguments (Fin.mk 1 (by decide)) =
+        RawTerm.free .value 0 :=
+  And.intro opening_instantiates_bound_occurrence
+    opening_retains_free_occurrence
+
+theorem opened_occurrences_remain_distinct :
+    (openedOccurrenceBody.arguments (Fin.mk 0 (by decide)) =
+      openedOccurrenceBody.arguments (Fin.mk 1 (by decide))) -> False :=
+  opened_occurrences_distinct
+
+end Logic.Tests.ReasoningScopedBinder
+
+namespace Logic.Tests.ReasoningScopeHistory
+
+open Logic.Reasoning.ScopeHistoryTrial
+
+theorem later_variable_may_use_earlier_nominal :
+    laterReference.RespectsSupport fixedHistory :=
+  later_reference_respects_support
+
+theorem earlier_variable_cannot_use_later_nominal :
+    Not (earlierReference.RespectsSupport fixedHistory) :=
+  earlier_reference_rejected
+
+theorem earlier_substitution_misses_exact_support :
+    Not (Term.Available (fixedHistory.take earlierReference.position)
+      (Term.nominal n)) :=
+  earlier_reference_value_unavailable
+
+theorem split_branches_use_the_same_history :
+    Split leftBranch rightBranch :=
+  branches_are_split
+
+theorem split_history_is_fixed_on_both_sides :
+    leftBranch.history = fixedHistory /\
+      rightBranch.history = fixedHistory :=
+  branches_share_one_history
+
+theorem checked_binding_lookup_has_one_sort
+    {history : List Declaration} {bindings : List Binding}
+    (context : BindingContext history bindings)
+    {left right : Binding}
+    (leftMember : Occurs left bindings)
+    (rightMember : Occurs right bindings)
+    (sameKey : left.key = right.key) :
+    left.sort = right.sort :=
+  BindingContext.lookup_sort_unique context leftMember rightMember sameKey
+
+theorem distinct_variables_can_have_same_sort_and_name :
+    (yBinding.key = zBinding.key -> False) /\
+      yBinding.sort = zBinding.sort /\
+      yBinding.denotes = zBinding.denotes /\
+      BindingContext fixedHistory [yBinding, zBinding] :=
+  distinct_keys_same_sort_and_name
+
+theorem pair_of_branches_uses_one_earlier_name :
+    leftBranch.UsesName n /\ rightBranch.UsesName n :=
+  pair_branches_refer_to_same_earlier_name
+
+theorem absent_in_one_selected_binding_list :
+    Not (emptyBranch.UsesName n) /\ leftBranch.UsesName n :=
+  name_absent_in_one_selection
+
+theorem local_absence_is_not_global_freshness :
+    (forall binding, Occurs binding emptyBranch.bindings ->
+      binding.denotes = n -> False) /\
+      Not (FreshNominal fixedHistory n) :=
+  local_lookup_does_not_prove_global_freshness
+
+end Logic.Tests.ReasoningScopeHistory
+
+namespace Logic.Tests.ReasoningUnifiedModel
+
+open Logic.Reasoning
+open Logic.Reasoning.DataModelTrial
+
+theorem natural_quotation_evaluates
+    {value : Nat} :
+    Term.eval emptyEnvironment (quoteNumber value) = value :=
+  eval_quoteNumber value
+
+theorem list_quotation_evaluates
+    {values : List Nat} :
+    Term.eval emptyEnvironment (quoteList values) = values :=
+  eval_quoteList values
+
+theorem recursive_operations_agree_with_quotation :
+    (forall leftValue rightValue : Nat,
+      Term.eval emptyEnvironment
+          (additionTerm (quoteNumber leftValue) (quoteNumber rightValue)) =
+        leftValue + rightValue) /\
+    (forall leftValue rightValue : List Nat,
+      Term.eval emptyEnvironment
+          (appendTerm (quoteList leftValue) (quoteList rightValue)) =
+        leftValue ++ rightValue) /\
+    (forall values : List Nat,
+      Term.eval emptyEnvironment (lengthTerm (quoteList values)) =
+        values.length) /\
+    (forall values : List Nat,
+      Term.eval emptyEnvironment (maximumTerm (quoteList values)) =
+        maximumValues values) :=
+  evaluation_agrees_with_recursive_interpretation
+
+theorem representative_closed_evaluations :
+    Term.eval emptyEnvironment
+        (additionTerm (quoteNumber 2) (quoteNumber 3)) = 5 /\
+      Term.eval emptyEnvironment
+          (appendTerm (quoteList [1, 2]) (quoteList [3, 1])) =
+        [1, 2, 3, 1] /\
+      Term.eval emptyEnvironment
+          (lengthTerm (quoteList [1, 2, 3, 1])) = 4 /\
+      Term.eval emptyEnvironment
+          (maximumTerm (quoteList [1, 4, 2])) = 4 :=
+  And.intro closed_two_plus_three closed_append_length_maximum
+
+theorem combined_signature_is_consistent (mode : RMode)
+    (proof : Logic.Reasoning.Derives signature mode
+      ([] : List (Form signature [])) (.false (V := []))) : False :=
+  Logic.Reasoning.DataModelTrial.consistent mode proof
+
+end Logic.Tests.ReasoningUnifiedModel
+
+namespace Logic.Tests.ReasoningSpecificationData
+
+open Logic.Reasoning
+open Logic.Reasoning.Specification.Propositional
+
+theorem quotation_respects_every_data_constructor :
+    quoteMode ModeCode.full = fullModeTerm /\
+      quoteLabel 0 = labelZeroTerm /\
+      quoteFormula (FormulaCode.atom 0) =
+        formulaAtomTerm (quoteLabel 0) /\
+      quoteFormula FormulaCode.one = formulaOneTerm /\
+      quoteFormula (FormulaCode.tensor atomP atomP) =
+        formulaTensorTerm (quoteFormula atomP) (quoteFormula atomP) /\
+      quoteFormula (FormulaCode.lolli atomP FormulaCode.one) =
+        formulaLolliTerm (quoteFormula atomP) (quoteFormula FormulaCode.one) /\
+      quoteFormula (FormulaCode.conj atomP FormulaCode.one) =
+        formulaConjTerm (quoteFormula atomP) (quoteFormula FormulaCode.one) /\
+      quoteFormula (FormulaCode.plus atomP FormulaCode.one) =
+        formulaPlusTerm (quoteFormula atomP) (quoteFormula FormulaCode.one) /\
+      quoteFormula FormulaCode.top = formulaTopTerm /\
+      quoteFormula FormulaCode.zero = formulaZeroTerm /\
+      quoteFormula bangP = formulaBangTerm (quoteFormula atomP) /\
+      quoteContext [] = contextNilTerm /\
+      quoteContext [bangP, atomP] =
+        contextConsTerm (quoteFormula bangP)
+          (quoteContext [atomP]) := by
+  simp [quoteMode_full, quoteLabel_zero, quoteFormula_atom,
+    quoteFormula_one, quoteFormula_tensor, quoteFormula_lolli,
+    quoteFormula_conj, quoteFormula_plus, quoteFormula_top,
+    quoteFormula_zero, quoteFormula_bang, quoteContext_nil,
+    quoteContext_cons, bangP]
+
+theorem all_intended_values_are_represented :
+    (forall mode : ModeCode, exists term : Term signature [] .mode,
+      Term.eval emptyEnvironment term = mode) /\
+      (forall label : Nat, exists term : Term signature [] .label,
+        Term.eval emptyEnvironment term = label) /\
+      (forall formula : FormulaCode,
+        exists term : Term signature [] .formula,
+          Term.eval emptyEnvironment term = formula) /\
+      (forall context : ContextCode,
+        exists term : Term signature [] .context,
+          Term.eval emptyEnvironment term = context) :=
+  every_carrier_value_represented
+
+theorem quotation_is_injective_on_all_data :
+    Function.Injective quoteMode /\
+      Function.Injective quoteLabel /\
+      Function.Injective quoteFormula /\
+      Function.Injective quoteContext :=
+  And.intro quoteMode_injective
+    (And.intro quoteLabel_injective
+      (And.intro quoteFormula_injective quoteContext_injective))
+
+theorem reuse_is_checked_on_the_five_required_contexts :
+    checkReusable [atomP, atomP] = false /\
+      checkReusable [atomPP] = false /\
+      checkReusable [bangP, bangP] = true /\
+      checkReusable [bangTensored] = false /\
+      checkReusable [oneConjP] = false :=
+  reusable_classification
+
+theorem context_surface_operations_are_checked :
+    appendContext [atomP] [bangP] = [atomP, bangP] /\
+      contextLength [atomP, bangP] = 2 /\
+      Occurs bangP [atomP, bangP] /\
+      Not (Occurs FormulaCode.one [atomP, bangP]) :=
+  context_operations_checked
+
+end Logic.Tests.ReasoningSpecificationData
+
+namespace Logic.Tests.ReasoningPermutationWitness
+
+open Logic.Reasoning.Specification.Propositional
+
+theorem standard_and_witness_permutations_agree
+    {Item : Type} [DecidableEq Item] {source target : List Item} :
+    List.Perm source target <->
+      exists witness : Witness Item, witness.check source target = true :=
+  Witness.perm_iff_exists_check
+
+theorem repeated_occurrence_is_preserved :
+    List.Perm [permP, permQ, permP] [permQ, permP, permP] /\
+      repeatedWitness.check [permP, permQ, permP]
+        [permQ, permP, permP] = true :=
+  And.intro repeatedWitness_is_permutation repeatedWitness_is_valid
+
+theorem equal_entries_can_be_swapped_at_two_positions :
+    List.Perm [permP, permP] [permP, permP] /\
+      equalEntryWitness.check [permP, permP] [permP, permP] = true :=
+  And.intro equal_entry_swap_is_permutation equalEntryWitness_is_valid
+
+theorem distinct_singleton_is_rejected :
+    Not (exists witness : Witness FormulaCode,
+      witness.check [permP] [permQ] = true) :=
+  no_false_singleton_witness
+
+end Logic.Tests.ReasoningPermutationWitness
+
+namespace Logic.Tests.ReasoningSelection
+
+open Logic.Reasoning.Specification.Propositional
+
+theorem selection_is_exactly_membership
+    {Item : Type} {item : Item} {source : List Item} :
+    (exists residual : List Item, Select item source residual) <->
+      List.Mem item source :=
+  select_iff_member
+
+theorem selection_removes_exactly_one_position
+    {Item : Type} {item : Item} {source residual : List Item}
+    (selection : Select item source residual) :
+    source.length = residual.length + 1 :=
+  selection.length
+
+theorem selected_occurrence_gives_a_permutation
+    {Item : Type} {item : Item} {source residual : List Item}
+    (selection : Select item source residual) :
+    List.Perm source (item :: residual) :=
+  selection.perm
+
+theorem permutation_transports_a_selected_occurrence
+    {Item : Type} {item : Item}
+    {source target residual : List Item}
+    (permutation : List.Perm source target)
+    (selection : Select item target residual) :
+    exists sourceResidual : List Item,
+      Select item source sourceResidual /\
+        List.Perm sourceResidual residual :=
+  perm_pullback_selection permutation selection
+
+theorem selection_in_append_stays_on_one_side
+    {Item : Type} {item : Item}
+    {front suffix residual : List Item}
+    (selection : Select item (front ++ suffix) residual) :
+    (exists frontResidual : List Item,
+      Select item front frontResidual /\
+        residual = frontResidual ++ suffix) \/
+      (exists suffixResidual : List Item,
+        Select item suffix suffixResidual /\
+          residual = front ++ suffixResidual) :=
+  select_append selection
+
+theorem ordered_partition_implies_permutation
+    {Item : Type} {source left right : List Item}
+    (partition : Part source left right) :
+    List.Perm source (left ++ right) :=
+  partition.perm
+
+theorem permutation_recovers_an_ordered_partition
+    {Item : Type} {source left right : List Item}
+    (permutation : List.Perm source (left ++ right)) :
+    exists first second : List Item,
+      Part source first second /\
+        List.Perm left first /\ List.Perm right second :=
+  perm_to_part permutation
+
+theorem repeated_occurrences_select_to_different_residuals :
+    Select selectionP [selectionP, selectionQ, selectionP]
+        [selectionQ, selectionP] /\
+      Select selectionP [selectionP, selectionQ, selectionP]
+        [selectionP, selectionQ] :=
+  And.intro select_first_repeated_occurrence
+    select_last_repeated_occurrence
+
+theorem ordered_partition_retains_repeated_entries :
+    Part [permP, permP] [] [permP, permP] /\
+      Part [permP, permP] [permP, permP] [] :=
+  And.intro ordered_partition_with_empty_output
+    ordered_partition_can_retain_every_position
+
+theorem unordered_split_is_not_an_ordered_partition :
+    List.Perm [permP, permQ, permR] ([permR, permP] ++ [permQ]) /\
+      Not (Part [permP, permQ, permR] [permR, permP] [permQ]) :=
+  split_does_not_imply_ordered_partition
+
+end Logic.Tests.ReasoningSelection
+
+namespace Logic.Tests.PermutationFold
+open Logic.Reasoning
+open Logic.Reasoning.Specification.Propositional
+open Logic.Reasoning.Specification.Propositional.PermutationTheory
+
+-- The outer endpoints agree. A wrong stored middle under keep must still fail.
+private def broken : Witness FormulaCode :=
+  .keep permQ (.trans [permQ] (.keep permP .empty) (.keep permP .empty))
+
+example : broken.source = [permQ, permP] /\ broken.target = [permQ, permP] :=
+  And.intro rfl rfl
+
+example : Not (broken.Matches [permQ, permP] [permQ, permP]) := by
+  rw [<- Witness.check_iff_matches]
+  exact Bool.false_ne_true
+
+-- A composition with a valid left child and an incompatible right child.
+example : Not ((Witness.trans [permP] (.keep permP .empty) (.keep permQ .empty)).Matches
+    [permP] [permQ]) := by
+  rw [<- Witness.check_iff_matches]
+  exact Bool.false_ne_true
+
+private def good : Witness FormulaCode :=
+  .swap permP permQ (.trans [permQ, permP]
+    (.swap permP permQ .empty) (.swap permQ permP .empty))
+
+example : good.Matches [permP, permQ, permP, permQ] [permQ, permP, permP, permQ] :=
+  (Witness.check_iff_matches _ _ _).mp rfl
+
+example : Not (good.Matches [permP, permQ, permP] [permQ, permP, permP, permQ]) := by
+  rw [<- Witness.check_iff_matches]
+  exact Bool.false_ne_true
+
+example : Consumer .free baseClauses (perm nil nil) := empty_example
+
+-- An implication with the element, proof tree and endpoints universally bound.
+example : Consumer .free keepClauses keepLaw := keep_law
+
+example : Form.Forces intended () (Env.empty intended) keepLaw :=
+  consumer_sound keep_law
+
+example : Consumer .free swapClauses swapLaw := swap_law
+example : Consumer .free transClauses transLaw := trans_law
+example : Consumer .free keepClauses keepPermLaw := keep_perm_law
+example : Consumer .free swapClauses swapPermLaw := swap_perm_law
+example : Consumer .free transClauses transPermLaw := trans_perm_law
+
+-- A valid adjacent swap may contain an arbitrary valid suffix. Repeated
+-- occurrences survive at both positions after the swap.
+private def swapSuffix : Witness FormulaCode :=
+  .swap permP permQ (.keep permP (.swap permP permQ .empty))
+
+example : swapSuffix.Matches
+    [permP, permQ, permP, permP, permQ]
+    [permQ, permP, permP, permQ, permP] :=
+  (Witness.check_iff_matches _ _ _).mp rfl
+
+example : equalEntryWitness.Matches [permP, permP] [permP, permP] :=
+  (Witness.check_iff_matches _ _ _).mp rfl
+
+example : repeatedWitness.Matches
+    [permP, permQ, permP] [permQ, permP, permP] :=
+  (Witness.check_iff_matches _ _ _).mp rfl
+
+example : Not (swapSuffix.Matches
+    [permP, permQ, permP, permP] [permQ, permP, permP, permQ, permP]) := by
+  rw [<- Witness.check_iff_matches]
+  exact Bool.false_ne_true
+
+private def singleton : Expr [] ctx :=
+  cons (Term.apply (signature := sig) (.inl (.original .formulaOne)) (fun i => nomatch i)) nil
+
+private def emptyTree : Expr [] .witness :=
+  Term.apply (signature := sig) (.inl .empty) (fun i => nomatch i)
+
+private def keepOne (w : Expr [] .witness) : Expr [] .witness :=
+  keep (Term.apply (signature := sig) (.inl (.original .formulaOne)) (fun i => nomatch i)) w
+
+private def goodTrans : Expr [] .witness :=
+  trans singleton (keepOne emptyTree) (keepOne emptyTree)
+
+private def badTrans : Expr [] .witness :=
+  trans nil (keepOne emptyTree) (keepOne emptyTree)
+
+private def buriedBad : Expr [] .witness := keepOne badTrans
+
+example : Witness.Matches (Witness.trans [permP]
+    (Witness.keep permP .empty) (Witness.keep permP .empty))
+    [permP] [permP] :=
+  (Witness.check_iff_matches _ _ _).mp rfl
+
+example : Not (Witness.Matches (Witness.trans []
+    (Witness.keep permP .empty) (Witness.keep permP .empty))
+    [permP] [permP]) := by
+  rw [<- Witness.check_iff_matches]
+  exact Bool.false_ne_true
+
+-- The malformed stored middle cannot be repaired by choosing equations:
+-- this statement quantifies over every displayed equation list and both modes.
+example (mode : RMode) (cs : List Clause) :
+    Not (Consumer mode cs (valid badTrans singleton singleton)) := by
+  intro d
+  have checked := consumer_valid d
+  exact Bool.false_ne_true checked
+
+-- A bad middle remains bad when buried below a common-head constructor.
+example (mode : RMode) (cs : List Clause) :
+    Not (Consumer mode cs (valid buriedBad (cons
+      (Term.apply (signature := sig) (.inl (.original .formulaOne)) (fun i => nomatch i))
+        singleton) (cons
+      (Term.apply (signature := sig) (.inl (.original .formulaOne)) (fun i => nomatch i))
+        singleton))) := by
+  intro d
+  have checked := consumer_valid d
+  exact Bool.false_ne_true checked
+
+-- No choice of checked permutation equations can erase a resource.
+example (cs : List Clause) : Not (Consumer .full cs (perm singleton nil)) := by
+  intro d
+  have h := (consumer_perm (consumer_cut d)).length_eq
+  exact Nat.noConfusion h
+
+-- The target-length failure is independent of the selected equations.
+example (mode : RMode) (cs : List Clause) :
+    Not (Consumer mode cs (perm nil singleton)) := by
+  intro d
+  exact Nat.noConfusion (consumer_perm d).length_eq
+
+end Logic.Tests.PermutationFold
+
+namespace Logic.Tests.ConstructorClash
+
+open Logic.Reasoning
+open Logic.Reasoning.RecursionExamples
+open Logic.Reasoning.RecursionExamples.ConstructorClash
+
+-- Strict termination and a decreasing helper rank are compatible with
+-- reusing a constructor. A generated-data model forbids this equation.
+example : CheckedDefinition functionId clash := terminates
+example : Not clash.DisjointHead := fails_disjoint_head
+example : additionDefinition.DisjointHead := addition_disjoint
+example {M : KripkeModel ValueSort signature} (w : M.frame.World) :
+    clash.EquationRealization M -> False := no_realization w
+
+end Logic.Tests.ConstructorClash
+
+namespace Logic.Tests.JointPermutation
+
+open Logic.Reasoning
+open Logic.Reasoning.Specification.Propositional
+open Logic.Reasoning.Specification.Propositional.PermutationTheory
+
+-- Four pass definitions and four branch projections form the finite family.
+example : permutationFamily.size = 8 := rfl
+
+-- The ordinary consumers are closed in the joint judgment. Their displayed
+-- equation assumptions have been discharged, not erased.
+theorem keep_closed : JointDerives permutationFamily .free [] keepPermLaw :=
+  jointKeepPerm
+
+theorem swap_closed : JointDerives permutationFamily .free [] swapPermLaw :=
+  jointSwapPerm
+
+theorem trans_closed : JointDerives permutationFamily .free [] transPermLaw :=
+  jointTransPerm
+
+-- Joint induction over the four witness constructors derives symmetry, and
+-- the universal permutation law is closed in the joint judgment.
+theorem symmetric_closed :
+    JointDerives permutationFamily .free [] symmetricPermLaw :=
+  jointSymmetricPerm
+
+example (xs ys : Expr [] ctx) :
+    JointDerives permutationFamily .free []
+      (.imp (perm xs ys) (perm ys xs)) :=
+  jointSymmetric xs ys
+
+example {V : List Kind} {H : List (Form sig V)}
+    {xs ys : Expr V ctx}
+    (proof : JointDerives permutationFamily .free H (perm xs ys)) :
+    JointDerives permutationFamily .free H (perm ys xs) :=
+  jointSymmetricFree proof
+
+-- The common-head law is available at an arbitrary scope. The generated
+-- induction below uses this law, whose proof cites all four pass equations.
+example {V : List Kind} {H : List (Form sig V)}
+    (a : Expr V item) (xs ys : Expr V ctx)
+    (proof : JointDerives permutationFamily .free H (perm xs ys)) :
+    JointDerives permutationFamily .free H (perm (cons a xs) (cons a ys)) :=
+  jointKeepApply a xs ys proof
+
+theorem context_reflexive_closed :
+    JointDerives permutationFamily .free []
+      (.all (Kind.data DataSort.context)
+        (perm (.var (.head (V := []) (Kind.data DataSort.context)))
+          (.var (.head (V := []) (Kind.data DataSort.context))))) :=
+  jointContextReflexive
+
+theorem nil_reflexive_closed :
+    JointDerives permutationFamily .free [] (perm (V := []) nil nil) :=
+  jointReflexive nil
+
+-- A projection equation is checked for each branch component, and equality
+-- of branch trees recovers each stored field inside R.
+example (mode : RMode) {H : List (Form sig [])}
+    (left right : Expr [] ctx) (actual expected : Expr [] .joins) :
+    JointDerives permutationFamily mode H
+      (.eq (projectionCall .left (branch left right actual expected)) left) :=
+  projection_branch_equation (mode := mode) (H := H)
+    .left left right actual expected
+
+example (mode : RMode) {H : List (Form sig [])}
+    (left right left' right' : Expr [] ctx)
+    (actual expected actual' expected' : Expr [] .joins)
+    (same : JointDerives permutationFamily mode H
+      (.eq (branch left right actual expected)
+        (branch left' right' actual' expected'))) :
+    JointDerives permutationFamily mode H (.eq left left') :=
+  branch_left_eq same
+
+-- Transitive validity recovers both child certificates at its stored middle.
+example (mode : RMode) {H : List (Form sig [])}
+    (middle xs ys : Expr [] ctx) (left right : Expr [] .witness)
+    (proof : JointDerives permutationFamily mode H
+      (valid (trans middle left right) xs ys)) :
+    JointDerives permutationFamily mode H
+      (.conj (valid left xs middle) (valid right middle ys)) :=
+  trans_valid_decompose proof
+
+-- Explicit composition in full mode is eliminated without changing its
+-- displayed joint sequent.
+theorem keep_cut_eliminated : JointDerives permutationFamily .free [] keepPermLaw :=
+  JointDerives.eliminateCuts
+    (JointDerives.comp FullOnly.full
+      (JointDerives.embedFree jointKeepPerm) (.hyp (.head _)))
+
+-- Distinct slots in the finite family cannot denote the same function.
+example : Not ((permutationFamily.definition
+      (Fin.mk 0 (by decide) : permutationFamily.Index)).function =
+    (permutationFamily.definition
+      (Fin.mk 1 (by decide) : permutationFamily.Index)).function) := by
+  intro equal
+  have sameIndex : (Fin.mk 0 (by decide) : permutationFamily.Index) =
+      (Fin.mk 1 (by decide) : permutationFamily.Index) :=
+    permutationFamily.distinct equal
+  exact Fin.zero_ne_one sameIndex
+
+-- Any false joint proof would contradict the explicit shared realization.
+example (mode : RMode)
+    (proof : JointDerives permutationFamily mode
+      ([] : List (Form sig [])) (.false (V := []))) : False :=
+  JointDerives.consistent (family := permutationFamily)
+    treeModel permutationJoint () proof
+
+end Logic.Tests.JointPermutation
+
+namespace Logic.Tests.ContextJoint
+
+open Logic.Reasoning
+open Logic.Reasoning.Specification.Propositional
+open Logic.Reasoning.Specification.Propositional.PermutationTheory
+
+private def singleton : Expr [] ctx :=
+  cons
+    (Term.apply (signature := sig) (.inl (.original .formulaOne))
+      (fun index => nomatch index)) nil
+
+example : contextFamily.size = 10 := rfl
+
+example : contextJoint.data = treeData := rfl
+
+example (V : List Kind) (H : List (Form sig V)) (xs : Expr V ctx) :
+    JointDerives contextFamily .free H
+      (.eq (appendExpr (nil (V := V)) xs) xs) :=
+  jointAppendNilAt (mode := .free) (H := H) (V := V) xs
+
+example (V : List Kind) (H : List (Form sig V))
+    (a : Expr V item) (xs suffix : Expr V ctx) :
+    JointDerives contextFamily .free H
+      (.eq (appendExpr (cons a xs) suffix)
+        (cons a (appendExpr xs suffix))) :=
+  jointAppendConsAt (mode := .free) (H := H) (V := V) a xs suffix
+
+example (V : List Kind) (H : List (Form sig V)) (xs : Expr V ctx) :
+    JointDerives contextFamily .free H
+      (.eq (appendExpr xs (nil (V := V))) xs) :=
+  appendRightNilAt (H := H) xs
+
+example (V : List Kind) (H : List (Form sig V)) (xs : Expr V ctx) :
+    JointDerives contextFamily .free H (perm xs xs) :=
+  contextReflexiveAt (H := H) xs
+
+example (V : List Kind) (H : List (Form sig V))
+    (a : Expr V item) (xs ys : Expr V ctx)
+    (proof : JointDerives contextFamily .free H (perm xs ys)) :
+    JointDerives contextFamily .free H (perm (cons a xs) (cons a ys)) :=
+  contextKeepApply (H := H) a xs ys proof
+
+example (V : List Kind) (H : List (Form sig V))
+    (xs ys : Expr V ctx)
+    (proof : JointDerives contextFamily .free H (perm xs ys)) :
+    JointDerives contextFamily .free H (perm ys xs) :=
+  contextSymmetricApply (H := H) proof
+
+example (V : List Kind) (xs q : Expr V ctx) :
+    JointDerives contextFamily .free []
+      (perm (appendExpr xs q) (appendExpr q xs)) :=
+  rotate xs q
+
+example (V : List Kind) (H : List (Form sig V))
+    (p xs ys : Expr V ctx)
+    (proof : JointDerives contextFamily .free H (perm xs ys)) :
+    JointDerives contextFamily .free H
+      (perm (appendExpr p xs) (appendExpr p ys)) :=
+  commonPrefixAt (H := H) p xs ys proof
+
+example (V : List Kind) (H : List (Form sig V))
+    (xs ys suffix : Expr V ctx)
+    (proof : JointDerives contextFamily .free H (perm xs ys)) :
+    JointDerives contextFamily .free H
+      (perm (appendExpr xs suffix) (appendExpr ys suffix)) :=
+  commonSuffixAt (H := H) xs ys suffix proof
+
+-- Repeated entries are preserved by append and common-suffix transport.
+example (H : List (Form sig [])) :
+    JointDerives contextFamily .free H
+      (perm (appendExpr singleton singleton)
+        (appendExpr singleton singleton)) :=
+  contextReflexiveAt (H := H) (appendExpr singleton singleton)
+
+-- Explicit cuts over the shared context theory eliminate without changing
+-- the displayed sequent.
+example (V : List Kind) (H : List (Form sig V)) (xs : Expr V ctx) :
+    JointDerives contextFamily .free H (perm xs xs) :=
+  JointDerives.eliminateCuts
+    (JointDerives.comp FullOnly.full
+      (JointDerives.embedFree (contextReflexiveAt (H := H) xs))
+      (.hyp (.head _)))
+
+-- The context family has one common realization, so false has no joint
+-- derivation in either proof mode.
+example (mode : RMode)
+    (proof : JointDerives contextFamily mode
+      ([] : List (Form sig [])) (.false (V := []))) : False :=
+  JointDerives.consistent (family := contextFamily)
+    treeModel contextJoint () proof
+
+-- Append does not identify a nonempty context with the empty context.
+example : Not (JointDerives contextFamily .free []
+    (.eq (nil (V := [])) singleton)) := by
+  intro proof
+  have forced := JointDerives.soundness (family := contextFamily)
+    proof treeModel contextJoint () (Env.empty treeModel) (by
+      intro formula member
+      cases member)
+  change Term.eval (Env.empty treeModel)
+      (nil (V := [])) = Term.eval (Env.empty treeModel) singleton at forced
+  simp only [singleton, nil, Term.eval, treeModel] at forced
+  cases forced
+
+end Logic.Tests.ContextJoint
+
+namespace Logic.Tests.EvidenceJoint
+
+open Logic.Reasoning
+open Logic.Reasoning.Specification.Propositional
+open Logic.Reasoning.Specification.Propositional.PermutationTheory
+
+private def atomP : Expr [] item :=
+  Term.apply (signature := sig) (.inl (.original .formulaOne))
+    (fun index => nomatch index)
+
+private def atomQ : Expr [] item :=
+  Term.apply (signature := sig) (.inl (.original .formulaTop))
+    (fun index => nomatch index)
+
+private def atomR : Expr [] item :=
+  Term.apply (signature := sig) (.inl (.original .formulaZero))
+    (fun index => nomatch index)
+
+private def contextQR : Expr [] ctx := cons atomQ (cons atomR nil)
+
+private def contextPR : Expr [] ctx := cons atomP (cons atomR nil)
+
+private def contextQ : Expr [] ctx := cons atomQ nil
+
+private def contextPQR : Expr [] ctx :=
+  cons atomP (cons atomQ (cons atomR nil))
+
+private def sourcePRQ : Expr [] ctx := appendExpr contextPR contextQ
+
+example : evidenceFamily.size = 16 := rfl
+
+-- Head, middle and tail selections preserve the entire residual context.
+example : JointDerives evidenceFamily .free []
+    (select atomP contextPQR contextQR) :=
+  selectHere atomP contextQR
+
+example : JointDerives evidenceFamily .free []
+    (select atomQ contextPQR contextPR) :=
+  selectThere atomQ atomP contextQR (cons atomR nil)
+    (selectHere atomQ (cons atomR nil))
+
+example : JointDerives evidenceFamily .free []
+    (select atomR contextPQR (cons atomP (cons atomQ nil))) :=
+  selectThere atomR atomP contextQR (cons atomQ nil)
+    (selectThere atomR atomQ (cons atomR nil) nil
+      (selectHere atomR nil))
+
+-- Repeated entries yield distinct displayed occurrences and residuals.
+private def repeatedContext : Expr [] ctx := cons atomP (cons atomP nil)
+
+example : JointDerives evidenceFamily .free []
+    (select atomP repeatedContext (cons atomP nil)) /\
+      JointDerives evidenceFamily .free []
+        (select atomP repeatedContext (cons atomP nil)) :=
+  And.intro (selectHere atomP (cons atomP nil))
+    (selectThere atomP atomP (cons atomP nil) nil
+      (selectHere atomP nil))
+
+example {V : List Kind} {H : List (Form sig V)}
+    (selected : Expr V item) (source target residual : Expr V ctx)
+    (permutation : JointDerives evidenceFamily .free H (perm source target))
+    (selection : JointDerives evidenceFamily .free H
+      (select selected target residual)) :
+    JointDerives evidenceFamily .free H
+      (pullbackAt selected source residual) :=
+  pullbackPermFree selected source target residual permutation selection
+
+example {V : List Kind} {H : List (Form sig V)}
+    (selected : Expr V item) (left right residual : Expr V ctx)
+    (selection : JointDerives evidenceFamily .free H
+      (select selected (appendExpr left right) residual)) :
+    JointDerives evidenceFamily .free H
+      (selectAppend selected left right residual) :=
+  selectAppendFree selected left right residual selection
+
+example {V : List Kind} {H : List (Form sig V)}
+    (selected : Expr V item) (source target : Expr V ctx)
+    (permutation : JointDerives evidenceFamily .free H (perm source target))
+    (membership : JointDerives evidenceFamily .free H
+      (member selected source)) :
+    JointDerives evidenceFamily .free H (member selected target) := by
+  exact memberPermForward selected source target permutation membership
+
+example : JointDerives evidenceFamily .free []
+    (splitPart sourcePRQ contextPR contextQ) :=
+  permSplitPartFree sourcePRQ contextPR contextQ
+    (liftContextJoint (contextReflexiveAt (H := []) sourcePRQ))
+
+private def repeatedSource : Expr [] ctx :=
+  appendExpr (cons atomP (cons atomP nil)) (cons atomP nil)
+
+example : JointDerives evidenceFamily .free []
+    (splitPart repeatedSource (cons atomP (cons atomP nil))
+      (cons atomP nil)) :=
+  permSplitPartFree repeatedSource _ _
+    (liftContextJoint (contextReflexiveAt (H := []) repeatedSource))
+
+private def emptySource : Expr [] ctx := appendExpr nil nil
+
+example : JointDerives evidenceFamily .free []
+    (splitPart emptySource nil nil) :=
+  permSplitPartFree emptySource nil nil
+    (liftContextJoint (contextReflexiveAt (H := []) emptySource))
+
+-- Malformed selections, mismatched residuals and unordered splits are rejected
+-- by the concrete witness checker.
+example : Not (Select (1 : Nat) [2] []) := by
+  intro selection
+  cases selection
+
+example : Not (Part [1] [1] [1]) := by
+  intro partition
+  cases partition with
+  | left _ rest => cases rest
+  | right _ rest => cases rest
+
+end Logic.Tests.EvidenceJoint

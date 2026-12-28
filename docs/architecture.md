@@ -6,6 +6,31 @@ tools behind a Make target. Today only `logic` has buildable sources, and the
 root Lake package locates them under `logic/`. The other directories describe
 intended interfaces; their implementations remain planned.
 
+## Two logical levels
+
+The [two-level design](two-level-logic.md) gives Gnosis authors one
+language for specifications and theorems with two distinct judgments.
+Lean 4 remains the external metalogic for defining and verifying both.
+The [context investigation](context-shape.md) shows that Lean can already
+express the structural claims we tested. The aim of a dedicated reasoning
+calculus is to let authors state, prove and replay such claims in Gnosis.
+
+| Part | Responsibility | Status |
+| --- | --- | --- |
+| Linear specification logic | Resource assertions, linear sequents and admissible definitions | Typed rules, semantics, metatheory and certificates checked in Lean |
+| Intuitionistic reasoning logic | Quantify over syntax, contexts, evidence, configurations and runs | Typed core, independent soundness, nonrecursive declaration checking and a separate generated-data induction extension checked in Lean. The extension needs `DataRealization` for soundness. Internal specification derivability and the shared tensor target remain open |
+| Operational theories | Define Language and API steps in the specification logic | Planned. Require interpretation, operational adequacy and proofs of locality |
+| Lean | Check both calculi and the correspondence between them | Existing specification reference, proof heights and abstract transition experiments. Two-way correspondence remains open |
+| Prover | Construct proofs interactively and check submitted evidence independently | Typed linear checkers are in Logic. General external replay and interactive tooling are planned |
+
+The linear checker can validate a particular sequent directly. To reason
+about that judgment, represent its syntax and proof conditions inside
+the reasoning logic. Prove agreement in both directions with the Lean
+reference. This lets us [reuse existing metatheory](two-level-logic.md#what-we-can-reuse)
+while keeping general reasoning lemmas subject to their own proof rules.
+A reasoning proof can close a particular linear goal only via checked
+linear evidence or a proved correspondence for that goal.
+
 ## Repository layout
 
 The established component names describe their responsibilities:
@@ -63,7 +88,7 @@ the program works and how its correctness is proved without human review.
 
 | File | Contents | Review policy |
 | --- | --- | --- |
-| `.spec` | Logic definitions, contracts and required properties, including allowed effects and failures | Human audit |
+| `.spec` | Linear definitions, contracts, allowed effects and failures, and required theorem statements at either level | Human audit |
 | `.bind` | Language function signatures and the Logic formulas that apply to each, with explicit mappings for parameters, results and outcomes | Human audit |
 | `.impl` | Executable Language definitions of the functions | AI may edit autonomously |
 | `.proof` | Prover proofs, helper lemmas and tactics that establish the required claims | AI may edit autonomously |
@@ -110,9 +135,11 @@ sockets, allocation/free, threads and synchronization, networks, accelerators
 and arbitrary additional devices. New APIs must use admissible definitions
 and proved rules, without modifying Logic's trusted logical kernel.
 
-Language's operational semantics will likewise be defined inside Logic.
+Language's operational semantics and API transitions will be defined at
+the specification level. General properties of configurations, derivations
+and all permitted executions are targets for the reasoning level.
 This supersedes the earlier plan for a separate authoritative Language semantics
-defined directly in Lean. Language's language theory and API theories will use
+defined directly in Lean. The language theory and API theories will use
 a common operational framework. Lean remains the metalogic for the deeply
 embedded calculus, the generic framework's interpretation and adequacy, and
 verification/compiler metatheorems. Concrete implementation and target-machine
@@ -122,8 +149,8 @@ does not itself prove any implementation conforms to it.
 The intended dependency flow is:
 
 ```text
-Logic calculus and justified definition/interpretation machinery
-  -> Language language theory and logical API theories
+Specification calculus with Lean-checked semantics
+  -> Language operational theory and logical API theories
   -> Verifier verification rules and Compiler source/ABI preservation
   -> Runtime implementations with explicit conformance evidence
 ```
@@ -155,9 +182,8 @@ The stronger progress and termination claims require separate proofs.
 See [logical APIs, asynchronous I/O and concurrent execution](logical-apis.md)
 for proposed mechanisms, research precedents, required metatheorems, open
 questions and trust boundaries. None of this operational/API framework is
-checked yet. This documentation-only direction leaves the current Logic
-milestone unchanged; soundness and cut elimination remain the immediate
-foundational priorities. Language-specific theories and runtime implementations
+checked yet. The abstract frame experiment leaves their operational adequacy open.
+Language-specific theories and runtime implementations
 must not become dependencies of Logic's generic logical kernel.
 
 ## Current library
@@ -257,19 +283,30 @@ proof. General typed-to-raw first-order round trips and preservation of raw
 document acceptance are now checked. General JSON text round-trip proofs
 remain open.
 
-[Propositional certificate normalization](certificate-normalization.md)
+[Propositional certificate cut elimination](certificate-cut-elimination.md)
 reconstructs executable evidence from checked trees or references, performs
 Gentzen cut reduction, and exports accepted cut-free certificates of the exact
 input claim. Its evidence datatype erases to the existing object judgment;
-the logic and its semantic metatheory do not depend on the normalizer.
-Normalized theorem application preserves both premise contexts. The API is
+the logic and its semantic metatheory do not depend on the cut eliminator.
+Theorem application with cut elimination preserves both premise contexts. The API is
 total on finite data, with rejection exactly matching the existing checker.
-[First-order normalization](first-order-normalization.md) extends this path
+[First-order cut elimination](first-order-cut-elimination.md) extends this path
 to quantified evidence. Substitution lifts through binders, and the cut
 algorithm retains its invariant for every target substitution. Saved theorems
 can be instantiated into another variable scope and applied while preserving
-all substituted assumptions. Higher-order, nominal and inductive executable
-certificate normalization remain open.
+all substituted assumptions. The older nominal reference and inductive
+certificate formats remain separate.
+
+The [full quantified certificate algorithm](quantified-certificates.md#total-executable-cut-elimination)
+handles all accepted typed trees, including higher-order and nominal rules.
+It combines single sweeps with a fair search for checked free trees at each
+cut. The termination proof uses the mathematical candidate cut theorem and
+checker coverage. The executable steps and their preservation proofs are
+independent of those results. The checked
+[innermost reduction](quantified-certificates.md#termination-of-innermost-cut-elimination)
+allows any order among cuts whose two premises are already cut-free.
+Each replacement runs the whole single-cut algorithm. Every order
+terminates with the same certificate on accepted input.
 
 The [inductive checker](inductive-certificates.md) composes the same component
 checkers for positive and mutually recursive datatype induction. Its caller
@@ -292,16 +329,18 @@ checked; raw nominal input and an interactive frontend remain open.
 
 ## Planned interfaces
 
-- **Logic** owns the object calculus and model theory. Its long-term target is
-  higher-order nominal intuitionistic linear logic. Nominal types should work for
+- **Logic** owns both logical levels and the Lean proofs relating them.
+  Its specification calculus is higher-order nominal intuitionistic
+  linear logic. Nominal types should work for
   any class of names. It will supply the justified generic machinery for
   defining language and API operational theories internally, not special
   trusted rules for particular devices or programs.
-- **Prover** consumes Logic judgments. It will separate interactive proof
-  construction from checking. Logic now provides verified propositional,
-  first-order, nominal prefix and positive/mutual induction checkers that
-  Prover can use. Its interactive UI
-  and proof-search strategies remain unimplemented.
+- **Prover** will offer [one interactive prover and standalone checking](../prover/README.md)
+  for both levels. Logic supplies verified typed checkers, including the
+  [full quantified core](quantified-certificates.md). The existing
+  `logic-check` file interface accepts propositional and first-order
+  proofs. Validate external quantified input, add checked reasoning
+  evidence and exact theorem application, then build tactics on top.
 - **Language** owns syntax, typing and its operational theory defined in Logic.
   The theory uses the proposed common execution/API framework; its interpretation
   and adequacy must be justified in Lean. The language plan
@@ -456,8 +495,8 @@ for checked statements and the remaining predicate-quantifier obligations.
 supported relation families, simultaneous least fixed points and checked Bekic
 decomposition. `Kernel.Predicate.Family` separates positive family syntax,
 kernel invariant obligations, joint supported interpretation, semantic
-induction and obligation normalization. Its invariant-soundness proof is
-independent of the cut theorem; normalization uses that theorem explicitly.
+induction and cut elimination for the obligations. Its invariant-soundness proof is
+independent of the cut theorem; eliminating cuts uses that theorem explicitly.
 These modules add no family-call constructor to the kernel. See
 [simultaneous definitions](simultaneous-definitions.md) for the remaining
 object-rule and candidate obligations.

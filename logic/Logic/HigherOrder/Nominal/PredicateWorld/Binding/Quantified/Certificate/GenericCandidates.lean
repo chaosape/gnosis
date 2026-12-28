@@ -397,7 +397,10 @@ private theorem cutExchangeReflexive_output_iff {P G}
           rw [u.reduce]
           rw [u.hasCut]
 
-private theorem cutExchangeReflexiveTerminates_iff {P G}
+/-- Inserting a reflexive exchange into the consumer does not change finite
+    runner success, even when the producer or the inner consumer contains cuts.
+    The proof follows the actual sweep ordering. -/
+theorem cutExchangeReflexiveTerminates_iff {P G}
     {h : History S N P G} {g ds a c}
     (p : Tree .full h g a) (q : Tree .full h (a :: ds) c) :
     Terminates (.cut p (Tree.exchange (Permutation.reflexive (a :: ds)) q)) <->
@@ -572,7 +575,7 @@ theorem blockLeftTest {P G s} {allowed : List.Mem s N}
     (test : Tests x.predicate q) :
     Tests (block x).predicate
       (Tree.blockL (allowed := allowed) (bodies := a :: rest) (g := d) q) := by
-  apply (testsClose_iff (blockSeedNormalizing x) _).mpr
+  apply (testsClose_iff (blockSeedTerminates x) _).mpr
   refine .intro ?_ ?_
   case refine_1 =>
     refine .intro test.1.1 ?_
@@ -583,13 +586,13 @@ theorem blockLeftTest {P G s} {allowed : List.Mem s N}
     cases member with
     | intro body member =>
         rename_i bodies producerContext
-        have bodyNormal := x.normalizing body member
-        let .intro n bodyDone := bodyNormal.2
+        have bodyRun := x.membersTerminate body member
+        let .intro n bodyDone := bodyRun.2
         let .intro m consumerDone := test.1.2
-        have bodyAccepted := Tree.reduceAccepted body n bodyNormal.1
+        have bodyAccepted := Tree.reduceAccepted body n bodyRun.1
         have consumerAccepted := Tree.reduceAccepted q m test.1.1
         have reducedBodyMember : x.predicate (body.reduce n).val :=
-          (x.reduceMember_iff body n bodyNormal.1).mpr member
+          (x.reduceMember_iff body n bodyRun.1).mpr member
         have bodyFinite : Terminates (body.reduce n).val :=
           terminatesOfCutFree (body.reduce n).val bodyDone
         have tested : Terminates (.cut (body.reduce n).val q) :=

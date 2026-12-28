@@ -205,9 +205,9 @@ theorem Tree.reduceAccepted {P G} {h : History S N P G} {g c}
     (p : Tree .full h g c) (fuel : Nat) (ok : p.check = true) :
     (p.reduce fuel).val.check = true := (p.reduce fuel).property ok
 
-/-- Bounded normalization attempt. Success returns checked cut-free data.
+/-- Bounded cut elimination attempt. Success returns checked cut-free data.
     Failure means invalid input or residual cuts, not underivability. -/
-def Tree.normalizeWithin {P G} {h : History S N P G} {g c}
+def Tree.eliminateCutsWithin {P G} {h : History S N P G} {g c}
     (fuel : Nat) (source : Tree .full h g c) :
     Option {target : Tree .free h g c // target.check = true /\ target.hasCut = false} :=
   if ok : source.check = true then
@@ -219,10 +219,10 @@ def Tree.normalizeWithin {P G} {h : History S N P G} {g c}
     else none
   else none
 
-theorem Tree.normalizeWithinSuccess {P G} {h : History S N P G} {g c}
+theorem Tree.eliminateCutsWithinSuccess {P G} {h : History S N P G} {g c}
     (p : Tree .full h g c) (fuel : Nat)
     (q : {target : Tree .free h g c // target.check = true /\ target.hasCut = false})
-    (_success : p.normalizeWithin fuel = some q) :
+    (_success : p.eliminateCutsWithin fuel = some q) :
     q.val.check = true /\ q.val.hasCut = false := q.property
 
 end Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate

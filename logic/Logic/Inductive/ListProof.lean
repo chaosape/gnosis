@@ -19,7 +19,7 @@ inductive Proof {G : List Ty} {s : Ty} (m : Mode) :
       Proof m [.listOf P .param] I
   | cut {V D A C} : m = .full -> Proof m V A -> Proof m (A :: D) C -> Proof m (V ++ D) C
 
-private theorem normalize {H : List Ty} {m : Mode} {D : Context H} {C : Formula H}
+private theorem eliminateCuts {H : List Ty} {m : Mode} {D : Context H} {C : Formula H}
     (p : Derives m D C) : CutFree D C := by
   cases m with
   | free => exact p
@@ -31,14 +31,14 @@ theorem specializeFree {G H : List Ty} {s : Ty} {m : Mode} {D : List (Assertion 
     {C : Assertion G s} (p : Proof m D C) (sigma : Substitution G H) (xs : List (Term H s)) :
     CutFree (D.map (Assertion.expand sigma xs)) (C.expand sigma xs) := by
   induction p with
-  | cases f => exact normalize (f sigma xs)
+  | cases f => exact eliminateCuts (f sigma xs)
   | @inductionList P I base step =>
     change CutFree [unfoldList s _ xs] (I.expand sigma xs)
     induction xs with
-    | nil => exact .oneL (normalize (base sigma))
+    | nil => exact .oneL (eliminateCuts (base sigma))
     | cons x xs ih =>
       apply Derives.tensorL
-      have body := normalize (step sigma x xs)
+      have body := eliminateCuts (step sigma x xs)
       exact .exchange (.swap _ _ [])
         (FirstOrder.cutAdmissible ih (.exchange (.swap _ _ []) body))
   | cut eq p q ih jh =>

@@ -1,4 +1,93 @@
-# Logic logical design
+# Logical design
+
+## Reasoning and specification
+
+Gnosis has an intuitionistic [reasoning core](two-level-logic.md)
+above its linear specification logic. A specification formula can assert
+ownership or define an operational step. A reasoning theorem can quantify
+over the contexts and derivations of such assertions. Lean 4 remains the
+external metalogic. The checked [context investigation](context-shape.md)
+includes a [tensor height bound](two-level-logic.md#first-reference-theorem)
+and a logical frame result using a nullary predicate binder.
+
+Typed scoped data, reasoning propositions and specification resources
+now have an ordered nonrecursive declaration checker. Expansion preserves
+renaming, captured substitution and model evaluation. It rejects dangling
+and later calls and prevents a reasoning proposition from entering a
+resource operand. R11 now checks finite generated data and structural
+induction in a separate `GeneratedDerives` extension. Its induction rule
+is sound only in models satisfying the explicit `DataRealization`
+correspondence, so this does not change soundness for arbitrary models of
+ordinary R. Renaming, substitution, cut-preserving reduction and a concrete
+natural-tree model are checked. R12 now checks total structural definitions
+over generated data, their equations, uniqueness, conditional soundness
+and cut preservation. It derives append associativity inside R. The
+admitted grammar supports one structural recursive function at a time and
+helper calls with a decreasing shared rank. The [constructor clash](roadmap-reasoning.md#r12-admit-terminating-definitions)
+shows why a terminating body still needs a compatible interpretation.
+Arbitrary mutual recursion and
+nonstructural recursion remain outside it. Define specification derivability
+inside the reasoning logic after that definition theory is justified. Prove
+two-way adequacy against the existing Lean reference. This remains a planned
+proof obligation. Keep
+[transferred results and internal proofs](two-level-logic.md#what-we-can-reuse)
+distinct. The checked calculi described below remain the reference.
+
+R13 selects finite annotated proof trees for the future propositional
+presentation. The checked trial has executable local checks for identity,
+exchange and tensor right, explicit finite permutation codes, structural
+height, and a separate positive height relation. Accepted trees map to
+that relation. The trial does not cover the other propositional rules,
+relate the permutation code to list permutation in both directions, or
+prove the height relation complete. Those obligations belong to the
+later proof-checking design.
+
+R14 separates the binder of R from one encoded binder name in raw data.
+Quotation preserves the distinction between a bound occurrence and an
+older free occurrence of the same sort, and the checked opening equation
+shows that only the bound occurrence is replaced. This is a shallow trial
+with no nested encoded binder. Binding uniqueness and freshness against a
+shared declaration history are tested in R15.
+
+R15 supplies that shared-history trial. `Substitution.RespectsSupport`
+requires a value to be available in the strict prefix before its target
+variable. This accepts a later variable denoting an earlier nominal and
+rejects an earlier variable denoting a later, fresh one. `BindingContext`
+checks each binding and makes keys unique, while split branches retain the
+same full history. Selected branch lists may omit a name or key; the
+checked statements do not infer global freshness from that absence. This
+remains finite trial data and adds no reasoning rule.
+
+R16 checks an ordinary R model. Natural numbers and lists form two sorts
+of one signature with their constructors and all checked recursive
+operations. The model uses `Nat` and `List Nat`. Evaluation of every
+quoted natural number or list returns that input, and evaluation of each
+recursive operation agrees with its mathematical interpretation. Four
+representative closed computations and ordinary R consistency are
+checked. The model is independent of derivability. It does not replace
+R12's explicit `EquationRealization` condition. No instance for the
+combined model has been checked.
+
+R17 records the full trial review in [reasoning-trial-review.md](reasoning-trial-review.md).
+The accepted evidence remains finite, R gains no primitive specification-logic
+judgment, and the combined model gives a standard semantic setting for the
+data already used. The review selects annotated finite trees as the proof
+representation for T01.
+
+T03 now expresses permutation by a witness, two endpoint equalities
+and one equality between trees of intermediate comparisons. All four
+functions use the existing single-argument structural recursion check.
+The [proof record](permutation-evidence.md) distinguishes the exact
+model interpretation from the R derivations under explicit equations.
+Joint use of equations and induction remains open.
+
+In the proposed notation `G ; D |- F`, `G` contains linear occurrences
+and `D` contains finitely many reusable assumptions. A tensor split
+partitions `G` and shares `D`. Both zones use one ordered nominal history.
+Here `;` marks the boundary between zones. In the checked single-context
+rules below, `G` and `D` stand for arbitrary premise contexts.
+Neither the new notation nor a theorem about encoded proofs adds an
+object-level rule for inspecting the current context.
 
 ## Settled and checked
 
@@ -380,8 +469,8 @@ formula-valued substitution over the combined inductive kernel. The later
 quantified core checks actual impredicative predicate quantification using
 reducibility candidates. Complete beta/eta term checking now has independent
 strong normalization, confluence and exact acceptance/rejection proofs;
-see [the term foundation](higher-order-terms.md). This does not establish
-strong normalization of proof reductions. The [typed certificate API](quantified-certificates.md)
+see [the term foundation](higher-order-terms.md). The
+[typed certificate API](quantified-certificates.md)
 now covers every core rule with executable checking, soundness and coverage.
 It assumes intrinsically typed inputs. Executable transport preserves legal
 histories, acceptance and cut presence across every rule. A bounded reducer
@@ -394,8 +483,28 @@ handles finite evidence and rewrite/contradiction prefixes while retaining
 producer resources. Success returns accepted cut-free data after checking
 cut absence. Producer rewriting now exposes connectives in captured
 replacements, transforms pure evidence, crosses binder scopes and expands
-identities without cuts. General strategy progress, eventual success and a
-checked external decoder remain open.
+identities without cuts.
+
+The [total certificate algorithm](quantified-certificates.md#total-executable-cut-elimination)
+uses structural recursion on the input proof. For each cut it interleaves the
+existing reduction strategy with a fair search for a checked free certificate.
+Mathematical cut admissibility on the two cut-free premises and certificate
+coverage justify search termination. This adds no logical rule.
+
+[Innermost proof reduction](quantified-certificates.md#termination-of-innermost-cut-elimination)
+allows any cut with two cut-free premises, anywhere in the certificate.
+Each step performs the entire single-cut algorithm. Cut count decreases
+by exactly one. Every such run terminates, and a separate confluence
+proof gives the same final certificate for every order on accepted input.
+The original sweep can increase cut count. Its termination without search
+and a checked external decoder remain open.
+
+[Eager inversion](quantified-certificates.md#optional-eager-inversion)
+is an optional proof ordering discipline. At each sequent, exhaust invertible
+logical rules before choosing a formula or using identity. Exchange preserves
+the test. Inversion through a specified number of choices is checked.
+Ordinary proof checking requires neither this ordering nor a cut-free tree.
+Producing an eager proof for every accepted input remains open.
 
 ## Checked generic connective fragment
 
@@ -424,7 +533,8 @@ typed positive fixed-point formulas and arbitrary invariant induction.
 ### Internal language and API operational theories
 
 The architectural decision is that Language's operational semantics and
-device/API abstract semantics will be defined inside Logic. This replaces
+device/API abstract semantics will be defined in the specification logic.
+Lean can quantify over their represented runs. This replaces
 the earlier proposal for a separate authoritative Language semantics directly
 in Lean. Lean remains the metalogic for the calculus, generic interpretation,
 adequacy and verification/refinement theorems. Language typing remains

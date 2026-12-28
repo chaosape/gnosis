@@ -120,7 +120,8 @@ There are no additional primitive principal or commuting cut cases: expansion
 uses the existing term/predicate quantifier, exponential and implication rules.
 The existing Girard-candidate theorem covers those rules, including cuts whose
 cut formula is an encoded inductive predicate. This establishes proof existence
-in `Prop`, not an executable normalization function or strong normalization.
+in `Prop`. A [separate algorithm](quantified-certificates.md#total-executable-cut-elimination)
+computes cut-free certificates.
 
 ## Regression coverage and remaining work
 
@@ -142,6 +143,8 @@ signed equations with resource meanings preserved. The later
 proof and expands all compound fixed leaves. The [signed source elaborator](signed-source-elaboration.md)
 accepts every existing positive template System. [Combined algebraic completeness](combined-algebraic-completeness.md)
 now covers this encoded induction together with predicate binders, shared
-generic blocks and equality in a mixed-history doctrine class. Executable
-quantified normalization, strong normalization and full conservativity remain
-separate obligations. The specification parser remains deferred.
+generic blocks and equality in a mixed-history doctrine class. Later work
+checks total executable cut elimination and
+[termination of innermost cut elimination](quantified-certificates.md#termination-of-innermost-cut-elimination).
+Full legacy conservativity and termination of the original sweep alone
+remain open. The specification parser remains deferred.

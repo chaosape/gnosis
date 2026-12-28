@@ -101,10 +101,11 @@ transport, now also with [exact core positivity checking](quantified-positivity-
 
 The subsequent [combined algebraic completeness theorem](combined-algebraic-completeness.md)
 now covers the deep encoding in a generalized mixed-history doctrine class.
-Complete beta/eta checking, executable normalization for the full calculus,
-and strong normalization remain open. The cut theorem establishes proof existence in
-`Prop`. The specification parser remains deferred. These remaining obligations
-must not be reported as completed by this integration.
+The cut theorem here establishes proof existence in `Prop`. Later work
+checks beta/eta conversion, total executable cut elimination and
+[termination of innermost cut elimination](quantified-certificates.md#termination-of-innermost-cut-elimination).
+Termination of the original sweep alone remains open. The specification
+parser remains deferred.
 
 ## Verification
 

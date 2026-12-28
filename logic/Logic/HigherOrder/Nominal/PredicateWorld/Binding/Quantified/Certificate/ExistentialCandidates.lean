@@ -15,7 +15,7 @@ structure ExistentialTermTest {s} {a : Formula S N P (s :: G)} {d : Context S N 
     (x : (t : Term S G s) -> Saturated h (a.instantiateTerm t))
     (q : Tree .full (.ordinary s h) (a :: weakenTerm s d)
       (c.substitute (Logic.HigherOrder.Quantified.weakeningSubstitution s))) : Prop where
-  normal : Normal q
+  checkedRun : CheckedTerminating q
   instanceTest : forall t : Term S G s,
     Tests (x t).predicate (q.existentialTermInstance t).tree
 
@@ -29,23 +29,23 @@ theorem existentialTermTest {s} {a : Formula S N P (s :: G)}
       (c.substitute (Logic.HigherOrder.Quantified.weakeningSubstitution s)))
     (test : ExistentialTermTest x q) :
     Tests (existential x).predicate (Tree.exL q) := by
-  apply (testsClose_iff (existentialSeedNormalizing x) (Tree.exL q)).mpr
-  refine .intro (.intro test.normal.1 ?_) ?_
-  exact UnarySweep.exL.terminates q test.normal.2
+  apply (testsClose_iff (existentialSeedTerminates x) (Tree.exL q)).mpr
+  refine .intro (.intro test.checkedRun.1 ?_) ?_
+  exact UnarySweep.exL.terminates q test.checkedRun.2
   intro g producer member
   cases member with
   | intro t body member =>
-    have bodyNormal := (x t).normalizing body member
-    let .intro n bodyDone := bodyNormal.2
-    let .intro m consumerDone := test.normal.2
+    have bodyRun := (x t).membersTerminate body member
+    let .intro n bodyDone := bodyRun.2
+    let .intro m consumerDone := test.checkedRun.2
     let bodyOne := (body.reduce n).val
-    have bodyAccepted := Tree.reduceAccepted body n bodyNormal.1
-    have consumerAccepted := Tree.reduceAccepted q m test.normal.1
+    have bodyAccepted := Tree.reduceAccepted body n bodyRun.1
+    have consumerAccepted := Tree.reduceAccepted q m test.checkedRun.1
     have reducedMember : (x t).predicate bodyOne :=
-      ((x t).reduceMember_iff body n bodyNormal.1).mpr member
+      ((x t).reduceMember_iff body n bodyRun.1).mpr member
     have reducedTest : Tests (x t).predicate
         ((q.reduce m).val.existentialTermInstance t).tree :=
-      ((x t).existentialTermInstance_iff q t m test.normal.1).mpr
+      ((x t).existentialTermInstance_iff q t m test.checkedRun.1).mpr
         (test.instanceTest t)
     have testedReduced : Terminates
         (.cut bodyOne ((q.reduce m).val.existentialTermInstance t).tree) :=
@@ -61,9 +61,54 @@ structure ExistentialPredicateTest {K} {a : Formula S N (K :: P) G}
       Saturated h (a.instantiatePredicate v))
     (q : Tree .full (.predicate K h) (a :: weakenPredicate K d)
       (c.rename (fun i => .there i))) : Prop where
-  normal : Normal q
+  checkedRun : CheckedTerminating q
   instanceTest : forall v : Formula S N P (K ++ G),
     Tests (x v).predicate (q.existentialPredicateInstance v).tree
+
+/-- The same elimination rule works for an arbitrary indexed family of
+    witness candidates. The index may carry additional semantic information;
+    only its selected formula determines the open consumer instance. -/
+structure ExistentialPredicateFamilyTest {I : Type} {K}
+    {a : Formula S N (K :: P) G}
+    {d : Context S N P G} {c : Formula S N P G}
+    (value : I -> Formula S N P (K ++ G))
+    (x : (i : I) -> Saturated h (a.instantiatePredicate (value i)))
+    (q : Tree .full (.predicate K h) (a :: weakenPredicate K d)
+      (c.rename (fun i => .there i))) : Prop where
+  checkedRun : CheckedTerminating q
+  instanceTest : forall i : I,
+    Tests (x i).predicate (q.existentialPredicateInstance (value i)).tree
+
+theorem existentialPredicateFamilyTest {I : Type} {K}
+    {a : Formula S N (K :: P) G}
+    {d : Context S N P G} {c : Formula S N P G}
+    (value : I -> Formula S N P (K ++ G))
+    (x : (i : I) -> Saturated h (a.instantiatePredicate (value i)))
+    (q : Tree .full (.predicate K h) (a :: weakenPredicate K d)
+      (c.rename (fun i => .there i)))
+    (test : ExistentialPredicateFamilyTest value x q) :
+    Tests (existentialPredicate value x).predicate (Tree.exPredL q) := by
+  apply (testsClose_iff (existentialPredicateSeedTerminates value x) (Tree.exPredL q)).mpr
+  refine .intro (.intro test.checkedRun.1 ?_) ?_
+  exact UnarySweep.exPredL.terminates q test.checkedRun.2
+  intro g producer member
+  cases member with
+  | intro i body member =>
+    have bodyRun := (x i).membersTerminate body member
+    let .intro n bodyDone := bodyRun.2
+    let .intro m consumerDone := test.checkedRun.2
+    let bodyOne := (body.reduce n).val
+    have reducedMember : (x i).predicate bodyOne :=
+      ((x i).reduceMember_iff body n bodyRun.1).mpr member
+    have reducedTest : Tests (x i).predicate
+        ((q.reduce m).val.existentialPredicateInstance (value i)).tree :=
+      ((x i).existentialPredicateInstance_iff q (value i) m test.checkedRun.1).mpr
+        (test.instanceTest i)
+    have testedReduced : Terminates
+        (.cut bodyOne ((q.reduce m).val.existentialPredicateInstance (value i)).tree) :=
+      reducedTest.2 bodyOne reducedMember
+    exact (existentialPredicateTerminates_iff (g := g) (d := d) (c := c)
+      (value i) body q n m bodyDone consumerDone).mpr testedReduced
 
 /-- Existential predicate elimination is a test of the saturated existential
     candidate when every open-formula instance tests the corresponding
@@ -77,30 +122,8 @@ theorem existentialPredicateTest {K} {a : Formula S N (K :: P) G}
     (test : ExistentialPredicateTest x q) :
     Tests (existentialPredicate (value := fun v : Formula S N P (K ++ G) => v) x).predicate
       (Tree.exPredL q) := by
-  apply (testsClose_iff
-    (existentialPredicateSeedNormalizing
-      (value := fun v : Formula S N P (K ++ G) => v) x)
-    (Tree.exPredL q)).mpr
-  refine .intro (.intro test.normal.1 ?_) ?_
-  exact UnarySweep.exPredL.terminates q test.normal.2
-  intro g producer member
-  cases member with
-  | intro v body member =>
-    have bodyNormal := (x v).normalizing body member
-    let .intro n bodyDone := bodyNormal.2
-    let .intro m consumerDone := test.normal.2
-    let bodyOne := (body.reduce n).val
-    have reducedMember : (x v).predicate bodyOne :=
-      ((x v).reduceMember_iff body n bodyNormal.1).mpr member
-    have reducedTest : Tests (x v).predicate
-        ((q.reduce m).val.existentialPredicateInstance v).tree :=
-      ((x v).existentialPredicateInstance_iff q v m test.normal.1).mpr
-        (test.instanceTest v)
-    have testedReduced : Terminates
-        (.cut bodyOne ((q.reduce m).val.existentialPredicateInstance v).tree) :=
-      reducedTest.2 bodyOne reducedMember
-    exact (existentialPredicateTerminates_iff (g := g) (d := d) (c := c)
-      v body q n m bodyDone consumerDone).mpr testedReduced
+  exact existentialPredicateFamilyTest id x q
+    { checkedRun := test.checkedRun, instanceTest := test.instanceTest }
 
 end Candidates
 end Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate

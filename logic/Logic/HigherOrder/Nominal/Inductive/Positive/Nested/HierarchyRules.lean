@@ -71,7 +71,7 @@ theorem hierarchyApply {P K G l m} (h k : Hierarchy P) (b : Family S N P) (i : S
     CutFree w (gamma ++ delta) c := by
   have conversion := instantiateProof (regroup h k b i) w args
   have producer : CutFree w gamma (substituteFormula args (solve k b i)) := by
-    simpa only [List.append_nil] using cutAdmissible (d := []) (normalize value) conversion
-  exact cutAdmissible producer (normalize client)
+    simpa only [List.append_nil] using cutAdmissible (d := []) (eliminateCuts value) conversion
+  exact cutAdmissible producer (eliminateCuts client)
 
 end Logic.HigherOrder.Nominal.Inductive.Positive.Nested

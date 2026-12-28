@@ -1011,7 +1011,7 @@ namespace Candidates
 variable {P G} {h : History S N P G}
 
 /-- Every accepting explicit contradiction certificate belongs to every
-    saturated candidate. The proof reduces any normal consumer and discharges
+    saturated candidate. The proof reduces any terminating consumer and discharges
     its selected occurrence through the checked consumer traversal. -/
 theorem absurdFactsMember {g c} {fs : List (Equational.Fact S N G)} (x : Saturated h c)
     (evidence : ConflictTree h.terms fs) (accepted : evidence.check = true) :

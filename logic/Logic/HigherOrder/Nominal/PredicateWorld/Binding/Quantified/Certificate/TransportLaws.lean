@@ -142,9 +142,9 @@ theorem Tree.transport_accessible_iff (p : Tree .full h g a) (m : WorldMap h k)
 
 theorem Tree.transport_success_iff (p : Tree .full h g a) (m : WorldMap h k) (n : Nat)
     (ok : p.check = true) :
-    (Exists fun q => (p.transport m).tree.normalizeWithin n = some q) <->
-    (Exists fun r => p.normalizeWithin n = some r) := by
-  rw [normalizeWithinSome_iff, normalizeWithinSome_iff, p.transport_residual m n ok]
+    (Exists fun q => (p.transport m).tree.eliminateCutsWithin n = some q) <->
+    (Exists fun r => p.eliminateCutsWithin n = some r) := by
+  rw [eliminateCutsWithinSome_iff, eliminateCutsWithinSome_iff, p.transport_residual m n ok]
   exact and_congr (iff_of_true (p.transportAccepted m ok) ok) Iff.rfl
 
 /-- The actual guarded successor in the new world agrees with the

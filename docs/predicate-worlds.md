@@ -138,7 +138,7 @@ quantification; see its current completion boundary before interpreting this
 earlier checklist as the latest status.
 
 Combined algebraic completeness, full beta/eta checking, extended executable
-normalization and migration of the old automatic recursive source-tree pass
+cut elimination and migration of the old automatic recursive source-tree pass
 to the signed grammar remain separate roadmap items. None is inferred from
 these semantic binder results.
 

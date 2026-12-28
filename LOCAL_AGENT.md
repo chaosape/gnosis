@@ -1,29 +1,20 @@
 # Local agent working method
 
-Read the current handoff snapshot in `HANDOFF.md`, `AGENTS.md` and
-`docs/reducibility-candidates.md` before acting. The typed quantified
-certificate library covers all 37 core rules. Checker soundness, coverage,
-transport, principal reductions, nonprincipal commuting reductions,
-pure-fact cuts, rewriting, bounded normalization, the exact termination
-contract and fixed-history candidate reflection are checked.
+Read `AGENTS.md`, the current section of `HANDOFF.md` and the active
+[roadmap](docs/roadmap.md#working-order) before acting. Follow the next
+open ID. T03.3 and T03.4 are checked. The next open laws are
+[T03a and T03b](docs/roadmap-tensor.md#t03a-select-one-occurrence).
+Their internal relations still need a justified definition and
+inversion principle. Load only the current task and its
+reference files. Follow the [build and audit loop](docs/roadmap.md#build-and-audit-loop)
+and record the last checked ID and the next concrete proof obligation.
+The existing Lean reference must stay independent of R.
 
-The history-indexed formula interpretation and its captured substitution,
-renaming and replacement laws are checked through every formula constructor
-and binder. The immediate proof obligation is constructor adequacy for this
-fixed-history interpretation. It must cover equality and freshness facts,
-pure facts, shared generic blocks, exponential duplication and cuts. The
-following obligation is membership of every accepted certificate in its
-formula interpretation. Only then can the checked reflection bridge yield
-
-```text
-forall p, p.check = true -> Acc Next p
-```
-
-for the actual guarded sweep. Do not assume this theorem in candidate fields.
-Do not substitute object cut-free existence for executable output. Strong
-normalization of arbitrary proof reductions and full conservativity remain
-separate open investigations. Inspect the actual declarations and imports
-before stating the next theorem and its obstacles.
+The quantified certificate checker and total cut elimination with fair
+search are checked. The proof plan for sweeps alone is preserved in
+[the proof record](docs/logic-milestones.md#remaining-goal-for-the-original-sweep-strategy)
+and [candidate notes](docs/reducibility-candidates.md). This investigation
+and legacy conservativity are independent of the next milestone.
 
 Work in short checked steps:
 

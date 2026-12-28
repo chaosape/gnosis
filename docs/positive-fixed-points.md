@@ -18,9 +18,9 @@ The subsequent quantified core now has predicate-quantified inference and
 candidate cut elimination. [Deep integration](deep-legacy-embedding.md)
 transports all proofs of this positive calculus into it, and
 [combined algebraic completeness](combined-algebraic-completeness.md) covers the
-encoding in mixed-history linear doctrines. Full reverse conservativity,
-complete beta/eta checking and full executable proof normalization remain
-separate unfinished goals.
+encoding in mixed-history linear doctrines. The quantified core now has
+complete beta/eta checking and [executable cut elimination](quantified-certificates.md#total-executable-cut-elimination).
+Full reverse conservativity remains open.
 The subsequent [predicate-world foundation](predicate-worlds.md) checks the
 shared declaration order and binding semantics needed for those worlds,
 including support-sensitive substitution and counterexamples to unrestricted
@@ -101,7 +101,7 @@ composes contexts exactly. `candidateSoundness`, followed by candidate
 reflection, proves `cutElimination`; `cutAdmissible` is its corollary.
 No resource soundness or preexisting cut theorem is used in that argument.
 The theorem proves cut-free proof existence in `Prop`, not executable proof
-normalization.
+cut elimination.
 
 ## Independent resource semantics
 

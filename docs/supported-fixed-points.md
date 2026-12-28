@@ -66,7 +66,7 @@ Finite principal cuts reduce by unfolding depth. General inductive formula
 rules and unrestricted principal cuts remain unfinished: arbitrary
 invariants do not decrease the existing formula-size measure, and a checked
 universal-recursion counterexample refutes finite semantic exhaustion.
-A reducibility argument or another suitable normalization invariant is
+A reducibility argument or another suitable termination invariant is
 still required before adding those rules.
 
 The fixed-point and finite-iteration theorems depend on `propext` and

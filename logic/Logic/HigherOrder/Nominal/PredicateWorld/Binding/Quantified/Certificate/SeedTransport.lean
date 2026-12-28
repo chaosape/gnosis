@@ -13,7 +13,7 @@ theorem cutFreeTransport {P Q G H} {h : History S N P G} {k : History S N Q H} {
 theorem cutFreeTransportMember {P Q G H} {h : History S N P G} {k : History S N Q H} {g a}
     (p : Tree .full h g a) (m : WorldMap h k) (member : cutFree p) :
     (cutFreeCandidate k (m.apply a)).predicate (p.transport m).tree :=
-  enter cutFreeNormalizing _ (cutFreeTransport p m member)
+  enter cutFreeTerminates _ (cutFreeTransport p m member)
 
 /-- Principal captured substitutions preserve the seed and hence give actual
     membership in the destination candidate. Witnesses are unrestricted beyond

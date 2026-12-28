@@ -67,7 +67,7 @@ theorem continuationSoundness {m g c} (d : Derives m g c) : Below (context g) c.
     exact (tensorMono ih1 (Below.refl _)).trans ih2
 
 /-- General invariant cut elimination for the positive fixed-point fragment.
-    This is an existence theorem in Prop, not an executable normalizer. -/
+    This is an existence theorem in Prop, not an executable cut elimination procedure. -/
 theorem cutElimination {g c} (d : Provable g c) : CutFree g c :=
   c.reflects (continuationSoundness d g (contextIdentity g))
 

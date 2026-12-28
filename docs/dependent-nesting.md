@@ -80,7 +80,7 @@ cut-elimination proof. Their composition deliberately uses the already proved
 cuts on existing family-call formulas. Commuting conversions, ordinary and
 nominal substitution, equality evidence and context exchange are handled by
 the established kernel theorem. No new reduction or candidate closure law is
-assumed. As in the kernel, normalization here is proof existence in `Prop`,
+assumed. As in the kernel, cut elimination here is proof existence in `Prop`,
 not an executable certificate transformation.
 
 ## Any finite number of blocks

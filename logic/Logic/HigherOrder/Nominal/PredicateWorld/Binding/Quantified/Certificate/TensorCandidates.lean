@@ -47,41 +47,41 @@ inductive TensorSeed {a b : Formula S N P G} (x : Saturated h a) (y : Saturated 
   | intro {g d} (p : Tree .full h g a) (q : Tree .full h d b) :
       x.predicate p -> y.predicate q -> TensorSeed x y (.tensorR p q)
 
-theorem tensorSeedNormalizing {a b} (x : Saturated h a) (y : Saturated h b) :
-    Normalizing (TensorSeed x y) := by
+theorem tensorSeedTerminates {a b} (x : Saturated h a) (y : Saturated h b) :
+    AllTerminate (TensorSeed x y) := by
   intro g p member
   cases member with
   | intro left right hl hr =>
-    have nl := x.normalizing left hl
-    have nr := y.normalizing right hr
+    have nl := x.membersTerminate left hl
+    have nr := y.membersTerminate right hr
     exact .intro (Bool.and_eq_true_iff.mpr (.intro nl.1 nr.1))
       (BinarySweep.tensorR.terminates left right nl.2 nr.2)
 
 def tensor {a b} (x : Saturated h a) (y : Saturated h b) : Saturated h (.tensor a b) :=
-  .closure (TensorSeed x y) (tensorSeedNormalizing x y)
+  .closure (TensorSeed x y) (tensorSeedTerminates x y)
 
 theorem tensorIntro {g d a b} (x : Saturated h a) (y : Saturated h b)
     (p : Tree .full h g a) (q : Tree .full h d b) (hp : x.predicate p) (hq : y.predicate q) :
     (tensor x y).predicate (.tensorR p q) :=
-  enter (tensorSeedNormalizing x y) _ (.intro p q hp hq)
+  enter (tensorSeedTerminates x y) _ (.intro p q hp hq)
 
 /-- The premise of tensor elimination accepts two independently supplied
     resources. Its operational substitution is the reducer's exact nested cut. -/
 def TensorTest {e a b c} (x : Saturated h a) (y : Saturated h b)
     (r : Tree .full h (a :: b :: e) c) : Prop :=
-  Normal r /\ forall {g d} (p : Tree .full h g a) (q : Tree .full h d b),
+  CheckedTerminating r /\ forall {g d} (p : Tree .full h g a) (q : Tree .full h d b),
     x.predicate p -> y.predicate q -> Terminates (tensorInteraction p q r)
 
 theorem tensorTest {e a b c} (x : Saturated h a) (y : Saturated h b)
     (r : Tree .full h (a :: b :: e) c) (test : TensorTest x y r) :
     Tests (tensor x y).predicate (.tensorL r) := by
-  apply (testsClose_iff (tensorSeedNormalizing x y) (.tensorL r)).mpr
+  apply (testsClose_iff (tensorSeedTerminates x y) (.tensorL r)).mpr
   refine .intro (.intro test.1.1 (UnarySweep.tensorL.terminates r test.1.2)) ?_
   intro context producer member
   cases member with
   | intro p q hp hq =>
-    have pn := x.normalizing p hp
-    have qn := y.normalizing q hq
+    have pn := x.membersTerminate p hp
+    have qn := y.membersTerminate q hq
     let .intro n producerDone := BinarySweep.tensorR.terminates p q pn.2 qn.2
     let .intro m consumerDone := test.1.2
     rw [BinarySweep.tensorR.reduce, BinarySweep.tensorR.hasCut] at producerDone

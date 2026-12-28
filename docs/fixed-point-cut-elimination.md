@@ -13,7 +13,7 @@ formula invariants. It is not restricted to a bounded unfolding depth.
 
 This does not complete Logic. The combined higher-order nominal judgment
 still has no inductive formula rule. The new theorem establishes a working
-normalization method to investigate for that integration.
+termination method to investigate for that integration.
 
 ## Syntax and rules
 
@@ -89,7 +89,7 @@ cut. Reflection then yields `cutElimination`. This handles principal and
 commuting cuts together through the semantic argument, rather than giving
 a rule-by-rule reduction program. `cutAdmissible` follows by applying that
 theorem to one explicit cut. These theorems live in Prop; no executable
-certificate normalizer for fixed-point proofs is claimed.
+certificate cut eliminator for fixed-point proofs is claimed.
 
 The phase-candidate strategy is informed by Suzuki, Grellois and Sano,
 [Phase Semantic Cut-elimination for Intuitionistic Linear Logic with Fixed Points](https://arxiv.org/html/2607.20187v1).
@@ -144,7 +144,7 @@ and typed positive-body functoriality remain available for that work.
 
 Also outstanding are mutually dependent nested fixed-point binders,
 impredicative predicate binding, complete beta/eta automation, combined
-algebraic completeness and fixed-point certificate normalization. The
+algebraic completeness and fixed-point certificate cut elimination. The
 specification parser remains deferred.
 
 ## Verification

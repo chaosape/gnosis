@@ -73,35 +73,53 @@ private theorem Tree.retype_symm_retype {m P G} {h : History S N P G}
   cases eq
   rfl
 
-/-- The closed formula interpretation of equality reduces to the established
-    cut-free candidate at the raw equality formula. -/
+/-- The closed formula interpretation of equality reduces to the checked
+    semantic pure-fact candidate at the raw equality formula. -/
 theorem closed_equal_candidate {G} (h : History S N [] G) {s}
     (t u : Term S G s) :
     interpretation (.fixed (.equal t u)) (closedAssignment h) =
       Saturated.retype (closedAssignment_apply h (.fixed (.equal t u))).symm
-        (Candidates.cutFreeCandidate h (.fixed (.equal t u))) := by
+        (Candidates.factCandidate (h := h) (f := .equal t u)) := by
   rw [interpretation_fixed]
-  change Candidates.cutFreeCandidate h
-    ((closedAssignment h).apply (.fixed (.equal t u))) = _
-  exact cutFree_retype_eq h (closedAssignment_apply h (.fixed (.equal t u)))
+  let fLeft : Equational.Fact S N G :=
+    .equal (subst (closedAssignment h).terms t) (subst (closedAssignment h).terms u)
+  change Candidates.factCandidate (h := h) (f := fLeft) =
+    Saturated.retype (closedAssignment_apply h (.fixed (.equal t u))).symm
+      (Candidates.factCandidate (h := h) (f := .equal t u))
+  have factEq : Formula.fact (P := []) fLeft = Formula.fact (P := []) (.equal t u) := by
+    simp only [fLeft, Formula.fact, closedAssignment, identitySubstitution, substIdentity]
+  have castEq : closedAssignment_apply h (.fixed (.equal t u)) = factEq :=
+    Subsingleton.elim _ _
+  rw [castEq]
+  exact (Saturated.retype_factCandidate factEq.symm).symm
 
 theorem closed_fresh_candidate {G} (h : History S N [] G) {s t}
     (allowed : List.Mem s N) (name : Term S G s) (value : Term S G t) :
     interpretation (.fixed (.fresh s allowed name value)) (closedAssignment h) =
       Saturated.retype
         (closedAssignment_apply h (.fixed (.fresh s allowed name value))).symm
-        (Candidates.cutFreeCandidate h (.fixed (.fresh s allowed name value))) := by
+        (Candidates.factCandidate (h := h) (f := .fresh allowed name value)) := by
   rw [interpretation_fixed]
-  change Candidates.cutFreeCandidate h
-    ((closedAssignment h).apply (.fixed (.fresh s allowed name value))) = _
-  exact cutFree_retype_eq h
-    (closedAssignment_apply h (.fixed (.fresh s allowed name value)))
+  let fLeft : Equational.Fact S N G :=
+    .fresh allowed (subst (closedAssignment h).terms name)
+      (subst (closedAssignment h).terms value)
+  change Candidates.factCandidate (h := h) (f := fLeft) =
+    Saturated.retype
+      (closedAssignment_apply h (.fixed (.fresh s allowed name value))).symm
+      (Candidates.factCandidate (h := h) (f := .fresh allowed name value))
+  have factEq : Formula.fact (P := []) fLeft =
+      Formula.fact (P := []) (.fresh allowed name value) := by
+    simp only [fLeft, Formula.fact, closedAssignment, identitySubstitution, substIdentity]
+  have castEq : closedAssignment_apply h (.fixed (.fresh s allowed name value)) = factEq :=
+    Subsingleton.elim _ _
+  rw [castEq]
+  exact (Saturated.retype_factCandidate factEq.symm).symm
 
 theorem closed_fact_candidate {G} (h : History S N [] G)
     (f : Equational.Fact S N G) :
     interpretation (Formula.fact f) (closedAssignment h) =
       Saturated.retype (closedAssignment_apply h (Formula.fact f)).symm
-        (Candidates.cutFreeCandidate h (Formula.fact f)) := by
+        (Candidates.factCandidate (h := h) (f := f)) := by
   cases f with
   | equal t u => exact closed_equal_candidate h t u
   | fresh allowed name value =>
@@ -117,12 +135,12 @@ theorem closed_factEvidenceMember {G} (h : History S N [] G)
         (closedAssignment_apply h (Formula.fact f)).symm) := by
   let cast := (closedAssignment_apply h (Formula.fact f)).symm
   let p := (Tree.facts (m := .full) evidence).retype (P := []) rfl cast
-  have raw : (Candidates.cutFreeCandidate h (Formula.fact f)).predicate
+  have raw : (Candidates.factCandidate (h := h) (f := f)).predicate
       (Tree.facts (m := .full) evidence) :=
-    Candidates.factEvidenceMember f evidence accepted
+    Candidates.factCandidateEvidenceMember f evidence accepted
   rw [closed_fact_candidate]
   refine (Saturated.retypeMember cast
-    (Candidates.cutFreeCandidate h (Formula.fact f)) p).mpr ?_
+    (Candidates.factCandidate (h := h) (f := f)) p).mpr ?_
   have back : p.retype rfl cast.symm = Tree.facts (m := .full) evidence := by
     simpa [p] using Tree.retype_symm_retype cast (Tree.facts (m := .full) evidence)
   rw [back]
@@ -140,12 +158,12 @@ theorem closed_factResourceMember {G} (h : History S N [] G)
         (closedAssignment_apply h (Formula.fact f)).symm) := by
   let cast := (closedAssignment_apply h (Formula.fact f)).symm
   let p := (Tree.factR evidence resource).retype (P := []) rfl cast
-  have raw : (Candidates.cutFreeCandidate h (Formula.fact f)).predicate
+  have raw : (Candidates.factCandidate (h := h) (f := f)).predicate
       (Tree.factR evidence resource) :=
-    Candidates.factResourceMember f evidence resource evidenceAccepted resourceMember
+    Candidates.factCandidateResourceMember f evidence resource evidenceAccepted resourceMember
   rw [closed_fact_candidate]
   refine (Saturated.retypeMember cast
-    (Candidates.cutFreeCandidate h (Formula.fact f)) p).mpr ?_
+    (Candidates.factCandidate (h := h) (f := f)) p).mpr ?_
   have back : p.retype rfl cast.symm = Tree.factR evidence resource := by
     simpa [p] using Tree.retype_symm_retype cast (Tree.factR evidence resource)
   rw [back]

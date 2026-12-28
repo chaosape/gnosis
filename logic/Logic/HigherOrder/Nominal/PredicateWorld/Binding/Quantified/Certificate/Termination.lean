@@ -5,7 +5,7 @@ variable {S : Signature} {N : List (Ty S.arity)}
 
 /-- The actual deterministic runner takes a sweep only while cuts remain.
     The relation is oriented for accessibility: successor first, source second.
-    It includes no assumption of progress, acceptance or normalization. -/
+    It includes no assumption of progress, acceptance or termination. -/
 def Next {P G} {h : History S N P G} {g c} (q p : Tree .full h g c) : Prop :=
   p.hasCut = true /\ q = p.sweep.val
 
@@ -103,7 +103,7 @@ theorem selfLoopNotTerminates {P G} {h : History S N P G} {g c}
     | intro q next ih => exact fun step => ih q step step
   exact noSelf p accessible (.intro active loop.symm)
 
-/-- The acceptance restriction belongs in the global normalization goal.
+/-- The acceptance restriction belongs in the global termination goal.
     Rejected trees are allowed to retain explicit unsupported cuts forever. -/
 abbrev AcceptedTree {P G} (h : History S N P G) (g : Context S N P G) (c : Formula S N P G) :=
   {p : Tree .full h g c // p.check = true}
@@ -146,21 +146,21 @@ theorem allAcceptedTerminate_iff_wellFounded {P G} (h : History S N P G)
 
 /-- The public bounded API succeeds exactly when the original input is
     accepted and the actual bounded run has removed every cut. -/
-theorem normalizeWithinSome_iff {P G} {h : History S N P G} {g c}
+theorem eliminateCutsWithinSome_iff {P G} {h : History S N P G} {g c}
     (p : Tree .full h g c) (fuel : Nat) :
-    (Exists fun q => p.normalizeWithin fuel = some q) <->
+    (Exists fun q => p.eliminateCutsWithin fuel = some q) <->
       p.check = true /\ (p.reduce fuel).val.hasCut = false := by
   by_cases accepted : p.check = true
   . by_cases done : (p.reduce fuel).val.hasCut = false
-    . simp only [Tree.normalizeWithin, dite_eq_left accepted, dite_eq_left done]
+    . simp only [Tree.eliminateCutsWithin, dite_eq_left accepted, dite_eq_left done]
       exact .intro (fun _ => .intro accepted done) (fun _ => .intro _ rfl)
-    . simp only [Tree.normalizeWithin, dite_eq_left accepted, dite_eq_right done]
+    . simp only [Tree.eliminateCutsWithin, dite_eq_left accepted, dite_eq_right done]
       constructor
       . intro ex
         let .intro q eq := ex
         cases eq
       . exact fun pair => False.elim (done pair.2)
-  . simp only [Tree.normalizeWithin, dite_eq_right accepted]
+  . simp only [Tree.eliminateCutsWithin, dite_eq_right accepted]
     constructor
     . intro ex
       let .intro q eq := ex
@@ -169,22 +169,22 @@ theorem normalizeWithinSome_iff {P G} {h : History S N P G} {g c}
 
 theorem terminates_iff_success {P G} {h : History S N P G} {g c}
     (p : Tree .full h g c) (accepted : p.check = true) :
-    Terminates p <-> Exists fun fuel => Exists fun q => p.normalizeWithin fuel = some q := by
+    Terminates p <-> Exists fun fuel => Exists fun q => p.eliminateCutsWithin fuel = some q := by
   constructor
   . intro finite
     let .intro fuel done := finite
-    exact .intro fuel ((normalizeWithinSome_iff p fuel).mpr (.intro accepted done))
+    exact .intro fuel ((eliminateCutsWithinSome_iff p fuel).mpr (.intro accepted done))
   . intro success
     let .intro fuel found := success
-    exact .intro fuel ((normalizeWithinSome_iff p fuel).mp found).2
+    exact .intro fuel ((eliminateCutsWithinSome_iff p fuel).mp found).2
 
-theorem normalizeWithinStable {P G} {h : History S N P G} {g c}
+theorem eliminateCutsWithinStable {P G} {h : History S N P G} {g c}
     (p : Tree .full h g c) (fuel more : Nat)
-    (success : Exists fun q => p.normalizeWithin fuel = some q) :
-    p.normalizeWithin (fuel + more) = p.normalizeWithin fuel := by
-  have checked := (normalizeWithinSome_iff p fuel).mp success
+    (success : Exists fun q => p.eliminateCutsWithin fuel = some q) :
+    p.eliminateCutsWithin (fuel + more) = p.eliminateCutsWithin fuel := by
+  have checked := (eliminateCutsWithinSome_iff p fuel).mp success
   have stable := p.reduceStable fuel more checked.2
-  simp only [Tree.normalizeWithin, dite_eq_left checked.1, stable]
+  simp only [Tree.eliminateCutsWithin, dite_eq_left checked.1, stable]
 
 /-- A bounded failure at every fuel is an exact obstruction for this
     strategy. It does not refute the existence of other cut-free proofs. -/

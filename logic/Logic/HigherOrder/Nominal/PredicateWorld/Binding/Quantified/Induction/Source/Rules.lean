@@ -41,8 +41,8 @@ theorem induction (e : Equations S N R) (v : Replacement S N R P G) {h : History
 theorem introduce (e : Equations S N R) (positive : check e = true) {h : History S N P G} {mode : Mode}
     {g : Context S N P G} (i : Slot R K) (args : Substitution S K G)
     (p : Derives mode h g (((template (e i)).substitute args).replace (result e))) : CutFree h g (call e i args) := by
-  have normalized := cutElimination (p.changeMode (fun _ => rfl))
-  simpa only [List.append_nil] using cutAdmissible normalized (fold e positive h i args)
+  have freeProof := cutElimination (p.changeMode (fun _ => rfl))
+  simpa only [List.append_nil] using cutAdmissible freeProof (fold e positive h i args)
 
 theorem eliminate (e : Equations S N R) (v : Replacement S N R P G) {h : History S N P G} {mode : Mode}
     {d g : Context S N P G} {c : Formula S N P G} (reuse : Reusable d)
@@ -51,9 +51,9 @@ theorem eliminate (e : Equations S N R) (v : Replacement S N R P G) {h : History
         [((template (e j)).substitute (formalArguments J G)).replace (v.mapTerms (captureArguments J G))]) (v j))
     (i : Slot R K) (args : Substitution S K G)
     (client : Derives mode h ((v i).openArguments args :: g) c) : CutFree h (d ++ call e i args :: g) c := by
-  have normalized := cutElimination (client.changeMode (fun _ => rfl))
+  have freeProof := cutElimination (client.changeMode (fun _ => rfl))
   simpa only [List.append_assoc, List.cons_append, List.nil_append] using
-    cutAdmissible (inductionUnder e v reuse steps i args) normalized
+    cutAdmissible (inductionUnder e v reuse steps i args) freeProof
 
 /-- Applying a compiled specification may use full-mode proofs on both sides;
     the result is cut-free with both original contexts and the reusable

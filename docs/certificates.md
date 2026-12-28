@@ -56,14 +56,15 @@ and cut-free certificate existence. Its proof plans support theorem
 application and legal history substitution, including through generic binders.
 
 The completeness result is about existence of finite certificates.
-[Executable propositional normalization](certificate-normalization.md) now
+[Executable propositional cut elimination](certificate-cut-elimination.md) now
 transforms accepted trees and references into accepted cut-free trees using
-checked Gentzen reductions. It also supports normalized theorem application.
-The [first-order normalizer](first-order-normalization.md) additionally
-handles quantifiers, typed substitution and normalized theorem application
-across variable scopes. Higher-order, nominal and inductive normalization
-remain open. Tree
-completeness supplies no bound on proof size and no terminating proof search
+checked Gentzen reductions. It also supports theorem application with cut elimination.
+The [first-order cut eliminator](first-order-cut-elimination.md) additionally
+handles quantifiers, typed substitution and theorem application with cut elimination
+across variable scopes. The [typed quantified API](quantified-certificates.md#total-executable-cut-elimination)
+also provides executable cut elimination. Separate nominal reference and
+induction certificate formats still have their own limits.
+Certificate completeness supplies no bound on proof size and no terminating proof search
 procedure for arbitrary sequents.
 
 ## Exporting trees to references
@@ -211,8 +212,8 @@ project-specific axioms or unchecked proof shortcuts. The executable
 comparisons enumerate finite data without using noncomputable choice.
 
 Formats for the other induction fragments, nominal/inductive serialization,
-executable normalization beyond the propositional and first-order calculi, general JSON text
-round-trip proofs, an interactive tactic frontend and Prover's user interface
+general cut elimination for those separate certificate formats,
+general JSON text round-trip proofs, an interactive tactic frontend and Prover's user interface
 remain future work. Programmatic nominal theorem-use plans and
 [nominal reference tables](nominal-reference-certificates.md) with complete
 evidence export and direct table composition are checked.

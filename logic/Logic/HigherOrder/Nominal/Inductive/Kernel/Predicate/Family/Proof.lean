@@ -7,12 +7,12 @@ namespace Logic.HigherOrder.Nominal.Inductive.Kernel.Predicate.Family
 variable {S : Signature} {N : List (Ty S.arity)} {P : List (List (Ty S.arity))}
 
 
-theorem normalizeObligations (F : System S N P) (invariants : Assignment S N P)
+theorem eliminateObligationCuts (F : System S N P) (invariants : Assignment S N P)
     (proofs : Obligations .full F invariants) : Obligations .free F invariants := fun i => cutElimination (proofs i)
 
 theorem obligationsIffCutFree (F : System S N P) (invariants : Assignment S N P) :
     Obligations .full F invariants <-> Obligations .free F invariants :=
-  .intro (normalizeObligations F invariants) (fun p {_K} i => (p i).ofCutFree .full)
+  .intro (eliminateObligationCuts F invariants) (fun p {_K} i => (p i).ofCutFree .full)
 
 /-- Independent soundness of the mutual induction obligations. This concludes
     a semantic invariant, not a new kernel sequent containing family calls. -/

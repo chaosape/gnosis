@@ -65,7 +65,7 @@ as in the underlying calculus.
 ## Remaining boundaries
 
 This API takes typed Lean declarations and certificate data. It has no JSON
-mode, raw declaration parser, reference-table format, or executable normalizer
+mode, raw declaration parser, reference-table format, or executable cut eliminator
 yet. It covers the positive and mutual strict-child calculi, not every earlier
 list-induction experiment. Nominal certificates, datatype binders inside
 ordinary formulas, arbitrary recursive definitions and semantic completeness

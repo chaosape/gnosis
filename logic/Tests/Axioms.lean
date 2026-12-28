@@ -1542,121 +1542,121 @@ open Logic
 #print axioms Logic.Nominal.Synchronized.blockLeftSound
 #print axioms Logic.Nominal.Synchronized.soundness
 
--- Executable first-order reduction, substitution and certificate normalization.
-#print axioms Logic.FirstOrder.Certificate.Normalization.applyNormalized
-#print axioms Logic.FirstOrder.Certificate.Normalization.applyNormalizedCorrect
-#print axioms Logic.FirstOrder.Certificate.Normalization.applyNormalizedSucceeds_iff
-#print axioms Logic.FirstOrder.Certificate.Normalization.Reduction.Substitutes
-#print axioms Logic.FirstOrder.Certificate.Normalization.Reduction.identitySubstitutes
-#print axioms Logic.FirstOrder.Certificate.Normalization.Reduction.substituteContextAppend
-#print axioms Logic.FirstOrder.Certificate.Normalization.Reduction.extendTargetSubstitution
-#print axioms Logic.FirstOrder.Certificate.Normalization.Reduction.substituteExtendTarget
-#print axioms Logic.FirstOrder.Certificate.Normalization.Reduction.contextSubstituteExtendTarget
-#print axioms Logic.FirstOrder.Certificate.Normalization.Reduction.substituteContextComposition
-#print axioms Logic.FirstOrder.Certificate.Normalization.Reduction.substitutesWeaken
-#print axioms Logic.FirstOrder.Certificate.Normalization.Reduction.substitutesSubstitute
-#print axioms Logic.FirstOrder.Certificate.Normalization.cutAdmissible
-#print axioms Logic.FirstOrder.Certificate.Normalization.cutElimination
-#print axioms Logic.FirstOrder.Certificate.Normalization.Proof.toTree
-#print axioms Logic.FirstOrder.Certificate.Normalization.Proof.toTreeAccepted
-#print axioms Logic.FirstOrder.Certificate.Normalization.Proof.toTreeCutFree
-#print axioms Logic.FirstOrder.Certificate.Normalization.instantiateNormalized
-#print axioms Logic.FirstOrder.Certificate.Normalization.instantiateNormalizedCorrect
-#print axioms Logic.FirstOrder.Certificate.Normalization.instantiateNormalizedSucceeds_iff
-#print axioms Logic.FirstOrder.Certificate.Normalization.applyInstantiated
-#print axioms Logic.FirstOrder.Certificate.Normalization.applyInstantiatedCorrect
-#print axioms Logic.FirstOrder.Certificate.Normalization.applyInstantiatedSucceeds_iff
-#print axioms Logic.FirstOrder.Certificate.Normalization.normalizeChecked
-#print axioms Logic.FirstOrder.Certificate.Normalization.normalizeCheckedAccepted
-#print axioms Logic.FirstOrder.Certificate.Normalization.normalizeCheckedCutFree
-#print axioms Logic.FirstOrder.Certificate.Normalization.normalize
-#print axioms Logic.FirstOrder.Certificate.Normalization.normalizeCorrect
-#print axioms Logic.FirstOrder.Certificate.Normalization.normalizeSucceeds_iff
-#print axioms Logic.FirstOrder.Certificate.Normalization.normalizeRejects_iff
-#print axioms Logic.FirstOrder.Certificate.Normalization.normalizeComplete
-#print axioms Logic.FirstOrder.Certificate.Normalization.normalizeOfCutFree
-#print axioms Logic.FirstOrder.Certificate.Normalization.normalizeIdempotent
-#print axioms Logic.FirstOrder.Certificate.Normalization.normalizedReferences
-#print axioms Logic.FirstOrder.Certificate.Normalization.fullEvidence_iff
-#print axioms Logic.FirstOrder.Certificate.Normalization.freeEvidence_iff
-#print axioms Logic.FirstOrder.Certificate.Normalization.Occurrence.cons
-#print axioms Logic.FirstOrder.Certificate.Normalization.Occurrence.append
-#print axioms Logic.FirstOrder.Certificate.Normalization.Proof.derivation
-#print axioms Logic.FirstOrder.Certificate.Normalization.assemble
-#print axioms Logic.FirstOrder.Certificate.Normalization.reconstruct
-#print axioms Logic.FirstOrder.Certificate.Normalization.reconstructChildren
-#print axioms Logic.FirstOrder.Certificate.Normalization.reconstructAccepted
-#print axioms Logic.FirstOrder.Certificate.Normalization.Premises.lookup
-#print axioms Logic.FirstOrder.Certificate.Normalization.resolveProofs
-#print axioms Logic.FirstOrder.Certificate.Normalization.runProofs
-#print axioms Logic.FirstOrder.Certificate.Normalization.reconstructReferences
-#print axioms Logic.FirstOrder.Certificate.Normalization.normalizeReferences
-#print axioms Logic.FirstOrder.Certificate.Normalization.normalizeReferencesCorrect
-#print axioms Logic.FirstOrder.Certificate.Normalization.normalizeReferencesSucceeds_iff
-#print axioms Logic.FirstOrder.Certificate.Normalization.normalizeReferencesRejects_iff
-#print axioms Logic.FirstOrder.Certificate.Normalization.normalizeReferencesComplete
-#print axioms Logic.FirstOrder.Certificate.Normalization.normalizeReferencesExport
-#print axioms Logic.FirstOrder.Certificate.Normalization.normalizeValid
-#print axioms Logic.FirstOrder.Certificate.Normalization.normalizeReferencesValid
-#print axioms Logic.FirstOrder.Certificate.Normalization.applyNormalizedValid
-#print axioms Logic.FirstOrder.Certificate.Normalization.normalizeAlgebraValid
-#print axioms Logic.FirstOrder.Certificate.Normalization.normalizeReferencesAlgebraValid
-#print axioms Logic.FirstOrder.Certificate.Normalization.instantiateNormalizedValid
-#print axioms Logic.FirstOrder.Certificate.Normalization.applyInstantiatedValid
-#print axioms Logic.FirstOrder.Certificate.Normalization.instantiateNormalizedAlgebraValid
-#print axioms Logic.FirstOrder.Certificate.Normalization.applyInstantiatedAlgebraValid
-#print axioms Logic.FirstOrder.Certificate.Normalization.substituteDerivation
-#print axioms Logic.FirstOrder.Certificate.Normalization.instantiateExLeftPremise
-#print axioms Logic.FirstOrder.Certificate.Normalization.CutsBelow
-#print axioms Logic.FirstOrder.Certificate.Normalization.allPrincipalReduction
-#print axioms Logic.FirstOrder.Certificate.Normalization.exPrincipalReduction
+-- Executable first-order reduction, substitution and certificate cut elimination.
+#print axioms Logic.FirstOrder.Certificate.CutElimination.applyAndEliminateCuts
+#print axioms Logic.FirstOrder.Certificate.CutElimination.applyAndEliminateCutsCorrect
+#print axioms Logic.FirstOrder.Certificate.CutElimination.applyAndEliminateCutsSucceeds_iff
+#print axioms Logic.FirstOrder.Certificate.CutElimination.Reduction.Substitutes
+#print axioms Logic.FirstOrder.Certificate.CutElimination.Reduction.identitySubstitutes
+#print axioms Logic.FirstOrder.Certificate.CutElimination.Reduction.substituteContextAppend
+#print axioms Logic.FirstOrder.Certificate.CutElimination.Reduction.extendTargetSubstitution
+#print axioms Logic.FirstOrder.Certificate.CutElimination.Reduction.substituteExtendTarget
+#print axioms Logic.FirstOrder.Certificate.CutElimination.Reduction.contextSubstituteExtendTarget
+#print axioms Logic.FirstOrder.Certificate.CutElimination.Reduction.substituteContextComposition
+#print axioms Logic.FirstOrder.Certificate.CutElimination.Reduction.substitutesWeaken
+#print axioms Logic.FirstOrder.Certificate.CutElimination.Reduction.substitutesSubstitute
+#print axioms Logic.FirstOrder.Certificate.CutElimination.cutAdmissible
+#print axioms Logic.FirstOrder.Certificate.CutElimination.cutElimination
+#print axioms Logic.FirstOrder.Certificate.CutElimination.Proof.toTree
+#print axioms Logic.FirstOrder.Certificate.CutElimination.Proof.toTreeAccepted
+#print axioms Logic.FirstOrder.Certificate.CutElimination.Proof.toTreeCutFree
+#print axioms Logic.FirstOrder.Certificate.CutElimination.instantiateAndEliminateCuts
+#print axioms Logic.FirstOrder.Certificate.CutElimination.instantiateAndEliminateCutsCorrect
+#print axioms Logic.FirstOrder.Certificate.CutElimination.instantiateAndEliminateCutsSucceeds_iff
+#print axioms Logic.FirstOrder.Certificate.CutElimination.applyInstantiated
+#print axioms Logic.FirstOrder.Certificate.CutElimination.applyInstantiatedCorrect
+#print axioms Logic.FirstOrder.Certificate.CutElimination.applyInstantiatedSucceeds_iff
+#print axioms Logic.FirstOrder.Certificate.CutElimination.eliminateCuts
+#print axioms Logic.FirstOrder.Certificate.CutElimination.eliminateCutsAccepted
+#print axioms Logic.FirstOrder.Certificate.CutElimination.eliminateCutsCutFree
+#print axioms Logic.FirstOrder.Certificate.CutElimination.tryEliminateCuts
+#print axioms Logic.FirstOrder.Certificate.CutElimination.tryEliminateCutsCorrect
+#print axioms Logic.FirstOrder.Certificate.CutElimination.tryEliminateCutsSucceeds_iff
+#print axioms Logic.FirstOrder.Certificate.CutElimination.tryEliminateCutsRejects_iff
+#print axioms Logic.FirstOrder.Certificate.CutElimination.tryEliminateCutsComplete
+#print axioms Logic.FirstOrder.Certificate.CutElimination.tryEliminateCutsOfCutFree
+#print axioms Logic.FirstOrder.Certificate.CutElimination.tryEliminateCutsIdempotent
+#print axioms Logic.FirstOrder.Certificate.CutElimination.cutFreeReferences
+#print axioms Logic.FirstOrder.Certificate.CutElimination.fullEvidence_iff
+#print axioms Logic.FirstOrder.Certificate.CutElimination.freeEvidence_iff
+#print axioms Logic.FirstOrder.Certificate.CutElimination.Occurrence.cons
+#print axioms Logic.FirstOrder.Certificate.CutElimination.Occurrence.append
+#print axioms Logic.FirstOrder.Certificate.CutElimination.Proof.derivation
+#print axioms Logic.FirstOrder.Certificate.CutElimination.assemble
+#print axioms Logic.FirstOrder.Certificate.CutElimination.reconstruct
+#print axioms Logic.FirstOrder.Certificate.CutElimination.reconstructChildren
+#print axioms Logic.FirstOrder.Certificate.CutElimination.reconstructAccepted
+#print axioms Logic.FirstOrder.Certificate.CutElimination.Premises.lookup
+#print axioms Logic.FirstOrder.Certificate.CutElimination.resolveProofs
+#print axioms Logic.FirstOrder.Certificate.CutElimination.runProofs
+#print axioms Logic.FirstOrder.Certificate.CutElimination.reconstructReferences
+#print axioms Logic.FirstOrder.Certificate.CutElimination.eliminateReferenceCuts
+#print axioms Logic.FirstOrder.Certificate.CutElimination.eliminateReferenceCutsCorrect
+#print axioms Logic.FirstOrder.Certificate.CutElimination.eliminateReferenceCutsSucceeds_iff
+#print axioms Logic.FirstOrder.Certificate.CutElimination.eliminateReferenceCutsRejects_iff
+#print axioms Logic.FirstOrder.Certificate.CutElimination.eliminateReferenceCutsComplete
+#print axioms Logic.FirstOrder.Certificate.CutElimination.eliminateReferenceCutsExport
+#print axioms Logic.FirstOrder.Certificate.CutElimination.tryEliminateCutsValid
+#print axioms Logic.FirstOrder.Certificate.CutElimination.eliminateReferenceCutsValid
+#print axioms Logic.FirstOrder.Certificate.CutElimination.applyAndEliminateCutsValid
+#print axioms Logic.FirstOrder.Certificate.CutElimination.tryEliminateCutsAlgebraValid
+#print axioms Logic.FirstOrder.Certificate.CutElimination.eliminateReferenceCutsAlgebraValid
+#print axioms Logic.FirstOrder.Certificate.CutElimination.instantiateAndEliminateCutsValid
+#print axioms Logic.FirstOrder.Certificate.CutElimination.applyInstantiatedValid
+#print axioms Logic.FirstOrder.Certificate.CutElimination.instantiateAndEliminateCutsAlgebraValid
+#print axioms Logic.FirstOrder.Certificate.CutElimination.applyInstantiatedAlgebraValid
+#print axioms Logic.FirstOrder.Certificate.CutElimination.substituteDerivation
+#print axioms Logic.FirstOrder.Certificate.CutElimination.instantiateExLeftPremise
+#print axioms Logic.FirstOrder.Certificate.CutElimination.CutsBelow
+#print axioms Logic.FirstOrder.Certificate.CutElimination.allPrincipalReduction
+#print axioms Logic.FirstOrder.Certificate.CutElimination.exPrincipalReduction
 
 
--- Executable propositional cut reduction and certificate normalization.
-#print axioms Logic.Certificate.Normalization.applyNormalized
-#print axioms Logic.Certificate.Normalization.applyNormalizedCorrect
-#print axioms Logic.Certificate.Normalization.applyNormalizedSucceeds_iff
-#print axioms Logic.Certificate.Normalization.cutAdmissible
-#print axioms Logic.Certificate.Normalization.cutElimination
-#print axioms Logic.Certificate.Normalization.weakenReusable
-#print axioms Logic.Certificate.Normalization.contractReusable
-#print axioms Logic.Certificate.Normalization.Reduction.promotedCut
-#print axioms Logic.Certificate.Normalization.Proof.toTree
-#print axioms Logic.Certificate.Normalization.Proof.toTreeAccepted
-#print axioms Logic.Certificate.Normalization.Proof.toTreeCutFree
-#print axioms Logic.Certificate.Normalization.normalizeChecked
-#print axioms Logic.Certificate.Normalization.normalizeCheckedAccepted
-#print axioms Logic.Certificate.Normalization.normalizeCheckedCutFree
-#print axioms Logic.Certificate.Normalization.normalize
-#print axioms Logic.Certificate.Normalization.normalizeCorrect
-#print axioms Logic.Certificate.Normalization.normalizeSucceeds_iff
-#print axioms Logic.Certificate.Normalization.normalizeRejects_iff
-#print axioms Logic.Certificate.Normalization.normalizeComplete
-#print axioms Logic.Certificate.Normalization.normalizeOfCutFree
-#print axioms Logic.Certificate.Normalization.normalizeIdempotent
-#print axioms Logic.Certificate.Normalization.normalizedReferences
-#print axioms Logic.Certificate.Normalization.fullEvidence_iff
-#print axioms Logic.Certificate.Normalization.freeEvidence_iff
-#print axioms Logic.Certificate.Normalization.Occurrence.cons
-#print axioms Logic.Certificate.Normalization.Occurrence.append
-#print axioms Logic.Certificate.Normalization.Proof.derivation
-#print axioms Logic.Certificate.Normalization.assemble
-#print axioms Logic.Certificate.Normalization.reconstruct
-#print axioms Logic.Certificate.Normalization.reconstructChildren
-#print axioms Logic.Certificate.Normalization.reconstructAccepted
-#print axioms Logic.Certificate.Normalization.Premises.lookup
-#print axioms Logic.Certificate.Normalization.resolveProofs
-#print axioms Logic.Certificate.Normalization.runProofs
-#print axioms Logic.Certificate.Normalization.reconstructReferences
-#print axioms Logic.Certificate.Normalization.normalizeReferences
-#print axioms Logic.Certificate.Normalization.normalizeReferencesCorrect
-#print axioms Logic.Certificate.Normalization.normalizeReferencesSucceeds_iff
-#print axioms Logic.Certificate.Normalization.normalizeReferencesRejects_iff
-#print axioms Logic.Certificate.Normalization.normalizeReferencesComplete
-#print axioms Logic.Certificate.Normalization.normalizeReferencesExport
-#print axioms Logic.Certificate.Normalization.normalizeValid
-#print axioms Logic.Certificate.Normalization.normalizeReferencesValid
-#print axioms Logic.Certificate.Normalization.applyNormalizedValid
+-- Executable propositional cut reduction and certificate cut elimination.
+#print axioms Logic.Certificate.CutElimination.applyAndEliminateCuts
+#print axioms Logic.Certificate.CutElimination.applyAndEliminateCutsCorrect
+#print axioms Logic.Certificate.CutElimination.applyAndEliminateCutsSucceeds_iff
+#print axioms Logic.Certificate.CutElimination.cutAdmissible
+#print axioms Logic.Certificate.CutElimination.cutElimination
+#print axioms Logic.Certificate.CutElimination.weakenReusable
+#print axioms Logic.Certificate.CutElimination.contractReusable
+#print axioms Logic.Certificate.CutElimination.Reduction.promotedCut
+#print axioms Logic.Certificate.CutElimination.Proof.toTree
+#print axioms Logic.Certificate.CutElimination.Proof.toTreeAccepted
+#print axioms Logic.Certificate.CutElimination.Proof.toTreeCutFree
+#print axioms Logic.Certificate.CutElimination.eliminateCuts
+#print axioms Logic.Certificate.CutElimination.eliminateCutsAccepted
+#print axioms Logic.Certificate.CutElimination.eliminateCutsCutFree
+#print axioms Logic.Certificate.CutElimination.tryEliminateCuts
+#print axioms Logic.Certificate.CutElimination.tryEliminateCutsCorrect
+#print axioms Logic.Certificate.CutElimination.tryEliminateCutsSucceeds_iff
+#print axioms Logic.Certificate.CutElimination.tryEliminateCutsRejects_iff
+#print axioms Logic.Certificate.CutElimination.tryEliminateCutsComplete
+#print axioms Logic.Certificate.CutElimination.tryEliminateCutsOfCutFree
+#print axioms Logic.Certificate.CutElimination.tryEliminateCutsIdempotent
+#print axioms Logic.Certificate.CutElimination.cutFreeReferences
+#print axioms Logic.Certificate.CutElimination.fullEvidence_iff
+#print axioms Logic.Certificate.CutElimination.freeEvidence_iff
+#print axioms Logic.Certificate.CutElimination.Occurrence.cons
+#print axioms Logic.Certificate.CutElimination.Occurrence.append
+#print axioms Logic.Certificate.CutElimination.Proof.derivation
+#print axioms Logic.Certificate.CutElimination.assemble
+#print axioms Logic.Certificate.CutElimination.reconstruct
+#print axioms Logic.Certificate.CutElimination.reconstructChildren
+#print axioms Logic.Certificate.CutElimination.reconstructAccepted
+#print axioms Logic.Certificate.CutElimination.Premises.lookup
+#print axioms Logic.Certificate.CutElimination.resolveProofs
+#print axioms Logic.Certificate.CutElimination.runProofs
+#print axioms Logic.Certificate.CutElimination.reconstructReferences
+#print axioms Logic.Certificate.CutElimination.eliminateReferenceCuts
+#print axioms Logic.Certificate.CutElimination.eliminateReferenceCutsCorrect
+#print axioms Logic.Certificate.CutElimination.eliminateReferenceCutsSucceeds_iff
+#print axioms Logic.Certificate.CutElimination.eliminateReferenceCutsRejects_iff
+#print axioms Logic.Certificate.CutElimination.eliminateReferenceCutsComplete
+#print axioms Logic.Certificate.CutElimination.eliminateReferenceCutsExport
+#print axioms Logic.Certificate.CutElimination.tryEliminateCutsValid
+#print axioms Logic.Certificate.CutElimination.eliminateReferenceCutsValid
+#print axioms Logic.Certificate.CutElimination.applyAndEliminateCutsValid
 
 
 -- Nominal reference tables, exports and direct theorem-use builders.
@@ -3995,126 +3995,126 @@ run_cmd do
               ``Logic.Nominal.Synchronized.soundness] do
     checkDeps thm [``propext, ``Classical.choice, ``Quot.sound]
   -- End nominal integration bounds.
-  -- Begin executable first-order normalization bounds.
-  for thm in [``Logic.FirstOrder.Certificate.Normalization.applyNormalized,
-              ``Logic.FirstOrder.Certificate.Normalization.applyNormalizedCorrect,
-              ``Logic.FirstOrder.Certificate.Normalization.applyNormalizedSucceeds_iff,
-              ``Logic.FirstOrder.Certificate.Normalization.Reduction.Substitutes,
-              ``Logic.FirstOrder.Certificate.Normalization.Reduction.identitySubstitutes,
-              ``Logic.FirstOrder.Certificate.Normalization.Reduction.substituteContextAppend,
-              ``Logic.FirstOrder.Certificate.Normalization.Reduction.extendTargetSubstitution,
-              ``Logic.FirstOrder.Certificate.Normalization.Reduction.substituteExtendTarget,
-              ``Logic.FirstOrder.Certificate.Normalization.Reduction.contextSubstituteExtendTarget,
-              ``Logic.FirstOrder.Certificate.Normalization.Reduction.substituteContextComposition,
-              ``Logic.FirstOrder.Certificate.Normalization.Reduction.substitutesWeaken,
-              ``Logic.FirstOrder.Certificate.Normalization.Reduction.substitutesSubstitute,
-              ``Logic.FirstOrder.Certificate.Normalization.cutAdmissible,
-              ``Logic.FirstOrder.Certificate.Normalization.cutElimination,
-              ``Logic.FirstOrder.Certificate.Normalization.Proof.toTree,
-              ``Logic.FirstOrder.Certificate.Normalization.Proof.toTreeAccepted,
-              ``Logic.FirstOrder.Certificate.Normalization.Proof.toTreeCutFree,
-              ``Logic.FirstOrder.Certificate.Normalization.instantiateNormalized,
-              ``Logic.FirstOrder.Certificate.Normalization.instantiateNormalizedCorrect,
-              ``Logic.FirstOrder.Certificate.Normalization.instantiateNormalizedSucceeds_iff,
-              ``Logic.FirstOrder.Certificate.Normalization.applyInstantiated,
-              ``Logic.FirstOrder.Certificate.Normalization.applyInstantiatedCorrect,
-              ``Logic.FirstOrder.Certificate.Normalization.applyInstantiatedSucceeds_iff,
-              ``Logic.FirstOrder.Certificate.Normalization.normalizeChecked,
-              ``Logic.FirstOrder.Certificate.Normalization.normalizeCheckedAccepted,
-              ``Logic.FirstOrder.Certificate.Normalization.normalizeCheckedCutFree,
-              ``Logic.FirstOrder.Certificate.Normalization.normalize,
-              ``Logic.FirstOrder.Certificate.Normalization.normalizeCorrect,
-              ``Logic.FirstOrder.Certificate.Normalization.normalizeSucceeds_iff,
-              ``Logic.FirstOrder.Certificate.Normalization.normalizeRejects_iff,
-              ``Logic.FirstOrder.Certificate.Normalization.normalizeComplete,
-              ``Logic.FirstOrder.Certificate.Normalization.normalizeOfCutFree,
-              ``Logic.FirstOrder.Certificate.Normalization.normalizeIdempotent,
-              ``Logic.FirstOrder.Certificate.Normalization.normalizedReferences,
-              ``Logic.FirstOrder.Certificate.Normalization.fullEvidence_iff,
-              ``Logic.FirstOrder.Certificate.Normalization.freeEvidence_iff,
-              ``Logic.FirstOrder.Certificate.Normalization.Occurrence.cons,
-              ``Logic.FirstOrder.Certificate.Normalization.Occurrence.append,
-              ``Logic.FirstOrder.Certificate.Normalization.Proof.derivation,
-              ``Logic.FirstOrder.Certificate.Normalization.assemble,
-              ``Logic.FirstOrder.Certificate.Normalization.reconstruct,
-              ``Logic.FirstOrder.Certificate.Normalization.reconstructChildren,
-              ``Logic.FirstOrder.Certificate.Normalization.reconstructAccepted,
-              ``Logic.FirstOrder.Certificate.Normalization.Premises.lookup,
-              ``Logic.FirstOrder.Certificate.Normalization.resolveProofs,
-              ``Logic.FirstOrder.Certificate.Normalization.runProofs,
-              ``Logic.FirstOrder.Certificate.Normalization.reconstructReferences,
-              ``Logic.FirstOrder.Certificate.Normalization.normalizeReferences,
-              ``Logic.FirstOrder.Certificate.Normalization.normalizeReferencesCorrect,
-              ``Logic.FirstOrder.Certificate.Normalization.normalizeReferencesSucceeds_iff,
-              ``Logic.FirstOrder.Certificate.Normalization.normalizeReferencesRejects_iff,
-              ``Logic.FirstOrder.Certificate.Normalization.normalizeReferencesComplete,
-              ``Logic.FirstOrder.Certificate.Normalization.normalizeReferencesExport,
-              ``Logic.FirstOrder.Certificate.Normalization.normalizeValid,
-              ``Logic.FirstOrder.Certificate.Normalization.normalizeReferencesValid,
-              ``Logic.FirstOrder.Certificate.Normalization.applyNormalizedValid,
-              ``Logic.FirstOrder.Certificate.Normalization.normalizeAlgebraValid,
-              ``Logic.FirstOrder.Certificate.Normalization.normalizeReferencesAlgebraValid,
-              ``Logic.FirstOrder.Certificate.Normalization.instantiateNormalizedValid,
-              ``Logic.FirstOrder.Certificate.Normalization.applyInstantiatedValid,
-              ``Logic.FirstOrder.Certificate.Normalization.instantiateNormalizedAlgebraValid,
-              ``Logic.FirstOrder.Certificate.Normalization.applyInstantiatedAlgebraValid,
-              ``Logic.FirstOrder.Certificate.Normalization.substituteDerivation,
-              ``Logic.FirstOrder.Certificate.Normalization.instantiateExLeftPremise,
-              ``Logic.FirstOrder.Certificate.Normalization.CutsBelow,
-              ``Logic.FirstOrder.Certificate.Normalization.allPrincipalReduction,
-              ``Logic.FirstOrder.Certificate.Normalization.exPrincipalReduction] do
+  -- Begin executable first-order cut elimination bounds.
+  for thm in [``Logic.FirstOrder.Certificate.CutElimination.applyAndEliminateCuts,
+              ``Logic.FirstOrder.Certificate.CutElimination.applyAndEliminateCutsCorrect,
+              ``Logic.FirstOrder.Certificate.CutElimination.applyAndEliminateCutsSucceeds_iff,
+              ``Logic.FirstOrder.Certificate.CutElimination.Reduction.Substitutes,
+              ``Logic.FirstOrder.Certificate.CutElimination.Reduction.identitySubstitutes,
+              ``Logic.FirstOrder.Certificate.CutElimination.Reduction.substituteContextAppend,
+              ``Logic.FirstOrder.Certificate.CutElimination.Reduction.extendTargetSubstitution,
+              ``Logic.FirstOrder.Certificate.CutElimination.Reduction.substituteExtendTarget,
+              ``Logic.FirstOrder.Certificate.CutElimination.Reduction.contextSubstituteExtendTarget,
+              ``Logic.FirstOrder.Certificate.CutElimination.Reduction.substituteContextComposition,
+              ``Logic.FirstOrder.Certificate.CutElimination.Reduction.substitutesWeaken,
+              ``Logic.FirstOrder.Certificate.CutElimination.Reduction.substitutesSubstitute,
+              ``Logic.FirstOrder.Certificate.CutElimination.cutAdmissible,
+              ``Logic.FirstOrder.Certificate.CutElimination.cutElimination,
+              ``Logic.FirstOrder.Certificate.CutElimination.Proof.toTree,
+              ``Logic.FirstOrder.Certificate.CutElimination.Proof.toTreeAccepted,
+              ``Logic.FirstOrder.Certificate.CutElimination.Proof.toTreeCutFree,
+              ``Logic.FirstOrder.Certificate.CutElimination.instantiateAndEliminateCuts,
+              ``Logic.FirstOrder.Certificate.CutElimination.instantiateAndEliminateCutsCorrect,
+              ``Logic.FirstOrder.Certificate.CutElimination.instantiateAndEliminateCutsSucceeds_iff,
+              ``Logic.FirstOrder.Certificate.CutElimination.applyInstantiated,
+              ``Logic.FirstOrder.Certificate.CutElimination.applyInstantiatedCorrect,
+              ``Logic.FirstOrder.Certificate.CutElimination.applyInstantiatedSucceeds_iff,
+              ``Logic.FirstOrder.Certificate.CutElimination.eliminateCuts,
+              ``Logic.FirstOrder.Certificate.CutElimination.eliminateCutsAccepted,
+              ``Logic.FirstOrder.Certificate.CutElimination.eliminateCutsCutFree,
+              ``Logic.FirstOrder.Certificate.CutElimination.tryEliminateCuts,
+              ``Logic.FirstOrder.Certificate.CutElimination.tryEliminateCutsCorrect,
+              ``Logic.FirstOrder.Certificate.CutElimination.tryEliminateCutsSucceeds_iff,
+              ``Logic.FirstOrder.Certificate.CutElimination.tryEliminateCutsRejects_iff,
+              ``Logic.FirstOrder.Certificate.CutElimination.tryEliminateCutsComplete,
+              ``Logic.FirstOrder.Certificate.CutElimination.tryEliminateCutsOfCutFree,
+              ``Logic.FirstOrder.Certificate.CutElimination.tryEliminateCutsIdempotent,
+              ``Logic.FirstOrder.Certificate.CutElimination.cutFreeReferences,
+              ``Logic.FirstOrder.Certificate.CutElimination.fullEvidence_iff,
+              ``Logic.FirstOrder.Certificate.CutElimination.freeEvidence_iff,
+              ``Logic.FirstOrder.Certificate.CutElimination.Occurrence.cons,
+              ``Logic.FirstOrder.Certificate.CutElimination.Occurrence.append,
+              ``Logic.FirstOrder.Certificate.CutElimination.Proof.derivation,
+              ``Logic.FirstOrder.Certificate.CutElimination.assemble,
+              ``Logic.FirstOrder.Certificate.CutElimination.reconstruct,
+              ``Logic.FirstOrder.Certificate.CutElimination.reconstructChildren,
+              ``Logic.FirstOrder.Certificate.CutElimination.reconstructAccepted,
+              ``Logic.FirstOrder.Certificate.CutElimination.Premises.lookup,
+              ``Logic.FirstOrder.Certificate.CutElimination.resolveProofs,
+              ``Logic.FirstOrder.Certificate.CutElimination.runProofs,
+              ``Logic.FirstOrder.Certificate.CutElimination.reconstructReferences,
+              ``Logic.FirstOrder.Certificate.CutElimination.eliminateReferenceCuts,
+              ``Logic.FirstOrder.Certificate.CutElimination.eliminateReferenceCutsCorrect,
+              ``Logic.FirstOrder.Certificate.CutElimination.eliminateReferenceCutsSucceeds_iff,
+              ``Logic.FirstOrder.Certificate.CutElimination.eliminateReferenceCutsRejects_iff,
+              ``Logic.FirstOrder.Certificate.CutElimination.eliminateReferenceCutsComplete,
+              ``Logic.FirstOrder.Certificate.CutElimination.eliminateReferenceCutsExport,
+              ``Logic.FirstOrder.Certificate.CutElimination.tryEliminateCutsValid,
+              ``Logic.FirstOrder.Certificate.CutElimination.eliminateReferenceCutsValid,
+              ``Logic.FirstOrder.Certificate.CutElimination.applyAndEliminateCutsValid,
+              ``Logic.FirstOrder.Certificate.CutElimination.tryEliminateCutsAlgebraValid,
+              ``Logic.FirstOrder.Certificate.CutElimination.eliminateReferenceCutsAlgebraValid,
+              ``Logic.FirstOrder.Certificate.CutElimination.instantiateAndEliminateCutsValid,
+              ``Logic.FirstOrder.Certificate.CutElimination.applyInstantiatedValid,
+              ``Logic.FirstOrder.Certificate.CutElimination.instantiateAndEliminateCutsAlgebraValid,
+              ``Logic.FirstOrder.Certificate.CutElimination.applyInstantiatedAlgebraValid,
+              ``Logic.FirstOrder.Certificate.CutElimination.substituteDerivation,
+              ``Logic.FirstOrder.Certificate.CutElimination.instantiateExLeftPremise,
+              ``Logic.FirstOrder.Certificate.CutElimination.CutsBelow,
+              ``Logic.FirstOrder.Certificate.CutElimination.allPrincipalReduction,
+              ``Logic.FirstOrder.Certificate.CutElimination.exPrincipalReduction] do
     checkDeps thm [``propext, ``Classical.choice, ``Quot.sound]
-  -- End executable first-order normalization bounds.
-  -- Begin executable cut normalization bounds.
-  for thm in [``Logic.Certificate.Normalization.applyNormalized,
-              ``Logic.Certificate.Normalization.applyNormalizedCorrect,
-              ``Logic.Certificate.Normalization.applyNormalizedSucceeds_iff,
-              ``Logic.Certificate.Normalization.cutAdmissible,
-              ``Logic.Certificate.Normalization.cutElimination,
-              ``Logic.Certificate.Normalization.Proof.toTreeAccepted,
-              ``Logic.Certificate.Normalization.Proof.toTreeCutFree,
-              ``Logic.Certificate.Normalization.normalizeChecked,
-              ``Logic.Certificate.Normalization.normalizeCheckedAccepted,
-              ``Logic.Certificate.Normalization.normalizeCheckedCutFree,
-              ``Logic.Certificate.Normalization.normalize,
-              ``Logic.Certificate.Normalization.normalizeCorrect,
-              ``Logic.Certificate.Normalization.normalizeSucceeds_iff,
-              ``Logic.Certificate.Normalization.normalizeRejects_iff,
-              ``Logic.Certificate.Normalization.normalizeComplete,
-              ``Logic.Certificate.Normalization.normalizeOfCutFree,
-              ``Logic.Certificate.Normalization.normalizeIdempotent,
-              ``Logic.Certificate.Normalization.normalizedReferences,
-              ``Logic.Certificate.Normalization.fullEvidence_iff,
-              ``Logic.Certificate.Normalization.freeEvidence_iff,
-              ``Logic.Certificate.Normalization.Occurrence.cons,
-              ``Logic.Certificate.Normalization.Occurrence.append,
-              ``Logic.Certificate.Normalization.assemble,
-              ``Logic.Certificate.Normalization.reconstruct,
-              ``Logic.Certificate.Normalization.reconstructChildren,
-              ``Logic.Certificate.Normalization.reconstructAccepted,
-              ``Logic.Certificate.Normalization.resolveProofs,
-              ``Logic.Certificate.Normalization.runProofs,
-              ``Logic.Certificate.Normalization.reconstructReferences,
-              ``Logic.Certificate.Normalization.normalizeReferences,
-              ``Logic.Certificate.Normalization.normalizeReferencesCorrect,
-              ``Logic.Certificate.Normalization.normalizeReferencesSucceeds_iff,
-              ``Logic.Certificate.Normalization.normalizeReferencesRejects_iff,
-              ``Logic.Certificate.Normalization.normalizeReferencesComplete,
-              ``Logic.Certificate.Normalization.normalizeReferencesExport,
-              ``Logic.Certificate.Normalization.normalizeValid,
-              ``Logic.Certificate.Normalization.normalizeReferencesValid,
-              ``Logic.Certificate.Normalization.applyNormalizedValid] do
+  -- End executable first-order cut elimination bounds.
+  -- Begin executable cut elimination bounds.
+  for thm in [``Logic.Certificate.CutElimination.applyAndEliminateCuts,
+              ``Logic.Certificate.CutElimination.applyAndEliminateCutsCorrect,
+              ``Logic.Certificate.CutElimination.applyAndEliminateCutsSucceeds_iff,
+              ``Logic.Certificate.CutElimination.cutAdmissible,
+              ``Logic.Certificate.CutElimination.cutElimination,
+              ``Logic.Certificate.CutElimination.Proof.toTreeAccepted,
+              ``Logic.Certificate.CutElimination.Proof.toTreeCutFree,
+              ``Logic.Certificate.CutElimination.eliminateCuts,
+              ``Logic.Certificate.CutElimination.eliminateCutsAccepted,
+              ``Logic.Certificate.CutElimination.eliminateCutsCutFree,
+              ``Logic.Certificate.CutElimination.tryEliminateCuts,
+              ``Logic.Certificate.CutElimination.tryEliminateCutsCorrect,
+              ``Logic.Certificate.CutElimination.tryEliminateCutsSucceeds_iff,
+              ``Logic.Certificate.CutElimination.tryEliminateCutsRejects_iff,
+              ``Logic.Certificate.CutElimination.tryEliminateCutsComplete,
+              ``Logic.Certificate.CutElimination.tryEliminateCutsOfCutFree,
+              ``Logic.Certificate.CutElimination.tryEliminateCutsIdempotent,
+              ``Logic.Certificate.CutElimination.cutFreeReferences,
+              ``Logic.Certificate.CutElimination.fullEvidence_iff,
+              ``Logic.Certificate.CutElimination.freeEvidence_iff,
+              ``Logic.Certificate.CutElimination.Occurrence.cons,
+              ``Logic.Certificate.CutElimination.Occurrence.append,
+              ``Logic.Certificate.CutElimination.assemble,
+              ``Logic.Certificate.CutElimination.reconstruct,
+              ``Logic.Certificate.CutElimination.reconstructChildren,
+              ``Logic.Certificate.CutElimination.reconstructAccepted,
+              ``Logic.Certificate.CutElimination.resolveProofs,
+              ``Logic.Certificate.CutElimination.runProofs,
+              ``Logic.Certificate.CutElimination.reconstructReferences,
+              ``Logic.Certificate.CutElimination.eliminateReferenceCuts,
+              ``Logic.Certificate.CutElimination.eliminateReferenceCutsCorrect,
+              ``Logic.Certificate.CutElimination.eliminateReferenceCutsSucceeds_iff,
+              ``Logic.Certificate.CutElimination.eliminateReferenceCutsRejects_iff,
+              ``Logic.Certificate.CutElimination.eliminateReferenceCutsComplete,
+              ``Logic.Certificate.CutElimination.eliminateReferenceCutsExport,
+              ``Logic.Certificate.CutElimination.tryEliminateCutsValid,
+              ``Logic.Certificate.CutElimination.eliminateReferenceCutsValid,
+              ``Logic.Certificate.CutElimination.applyAndEliminateCutsValid] do
     checkDeps thm [``propext, ``Classical.choice, ``Quot.sound]
-  for thm in [``Logic.Certificate.Normalization.weakenReusable,
-              ``Logic.Certificate.Normalization.Proof.toTree,
-              ``Logic.Certificate.Normalization.Proof.derivation] do
+  for thm in [``Logic.Certificate.CutElimination.weakenReusable,
+              ``Logic.Certificate.CutElimination.Proof.toTree,
+              ``Logic.Certificate.CutElimination.Proof.derivation] do
     checkDeps thm []
-  for thm in [``Logic.Certificate.Normalization.contractReusable,
-              ``Logic.Certificate.Normalization.Reduction.promotedCut] do
+  for thm in [``Logic.Certificate.CutElimination.contractReusable,
+              ``Logic.Certificate.CutElimination.Reduction.promotedCut] do
     checkDeps thm [``propext]
-  for thm in [``Logic.Certificate.Normalization.Premises.lookup] do
+  for thm in [``Logic.Certificate.CutElimination.Premises.lookup] do
     checkDeps thm [``propext, ``Classical.choice]
-  -- End executable cut normalization bounds.
+  -- End executable cut elimination bounds.
   -- Begin nominal reference dependency bounds.
   for thm in [``Logic.Nominal.Prefix.Certificate.Reference.runSound,
               ``Logic.Nominal.Prefix.Certificate.Reference.referencesSound,
@@ -6596,7 +6596,7 @@ run_cmd do
 #print axioms Logic.HigherOrder.Nominal.Inductive.Kernel.Predicate.Definition.jointAgreement
 #print axioms Logic.HigherOrder.Nominal.Inductive.Kernel.Predicate.Definition.jointOperatorAgreement
 #print axioms Logic.HigherOrder.Nominal.Inductive.Kernel.Predicate.Family.Obligations
-#print axioms Logic.HigherOrder.Nominal.Inductive.Kernel.Predicate.Family.normalizeObligations
+#print axioms Logic.HigherOrder.Nominal.Inductive.Kernel.Predicate.Family.eliminateObligationCuts
 #print axioms Logic.HigherOrder.Nominal.Inductive.Kernel.Predicate.Family.obligationsIffCutFree
 #print axioms Logic.HigherOrder.Nominal.Inductive.Kernel.Predicate.Family.System.proofInduction
 #print axioms Logic.HigherOrder.Nominal.Inductive.Kernel.Predicate.Slot.productSpace
@@ -6706,7 +6706,7 @@ run_cmd do
     ``Logic.HigherOrder.Nominal.Inductive.Kernel.Predicate.Family.unpackRename,
     ``Logic.HigherOrder.Nominal.Inductive.Kernel.Predicate.Family.leastRename,
     ``Logic.HigherOrder.Nominal.Inductive.Kernel.Predicate.Family.leastOperation,
-    ``Logic.HigherOrder.Nominal.Inductive.Kernel.Predicate.Family.normalizeObligations,
+    ``Logic.HigherOrder.Nominal.Inductive.Kernel.Predicate.Family.eliminateObligationCuts,
     ``Logic.HigherOrder.Nominal.Inductive.Kernel.Predicate.Family.obligationsIffCutFree,
     ``Logic.HigherOrder.Nominal.Inductive.Kernel.Predicate.Slot.productSpace,
     ``Logic.HigherOrder.Nominal.Inductive.Kernel.Predicate.Slot.project,
@@ -8136,7 +8136,7 @@ run_cmd do
   logInfo "Checked simultaneous resource soundness: no candidate interpretation or cut theorem used."
 
 -- Dependent nested block compilation, derived rules and independent semantics.
-#print axioms Logic.HigherOrder.Nominal.Inductive.Mutual.Nested.normalize
+#print axioms Logic.HigherOrder.Nominal.Inductive.Mutual.Nested.eliminateCuts
 #print axioms Logic.HigherOrder.Nominal.Inductive.Mutual.Nested.outerFoldAt
 #print axioms Logic.HigherOrder.Nominal.Inductive.Mutual.Nested.outerUnfoldAt
 #print axioms Logic.HigherOrder.Nominal.Inductive.Mutual.Nested.innerToJointAt
@@ -8268,7 +8268,7 @@ run_cmd do
     ``Logic.HigherOrder.Nominal.Inductive.Mutual.Nested.Slots.joinMap,
     ``Logic.HigherOrder.Nominal.Inductive.Mutual.Nested.joinDefinition] do
     checkDeps name [``Quot.sound]
-  for name in [``Logic.HigherOrder.Nominal.Inductive.Mutual.Nested.normalize,
+  for name in [``Logic.HigherOrder.Nominal.Inductive.Mutual.Nested.eliminateCuts,
     ``Logic.HigherOrder.Nominal.Inductive.Mutual.Nested.outerFoldAt,
     ``Logic.HigherOrder.Nominal.Inductive.Mutual.Nested.outerUnfoldAt,
     ``Logic.HigherOrder.Nominal.Inductive.Mutual.Nested.innerToJointAt,
@@ -10204,7 +10204,7 @@ run_cmd do
 #print axioms Logic.HigherOrder.Nominal.Inductive.Positive.fold
 #print axioms Logic.HigherOrder.Nominal.Inductive.Positive.unfold
 #print axioms Logic.HigherOrder.Nominal.Inductive.Positive.induction
-#print axioms Logic.HigherOrder.Nominal.Inductive.Positive.Nested.normalize
+#print axioms Logic.HigherOrder.Nominal.Inductive.Positive.Nested.eliminateCuts
 #print axioms Logic.HigherOrder.Nominal.Inductive.Positive.Nested.outerFoldAt
 #print axioms Logic.HigherOrder.Nominal.Inductive.Positive.Nested.outerUnfoldAt
 #print axioms Logic.HigherOrder.Nominal.Inductive.Positive.Nested.innerToJointAt
@@ -10597,7 +10597,7 @@ run_cmd do
 #print axioms Logic.HigherOrder.Nominal.Inductive.Positive.Specification.compileNone
 #print axioms Logic.HigherOrder.Nominal.Inductive.Positive.Specification.reconstruct
 #print axioms Logic.HigherOrder.Nominal.Inductive.Positive.Specification.prepareFill
-#print axioms Logic.HigherOrder.Nominal.Inductive.Positive.Specification.normalize
+#print axioms Logic.HigherOrder.Nominal.Inductive.Positive.Specification.eliminateCuts
 #print axioms Logic.HigherOrder.Nominal.Inductive.Positive.Specification.sourceFold
 #print axioms Logic.HigherOrder.Nominal.Inductive.Positive.Specification.sourceUnfold
 #print axioms Logic.HigherOrder.Nominal.Inductive.Positive.Specification.sourceInduction
@@ -10891,7 +10891,7 @@ run_cmd do
     ``Logic.HigherOrder.Nominal.Inductive.Positive.FormulaEqual.derives,
     ``Logic.HigherOrder.Nominal.Inductive.Positive.Pattern.mapProof,
     ``Logic.HigherOrder.Nominal.Inductive.Positive.unfold,
-    ``Logic.HigherOrder.Nominal.Inductive.Positive.Nested.normalize,
+    ``Logic.HigherOrder.Nominal.Inductive.Positive.Nested.eliminateCuts,
     ``Logic.HigherOrder.Nominal.Inductive.Positive.Nested.outerFoldAt,
     ``Logic.HigherOrder.Nominal.Inductive.Positive.Nested.outerUnfoldAt,
     ``Logic.HigherOrder.Nominal.Inductive.Positive.Nested.innerToJointAt,
@@ -11172,7 +11172,7 @@ run_cmd do
     ``Logic.HigherOrder.Nominal.Inductive.Positive.parameterLegal,
     ``Logic.HigherOrder.Nominal.Inductive.Positive.muLeftSound,
     ``Logic.HigherOrder.Nominal.Inductive.Positive.soundness,
-    ``Logic.HigherOrder.Nominal.Inductive.Positive.Specification.normalize,
+    ``Logic.HigherOrder.Nominal.Inductive.Positive.Specification.eliminateCuts,
     ``Logic.HigherOrder.Nominal.Inductive.Positive.Specification.sourceFold,
     ``Logic.HigherOrder.Nominal.Inductive.Positive.Specification.sourceUnfold,
     ``Logic.HigherOrder.Nominal.Inductive.Positive.Specification.sourceInduction,
@@ -11615,7 +11615,7 @@ run_cmd do
     ``Logic.HigherOrder.Nominal.Inductive.Positive.fold,
     ``Logic.HigherOrder.Nominal.Inductive.Positive.unfold,
     ``Logic.HigherOrder.Nominal.Inductive.Positive.induction,
-    ``Logic.HigherOrder.Nominal.Inductive.Positive.Nested.normalize,
+    ``Logic.HigherOrder.Nominal.Inductive.Positive.Nested.eliminateCuts,
     ``Logic.HigherOrder.Nominal.Inductive.Positive.Nested.outerFoldAt,
     ``Logic.HigherOrder.Nominal.Inductive.Positive.Nested.outerUnfoldAt,
     ``Logic.HigherOrder.Nominal.Inductive.Positive.Nested.innerToJointAt,
@@ -11643,7 +11643,7 @@ run_cmd do
     ``Logic.HigherOrder.Nominal.Inductive.Positive.Nested.outerInduction,
     ``Logic.HigherOrder.Nominal.Inductive.Positive.Nested.outerFold,
     ``Logic.HigherOrder.Nominal.Inductive.Positive.Nested.outerUnfold,
-    ``Logic.HigherOrder.Nominal.Inductive.Positive.Specification.normalize,
+    ``Logic.HigherOrder.Nominal.Inductive.Positive.Specification.eliminateCuts,
     ``Logic.HigherOrder.Nominal.Inductive.Positive.Specification.sourceFold,
     ``Logic.HigherOrder.Nominal.Inductive.Positive.Specification.sourceUnfold,
     ``Logic.HigherOrder.Nominal.Inductive.Positive.Specification.sourceInduction,
@@ -13447,7 +13447,7 @@ run_cmd do
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.CutExamples.termExistential
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.CutExamples.exponentialContraction
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.CutExamples.preserveSecondOccurrence
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.CutExamples.normalizeAfterAction
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.CutExamples.eliminateCutsAfterAction
 
 open Lean in
 run_cmd do
@@ -13706,7 +13706,7 @@ run_cmd do
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.CutExamples.termExistential, [``propext, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.CutExamples.exponentialContraction, [``propext, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.CutExamples.preserveSecondOccurrence, [``propext, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.CutExamples.normalizeAfterAction, [``propext, ``Quot.sound])]
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.CutExamples.eliminateCutsAfterAction, [``propext, ``Quot.sound])]
   for (name, allowed) in declarations do
     for dep in (<- Lean.collectAxioms name) do
       unless allowed.contains dep do
@@ -14267,7 +14267,7 @@ run_cmd do
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.AssumedFactExamples.copyFact
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.AssumedFactExamples.promoteFact
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.AssumedFactExamples.retainResource
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.AssumedFactExamples.normalizeFactCut
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.AssumedFactExamples.eliminateFactCut
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.AssumedFactExamples.predicateWitness
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.AssumedFactExamples.genericSymmetry
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.AssumedFactExamples.noResourceCopy
@@ -14348,7 +14348,7 @@ run_cmd do
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.AssumedFactExamples.copyFact, []),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.AssumedFactExamples.promoteFact, []),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.AssumedFactExamples.retainResource, []),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.AssumedFactExamples.normalizeFactCut, [``propext, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.AssumedFactExamples.eliminateFactCut, [``propext, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.AssumedFactExamples.predicateWitness, [``propext, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.AssumedFactExamples.genericSymmetry, [``propext]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.AssumedFactExamples.noResourceCopy, [``propext, ``Classical.choice, ``Quot.sound]),
@@ -14567,8 +14567,8 @@ run_cmd do
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.EqualityExamples.underPredicateBinder
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.EqualityExamples.underTermBinder
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.EqualityExamples.underGenericBinder
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.EqualityExamples.normalizeRewriteCut
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.EqualityExamples.normalizeFactCutIntoRewrite
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.EqualityExamples.eliminateRewriteCut
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.EqualityExamples.eliminateFactCutIntoRewrite
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.EqualityExamples.sideWorldRewrite
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.EqualityExamples.transportedRewrite
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.EqualityExamples.noResourceCopy
@@ -14640,8 +14640,8 @@ run_cmd do
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.EqualityExamples.underPredicateBinder, [``propext, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.EqualityExamples.underTermBinder, [``propext, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.EqualityExamples.underGenericBinder, [``propext, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.EqualityExamples.normalizeRewriteCut, [``propext, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.EqualityExamples.normalizeFactCutIntoRewrite, [``propext, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.EqualityExamples.eliminateRewriteCut, [``propext, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.EqualityExamples.eliminateFactCutIntoRewrite, [``propext, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.EqualityExamples.sideWorldRewrite, [``propext, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.EqualityExamples.transportedRewrite, [``propext, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.EqualityExamples.noResourceCopy, [``propext, ``Classical.choice, ``Quot.sound]),
@@ -14759,7 +14759,7 @@ run_cmd do
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Examples.unwrap
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Examples.noInductiveDiscard
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Examples.noInductiveDuplication
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Examples.normalizeInductiveCut
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Examples.eliminateInductiveCut
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.leastSubstitute
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Positive.constructorTemplate
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Positive.unfold
@@ -14909,7 +14909,7 @@ run_cmd do
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Examples.unwrap, [``propext, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Examples.noInductiveDiscard, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Examples.noInductiveDuplication, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Examples.normalizeInductiveCut, [``propext, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Examples.eliminateInductiveCut, [``propext, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.leastSubstitute, [``propext, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Positive.constructorTemplate, [``propext, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Positive.unfold, [``propext, ``Quot.sound]),
@@ -15104,7 +15104,7 @@ run_cmd do
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Family.Examples.quantified
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Family.Examples.quantifiedPositive
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Family.Examples.quantifiedFixedPoint
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Family.Examples.normalizeFamilyCut
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Family.Examples.eliminateFamilyCut
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Family.Examples.resource
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Family.Examples.resourcePositive
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Family.Examples.resourceFillHead
@@ -15238,7 +15238,7 @@ run_cmd do
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Family.Examples.quantified, []),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Family.Examples.quantifiedPositive, []),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Family.Examples.quantifiedFixedPoint, [``propext, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Family.Examples.normalizeFamilyCut, [``propext, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Family.Examples.eliminateFamilyCut, [``propext, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Family.Examples.resource, []),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Family.Examples.resourcePositive, []),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Family.Examples.resourceFillHead, [``Quot.sound]),
@@ -16939,7 +16939,7 @@ run_cmd do
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.reduceRootAccepted
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.sweepAccepted
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.reduceAccepted
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.normalizeWithinSuccess
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.eliminateCutsWithinSuccess
 
 open Lean in
 run_cmd do
@@ -16965,7 +16965,7 @@ run_cmd do
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.reduceRootAccepted, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.sweepAccepted, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.reduceAccepted, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.normalizeWithinSuccess, [``propext, ``Classical.choice, ``Quot.sound])]
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.eliminateCutsWithinSuccess, [``propext, ``Classical.choice, ``Quot.sound])]
   for (name, allowed) in declarations do
     let deps <- Lean.collectAxioms name
     for dep in deps do
@@ -17236,9 +17236,9 @@ run_cmd do
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.selfLoopNotTerminates
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.acceptedAccessible_iff
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.allAcceptedTerminate_iff_wellFounded
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.normalizeWithinSome_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.eliminateCutsWithinSome_iff
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.terminates_iff_success
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.normalizeWithinStable
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.eliminateCutsWithinStable
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.notTerminates_iff
 
 open Lean in
@@ -17256,9 +17256,9 @@ run_cmd do
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.selfLoopNotTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.acceptedAccessible_iff, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.allAcceptedTerminate_iff_wellFounded, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.normalizeWithinSome_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.eliminateCutsWithinSome_iff, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.terminates_iff_success, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.normalizeWithinStable, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.eliminateCutsWithinStable, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.notTerminates_iff, [``propext, ``Classical.choice, ``Quot.sound])]
   for (name, allowed) in declarations do
     let deps <- Lean.collectAxioms name
@@ -17302,32 +17302,32 @@ run_cmd do
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.testsAntitone
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.closeMono
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.identityTest
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.closeNormalizing
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.closeTerminates
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.testsClose_iff
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.closeClosed
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.closeLeast
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.reflects
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.success
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.intersectionNormalizing
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.intersectionTerminates
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.intersectionClosed
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.cutFreeNormalizing
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.cutFreeTerminates
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.cutFreeMember
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.identityMember
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.identityClose
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.identityMember
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.testNormal
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.testTerminates
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.intersectionBelow
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.intersectionGreatest
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.normalizeAccessible_eq
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.normalizeAccessibleAgreement
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.normalizeAccessibleUnique
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.normalizeAgreement
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.normalizeUnique
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.normalizeAccessible
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.normalize
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.eliminateCutsOfAccessible_eq
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.eliminateCutsOfAccessibleAgreement
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.eliminateCutsOfAccessibleUnique
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.eliminateCutsAgreement
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.eliminateCutsUnique
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.eliminateCutsOfAccessible
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.eliminateCuts
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.cutFreeCandidate
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.intersection
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.normalCandidate
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.terminatingCandidate
 
 open Lean in
 run_cmd do
@@ -17340,32 +17340,32 @@ run_cmd do
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.testsAntitone, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.closeMono, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.identityTest, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.closeNormalizing, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.closeTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.testsClose_iff, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.closeClosed, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.closeLeast, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.reflects, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.success, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.intersectionNormalizing, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.intersectionTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.intersectionClosed, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.cutFreeNormalizing, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.cutFreeTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.cutFreeMember, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.identityMember, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.identityClose, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.identityMember, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.testNormal, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.testTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.intersectionBelow, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.intersectionGreatest, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.normalizeAccessible_eq, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.normalizeAccessibleAgreement, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.normalizeAccessibleUnique, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.normalizeAgreement, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.normalizeUnique, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.normalizeAccessible, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.normalize, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.eliminateCutsOfAccessible_eq, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.eliminateCutsOfAccessibleAgreement, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.eliminateCutsOfAccessibleUnique, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.eliminateCutsAgreement, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.eliminateCutsUnique, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.eliminateCutsOfAccessible, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.eliminateCuts, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.cutFreeCandidate, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.intersection, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.normalCandidate, [``propext, ``Classical.choice, ``Quot.sound])]
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.terminatingCandidate, [``propext, ``Classical.choice, ``Quot.sound])]
   for (name, allowed) in declarations do
     let deps <- Lean.collectAxioms name
     for dep in deps do
@@ -17402,7 +17402,7 @@ run_cmd do
 -- Unary operational adequacy, concrete seed transport and guarded-step boundary.
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.UnarySweep.accessible
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.UnarySweep.terminates
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.UnarySweep.normal
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.UnarySweep.checkedRun
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.UnarySweep.member
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.UnarySweep.oneL
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.UnarySweep.tensorL
@@ -17452,7 +17452,7 @@ run_cmd do
   let declarations : List (Prod Name (List Name)) := [
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.UnarySweep.accessible, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.UnarySweep.terminates, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.UnarySweep.normal, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.UnarySweep.checkedRun, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.UnarySweep.member, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.UnarySweep.oneL, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.UnarySweep.tensorL, [``propext, ``Classical.choice, ``Quot.sound]),
@@ -17547,7 +17547,7 @@ run_cmd do
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.BinarySweep.withR
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.BinarySweep.plusL
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.sweepTerminates_iff
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Normal.sweep
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.CheckedTerminating.sweep
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.sweepMember
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.expandMember
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.sweepMember_iff
@@ -17588,7 +17588,7 @@ run_cmd do
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.BinarySweep.withR, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.BinarySweep.plusL, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.sweepTerminates_iff, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Normal.sweep, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.CheckedTerminating.sweep, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.sweepMember, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.expandMember, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.sweepMember_iff, [``propext, ``Classical.choice, ``Quot.sound]),
@@ -17661,22 +17661,22 @@ run_cmd do
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.plusLeftTerminates
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.plusRightTerminates
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.conjunctionSeed
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.conjunctionSeedNormalizing
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.conjunctionSeedTerminates
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.conjunction
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.conjunctionIntro
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.conjunctionLeftTest
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.conjunctionRightTest
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.disjunctionSeed
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.disjunctionSeedNormalizing
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.disjunctionSeedTerminates
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.disjunction
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.disjunctionLeftIntro
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.disjunctionRightIntro
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.disjunctionTest
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.implicationPrincipalTerminates
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.FunctionBody
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.functionBodyNormal
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.functionBodyTerminates
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.implicationSeed
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.implicationSeedNormalizing
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.implicationSeedTerminates
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.implication
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.implicationIntro
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.implicationTest
@@ -17690,7 +17690,7 @@ run_cmd do
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.tensorInteraction
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.tensorPrincipalTerminates
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.tensorEvaluation
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.tensorSeedNormalizing
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.tensorSeedTerminates
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.tensor
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.tensorIntro
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.TensorTest
@@ -17703,7 +17703,7 @@ run_cmd do
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.weakenPrincipalTerminates
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.contractPrincipalTerminates
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.exponentialSeed
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.exponentialSeedNormalizing
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.exponentialSeedTerminates
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.exponential
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.exponentialIntro
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.exponentialDerelictTest
@@ -17711,10 +17711,11 @@ run_cmd do
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.TwoUseTest
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.exponentialContractTest
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.UnarySweep.terminates_iff
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.blockSeedNormalizing
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.blockSeedTerminates
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.block
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.blockIntro
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.blockLeftHeadTerminates
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.cutExchangeReflexiveTerminates_iff
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.blockLeftTest
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.retypeInstance
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.retypeInstanceMember
@@ -17729,18 +17730,254 @@ run_cmd do
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.existentialTermTest
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.ExistentialPredicateTest
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.existentialPredicateTest
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.cutFreeCandidate_member_iff_normal
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.cutFreeCandidate_member_iff_terminating
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factEvidenceMember
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factResourceMember
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.equalEvidenceMember
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.freshEvidenceMember
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.ndrecTerminates_iff
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.FactSeed
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factSeedNormalizing
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factSeedTerminates
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factCandidate
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factCandidate_retype
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factCandidateEvidenceMember
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factCandidateResourceMember
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factLeftTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.ClosedValueCuts.accessible
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.ClosedValueCuts.cutTerminates
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factContractTestOfTerminating
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_factContractTestOfTerminating
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.NeutralCuts.accessible
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.NeutralCuts.cutTerminates
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.neutralMember
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.closedValueMember
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.oneTestOfTerminating
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.LinearQuantifiedCuts.eliminateCutsWithin_cost
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.LinearQuantifiedCuts.accessible
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Skeleton.evaluates_cut_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.SplitUse.twoUseTerminates_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.SplitUse.branchesTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.SplitUse.contractTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.SplitUse.contractInteraction_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.SplitUse.contractBranches_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.SharedUse.cutWith_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.SharedUse.twoUseWith_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.SharedUse.contractWith_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.terminates_of_allCuts
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.ProducerExchange.cut_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.exchangeMember_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.SharedUse.Substitutions.with_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.SharedUse.Substitutions.withMember
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.ProducerDescent.interaction
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.DescendingInteraction.tensor
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.DescendingInteraction.factResourceContraction
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.applicationMember
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.IteratedApplication.terminates
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.IntroductionDescent.interaction
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.SplitUse.contractMember_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.SplitUse.contractTest_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.ProducerExchange.member_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.sameResultsMember_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.contractMember_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.contractFactMember_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.weakenMember_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.factLeftMember_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.contractReusableMember_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.member_of_exchanges
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.cutReduceLeftMember_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.FunctionInteraction.applicationMember_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.FunctionInteraction.derelictionMember_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.FunctionInteraction.application_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.FunctionInteraction.dereliction_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.lambdaMember_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.promotionMember_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.FunctionBody.reduce
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.IteratedApplication.member
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.IteratedApplication.boxedFunctionMember
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.SplitUse.contractResults
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.cut
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.validTwice
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.contractionTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.contractionObserved
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.validContract_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.validExchange_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.validFocused
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.focused
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.Framed.route
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.Framed.merge
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.Supported.supply
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.Supported.substitutions
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.generatorValid_iff_supported
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.contract
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.contractFact
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.contractionTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.contractUnderSubstitutions
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.valid_emptyContext
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.conjunction
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.identitySubstitution
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.generatorValid_identity_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.Framed.discardCaptures
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.weaken
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.factL
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.promotionMember
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.promote
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.cutTerminates_of_unitIdentity
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.acceptedAccessible_iff_unitIdentity
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.EvidenceCost.mergeDemand
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.EvidenceCost.duplicate
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.EvidenceCost.route
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.EvidenceCost.terminatesWithin
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.EvidenceCost.cutTerminates
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.evidenceMember
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.FunctionInteraction.applicationResults
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.openApplication
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.Inputs.valid.abstract
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.Valid.lolliR
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.lolliR
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.receivesIdentity
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.receivesLinear
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.Valid.receives
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.facts
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.factIdentity
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.RewriteDescent.exposeDrops
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.RewriteDescent.route
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.RewriteDescent.interaction
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.RewriteDescent.paymentBound
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.RewriteDescent.identityDrops
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.RewriteDescent.belowInteraction
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.RewriteDescent.routeSelected
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.RewriteDescent.unitDrops
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.RewriteDescent.oneDemand
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.RewriteDescent.belowExposure
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.FactTermination.factAt
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.UnitTermination.cutTerminates
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.UnitTermination.member_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.FactTermination.cutTerminates
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.FactTermination.member_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.lolliRFact
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.factRFuel
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.Valid.factR
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.factR
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.Value.beta
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.continuous
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.apply_body
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.Candidate.package
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.Candidate.openPackage
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.subst
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.rename
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.replace
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.instantiate
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.rewrite
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.fundamental
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.finite
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.monotone
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.accounts
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.contractList
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.weakenList
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.application
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.contraction
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.weakening
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.Decreases.strict
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.gain
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.MELL.routed
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.MELL.typedReady
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.MELL.produced
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.MELL.handles
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.MELL.progress
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.MELL.accessible
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.MELL.eliminateCuts
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.MELL.agreement
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.observe_pack
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.MELL.commuteObserve
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.observe_gain
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.allCutsBound
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.localOfStrict
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.localOfFree
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.LocalDecrease.plusL
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.LocalDecrease.withR
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.accessible_iff_noObstruction
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.LocalRoute.atHead
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.LocalRoute.plusL
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.LocalRoute.withR
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.LocalRoute.exchange
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.LocalRoute.principal
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.LocalRoute.contract
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.LocalRoute.derelict
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.LocalRoute.call
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.positiveRoundTrip
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.treeRoundTrip
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.enumerateEmit
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.reaches
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.seek
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.trialComplete
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.reachable
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.advance
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.join
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.joinCorrect
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.eliminate
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.eliminateCorrect
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.seekEquation
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.seekAgreement
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.joinReplay
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.joinAgreement
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.cutCount
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.cutCount_zero_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.reclassify_back
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Step
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.full_count
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Step.count
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Step.check
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.accessible
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.wellFounded
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.asCutFree
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.full_asCutFree
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.progress
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Terminal
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.terminal_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Run
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Run.count
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Run.check
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Run.terminal_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.completeRun
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.eliminate_free
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.eliminate_full
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Step.agreement
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Run.agreement
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Run.result
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Run.finish
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Run.confluent
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.inversionOK
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.checkEager
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.eagerCutFree
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.checkEager_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.inversionOK_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.reclassifyInversion
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.left
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.right
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.stable
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.stable_perm
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.weight_substitute
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.weight_rename
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.mass_term
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.mass_pred
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.mass_focus
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.scan
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.compose
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.project
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.invertLolli
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.invertAll
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.invertEx
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.invertAllPred
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.invertExPred
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.onLeft
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.onRight
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.phase
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.visit
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.arrange
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.acceptedAccessible_iff_residualCuts
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.acceptedAccessible_iff_remainingCuts
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.FactTwoUseTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factContractTest
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factCandidateBelowCutFree
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.absurdFactsMember
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_factCandidateMember
@@ -17750,6 +17987,11 @@ run_cmd do
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_fact_candidate
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_factEvidenceMember
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_factResourceMember
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.Assignment.applyFact
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.Saturated.retype_factCandidate
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_fact
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_factLeftTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_factContractTest
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_equalEvidenceMember
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_freshEvidenceMember
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedAssignment_fresh_apply
@@ -17757,6 +17999,66 @@ run_cmd do
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_nabla
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_blockIntro
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_blockLeftTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_one
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_tensor
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_lolli
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_conj
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_plus
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_bang
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_oneIntro
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_oneTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_tensorIntro
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_tensorTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_implicationIntro
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_implicationTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_conjunctionIntro
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_conjunctionLeftTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_conjunctionRightTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_disjunctionLeftIntro
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_disjunctionRightIntro
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_disjunctionTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_exponentialIntro
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_exponentialDerelictTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_exponentialWeakenTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_exponentialContractTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.top
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.topIntro
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_top
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_topIntro
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.zeroConsumeInactive
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.zeroL_cutTerminates
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.zeroLeftMember
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.zero
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.zeroLeftMember
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_zero
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_zeroLeftMember
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_all
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_allIntro
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_allTermTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedTermInstance
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_ex
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_exIntro
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_exTermTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedPredicateBody
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_allPred
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_allPredIntro
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_allPredTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_replacementCandidate
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_exPredIntro
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.existentialPredicateFamilyTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedPredicateParameter
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_exPred
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_exPredTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.terminatingParameter
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.terminatingParameter_candidate
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.Saturated.retypeTests_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_replacementParameter_candidate
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_replacementParameter_test_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_replacementPredicateTest
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.tests_of_terminatingCandidate
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Tree.existentialPredicateInstanceTerminates
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_exPredTest_maximal
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_exPredTest_of_terminatingCut
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.reducePromotion
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.cutReduceLeftTerminates_iff
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.cutReduceRightTerminates_iff
@@ -17769,7 +18071,7 @@ run_cmd do
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.rightIdentityMember
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.onePrincipalTerminates
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.OneSeed
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.oneSeedNormalizing
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.oneSeedTerminates
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.one
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.oneIntro
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.oneTest
@@ -17827,7 +18129,7 @@ run_cmd do
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.agrees_iff
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.agreesTests_iff
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.cutTransport_iff
-#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.imageNormal
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.imageRun
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.push
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.transportMember
 #print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.pushLeast
@@ -17892,22 +18194,22 @@ run_cmd do
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.plusLeftTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.plusRightTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.conjunctionSeed, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.conjunctionSeedNormalizing, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.conjunctionSeedTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.conjunction, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.conjunctionIntro, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.conjunctionLeftTest, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.conjunctionRightTest, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.disjunctionSeed, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.disjunctionSeedNormalizing, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.disjunctionSeedTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.disjunction, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.disjunctionLeftIntro, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.disjunctionRightIntro, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.disjunctionTest, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.implicationPrincipalTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.FunctionBody, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.functionBodyNormal, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.functionBodyTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.implicationSeed, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.implicationSeedNormalizing, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.implicationSeedTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.implication, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.implicationIntro, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.implicationTest, [``propext, ``Classical.choice, ``Quot.sound]),
@@ -17921,7 +18223,7 @@ run_cmd do
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.tensorInteraction, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.tensorPrincipalTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.tensorEvaluation, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.tensorSeedNormalizing, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.tensorSeedTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.tensor, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.tensorIntro, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.TensorTest, [``propext, ``Classical.choice, ``Quot.sound]),
@@ -17934,7 +18236,7 @@ run_cmd do
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.weakenPrincipalTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.contractPrincipalTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.exponentialSeed, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.exponentialSeedNormalizing, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.exponentialSeedTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.exponential, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.exponentialIntro, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.exponentialDerelictTest, [``propext, ``Classical.choice, ``Quot.sound]),
@@ -17942,10 +18244,11 @@ run_cmd do
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.TwoUseTest, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.exponentialContractTest, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.UnarySweep.terminates_iff, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.blockSeedNormalizing, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.blockSeedTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.block, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.blockIntro, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.blockLeftHeadTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.cutExchangeReflexiveTerminates_iff, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.blockLeftTest, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.retypeInstance, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.retypeInstanceMember, [``propext, ``Classical.choice, ``Quot.sound]),
@@ -17960,18 +18263,254 @@ run_cmd do
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.existentialTermTest, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.ExistentialPredicateTest, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.existentialPredicateTest, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.cutFreeCandidate_member_iff_normal, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.cutFreeCandidate_member_iff_terminating, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factEvidenceMember, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factResourceMember, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.equalEvidenceMember, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.freshEvidenceMember, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.ndrecTerminates_iff, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.FactSeed, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factSeedNormalizing, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factSeedTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factCandidate, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factCandidate_retype, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factCandidateEvidenceMember, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factCandidateResourceMember, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factLeftTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.ClosedValueCuts.accessible, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.ClosedValueCuts.cutTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factContractTestOfTerminating, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_factContractTestOfTerminating, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.NeutralCuts.accessible, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.NeutralCuts.cutTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.neutralMember, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.closedValueMember, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.oneTestOfTerminating, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.LinearQuantifiedCuts.eliminateCutsWithin_cost, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.LinearQuantifiedCuts.accessible, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Skeleton.evaluates_cut_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.SplitUse.twoUseTerminates_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.SplitUse.branchesTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.SplitUse.contractTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.SplitUse.contractInteraction_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.SplitUse.contractBranches_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.SharedUse.cutWith_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.SharedUse.twoUseWith_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.SharedUse.contractWith_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.terminates_of_allCuts, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.ProducerExchange.cut_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.exchangeMember_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.SharedUse.Substitutions.with_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.SharedUse.Substitutions.withMember, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.ProducerDescent.interaction, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.DescendingInteraction.tensor, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.DescendingInteraction.factResourceContraction, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.applicationMember, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.IteratedApplication.terminates, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.IntroductionDescent.interaction, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.SplitUse.contractMember_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.SplitUse.contractTest_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.ProducerExchange.member_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.sameResultsMember_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.contractMember_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.contractFactMember_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.weakenMember_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.factLeftMember_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.contractReusableMember_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.member_of_exchanges, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.cutReduceLeftMember_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.FunctionInteraction.applicationMember_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.FunctionInteraction.derelictionMember_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.FunctionInteraction.application_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.FunctionInteraction.dereliction_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.lambdaMember_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.promotionMember_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.FunctionBody.reduce, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.IteratedApplication.member, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.IteratedApplication.boxedFunctionMember, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.SplitUse.contractResults, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.cut, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.validTwice, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.contractionTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.contractionObserved, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.validContract_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.validExchange_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.validFocused, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.focused, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.Framed.route, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.Framed.merge, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.Supported.supply, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.Supported.substitutions, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.generatorValid_iff_supported, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.contract, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.contractFact, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.contractionTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.contractUnderSubstitutions, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.valid_emptyContext, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.conjunction, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.identitySubstitution, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.generatorValid_identity_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.Framed.discardCaptures, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.weaken, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.factL, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.promotionMember, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.promote, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.cutTerminates_of_unitIdentity, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.acceptedAccessible_iff_unitIdentity, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.EvidenceCost.mergeDemand, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.EvidenceCost.duplicate, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.EvidenceCost.route, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.EvidenceCost.terminatesWithin, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.EvidenceCost.cutTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.evidenceMember, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.FunctionInteraction.applicationResults, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.openApplication, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.Inputs.valid.abstract, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.Valid.lolliR, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.lolliR, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.receivesIdentity, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.receivesLinear, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.Valid.receives, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.facts, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.factIdentity, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.RewriteDescent.exposeDrops, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.RewriteDescent.route, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.RewriteDescent.interaction, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.RewriteDescent.paymentBound, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.RewriteDescent.identityDrops, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.RewriteDescent.belowInteraction, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.RewriteDescent.routeSelected, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.RewriteDescent.unitDrops, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.RewriteDescent.oneDemand, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.RewriteDescent.belowExposure, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.FactTermination.factAt, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.UnitTermination.cutTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.UnitTermination.member_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.FactTermination.cutTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.FactTermination.member_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.lolliRFact, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.factRFuel, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.Valid.factR, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Contextual.GeneratorValid.factR, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.Value.beta, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.continuous, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.apply_body, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.Candidate.package, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.Candidate.openPackage, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.subst, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.rename, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.replace, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.instantiate, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.rewrite, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.fundamental, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.finite, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.monotone, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.accounts, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.contractList, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.weakenList, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.application, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.contraction, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.weakening, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.Decreases.strict, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.gain, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.MELL.routed, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.MELL.typedReady, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.MELL.produced, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.MELL.handles, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.MELL.progress, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.MELL.accessible, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.MELL.eliminateCuts, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.MELL.agreement, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.observe_pack, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.MELL.commuteObserve, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.observe_gain, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.allCutsBound, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.localOfStrict, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.localOfFree, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.LocalDecrease.plusL, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.LocalDecrease.withR, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.accessible_iff_noObstruction, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.LocalRoute.atHead, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.LocalRoute.plusL, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.LocalRoute.withR, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.LocalRoute.exchange, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.LocalRoute.principal, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.LocalRoute.contract, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.LocalRoute.derelict, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Cost.LocalRoute.call, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.positiveRoundTrip, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.treeRoundTrip, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.enumerateEmit, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.reaches, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.seek, [``Classical.choice]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.trialComplete, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.reachable, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.advance, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.join, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.joinCorrect, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.eliminate, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.eliminateCorrect, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.seekEquation, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.seekAgreement, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.joinReplay, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.joinAgreement, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.cutCount, []),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.cutCount_zero_iff, [``propext]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.reclassify_back, [``propext]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Step, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.full_count, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Step.count, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Step.check, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.accessible, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.wellFounded, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.asCutFree, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.full_asCutFree, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.progress, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Terminal, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.terminal_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Run, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Run.count, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Run.check, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Run.terminal_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.completeRun, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.eliminate_free, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.eliminate_full, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Step.agreement, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Run.agreement, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Run.result, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Run.finish, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Run.confluent, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.inversionOK, [``propext, ``Classical.choice]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.checkEager, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.eagerCutFree, [``propext, ``Classical.choice]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.checkEager_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.inversionOK_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.reclassifyInversion, [``propext, ``Classical.choice]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.left, [``propext, ``Classical.choice]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.right, [``propext, ``Classical.choice]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.stable, [``propext, ``Classical.choice]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.stable_perm, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.weight_substitute, [``propext]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.weight_rename, [``propext]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.mass_term, [``propext, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.mass_pred, [``propext, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.mass_focus, [``propext]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.scan, [``propext, ``Classical.choice]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.compose, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.project, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.invertLolli, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.invertAll, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.invertEx, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.invertAllPred, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.invertExPred, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.onLeft, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.onRight, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.phase, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.visit, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Inversion.arrange, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.acceptedAccessible_iff_residualCuts, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.acceptedAccessible_iff_remainingCuts, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.FactTwoUseTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factContractTest, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.factCandidateBelowCutFree, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.absurdFactsMember, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_factCandidateMember, [``propext, ``Classical.choice, ``Quot.sound]),
@@ -17981,6 +18520,11 @@ run_cmd do
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_fact_candidate, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_factEvidenceMember, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_factResourceMember, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.Assignment.applyFact, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.Saturated.retype_factCandidate, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_fact, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_factLeftTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_factContractTest, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_equalEvidenceMember, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_freshEvidenceMember, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedAssignment_fresh_apply, [``propext, ``Classical.choice, ``Quot.sound]),
@@ -17988,6 +18532,66 @@ run_cmd do
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_nabla, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_blockIntro, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_blockLeftTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_one, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_tensor, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_lolli, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_conj, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_plus, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_bang, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_oneIntro, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_oneTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_tensorIntro, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_tensorTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_implicationIntro, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_implicationTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_conjunctionIntro, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_conjunctionLeftTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_conjunctionRightTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_disjunctionLeftIntro, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_disjunctionRightIntro, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_disjunctionTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_exponentialIntro, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_exponentialDerelictTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_exponentialWeakenTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_exponentialContractTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.top, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.topIntro, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_top, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_topIntro, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.zeroConsumeInactive, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.zeroL_cutTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.zeroLeftMember, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.zero, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.zeroLeftMember, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_zero, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_zeroLeftMember, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_all, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_allIntro, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_allTermTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedTermInstance, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_ex, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_exIntro, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_exTermTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedPredicateBody, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_allPred, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_allPredIntro, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_allPredTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_replacementCandidate, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_exPredIntro, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.existentialPredicateFamilyTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedPredicateParameter, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closedCandidate_exPred, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_exPredTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.terminatingParameter, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.terminatingParameter_candidate, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.Saturated.retypeTests_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_replacementParameter_candidate, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_replacementParameter_test_iff, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_replacementPredicateTest, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.tests_of_terminatingCandidate, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Tree.existentialPredicateInstanceTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_exPredTest_maximal, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Interpretation.closed_exPredTest_of_terminatingCut, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.reducePromotion, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.cutReduceLeftTerminates_iff, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.cutReduceRightTerminates_iff, [``propext, ``Classical.choice, ``Quot.sound]),
@@ -18000,7 +18604,7 @@ run_cmd do
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.rightIdentityMember, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.onePrincipalTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.OneSeed, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.oneSeedNormalizing, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.oneSeedTerminates, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.one, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.oneIntro, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.oneTest, [``propext, ``Classical.choice, ``Quot.sound]),
@@ -18058,7 +18662,7 @@ run_cmd do
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.agrees_iff, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.agreesTests_iff, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.cutTransport_iff, [``propext, ``Classical.choice, ``Quot.sound]),
-    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.imageNormal, [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.imageRun, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.push, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.transportMember, [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates.Saturated.pushLeast, [``propext, ``Classical.choice, ``Quot.sound]),
@@ -18123,4 +18727,1614 @@ run_cmd do
     if let .inductInfo data := info then pending := data.ctors ++ pending
     if let some value := info.value? (allowOpaque := true) then
       pending := value.getUsedConstants.toList ++ pending
-  logInfo "Checked 221 interpreted-connective/quantifier/transport/interpretation/fixed-fact/closed-interpretation/generic-block/pure-fact/absurd-fact bounds; excludes object proofs, old candidates, cut and models."
+  logInfo m!"Checked {declarations.length} interpreted-connective/quantifier/transport/interpretation/fixed-fact/closed-interpretation/generic-block/ordinary-connective/predicate-universal/predicate-existential/replacement-parameter/terminating-cut-boundary/pure-fact/reusable-contraction/semantic-fixed-fact/absurd-fact/additive-zero/cost/innermost/inversion bounds; excludes object proofs, old candidates, cut and models."
+
+-- The proof of fair search termination uses the quantified cut theorem.
+-- The search, sweep and structural transformation have separate dependency
+-- bounds above. Keep the bridge independent of models and runner adequacy.
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Reduces
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Steps
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.cutTotal_step
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.termination
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.canReduce_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.eliminateCuts_eq
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.cutFreeResultReachable
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.maximalRun
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.invertThrough
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.invertThrough_correct
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.invertThrough_eager
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.eagerWithin
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.eagerWithin_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.inversionThrough_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.ready
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.cutTotal
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.cutTotalCorrect
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.cutTotalAgreement
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.eliminateCuts
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.eliminateCutsCorrect
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.eliminateCutsNoCut
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.tryEliminateCuts
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.tryEliminateCuts_iff
+
+open Lean in
+run_cmd do
+  let declarations : List Name := [
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Reduces,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.Steps,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.cutTotal_step,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.termination,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.canReduce_iff,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.eliminateCuts_eq,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.cutFreeResultReachable,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Innermost.maximalRun,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.invertThrough,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.invertThrough_correct,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.invertThrough_eager,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.eagerWithin,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.eagerWithin_iff,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.inversionThrough_iff,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness.ready,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.cutTotal,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.cutTotalCorrect,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.cutTotalAgreement,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.eliminateCuts,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.eliminateCutsCorrect,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.eliminateCutsNoCut,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.tryEliminateCuts,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.tryEliminateCuts_iff]
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  for name in declarations do
+    for dep in (<- Lean.collectAxioms name) do
+      unless allowed.contains dep do
+        throwError "unexpected axiom {dep} in executable cut bridge {name}"
+  let env := (<- getEnv).setExporting false
+  let mut pending := declarations
+  let mut seen : NameSet := {}
+  while !pending.isEmpty do
+    let n := pending.head!
+    pending := pending.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    if n.toString.startsWith "Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Algebraic." ||
+        n.toString.startsWith "Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Candidates." ||
+        n.toString.endsWith ".SupportedModel" ||
+        n == ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.soundness ||
+        n == ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Valid ||
+        n == ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.eliminateCutsOfAccessible ||
+        n == ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Tree.cutFreeExists then
+      throwError "forbidden dependency in executable cut bridge {n}"
+    let some info := env.find? n | throwError "missing constant {n}"
+    pending := info.type.getUsedConstants.toList ++ pending
+    if let .inductInfo data := info then pending := data.ctors ++ pending
+    if let some value := info.value? (allowOpaque := true) then
+      pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {declarations.length} executable cut bridge bounds, including fair search termination."
+
+-- Context shape, height and operational framing are distinct claims.
+#print axioms Logic.Certificate.CutElimination.Proof.height
+#print axioms Logic.Certificate.CutElimination.Proof.heightPositive
+#print axioms Logic.Certificate.CutElimination.within_iff
+#print axioms Logic.Certificate.CutElimination.Within.mono
+#print axioms Logic.Certificate.CutElimination.Within.exchange
+#print axioms Logic.Certificate.CutElimination.Within.withRight
+#print axioms Logic.Certificate.CutElimination.classify
+#print axioms Logic.Certificate.CutElimination.Within.sharedTensor
+#print axioms Logic.Certificate.CutElimination.exchangeCost
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.ContextBundle.introduce
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.ContextBundle.collect
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.ContextBundle.derive_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.ContextBundle.frame
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.ContextBundle.frames_iff
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.ContextBundle.shapeSeparation
+#print axioms Logic.TransitionFrame.System.noInfinite
+#print axioms Logic.TransitionFrame.Lift.progress
+#print axioms Logic.TransitionFrame.Local.trace
+#print axioms Logic.TransitionFrame.Local.termination
+#print axioms Logic.TransitionFrame.Local.framePartial
+#print axioms Logic.TransitionFrame.Local.frameTotal
+#print axioms Logic.TransitionFrame.Countdown.total
+#print axioms Logic.TransitionFrame.Countdown.lift
+#print axioms Logic.TransitionFrame.Countdown.passiveLocal
+#print axioms Logic.TransitionFrame.Countdown.framed
+#print axioms Logic.TransitionFrame.Countdown.liftInsufficientForPartial
+#print axioms Logic.TransitionFrame.Countdown.liftInsufficientForTotal
+
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.ContextBundle.allFramesIntro
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.ContextBundle.allFramesUse
+#print axioms Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.ContextBundle.allFrames_iff
+
+open Lean in
+run_cmd do
+  let unconditional := [
+    ``Logic.Certificate.CutElimination.Proof.height,
+    ``Logic.Certificate.CutElimination.Proof.heightPositive,
+    ``Logic.Certificate.CutElimination.within_iff,
+    ``Logic.Certificate.CutElimination.Within.mono,
+    ``Logic.Certificate.CutElimination.Within.exchange,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.ContextBundle.introduce,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.ContextBundle.collect,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.ContextBundle.frame]
+  let operational := [
+    ``Logic.TransitionFrame.System.noInfinite,
+    ``Logic.TransitionFrame.Lift.progress,
+    ``Logic.TransitionFrame.Local.trace,
+    ``Logic.TransitionFrame.Local.termination,
+    ``Logic.TransitionFrame.Local.framePartial,
+    ``Logic.TransitionFrame.Local.frameTotal,
+    ``Logic.TransitionFrame.Countdown.total,
+    ``Logic.TransitionFrame.Countdown.lift,
+    ``Logic.TransitionFrame.Countdown.passiveLocal,
+    ``Logic.TransitionFrame.Countdown.framed,
+    ``Logic.TransitionFrame.Countdown.liftInsufficientForPartial,
+    ``Logic.TransitionFrame.Countdown.liftInsufficientForTotal]
+  let arithmetic := [
+    ``Logic.Certificate.CutElimination.Within.withRight,
+    ``Logic.Certificate.CutElimination.Within.sharedTensor,
+    ``Logic.Certificate.CutElimination.exchangeCost]
+  let predicateIntro := [``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.ContextBundle.allFramesIntro]
+  let withCut := [
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.ContextBundle.allFramesUse,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.ContextBundle.allFrames_iff,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.ContextBundle.derive_iff,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.ContextBundle.frames_iff,
+    ``Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.ContextBundle.shapeSeparation]
+  let partition := [``Logic.Certificate.CutElimination.classify]
+  let groups : List (Prod (List Name) (List Name)) := [
+    (unconditional ++ operational, []),
+    (arithmetic, [``propext]),
+    (predicateIntro ++ withCut, [``propext, ``Quot.sound]),
+    (partition, [``propext, ``Quot.sound, ``Classical.choice])]
+  for (decls, allowed) in groups do
+    for name in decls do
+      for dep in (<- Lean.collectAxioms name) do
+        unless allowed.contains dep do
+          throwError "unexpected axiom {dep} in {name}"
+  -- Composition in free mode may use cut admissibility. Predicate introduction may not.
+  let env := (<- getEnv).setExporting false
+  for (roots, transitions) in [(operational, true), (unconditional ++ arithmetic ++ predicateIntro ++ partition, false)] do
+    let mut pending := roots
+    let mut seen : NameSet := {}
+    while !pending.isEmpty do
+      let n := pending.head!
+      pending := pending.tail!
+      if seen.contains n then continue
+      seen := seen.insert n
+      let s := n.toString
+      if transitions && s.startsWith "Logic." && !(s.startsWith "Logic.TransitionFrame.") then
+        throwError "object logic dependency in the abstract frame experiment {n}"
+      if s.endsWith ".cutElimination" || s.endsWith ".cutAdmissible" ||
+          s.endsWith ".soundness" || s.endsWith ".completeness" then
+        throwError "unexpected proof dependency in direct context operations {n}"
+      let some info := env.find? n | throwError "missing constant {n}"
+      pending := info.type.getUsedConstants.toList ++ pending
+      if let .inductInfo data := info then pending := data.ctors ++ pending
+      if let some value := info.value? (allowOpaque := true) then
+        pending := value.getUsedConstants.toList ++ pending
+  let count := (unconditional ++ arithmetic ++ partition ++ withCut ++ predicateIntro ++ operational).length
+  logInfo m!"Checked {count} context, height and transition frame bounds."
+
+-- Reasoning logic R01: sorted symbols and variables are syntactic data.
+#print axioms Logic.Reasoning.Var.identity_apply
+#print axioms Logic.Reasoning.Var.weaken_injective
+#print axioms Logic.Reasoning.Var.weaken_ne_head
+#print axioms Logic.Reasoning.Var.empty
+#print axioms Logic.Reasoning.Var.head_ne_tail
+
+open Lean in
+run_cmd do
+  let declarations := [
+    ``Logic.Reasoning.Var.identity_apply,
+    ``Logic.Reasoning.Var.weaken_injective,
+    ``Logic.Reasoning.Var.weaken_ne_head,
+    ``Logic.Reasoning.Var.empty,
+    ``Logic.Reasoning.Var.head_ne_tail]
+  for name in declarations do
+    for dep in (<- Lean.collectAxioms name) do
+      throwError "unexpected axiom {dep} in reasoning syntax theorem {name}"
+  let env := (<- getEnv).setExporting false
+  let mut pending := declarations
+  let mut seen : NameSet := {}
+  while !pending.isEmpty do
+    let n := pending.head!
+    pending := pending.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let s := n.toString
+    if s.startsWith "Logic." && !(s.startsWith "Logic.Reasoning.") then
+      throwError "forbidden specification-logic dependency in reasoning syntax {n}"
+    let some info := env.find? n | throwError "missing constant {n}"
+    pending := info.type.getUsedConstants.toList ++ pending
+    if let .inductInfo data := info then pending := data.ctors ++ pending
+    if let some value := info.value? (allowOpaque := true) then
+      pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {declarations.length} R01 syntax bounds with no project axioms or SL dependencies."
+
+-- Reasoning logic R02: typed term and formula constructor distinctions.
+#print axioms Logic.Reasoning.Term.var_injective
+#print axioms Logic.Reasoning.Term.apply_injective
+
+open Lean in
+run_cmd do
+  let declarations := [
+    ``Logic.Reasoning.Term.var_injective,
+    ``Logic.Reasoning.Term.apply_injective]
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  for name in declarations do
+    for dep in (<- Lean.collectAxioms name) do
+      unless allowed.contains dep do
+        throwError "unexpected axiom {dep} in reasoning term theorem {name}"
+  let env := (<- getEnv).setExporting false
+  let mut pending := declarations
+  let mut seen : NameSet := {}
+  while !pending.isEmpty do
+    let n := pending.head!
+    pending := pending.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let s := n.toString
+    if s.startsWith "Logic." && !(s.startsWith "Logic.Reasoning.") then
+      throwError "forbidden specification-logic dependency in reasoning terms {n}"
+    let some info := env.find? n | throwError "missing constant {n}"
+    pending := info.type.getUsedConstants.toList ++ pending
+    if let .inductInfo data := info then pending := data.ctors ++ pending
+    if let some value := info.value? (allowOpaque := true) then
+      pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {declarations.length} R02 constructor bounds with only standard safe axioms and no SL dependencies."
+
+-- Reasoning logic R03: pointwise renamings and transport through binders.
+#print axioms Logic.Reasoning.Ren.comp_identity
+#print axioms Logic.Reasoning.Ren.identity_comp
+#print axioms Logic.Reasoning.Ren.comp_comp
+#print axioms Logic.Reasoning.Ren.comp_congr
+#print axioms Logic.Reasoning.Ren.lift_identity
+#print axioms Logic.Reasoning.Ren.lift_comp
+#print axioms Logic.Reasoning.Ren.lift_congr
+#print axioms Logic.Reasoning.Ren.lift_weaken
+#print axioms Logic.Reasoning.Term.rename_congr
+#print axioms Logic.Reasoning.Term.rename_identity
+#print axioms Logic.Reasoning.Term.rename_comp
+#print axioms Logic.Reasoning.Term.renameArguments_congr
+#print axioms Logic.Reasoning.Term.renameArguments_identity
+#print axioms Logic.Reasoning.Term.renameArguments_comp
+#print axioms Logic.Reasoning.Form.renameRelationArguments_congr
+#print axioms Logic.Reasoning.Form.renameRelationArguments_identity
+#print axioms Logic.Reasoning.Form.renameRelationArguments_comp
+#print axioms Logic.Reasoning.Form.rename_congr
+#print axioms Logic.Reasoning.Form.rename_identity
+#print axioms Logic.Reasoning.Form.rename_comp
+#print axioms Logic.Reasoning.Form.renameList_congr
+#print axioms Logic.Reasoning.Form.renameList_identity
+#print axioms Logic.Reasoning.Form.renameList_comp
+
+open Lean in
+run_cmd do
+  let structural := [
+    ``Logic.Reasoning.Ren.comp_identity,
+    ``Logic.Reasoning.Ren.identity_comp,
+    ``Logic.Reasoning.Ren.comp_comp,
+    ``Logic.Reasoning.Ren.comp_congr,
+    ``Logic.Reasoning.Ren.lift_identity,
+    ``Logic.Reasoning.Ren.lift_comp,
+    ``Logic.Reasoning.Ren.lift_weaken]
+  let mapCongruence := [``Logic.Reasoning.Ren.lift_congr]
+  let transported := [
+    ``Logic.Reasoning.Term.rename_congr,
+    ``Logic.Reasoning.Term.rename_identity,
+    ``Logic.Reasoning.Term.rename_comp,
+    ``Logic.Reasoning.Term.renameArguments_congr,
+    ``Logic.Reasoning.Term.renameArguments_identity,
+    ``Logic.Reasoning.Term.renameArguments_comp,
+    ``Logic.Reasoning.Form.renameRelationArguments_congr,
+    ``Logic.Reasoning.Form.renameRelationArguments_identity,
+    ``Logic.Reasoning.Form.renameRelationArguments_comp,
+    ``Logic.Reasoning.Form.rename_congr,
+    ``Logic.Reasoning.Form.rename_identity,
+    ``Logic.Reasoning.Form.rename_comp,
+    ``Logic.Reasoning.Form.renameList_congr,
+    ``Logic.Reasoning.Form.renameList_identity,
+    ``Logic.Reasoning.Form.renameList_comp]
+  for name in structural do
+    for dep in (<- Lean.collectAxioms name) do
+      throwError "unexpected axiom {dep} in pointwise renaming theorem {name}"
+  for (decls, allowed) in [(mapCongruence, [``propext]),
+      (transported, [``propext, ``Classical.choice, ``Quot.sound])] do
+    for name in decls do
+      for dep in (<- Lean.collectAxioms name) do
+        unless allowed.contains dep do
+          throwError "unexpected axiom {dep} in renaming transport {name}"
+  let declarations := structural ++ mapCongruence ++ transported
+  let env := (<- getEnv).setExporting false
+  let mut pending := declarations
+  let mut seen : NameSet := {}
+  while !pending.isEmpty do
+    let n := pending.head!
+    pending := pending.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let s := n.toString
+    if s.startsWith "Logic." && !(s.startsWith "Logic.Reasoning.") then
+      throwError "forbidden specification-logic dependency in reasoning renaming {n}"
+    let some info := env.find? n | throwError "missing constant {n}"
+    pending := info.type.getUsedConstants.toList ++ pending
+    if let .inductInfo data := info then pending := data.ctors ++ pending
+    if let some value := info.value? (allowOpaque := true) then
+      pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {declarations.length} R03 renaming bounds with no project axioms or SL dependencies."
+
+-- Reasoning logic R04: capture-free substitution and binder opening.
+#print axioms Logic.Reasoning.Term.subst_congr
+#print axioms Logic.Reasoning.Term.subst_identity
+#print axioms Logic.Reasoning.Term.subst_comp
+#print axioms Logic.Reasoning.Term.subst_rename
+#print axioms Logic.Reasoning.Term.rename_subst
+#print axioms Logic.Reasoning.Term.subst_lift_weaken
+#print axioms Logic.Reasoning.Term.subst_lift_identity
+#print axioms Logic.Reasoning.Term.subst_lift_comp
+#print axioms Logic.Reasoning.Term.substArguments_congr
+#print axioms Logic.Reasoning.Term.substArguments_identity
+#print axioms Logic.Reasoning.Term.substArguments_comp
+#print axioms Logic.Reasoning.Term.open_var_head
+#print axioms Logic.Reasoning.Term.open_var_tail
+#print axioms Logic.Reasoning.Term.open_weaken
+#print axioms Logic.Reasoning.Term.subst_open
+#print axioms Logic.Reasoning.Sub.lift_identity
+#print axioms Logic.Reasoning.Sub.lift_comp
+#print axioms Logic.Reasoning.Sub.lift_congr
+#print axioms Logic.Reasoning.Form.substRelationArguments_congr
+#print axioms Logic.Reasoning.Form.substRelationArguments_identity
+#print axioms Logic.Reasoning.Form.substRelationArguments_comp
+#print axioms Logic.Reasoning.Form.substRelationArguments_rename
+#print axioms Logic.Reasoning.Form.renameRelationArguments_subst
+#print axioms Logic.Reasoning.Form.subst_congr
+#print axioms Logic.Reasoning.Form.subst_identity
+#print axioms Logic.Reasoning.Form.subst_comp
+#print axioms Logic.Reasoning.Form.subst_rename
+#print axioms Logic.Reasoning.Form.rename_subst
+#print axioms Logic.Reasoning.Form.open_weaken
+#print axioms Logic.Reasoning.Form.subst_open
+#print axioms Logic.Reasoning.Form.substList_congr
+#print axioms Logic.Reasoning.Form.substList_identity
+#print axioms Logic.Reasoning.Form.substList_comp
+
+open Lean in
+run_cmd do
+  let declarations := [
+    ``Logic.Reasoning.Term.subst_congr,
+    ``Logic.Reasoning.Term.subst_identity,
+    ``Logic.Reasoning.Term.subst_comp,
+    ``Logic.Reasoning.Term.subst_rename,
+    ``Logic.Reasoning.Term.rename_subst,
+    ``Logic.Reasoning.Term.subst_lift_weaken,
+    ``Logic.Reasoning.Term.subst_lift_identity,
+    ``Logic.Reasoning.Term.subst_lift_comp,
+    ``Logic.Reasoning.Term.substArguments_congr,
+    ``Logic.Reasoning.Term.substArguments_identity,
+    ``Logic.Reasoning.Term.substArguments_comp,
+    ``Logic.Reasoning.Term.open_var_head,
+    ``Logic.Reasoning.Term.open_var_tail,
+    ``Logic.Reasoning.Term.open_weaken,
+    ``Logic.Reasoning.Term.subst_open,
+    ``Logic.Reasoning.Sub.lift_identity,
+    ``Logic.Reasoning.Sub.lift_comp,
+    ``Logic.Reasoning.Sub.lift_congr,
+    ``Logic.Reasoning.Form.substRelationArguments_congr,
+    ``Logic.Reasoning.Form.substRelationArguments_identity,
+    ``Logic.Reasoning.Form.substRelationArguments_comp,
+    ``Logic.Reasoning.Form.substRelationArguments_rename,
+    ``Logic.Reasoning.Form.renameRelationArguments_subst,
+    ``Logic.Reasoning.Form.subst_congr,
+    ``Logic.Reasoning.Form.subst_identity,
+    ``Logic.Reasoning.Form.subst_comp,
+    ``Logic.Reasoning.Form.subst_rename,
+    ``Logic.Reasoning.Form.rename_subst,
+    ``Logic.Reasoning.Form.open_weaken,
+    ``Logic.Reasoning.Form.subst_open,
+    ``Logic.Reasoning.Form.substList_congr,
+    ``Logic.Reasoning.Form.substList_identity,
+    ``Logic.Reasoning.Form.substList_comp]
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  for name in declarations do
+    for dep in (<- Lean.collectAxioms name) do
+      unless allowed.contains dep do
+        throwError "unexpected axiom {dep} in reasoning substitution theorem {name}"
+  let env := (<- getEnv).setExporting false
+  let mut pending := declarations
+  let mut seen : NameSet := {}
+  while !pending.isEmpty do
+    let n := pending.head!
+    pending := pending.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let s := n.toString
+    if s.startsWith "Logic." && !(s.startsWith "Logic.Reasoning.") then
+      throwError "forbidden specification-logic dependency in reasoning substitution {n}"
+    let some info := env.find? n | throwError "missing constant {n}"
+    pending := info.type.getUsedConstants.toList ++ pending
+    if let .inductInfo data := info then pending := data.ctors ++ pending
+    if let some value := info.value? (allowOpaque := true) then
+      pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {declarations.length} R04 substitution bounds with only standard Lean axioms and no SL dependencies."
+
+-- Reasoning logic R05: derived laws of the reasoning judgment.
+#print axioms Logic.Reasoning.Derives.identity
+#print axioms Logic.Reasoning.Derives.openBinder_eq_head
+#print axioms Logic.Reasoning.Derives.openBinder_eq_tail
+#print axioms Logic.Reasoning.Derives.equality_symm
+#print axioms Logic.Reasoning.Derives.equality_trans
+
+open Lean in
+run_cmd do
+  let declarations := [
+    ``Logic.Reasoning.Derives.identity,
+    ``Logic.Reasoning.Derives.openBinder_eq_head,
+    ``Logic.Reasoning.Derives.openBinder_eq_tail,
+    ``Logic.Reasoning.Derives.equality_symm,
+    ``Logic.Reasoning.Derives.equality_trans]
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  for name in declarations do
+    for dep in (<- Lean.collectAxioms name) do
+      unless allowed.contains dep do
+        throwError "unexpected axiom {dep} in reasoning judgment theorem {name}"
+  let env := (<- getEnv).setExporting false
+  let mut pending := declarations
+  let mut seen : NameSet := {}
+  while !pending.isEmpty do
+    let n := pending.head!
+    pending := pending.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let s := n.toString
+    if s.startsWith "Logic." && !(s.startsWith "Logic.Reasoning.") then
+      throwError "forbidden specification-logic dependency in reasoning judgment {n}"
+    let some info := env.find? n | throwError "missing constant {n}"
+    pending := info.type.getUsedConstants.toList ++ pending
+    if let .inductInfo data := info then pending := data.ctors ++ pending
+    if let some value := info.value? (allowOpaque := true) then
+      pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {declarations.length} R05 derivation bounds with only standard Lean axioms and no SL dependencies."
+
+-- Reasoning logic R06: context transport and compatible syntax actions.
+#print axioms Logic.Reasoning.HypothesisMap.identity
+#print axioms Logic.Reasoning.HypothesisMap.lift
+#print axioms Logic.Reasoning.HypothesisMap.rename
+#print axioms Logic.Reasoning.Form.mem_renameList_of_mem
+#print axioms Logic.Reasoning.Form.mem_renameList_iff
+#print axioms Logic.Reasoning.Form.mem_substList_of_mem
+#print axioms Logic.Reasoning.Form.subst_lift_weaken
+#print axioms Logic.Reasoning.Form.substList_lift_weaken
+#print axioms Logic.Reasoning.Form.renameList_lift_weaken
+#print axioms Logic.Reasoning.Form.rename_lift_weaken
+#print axioms Logic.Reasoning.Term.openBinder_rename
+#print axioms Logic.Reasoning.Form.openBinder_rename
+#print axioms Logic.Reasoning.Derives.transport
+#print axioms Logic.Reasoning.Derives.weaken
+#print axioms Logic.Reasoning.Derives.exchange
+#print axioms Logic.Reasoning.Derives.contract
+#print axioms Logic.Reasoning.Derives.rename
+#print axioms Logic.Reasoning.Derives.subst
+
+open Lean in
+run_cmd do
+  let declarations := [
+    ``Logic.Reasoning.HypothesisMap.identity,
+    ``Logic.Reasoning.HypothesisMap.lift,
+    ``Logic.Reasoning.HypothesisMap.rename,
+    ``Logic.Reasoning.Form.mem_renameList_of_mem,
+    ``Logic.Reasoning.Form.mem_renameList_iff,
+    ``Logic.Reasoning.Form.mem_substList_of_mem,
+    ``Logic.Reasoning.Form.subst_lift_weaken,
+    ``Logic.Reasoning.Form.substList_lift_weaken,
+    ``Logic.Reasoning.Form.renameList_lift_weaken,
+    ``Logic.Reasoning.Form.rename_lift_weaken,
+    ``Logic.Reasoning.Term.openBinder_rename,
+    ``Logic.Reasoning.Form.openBinder_rename,
+    ``Logic.Reasoning.Derives.transport,
+    ``Logic.Reasoning.Derives.weaken,
+    ``Logic.Reasoning.Derives.exchange,
+    ``Logic.Reasoning.Derives.contract,
+    ``Logic.Reasoning.Derives.rename,
+    ``Logic.Reasoning.Derives.subst]
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  for name in declarations do
+    for dep in (<- Lean.collectAxioms name) do
+      unless allowed.contains dep do
+        throwError "unexpected axiom {dep} in reasoning structural theorem {name}"
+  let env := (<- getEnv).setExporting false
+  let mut pending := declarations
+  let mut seen : NameSet := {}
+  while !pending.isEmpty do
+    let n := pending.head!
+    pending := pending.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let s := n.toString
+    if s.startsWith "Logic." && !(s.startsWith "Logic.Reasoning.") then
+      throwError "forbidden specification-logic dependency in reasoning structure {n}"
+    let some info := env.find? n | throwError "missing constant {n}"
+    pending := info.type.getUsedConstants.toList ++ pending
+    if let .inductInfo data := info then pending := data.ctors ++ pending
+    if let some value := info.value? (allowOpaque := true) then
+      pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {declarations.length} R06 structural bounds with only standard Lean axioms and no SL dependencies."
+
+-- Reasoning logic R07: simultaneous proof substitution and cut elimination.
+#print axioms Logic.Reasoning.Derives.providers_cons
+#print axioms Logic.Reasoning.Derives.providers_rename
+#print axioms Logic.Reasoning.Derives.substituteFree
+#print axioms Logic.Reasoning.Derives.cutAdmissible
+#print axioms Logic.Reasoning.Derives.eliminateCuts
+#print axioms Logic.Reasoning.Derives.embedFree
+
+open Lean in
+run_cmd do
+  let declarations := [
+    ``Logic.Reasoning.Derives.providers_cons,
+    ``Logic.Reasoning.Derives.providers_rename,
+    ``Logic.Reasoning.Derives.substituteFree,
+    ``Logic.Reasoning.Derives.cutAdmissible,
+    ``Logic.Reasoning.Derives.eliminateCuts,
+    ``Logic.Reasoning.Derives.embedFree]
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  for name in declarations do
+    for dep in (<- Lean.collectAxioms name) do
+      unless allowed.contains dep do
+        throwError "unexpected axiom {dep} in reasoning cut theorem {name}"
+  let env := (<- getEnv).setExporting false
+  let mut pending := declarations
+  let mut seen : NameSet := {}
+  while !pending.isEmpty do
+    let n := pending.head!
+    pending := pending.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let s := n.toString
+    if s.startsWith "Logic." && !(s.startsWith "Logic.Reasoning.") then
+      throwError "forbidden specification-logic dependency in reasoning cut {n}"
+    let some info := env.find? n | throwError "missing constant {n}"
+    pending := info.type.getUsedConstants.toList ++ pending
+    if let .inductInfo data := info then pending := data.ctors ++ pending
+    if let some value := info.value? (allowOpaque := true) then
+      pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {declarations.length} R07 cut-admissibility bounds with only standard Lean axioms and no SL dependencies."
+
+-- Reasoning logic R08: independent constant-domain Kripke semantics.
+#print axioms Logic.Reasoning.Term.eval_extend_head
+#print axioms Logic.Reasoning.Term.eval_extend_tail
+#print axioms Logic.Reasoning.Term.eval_rename
+#print axioms Logic.Reasoning.Term.eval_subst
+#print axioms Logic.Reasoning.Term.eval_extend_rename_weaken
+#print axioms Logic.Reasoning.Form.forces_mono
+#print axioms Logic.Reasoning.Form.forces_rename
+#print axioms Logic.Reasoning.Form.forces_subst
+#print axioms Logic.Reasoning.Form.forces_open
+#print axioms Logic.Reasoning.Form.forces_extend_rename_weaken
+
+open Lean in
+run_cmd do
+  let declarations := [
+    ``Logic.Reasoning.Term.eval_extend_head,
+    ``Logic.Reasoning.Term.eval_extend_tail,
+    ``Logic.Reasoning.Term.eval_rename,
+    ``Logic.Reasoning.Term.eval_subst,
+    ``Logic.Reasoning.Term.eval_extend_rename_weaken,
+    ``Logic.Reasoning.Form.forces_mono,
+    ``Logic.Reasoning.Form.forces_rename,
+    ``Logic.Reasoning.Form.forces_subst,
+    ``Logic.Reasoning.Form.forces_open,
+    ``Logic.Reasoning.Form.forces_extend_rename_weaken]
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  for name in declarations do
+    for dep in (<- Lean.collectAxioms name) do
+      unless allowed.contains dep do
+        throwError "unexpected axiom {dep} in reasoning model theorem {name}"
+  let env := (<- getEnv).setExporting false
+  let mut pending := declarations
+  let mut seen : NameSet := {}
+  while !pending.isEmpty do
+    let n := pending.head!
+    pending := pending.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let s := n.toString
+    if s.startsWith "Logic." && !(s.startsWith "Logic.Reasoning.") then
+      throwError "forbidden specification-logic dependency in reasoning model {n}"
+    if s.startsWith "Logic.Reasoning.Derives." ||
+        s.startsWith "Logic.Reasoning.Satisfies." then
+      throwError "derivability dependency in independent reasoning model {n}"
+    let some info := env.find? n | throwError "missing constant {n}"
+    pending := info.type.getUsedConstants.toList ++ pending
+    if let .inductInfo data := info then pending := data.ctors ++ pending
+    if let some value := info.value? (allowOpaque := true) then
+      pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {declarations.length} R08 model bounds with only standard Lean axioms and no derivability or SL dependencies."
+
+-- Reasoning logic R09: independent soundness and consistency.
+#print axioms Logic.Reasoning.Derives.soundness
+#print axioms Logic.Reasoning.consistent
+
+open Lean in
+run_cmd do
+  let declarations := [
+    ``Logic.Reasoning.Derives.soundness,
+    ``Logic.Reasoning.consistent]
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  for name in declarations do
+    for dep in (<- Lean.collectAxioms name) do
+      unless allowed.contains dep do
+        throwError "unexpected axiom {dep} in reasoning soundness theorem {name}"
+  let cutDeclarations := [
+    ``Logic.Reasoning.Derives.providers_cons,
+    ``Logic.Reasoning.Derives.providers_rename,
+    ``Logic.Reasoning.Derives.substituteFree,
+    ``Logic.Reasoning.Derives.cutAdmissible,
+    ``Logic.Reasoning.Derives.eliminateCuts,
+    ``Logic.Reasoning.Derives.embedFree]
+  let env := (<- getEnv).setExporting false
+  let mut pending := declarations
+  let mut seen : NameSet := {}
+  while !pending.isEmpty do
+    let n := pending.head!
+    pending := pending.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let s := n.toString
+    if s.startsWith "Logic." && !(s.startsWith "Logic.Reasoning.") then
+      throwError "forbidden specification-logic dependency in reasoning soundness {n}"
+    if cutDeclarations.contains n then
+      throwError "soundness depends on proof cut elimination theorem {n}"
+    let some info := env.find? n | throwError "missing constant {n}"
+    pending := info.type.getUsedConstants.toList ++ pending
+    if let .inductInfo data := info then pending := data.ctors ++ pending
+    if let some value := info.value? (allowOpaque := true) then
+      pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {declarations.length} R09 soundness bounds with only standard Lean axioms and no R07 or SL cut dependencies."
+
+-- Reasoning logic R10: dependency-directed declaration expansion.
+#print axioms Logic.Reasoning.sequenceFin_extract
+#print axioms Logic.Reasoning.sequenceFin_ok
+#print axioms Logic.Reasoning.sequenceFin_map_ok
+#print axioms Logic.Reasoning.DataExpr.expand_rename
+#print axioms Logic.Reasoning.DataExpr.expand_subst
+#print axioms Logic.Reasoning.PropositionExpr.expand_rename
+#print axioms Logic.Reasoning.PropositionExpr.expand_subst
+#print axioms Logic.Reasoning.ResourceForm.rename_subst
+#print axioms Logic.Reasoning.ResourceForm.subst_comp
+#print axioms Logic.Reasoning.ResourceExpr.expand_rename
+#print axioms Logic.Reasoning.ResourceExpr.expand_subst
+#print axioms Logic.Reasoning.DataExpr.expand_preserves_eval
+#print axioms Logic.Reasoning.proposition_is_not_resource
+
+open Lean in
+run_cmd do
+  let declarations := [
+    ``Logic.Reasoning.sequenceFin_extract,
+    ``Logic.Reasoning.sequenceFin_ok,
+    ``Logic.Reasoning.sequenceFin_map_ok,
+    ``Logic.Reasoning.DataExpr.expand_rename,
+    ``Logic.Reasoning.DataExpr.expand_subst,
+    ``Logic.Reasoning.PropositionExpr.expand_rename,
+    ``Logic.Reasoning.PropositionExpr.expand_subst,
+    ``Logic.Reasoning.ResourceForm.rename_subst,
+    ``Logic.Reasoning.ResourceForm.subst_comp,
+    ``Logic.Reasoning.ResourceExpr.expand_rename,
+    ``Logic.Reasoning.ResourceExpr.expand_subst,
+    ``Logic.Reasoning.DataExpr.expand_preserves_eval,
+    ``Logic.Reasoning.proposition_is_not_resource]
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  for name in declarations do
+    for dep in (<- Lean.collectAxioms name) do
+      unless allowed.contains dep do
+        throwError "unexpected axiom {dep} in reasoning declaration theorem {name}"
+  let env := (<- getEnv).setExporting false
+  let mut pending := declarations
+  let mut seen : NameSet := {}
+  while !pending.isEmpty do
+    let n := pending.head!
+    pending := pending.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let s := n.toString
+    if s.startsWith "Logic." && !(s.startsWith "Logic.Reasoning.") then
+      throwError "forbidden specification-logic dependency in reasoning declaration {n}"
+    let some info := env.find? n | throwError "missing constant {n}"
+    pending := info.type.getUsedConstants.toList ++ pending
+    if let .inductInfo data := info then pending := data.ctors ++ pending
+    if let some value := info.value? (allowOpaque := true) then
+      pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {declarations.length} R10 declaration bounds with only standard Lean axioms and no SL dependencies."
+
+-- Reasoning logic R11: generated finite data and justified induction.
+#print axioms Logic.Reasoning.Term.eval_constructorTerm
+#print axioms Logic.Reasoning.Form.forces_instantiateUnder
+#print axioms Logic.Reasoning.Form.forces_quantifyFields_apply
+#print axioms Logic.Reasoning.Form.forces_foldr_imp
+#print axioms Logic.Reasoning.GeneratedDerives.transport
+#print axioms Logic.Reasoning.GeneratedDerives.eliminateCuts
+#print axioms Logic.Reasoning.GeneratedDerives.embedFree
+#print axioms Logic.Reasoning.GeneratedDerives.soundness
+#print axioms Logic.Reasoning.GeneratedExamples.intended_model_soundness
+#print axioms Logic.Reasoning.GeneratedExamples.consistent
+#print axioms Logic.Reasoning.GeneratedExamples.natural_reflexivity
+#print axioms Logic.Reasoning.Form.inductionCase_rename
+#print axioms Logic.Reasoning.Form.inductionCase_subst
+#print axioms Logic.Reasoning.GeneratedDerives.rename
+#print axioms Logic.Reasoning.GeneratedDerives.subst
+#print axioms Logic.Reasoning.GeneratedDerives.induct_case_obligation
+#print axioms Logic.Reasoning.GeneratedExamples.parameter_renaming
+#print axioms Logic.Reasoning.GeneratedExamples.parameter_substitution
+#print axioms Logic.Reasoning.DataDescription.function_ne_of_constructor_ne
+#print axioms Logic.Reasoning.Data.Tree.induction
+#print axioms Logic.Reasoning.Data.Natural.induction
+#print axioms Logic.Reasoning.Data.FormulaList.cons_injective
+
+open Lean in
+run_cmd do
+  let declarations := [
+    ``Logic.Reasoning.Term.eval_constructorTerm,
+    ``Logic.Reasoning.Form.forces_instantiateUnder,
+    ``Logic.Reasoning.Form.forces_quantifyFields_apply,
+    ``Logic.Reasoning.Form.forces_foldr_imp,
+    ``Logic.Reasoning.GeneratedDerives.transport,
+    ``Logic.Reasoning.GeneratedDerives.eliminateCuts,
+    ``Logic.Reasoning.GeneratedDerives.embedFree,
+    ``Logic.Reasoning.GeneratedDerives.soundness,
+    ``Logic.Reasoning.GeneratedExamples.intended_model_soundness,
+    ``Logic.Reasoning.GeneratedExamples.consistent,
+    ``Logic.Reasoning.GeneratedExamples.natural_reflexivity,
+    ``Logic.Reasoning.Form.inductionCase_rename,
+    ``Logic.Reasoning.Form.inductionCase_subst,
+    ``Logic.Reasoning.GeneratedDerives.rename,
+    ``Logic.Reasoning.GeneratedDerives.subst,
+    ``Logic.Reasoning.GeneratedDerives.induct_case_obligation,
+    ``Logic.Reasoning.GeneratedExamples.parameter_renaming,
+    ``Logic.Reasoning.GeneratedExamples.parameter_substitution,
+    ``Logic.Reasoning.DataDescription.function_ne_of_constructor_ne,
+    ``Logic.Reasoning.Data.Tree.induction,
+    ``Logic.Reasoning.Data.Natural.induction,
+    ``Logic.Reasoning.Data.FormulaList.cons_injective]
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  for name in declarations do
+    for dep in (<- Lean.collectAxioms name) do
+      unless allowed.contains dep do
+        throwError "unexpected axiom {dep} in generated data theorem {name}"
+  let env := (<- getEnv).setExporting false
+  let mut pending := declarations
+  let mut seen : NameSet := {}
+  while !pending.isEmpty do
+    let n := pending.head!
+    pending := pending.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let s := n.toString
+    if s.startsWith "Logic." && !(s.startsWith "Logic.Reasoning.") then
+      throwError "forbidden specification-logic dependency in generated data {n}"
+    let some info := env.find? n | throwError "missing constant {n}"
+    pending := info.type.getUsedConstants.toList ++ pending
+    if let .inductInfo data := info then pending := data.ctors ++ pending
+    if let some value := info.value? (allowOpaque := true) then
+      pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {declarations.length} R11 generated-data bounds with only standard Lean axioms and no SL dependencies."
+
+-- Reasoning logic R12: checked terminating definitions, evaluation,
+-- executable code equality and append associativity inside R.
+#print axioms Logic.Reasoning.Data.Tree.equal_iff
+#print axioms Logic.Reasoning.FunctionDefinition.run_total
+#print axioms Logic.Reasoning.FunctionDefinition.run_satisfies
+#print axioms Logic.Reasoning.FunctionDefinition.unique
+#print axioms Logic.Reasoning.FunctionDefinition.equationInstance_subst
+#print axioms Logic.Reasoning.RecursiveDerives.eliminateCuts
+#print axioms Logic.Reasoning.RecursiveDerives.soundness
+#print axioms Logic.Reasoning.ListRecursionExamples.appendAssociativity
+#print axioms Logic.Reasoning.ListRecursionExamples.length_cons
+#print axioms Logic.Reasoning.ListRecursionExamples.maximum_cons
+
+open Lean in
+run_cmd do
+  let declarations := [
+    ``Logic.Reasoning.Data.Tree.equal_iff,
+    ``Logic.Reasoning.FunctionDefinition.run_total,
+    ``Logic.Reasoning.FunctionDefinition.run_satisfies,
+    ``Logic.Reasoning.FunctionDefinition.unique,
+    ``Logic.Reasoning.FunctionDefinition.equationInstance_subst,
+    ``Logic.Reasoning.RecursiveDerives.eliminateCuts,
+    ``Logic.Reasoning.RecursiveDerives.soundness,
+    ``Logic.Reasoning.ListRecursionExamples.appendAssociativity,
+    ``Logic.Reasoning.ListRecursionExamples.length_cons,
+    ``Logic.Reasoning.ListRecursionExamples.maximum_cons]
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  for name in declarations do
+    for dep in (<- Lean.collectAxioms name) do
+      unless allowed.contains dep do
+        throwError "unexpected axiom {dep} in recursive reasoning theorem {name}"
+  let env := (<- getEnv).setExporting false
+  let mut pending := declarations
+  let mut seen : NameSet := {}
+  while !pending.isEmpty do
+    let n := pending.head!
+    pending := pending.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let s := n.toString
+    if s.startsWith "Logic." && !(s.startsWith "Logic.Reasoning.") then
+      throwError "forbidden specification-logic dependency in recursive reasoning {n}"
+    let some info := env.find? n | throwError "missing constant {n}"
+    pending := info.type.getUsedConstants.toList ++ pending
+    if let .inductInfo data := info then pending := data.ctors ++ pending
+    if let some value := info.value? (allowOpaque := true) then
+      pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {declarations.length} R12 recursive-reasoning bounds with only standard Lean axioms and no SL dependencies."
+
+-- Totality, uniqueness and the concrete evaluator equations must not rely
+-- on derivability, cut elimination, resource soundness or R's append proof.
+open Lean in
+run_cmd do
+  let declarations := [
+    ``Logic.Reasoning.FunctionDefinition.run_total,
+    ``Logic.Reasoning.FunctionDefinition.run_satisfies,
+    ``Logic.Reasoning.FunctionDefinition.unique,
+    ``Logic.Reasoning.FunctionDefinition.equationInstance_subst,
+    ``Logic.Reasoning.ListRecursionExamples.length_nil,
+    ``Logic.Reasoning.ListRecursionExamples.length_cons,
+    ``Logic.Reasoning.ListRecursionExamples.maximum_nil,
+    ``Logic.Reasoning.ListRecursionExamples.maximum_cons]
+  let forbiddenPrefixes := [
+    "Logic.Reasoning.Derives",
+    "Logic.Reasoning.RecursiveDerives",
+    "Logic.Reasoning.GeneratedDerives",
+    "Logic.Reasoning.Declarations.RecursionDerivation",
+    "Logic.Reasoning.Declarations.RecursionSoundness",
+    "Logic.Reasoning.ListRecursionExamples.AppendReasoning"]
+  let env := (<- getEnv).setExporting false
+  let mut pending := declarations
+  let mut seen : NameSet := {}
+  while !pending.isEmpty do
+    let n := pending.head!
+    pending := pending.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let name := n.toString
+    if forbiddenPrefixes.any (fun prefixName => name.startsWith prefixName) then
+      throwError "evaluator theorem {declarations} depends on R proof machinery {n}"
+    let some info := env.find? n | throwError "missing constant {n}"
+    pending := info.type.getUsedConstants.toList ++ pending
+    if let .inductInfo data := info then pending := data.ctors ++ pending
+    if let some value := info.value? (allowOpaque := true) then
+      pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked evaluator independence for {declarations.length} R12 declarations without R derivability or cut elimination."
+
+-- Reasoning logic R13: the bounded proof-representation experiment.
+#print axioms Logic.Reasoning.BoundedProof.PermCode.valid_keep_cons
+#print axioms Logic.Reasoning.BoundedProof.PermCode.valid_swap_cons
+#print axioms Logic.Reasoning.BoundedProof.Tree.check_eq_true_iff
+#print axioms Logic.Reasoning.BoundedProof.Tree.valid_heightDerives
+#print axioms Logic.Reasoning.BoundedProof.Bound.heightDerives
+#print axioms Logic.Reasoning.BoundedProof.exchangeTree_height
+#print axioms Logic.Reasoning.BoundedProof.identity_bound
+
+open Lean in
+run_cmd do
+  let declarations := [
+    ``Logic.Reasoning.BoundedProof.PermCode.valid_keep_cons,
+    ``Logic.Reasoning.BoundedProof.PermCode.valid_swap_cons,
+    ``Logic.Reasoning.BoundedProof.Tree.check_eq_true_iff,
+    ``Logic.Reasoning.BoundedProof.Tree.valid_heightDerives,
+    ``Logic.Reasoning.BoundedProof.Bound.heightDerives,
+    ``Logic.Reasoning.BoundedProof.exchangeTree_height,
+    ``Logic.Reasoning.BoundedProof.identity_bound]
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  for name in declarations do
+    for dep in (<- Lean.collectAxioms name) do
+      unless allowed.contains dep do
+        throwError "unexpected axiom {dep} in R13 theorem {name}"
+  let env := (<- getEnv).setExporting false
+  let mut pending := declarations
+  let mut seen : NameSet := {}
+  while !pending.isEmpty do
+    let n := pending.head!
+    pending := pending.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let s := n.toString
+    if s.startsWith "Logic." && !(s.startsWith "Logic.Reasoning.") then
+      throwError "forbidden specification-logic dependency in R13 proof {n}"
+    let some info := env.find? n | throwError "missing constant {n}"
+    pending := info.type.getUsedConstants.toList ++ pending
+    if let .inductInfo data := info then pending := data.ctors ++ pending
+    if let some value := info.value? (allowOpaque := true) then
+      pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {declarations.length} R13 representation bounds with only standard Lean axioms and no SL dependencies."
+
+-- The executable permutation and local tree checks do not depend on the
+-- height relation or its soundness theorem.
+open Lean in
+run_cmd do
+  let declarations := [
+    ``Logic.Reasoning.BoundedProof.PermCode.run,
+    ``Logic.Reasoning.BoundedProof.PermCode.valid,
+    ``Logic.Reasoning.BoundedProof.Tree.check,
+    ``Logic.Reasoning.BoundedProof.Tree.check_eq_true_iff]
+  let forbiddenPrefixes := [
+    "Logic.Reasoning.BoundedProof.HeightDerives",
+    "Logic.Reasoning.BoundedProof.Bound",
+    "Logic.Reasoning.BoundedProof.Tree.valid_heightDerives"]
+  let env := (<- getEnv).setExporting false
+  let mut pending := declarations
+  let mut seen : NameSet := {}
+  while !pending.isEmpty do
+    let n := pending.head!
+    pending := pending.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let name := n.toString
+    if forbiddenPrefixes.any (fun prefixName => name.startsWith prefixName) then
+      throwError "executable R13 check depends on proof-height theory {n}"
+    let some info := env.find? n | throwError "missing constant {n}"
+    pending := info.type.getUsedConstants.toList ++ pending
+    if let .inductInfo data := info then pending := data.ctors ++ pending
+    if let some value := info.value? (allowOpaque := true) then
+      pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {declarations.length} R13 executable checks without the height relation or its soundness proof."
+
+-- Reasoning logic R14: shallow typed quotation and opening. Quotation
+-- distinguishes one named encoded binder from an older free occurrence.
+#print axioms Logic.Reasoning.ScopedBinderTrial.quoteTerm_open_head
+#print axioms Logic.Reasoning.ScopedBinderTrial.quote_open
+#print axioms Logic.Reasoning.ScopedBinderTrial.quoted_occurrences_distinct
+#print axioms Logic.Reasoning.ScopedBinderTrial.opening_instantiates_bound_occurrence
+#print axioms Logic.Reasoning.ScopedBinderTrial.opened_occurrences_distinct
+
+open Lean in
+run_cmd do
+  let declarations := [
+    ``Logic.Reasoning.ScopedBinderTrial.quoteTerm_open_head,
+    ``Logic.Reasoning.ScopedBinderTrial.quote_open,
+    ``Logic.Reasoning.ScopedBinderTrial.quoted_occurrences_distinct,
+    ``Logic.Reasoning.ScopedBinderTrial.opening_instantiates_bound_occurrence,
+    ``Logic.Reasoning.ScopedBinderTrial.opened_occurrences_distinct]
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  for name in declarations do
+    for dep in (<- Lean.collectAxioms name) do
+      unless allowed.contains dep do
+        throwError "unexpected axiom {dep} in R14 theorem {name}"
+  let env := (<- getEnv).setExporting false
+  let mut pending := declarations
+  let mut seen : NameSet := {}
+  while !pending.isEmpty do
+    let n := pending.head!
+    pending := pending.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let s := n.toString
+    if s.startsWith "Logic." && !(s.startsWith "Logic.Reasoning.") then
+      throwError "forbidden specification-logic dependency in R14 quotation {n}"
+    let some info := env.find? n | throwError "missing constant {n}"
+    pending := info.type.getUsedConstants.toList ++ pending
+    if let .inductInfo data := info then pending := data.ctors ++ pending
+    if let some value := info.value? (allowOpaque := true) then
+      pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {declarations.length} R14 binder-quotation bounds with only standard Lean axioms and no SL dependencies."
+
+-- Reasoning logic R15: one shared ordered history, prefix support for
+-- substitution, branch-local key lookup and binding uniqueness.
+#print axioms Logic.Reasoning.ScopeHistoryTrial.Split.left_history
+#print axioms Logic.Reasoning.ScopeHistoryTrial.later_reference_respects_support
+#print axioms Logic.Reasoning.ScopeHistoryTrial.earlier_reference_value_unavailable
+#print axioms Logic.Reasoning.ScopeHistoryTrial.earlier_reference_rejected
+#print axioms Logic.Reasoning.ScopeHistoryTrial.BindingContext.lookup_sort_unique
+#print axioms Logic.Reasoning.ScopeHistoryTrial.distinct_keys_same_sort_and_name
+#print axioms Logic.Reasoning.ScopeHistoryTrial.pair_branches_refer_to_same_earlier_name
+#print axioms Logic.Reasoning.ScopeHistoryTrial.name_absent_in_one_selection
+#print axioms Logic.Reasoning.ScopeHistoryTrial.local_key_absence_is_not_global_declaration_absence
+#print axioms Logic.Reasoning.ScopeHistoryTrial.local_lookup_does_not_prove_global_freshness
+
+open Lean in
+run_cmd do
+  let declarations := [
+    ``Logic.Reasoning.ScopeHistoryTrial.Split.left_history,
+    ``Logic.Reasoning.ScopeHistoryTrial.later_reference_respects_support,
+    ``Logic.Reasoning.ScopeHistoryTrial.earlier_reference_value_unavailable,
+    ``Logic.Reasoning.ScopeHistoryTrial.earlier_reference_rejected,
+    ``Logic.Reasoning.ScopeHistoryTrial.BindingContext.lookup_sort_unique,
+    ``Logic.Reasoning.ScopeHistoryTrial.distinct_keys_same_sort_and_name,
+    ``Logic.Reasoning.ScopeHistoryTrial.pair_branches_refer_to_same_earlier_name,
+    ``Logic.Reasoning.ScopeHistoryTrial.name_absent_in_one_selection,
+    ``Logic.Reasoning.ScopeHistoryTrial.local_key_absence_is_not_global_declaration_absence,
+    ``Logic.Reasoning.ScopeHistoryTrial.local_lookup_does_not_prove_global_freshness]
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  for name in declarations do
+    for dep in (<- Lean.collectAxioms name) do
+      unless allowed.contains dep do
+        throwError "unexpected axiom {dep} in R15 theorem {name}"
+  let env := (<- getEnv).setExporting false
+  let mut pending := declarations
+  let mut seen : NameSet := {}
+  while !pending.isEmpty do
+    let n := pending.head!
+    pending := pending.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let s := n.toString
+    if s.startsWith "Logic." && !(s.startsWith "Logic.Reasoning.") then
+      throwError "forbidden specification-logic dependency in R15 scope data {n}"
+    let some info := env.find? n | throwError "missing constant {n}"
+    pending := info.type.getUsedConstants.toList ++ pending
+    if let .inductInfo data := info then pending := data.ctors ++ pending
+    if let some value := info.value? (allowOpaque := true) then
+      pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {declarations.length} R15 scope and binding bounds with only standard Lean axioms and no SL dependencies."
+
+-- Reasoning logic R16: one two-sort model of the combined constructors and
+-- recursive operations, quotation agreement, closed evaluation and
+-- consistency in the extended signature.
+#print axioms Logic.Reasoning.DataModelTrial.eval_quoteNumber
+#print axioms Logic.Reasoning.DataModelTrial.eval_quoteList
+#print axioms Logic.Reasoning.DataModelTrial.evaluation_agrees_with_recursive_interpretation
+#print axioms Logic.Reasoning.DataModelTrial.closed_two_plus_three
+#print axioms Logic.Reasoning.DataModelTrial.closed_append_length_maximum
+#print axioms Logic.Reasoning.DataModelTrial.consistent
+
+open Lean in
+run_cmd do
+  let declarations := [
+    ``Logic.Reasoning.DataModelTrial.eval_quoteNumber,
+    ``Logic.Reasoning.DataModelTrial.eval_quoteList,
+    ``Logic.Reasoning.DataModelTrial.evaluation_agrees_with_recursive_interpretation,
+    ``Logic.Reasoning.DataModelTrial.closed_two_plus_three,
+    ``Logic.Reasoning.DataModelTrial.closed_append_length_maximum,
+    ``Logic.Reasoning.DataModelTrial.consistent]
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  for name in declarations do
+    for dep in (<- Lean.collectAxioms name) do
+      unless allowed.contains dep do
+        throwError "unexpected axiom {dep} in R16 theorem {name}"
+  let env := (<- getEnv).setExporting false
+  let mut pending := declarations
+  let mut seen : NameSet := {}
+  while !pending.isEmpty do
+    let n := pending.head!
+    pending := pending.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let s := n.toString
+    if s.startsWith "Logic." && !(s.startsWith "Logic.Reasoning.") then
+      throwError "forbidden specification-logic dependency in R16 model {n}"
+    let some info := env.find? n | throwError "missing constant {n}"
+    pending := info.type.getUsedConstants.toList ++ pending
+    if let .inductInfo data := info then pending := data.ctors ++ pending
+    if let some value := info.value? (allowOpaque := true) then
+      pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {declarations.length} R16 combined-model bounds with only standard Lean axioms and no SL dependencies."
+
+-- Evaluation and representative closed checks do not depend on derivability
+-- or on any logical metatheorem.
+open Lean in
+run_cmd do
+  let declarations := [
+    ``Logic.Reasoning.DataModelTrial.eval_quoteNumber,
+    ``Logic.Reasoning.DataModelTrial.eval_quoteList,
+    ``Logic.Reasoning.DataModelTrial.evaluation_agrees_with_recursive_interpretation,
+    ``Logic.Reasoning.DataModelTrial.closed_two_plus_three,
+    ``Logic.Reasoning.DataModelTrial.closed_append_length_maximum]
+  let forbiddenPrefixes := [
+    "Logic.Reasoning.Derives",
+    "Logic.Reasoning.consistent",
+    "Logic.Reasoning.GeneratedDerives"]
+  let env := (<- getEnv).setExporting false
+  let mut pending := declarations
+  let mut seen : NameSet := {}
+  while !pending.isEmpty do
+    let n := pending.head!
+    pending := pending.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let name := n.toString
+    if forbiddenPrefixes.any (fun prefixName => name.startsWith prefixName) then
+      throwError "R16 evaluation depends on proof machinery {n}"
+    let some info := env.find? n | throwError "missing constant {n}"
+    pending := info.type.getUsedConstants.toList ++ pending
+    if let .inductInfo data := info then pending := data.ctors ++ pending
+    if let some value := info.value? (allowOpaque := true) then
+      pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked R16 evaluation independence without derivability or metatheorems."
+
+-- T02: typed propositional data for the internal specification presentation.
+#print axioms Logic.Reasoning.Specification.Propositional.eval_quoteMode
+#print axioms Logic.Reasoning.Specification.Propositional.eval_quoteLabel
+#print axioms Logic.Reasoning.Specification.Propositional.eval_quoteFormula
+#print axioms Logic.Reasoning.Specification.Propositional.eval_quoteContext
+#print axioms Logic.Reasoning.Specification.Propositional.quoteMode_injective
+#print axioms Logic.Reasoning.Specification.Propositional.quoteLabel_injective
+#print axioms Logic.Reasoning.Specification.Propositional.quoteFormula_injective
+#print axioms Logic.Reasoning.Specification.Propositional.quoteContext_injective
+#print axioms Logic.Reasoning.Specification.Propositional.every_carrier_value_represented
+#print axioms Logic.Reasoning.Specification.Propositional.checkReusable_eq_true_iff
+#print axioms Logic.Reasoning.Specification.Propositional.reusable_classification
+
+open Lean in
+run_cmd do
+  let declarations := [
+    ``Logic.Reasoning.Specification.Propositional.eval_quoteMode,
+    ``Logic.Reasoning.Specification.Propositional.eval_quoteLabel,
+    ``Logic.Reasoning.Specification.Propositional.eval_quoteFormula,
+    ``Logic.Reasoning.Specification.Propositional.eval_quoteContext,
+    ``Logic.Reasoning.Specification.Propositional.quoteMode_injective,
+    ``Logic.Reasoning.Specification.Propositional.quoteLabel_injective,
+    ``Logic.Reasoning.Specification.Propositional.quoteFormula_injective,
+    ``Logic.Reasoning.Specification.Propositional.quoteContext_injective,
+    ``Logic.Reasoning.Specification.Propositional.every_carrier_value_represented,
+    ``Logic.Reasoning.Specification.Propositional.checkReusable_eq_true_iff,
+    ``Logic.Reasoning.Specification.Propositional.reusable_classification]
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  for name in declarations do
+    for dep in (<- Lean.collectAxioms name) do
+      unless allowed.contains dep do
+        throwError "unexpected axiom {dep} in T02 theorem {name}"
+  let env := (<- getEnv).setExporting false
+  let mut pending := declarations
+  let mut seen : NameSet := {}
+  while !pending.isEmpty do
+    let n := pending.head!
+    pending := pending.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let s := n.toString
+    if s.startsWith "Logic." && !(s.startsWith "Logic.Reasoning.") then
+      throwError "forbidden specification-logic dependency in T02 data {n}"
+    let some info := env.find? n | throwError "missing constant {n}"
+    pending := info.type.getUsedConstants.toList ++ pending
+    if let .inductInfo data := info then pending := data.ctors ++ pending
+    if let some value := info.value? (allowOpaque := true) then
+      pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {declarations.length} T02 data bounds with only standard Lean axioms and no SL dependencies."
+
+-- T02 data checks must not depend on R derivability, cut elimination or any
+-- logical metatheorem.
+open Lean in
+run_cmd do
+  let declarations := [
+    ``Logic.Reasoning.Specification.Propositional.eval_quoteMode,
+    ``Logic.Reasoning.Specification.Propositional.eval_quoteLabel,
+    ``Logic.Reasoning.Specification.Propositional.eval_quoteFormula,
+    ``Logic.Reasoning.Specification.Propositional.eval_quoteContext,
+    ``Logic.Reasoning.Specification.Propositional.quoteMode_injective,
+    ``Logic.Reasoning.Specification.Propositional.quoteLabel_injective,
+    ``Logic.Reasoning.Specification.Propositional.quoteFormula_injective,
+    ``Logic.Reasoning.Specification.Propositional.quoteContext_injective,
+    ``Logic.Reasoning.Specification.Propositional.every_carrier_value_represented,
+    ``Logic.Reasoning.Specification.Propositional.checkReusable_eq_true_iff,
+    ``Logic.Reasoning.Specification.Propositional.reusable_classification]
+  let forbiddenPrefixes := [
+    "Logic.Reasoning.Derives",
+    "Logic.Reasoning.CutElimination",
+    "Logic.Reasoning.Soundness",
+    "Logic.Reasoning.consistent"]
+  let env := (<- getEnv).setExporting false
+  let mut pending := declarations
+  let mut seen : NameSet := {}
+  while !pending.isEmpty do
+    let n := pending.head!
+    pending := pending.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let name := n.toString
+    if forbiddenPrefixes.any (fun prefixName => name.startsWith prefixName) then
+      throwError "T02 data depends on proof machinery {n}"
+    let some info := env.find? n | throwError "missing constant {n}"
+    pending := info.type.getUsedConstants.toList ++ pending
+    if let .inductInfo data := info then pending := data.ctors ++ pending
+    if let some value := info.value? (allowOpaque := true) then
+      pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {declarations.length} T02 data checks without derivability or logical metatheorems."
+
+-- T03 comparison witness: executable finite permutation evidence is
+-- equivalent to list permutation, including repeated entries.
+#print axioms Logic.Reasoning.Specification.Propositional.Witness.check_sound
+#print axioms Logic.Reasoning.Specification.Propositional.Witness.exists_check_of_perm
+#print axioms Logic.Reasoning.Specification.Propositional.Witness.perm_iff_exists_check
+#print axioms Logic.Reasoning.Specification.Propositional.repeatedWitness_is_valid
+#print axioms Logic.Reasoning.Specification.Propositional.repeatedWitness_is_permutation
+#print axioms Logic.Reasoning.Specification.Propositional.equal_entry_swap_is_permutation
+#print axioms Logic.Reasoning.Specification.Propositional.no_false_singleton_witness
+
+open Lean in
+run_cmd do
+  let declarations := [
+    ``Logic.Reasoning.Specification.Propositional.Witness.check_sound,
+    ``Logic.Reasoning.Specification.Propositional.Witness.exists_check_of_perm,
+    ``Logic.Reasoning.Specification.Propositional.Witness.perm_iff_exists_check,
+    ``Logic.Reasoning.Specification.Propositional.repeatedWitness_is_valid,
+    ``Logic.Reasoning.Specification.Propositional.repeatedWitness_is_permutation,
+    ``Logic.Reasoning.Specification.Propositional.equal_entry_swap_is_permutation,
+    ``Logic.Reasoning.Specification.Propositional.no_false_singleton_witness]
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  for name in declarations do
+    for dep in (<- Lean.collectAxioms name) do
+      unless allowed.contains dep do
+        throwError "unexpected axiom {dep} in T03 comparison theorem {name}"
+  let env := (<- getEnv).setExporting false
+  let mut pending := declarations
+  let mut seen : NameSet := {}
+  while !pending.isEmpty do
+    let n := pending.head!
+    pending := pending.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let s := n.toString
+    if s.startsWith "Logic." && !(s.startsWith "Logic.Reasoning.") then
+      throwError "forbidden specification-logic dependency in T03 witness {n}"
+    let some info := env.find? n | throwError "missing constant {n}"
+    pending := info.type.getUsedConstants.toList ++ pending
+    if let .inductInfo data := info then pending := data.ctors ++ pending
+    if let some value := info.value? (allowOpaque := true) then
+      pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {declarations.length} T03 comparison-witness bounds with only standard Lean axioms and no SL dependencies."
+
+-- The witness checker is executable data processing and does not depend on
+-- R derivability, cut elimination or logical soundness.
+open Lean in
+run_cmd do
+  let declarations := [
+    ``Logic.Reasoning.Specification.Propositional.Witness.check_sound,
+    ``Logic.Reasoning.Specification.Propositional.Witness.exists_check_of_perm,
+    ``Logic.Reasoning.Specification.Propositional.Witness.perm_iff_exists_check,
+    ``Logic.Reasoning.Specification.Propositional.repeatedWitness_is_valid,
+    ``Logic.Reasoning.Specification.Propositional.no_false_singleton_witness]
+  let forbiddenPrefixes := [
+    "Logic.Reasoning.Derives",
+    "Logic.Reasoning.CutElimination",
+    "Logic.Reasoning.soundness",
+    "Logic.Reasoning.consistent"]
+  let env := (<- getEnv).setExporting false
+  let mut pending := declarations
+  let mut seen : NameSet := {}
+  while !pending.isEmpty do
+    let n := pending.head!
+    pending := pending.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let name := n.toString
+    if forbiddenPrefixes.any (fun prefixName => name.startsWith prefixName) then
+      throwError "T03 witness check depends on proof machinery {n}"
+    let some info := env.find? n | throwError "missing constant {n}"
+    pending := info.type.getUsedConstants.toList ++ pending
+    if let .inductInfo data := info then pending := data.ctors ++ pending
+    if let some value := info.value? (allowOpaque := true) then
+      pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {declarations.length} T03 executable-witness checks without derivability or metatheorems."
+
+-- T03a-b comparison relations: selection, pullback through permutation,
+-- ordered partitioning and the concrete non-equivalence test.
+#print axioms Logic.Reasoning.Specification.Propositional.Select.length
+#print axioms Logic.Reasoning.Specification.Propositional.Select.perm
+#print axioms Logic.Reasoning.Specification.Propositional.select_iff_member
+#print axioms Logic.Reasoning.Specification.Propositional.perm_pullback_selection
+#print axioms Logic.Reasoning.Specification.Propositional.select_append
+#print axioms Logic.Reasoning.Specification.Propositional.Part.perm
+#print axioms Logic.Reasoning.Specification.Propositional.perm_to_part
+#print axioms Logic.Reasoning.Specification.Propositional.split_does_not_imply_ordered_partition
+
+open Lean in
+run_cmd do
+  let declarations := [
+    ``Logic.Reasoning.Specification.Propositional.Select.length,
+    ``Logic.Reasoning.Specification.Propositional.Select.perm,
+    ``Logic.Reasoning.Specification.Propositional.select_iff_member,
+    ``Logic.Reasoning.Specification.Propositional.perm_pullback_selection,
+    ``Logic.Reasoning.Specification.Propositional.select_append,
+    ``Logic.Reasoning.Specification.Propositional.Part.perm,
+    ``Logic.Reasoning.Specification.Propositional.perm_to_part,
+    ``Logic.Reasoning.Specification.Propositional.split_does_not_imply_ordered_partition]
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  for name in declarations do
+    for dep in (<- Lean.collectAxioms name) do
+      unless allowed.contains dep do
+        throwError "unexpected axiom {dep} in T03 selection theorem {name}"
+  let env := (<- getEnv).setExporting false
+  let mut pending := declarations
+  let mut seen : NameSet := {}
+  while !pending.isEmpty do
+    let n := pending.head!
+    pending := pending.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let s := n.toString
+    if s.startsWith "Logic." && !(s.startsWith "Logic.Reasoning.") then
+      throwError "forbidden specification-logic dependency in T03 selection {n}"
+    let some info := env.find? n | throwError "missing constant {n}"
+    pending := info.type.getUsedConstants.toList ++ pending
+    if let .inductInfo data := info then pending := data.ctors ++ pending
+    if let some value := info.value? (allowOpaque := true) then
+      pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {declarations.length} T03 selection bounds with only standard Lean axioms and no SL dependencies."
+
+-- R12 constructor separation, T03 unary definitions and finite equation proofs.
+#print axioms Logic.Reasoning.RecursionExamples.ConstructorClash.terminates
+#print axioms Logic.Reasoning.RecursionExamples.ConstructorClash.fails_disjoint_head
+#print axioms Logic.Reasoning.RecursionExamples.ConstructorClash.addition_disjoint
+#print axioms Logic.Reasoning.RecursionExamples.ConstructorClash.no_realization
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.head_disjoint
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.head_unique
+#print axioms Logic.Reasoning.Specification.Propositional.Witness.matches_trans
+#print axioms Logic.Reasoning.Specification.Propositional.Witness.check_iff_matches
+#print axioms Logic.Reasoning.Specification.Propositional.Witness.perm_iff_exists_matches
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.identifier_injective
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.checked
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.equation_agrees
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.valid_iff_check
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.perm_iff
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.Clause.derived
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.Clause.forced
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.consumer_sound
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.consumer_cut
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.consumer_perm
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.perm_intro
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.empty_example
+#print axioms Logic.Reasoning.Derives.openQuantifiedEquation
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.Available.of_mem
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.Available.lift
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.subst_call
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.subst_cons
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.keep_equation
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.rewrite_tail
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.valid_keep
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.keep_law
+#print axioms Logic.Reasoning.Derives.congruence
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.swap_equation
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.valid_swap
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.swap_law
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.trans_equation
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.branch_congruence
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.valid_trans
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.trans_law
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.consumer_valid
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.rename_perm
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.perm_keep
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.perm_swap
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.perm_trans
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.keep_perm_law
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.swap_perm_law
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.trans_perm_law
+#print axioms Logic.Reasoning.DefinitionFamily.function_eq_iff
+#print axioms Logic.Reasoning.DefinitionFamily.function_ne_constructor
+#print axioms Logic.Reasoning.JointInduction.sound
+#print axioms Logic.Reasoning.JointDerives.transport
+#print axioms Logic.Reasoning.JointDerives.rename
+#print axioms Logic.Reasoning.JointDerives.subst
+#print axioms Logic.Reasoning.JointDerives.soundness
+#print axioms Logic.Reasoning.JointDerives.substituteFree
+#print axioms Logic.Reasoning.JointDerives.eliminateCuts
+#print axioms Logic.Reasoning.JointDerives.embedFree
+#print axioms Logic.Reasoning.JointDerives.consistent
+#print axioms Logic.Reasoning.JointDerives.constructorInject
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.evidenceFamily
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.partPermFree
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.selectionPermFree
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.pullbackPermFree
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.selectAppendFree
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.memberPullbackPerm
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.memberPermForward
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.selectPermForwardFree
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.splitPartIntro
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.splitPartElim
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.permSplitPartFree
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.passOfIndex_injective
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.evalTreePass_satisfies
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.projectionSatisfies
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.evalBranchProjection_eq_run
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.projectionRealization
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.permutationFamily
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.permutationJoint
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.clauseDerives
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.dischargeClauses
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.jointKeepPerm
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.jointSwapPerm
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.jointTransPerm
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.projection_branch_equation
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.branchProjection_eq
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.trans_valid_decompose
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.clauseDerivesAt
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.dischargeClausesAt
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.jointKeepImpAt
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.jointKeepApply
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.jointContextReflexive
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.jointReflexive
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.jointValidSymmetry
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.jointSymmetricFree
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.jointSymmetric
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.jointSymmetricPerm
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.appendTree_satisfies
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.lengthTree_satisfies
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.contextJoint
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.jointAppendNilAt
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.jointAppendConsAt
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.appendRightNilAt
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.contextReflexiveAt
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.contextKeepApply
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.contextTransApply
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.rotateHead
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.rotate
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.commonPrefixAt
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.commonSuffixAt
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.contextSymmetricApply
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.jointCommonPrefixAllAt
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.jointRotateAll
+
+open Lean in
+run_cmd do
+  let independent := [
+    ``Logic.Reasoning.RecursionExamples.ConstructorClash.terminates,
+    ``Logic.Reasoning.RecursionExamples.ConstructorClash.fails_disjoint_head,
+    ``Logic.Reasoning.RecursionExamples.ConstructorClash.addition_disjoint,
+    ``Logic.Reasoning.RecursionExamples.ConstructorClash.no_realization,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.head_disjoint,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.head_unique,
+    ``Logic.Reasoning.Specification.Propositional.Witness.matches_trans,
+    ``Logic.Reasoning.Specification.Propositional.Witness.check_iff_matches,
+    ``Logic.Reasoning.Specification.Propositional.Witness.perm_iff_exists_matches,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.identifier_injective,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.checked,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.equation_agrees,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.valid_iff_check,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.perm_iff,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.Clause.forced]
+  let consumers := [
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.Clause.derived,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.consumer_sound,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.consumer_cut,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.consumer_perm,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.perm_intro,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.empty_example,
+    ``Logic.Reasoning.Derives.openQuantifiedEquation,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.Available.of_mem,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.Available.lift,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.subst_call,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.subst_cons,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.keep_equation,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.rewrite_tail,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.valid_keep,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.keep_law,
+    ``Logic.Reasoning.Derives.congruence,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.swap_equation,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.valid_swap,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.swap_law,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.trans_equation,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.branch_congruence,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.valid_trans,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.trans_law,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.consumer_valid,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.rename_perm,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.perm_keep,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.perm_swap,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.perm_trans,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.keep_perm_law,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.swap_perm_law,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.trans_perm_law]
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  for n in independent ++ consumers do
+    for dep in (<- Lean.collectAxioms n) do
+      unless allowed.contains dep do
+        throwError "unexpected axiom {dep} in permutation declaration {n}"
+  let env := (<- getEnv).setExporting false
+  let forbidden := ["Logic.Reasoning.Derives", "Logic.Reasoning.GeneratedDerives",
+    "Logic.Reasoning.RecursiveDerives"]
+  for (roots, checkIndependent) in [(independent, true), (consumers, false)] do
+    let mut pending := roots
+    let mut seen : NameSet := {}
+    while !pending.isEmpty do
+      let n := pending.head!
+      pending := pending.tail!
+      if seen.contains n then continue
+      seen := seen.insert n
+      let s := n.toString
+      if s.startsWith "Logic." && !(s.startsWith "Logic.Reasoning.") then
+        throwError "forbidden SL dependency in T03 permutation declarations {n}"
+      if checkIndependent && forbidden.any (fun p => s.startsWith p) then
+        throwError "T03 declaration or interpretation depends on R proofs {n}"
+      let some info := env.find? n | throwError "missing constant {n}"
+      pending := info.type.getUsedConstants.toList ++ pending
+      if let .inductInfo data := info then pending := data.ctors ++ pending
+      if let some value := info.value? (allowOpaque := true) then
+        pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {independent.length} independent R12/T03 results and {consumers.length} proof results without SL dependencies."
+
+open Lean in
+run_cmd do
+  let independent := [
+    ``Logic.Reasoning.DefinitionFamily.function_eq_iff,
+    ``Logic.Reasoning.DefinitionFamily.function_ne_constructor,
+    ``Logic.Reasoning.JointInduction.sound,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.passOfIndex_injective,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.evalTreePass_satisfies,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.projectionSatisfies,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.evalBranchProjection_eq_run,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.projectionRealization,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.permutationFamily,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.permutationJoint,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.symmetricPermLaw,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.appendTree_satisfies,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.lengthTree_satisfies,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.appendTree_eq_run,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.lengthTree_eq_run,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.contextJoint,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.evidenceFamily,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.splitPart,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.contextFamily_definition_append,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.contextFamily_definition_length]
+  let proofs := [
+    ``Logic.Reasoning.JointDerives.transport,
+    ``Logic.Reasoning.JointDerives.rename,
+    ``Logic.Reasoning.JointDerives.subst,
+    ``Logic.Reasoning.JointDerives.soundness,
+    ``Logic.Reasoning.JointDerives.substituteFree,
+    ``Logic.Reasoning.JointDerives.eliminateCuts,
+    ``Logic.Reasoning.JointDerives.embedFree,
+    ``Logic.Reasoning.JointDerives.consistent,
+    ``Logic.Reasoning.JointDerives.constructorInject,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.clauseDerives,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.dischargeClauses,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.jointKeepPerm,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.jointSwapPerm,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.jointTransPerm,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.projection_branch_equation,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.branchProjection_eq,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.trans_valid_decompose,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.clauseDerivesAt,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.dischargeClausesAt,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.jointKeepImpAt,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.jointKeepApply,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.jointContextReflexive,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.jointReflexive,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.jointValidSymmetry,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.jointSymmetricFree,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.jointSymmetric,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.jointSymmetricPerm,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.jointAppendNilAt,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.jointAppendConsAt,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.appendRightNilAt,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.contextReflexiveAt,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.contextKeepApply,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.contextTransApply,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.rotateHead,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.rotate,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.commonPrefixAt,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.commonSuffixAt,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.contextSymmetricApply,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.jointCommonPrefixAllAt,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.jointRotateAll,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.partPermFree,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.selectionPermFree,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.pullbackPermFree,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.selectAppendFree,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.memberPullbackPerm,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.memberPermForward,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.selectPermForwardFree,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.splitPartIntro,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.splitPartElim,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.permSplitPartFree]
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  for n in independent ++ proofs do
+    for dep in (<- Lean.collectAxioms n) do
+      unless allowed.contains dep do
+        throwError "unexpected axiom {dep} in joint recursion audit {n}"
+  let env := (<- getEnv).setExporting false
+  let forbiddenProofs := ["Logic.Reasoning.JointDerives.",
+    "Logic.Reasoning.Derives.", "Logic.Reasoning.RecursiveDerives."]
+  for (roots, independentOnly) in [(independent, true), (proofs, false)] do
+    let mut pending := roots
+    let mut seen : NameSet := {}
+    while !pending.isEmpty do
+      let n := pending.head!
+      pending := pending.tail!
+      if seen.contains n then continue
+      seen := seen.insert n
+      let s := n.toString
+      if s.startsWith "Logic." && !(s.startsWith "Logic.Reasoning.") then
+        throwError "forbidden SL dependency in joint recursion declaration {n}"
+      if independentOnly && forbiddenProofs.any (fun namePrefix => s.startsWith namePrefix) then
+        throwError "joint semantic result depends on a reasoning proof {n}"
+      let some info := env.find? n | throwError "missing constant {n}"
+      pending := info.type.getUsedConstants.toList ++ pending
+      if let .inductInfo data := info then pending := data.ctors ++ pending
+      if let some value := info.value? (allowOpaque := true) then
+        pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {independent.length} independent and {proofs.length} proof joint-recursion bounds."

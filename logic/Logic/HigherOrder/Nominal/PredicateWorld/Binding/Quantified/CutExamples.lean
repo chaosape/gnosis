@@ -38,7 +38,7 @@ theorem exponentialContraction {g d : Context S N P G} {a c}
 theorem preserveSecondOccurrence {g : Context S N P G} {a} (producer : CutFree h g a) :
     CutFree h (g ++ [a]) (.tensor a a) := cutAdmissible producer (.tensorR .id .id)
 
-theorem normalizeAfterAction {Q H} {k : History S N Q H} {g : Context S N P G} {c}
+theorem eliminateCutsAfterAction {Q H} {k : History S N Q H} {g : Context S N P G} {c}
     (proof : Provable h g c) (m : Action h k) : CutFree k (m.context g) (m.apply c) := cutElimination (proof.action m)
 
 end Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.CutExamples

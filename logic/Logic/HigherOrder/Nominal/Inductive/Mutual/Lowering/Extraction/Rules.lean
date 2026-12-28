@@ -89,7 +89,7 @@ theorem sourceEliminate (s : Specification S N P Q) (h : check s = true) (inv : 
     (equal : SubstitutionsEqual w args args')
     (client : Derives n w (substituteFormula args' (inv i) :: delta) c) :
     CutFree w (substituteFormula args (result s h i) :: delta) c :=
-  outerEliminate (joint s h) inv i (fun j => compose (contextToSource s h inv j) (normalize (steps j))) equal client
+  outerEliminate (joint s h) inv i (fun j => compose (contextToSource s h inv j) (eliminateCuts (steps j))) equal client
 
 theorem sourceApply (s : Specification S N P Q) (h : check s = true) (inv : Assignment S N P)
     {K G l m n} (i : Slot P K) {w : World S N G} {args args' : Substitution S K G} {gamma delta c}
@@ -97,6 +97,6 @@ theorem sourceApply (s : Specification S N P Q) (h : check s = true) (inv : Assi
     (steps : forall {J} (j : Slot P J), Derives m (parameterWorld J) [Template.instantiate inv ((source s h).body j)] (inv j))
     (equal : SubstitutionsEqual w args args')
     (client : Derives n w (substituteFormula args' (inv i) :: delta) c) : CutFree w (gamma ++ delta) c :=
-  cutAdmissible (normalize producer) (sourceEliminate s h inv i steps equal client)
+  cutAdmissible (eliminateCuts producer) (sourceEliminate s h inv i steps equal client)
 
 end Logic.HigherOrder.Nominal.Inductive.Mutual.Lowering.Extraction

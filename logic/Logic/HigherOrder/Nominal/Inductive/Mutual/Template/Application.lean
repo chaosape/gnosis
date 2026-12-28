@@ -41,7 +41,7 @@ theorem applyTemplate {G m n} (a : Kernel.Predicate.Template S N P G) {rho eta :
     (client : Derives n w (instantiate eta a :: delta) c) : CutFree w (gamma ++ delta) c := by
   have conversion := mapProof a related w
   have value : CutFree w gamma (instantiate eta a) := by
-    simpa only [List.append_nil] using cutAdmissible (d := []) (Nested.normalize producer) conversion
-  exact cutAdmissible value (Nested.normalize client)
+    simpa only [List.append_nil] using cutAdmissible (d := []) (Nested.eliminateCuts producer) conversion
+  exact cutAdmissible value (Nested.eliminateCuts client)
 
 end Logic.HigherOrder.Nominal.Inductive.Mutual.Template

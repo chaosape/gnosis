@@ -19,6 +19,9 @@ lake exe logic-check --help
 certificate fixtures. The interactive prover lives in the planned `prover/`
 component. Reusable application theories and APIs will live in `libraries/`.
 
-See the [roadmap](../docs/roadmap.md) for exact checked scopes and outstanding
-proof obligations. This component rename changes neither the calculus nor
-those completion claims. The specification parser remains deferred.
+The [context investigation](../docs/context-shape.md) includes the checked
+[height theorem](../docs/two-level-logic.md#first-reference-theorem),
+quantified frame equivalence and an independent abstract transition study.
+See the [active roadmap](../docs/roadmap.md) and
+[proof record](../docs/logic-milestones.md) for priorities and checked scope.
+The specification parser remains deferred.

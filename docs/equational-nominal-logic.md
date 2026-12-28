@@ -121,7 +121,7 @@ is valid in that class and still underivable by conservativity and the
 existing finite algebra countermodel. A complete class must permit the
 required nondistributive additive interpretations.
 
-These are proofs in `Prop`. Executable certificates and normalization for
+These are proofs in `Prop`. Executable certificates and cut elimination for
 the new calculus remain unfinished, and the specification parser is deferred.
 
 ## Checked intermediate fragment

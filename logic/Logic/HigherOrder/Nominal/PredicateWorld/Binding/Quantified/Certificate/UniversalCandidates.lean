@@ -37,7 +37,7 @@ variable {P G} {h : History S N P G}
 
 /-- The candidate at the instantiated formula is the transported eigenbody
     candidate. Keeping this as an explicit candidate separates membership of
-    the instance from the operational normalization of the eigenbody. -/
+    the instance from the operational evaluation of the eigenbody. -/
 def universalTermInstance {s} {a : Formula S N P (s :: G)}
     (x : Saturated (.ordinary s h) a) (t : Term S G s) :
     Saturated h (a.instantiateTerm t) :=
@@ -85,10 +85,10 @@ theorem universalTermInstanceMember {s} {a : Formula S N P (s :: G)}
     refine .intro ?_ (.intro ?_ ?_)
     rw [Tree.retype_check, Tree.retype_check]
     exact p.transportAccepted (.assignTerm t (.identity h))
-      (x.normalizing p member).1
+      (x.membersTerminate p member).1
     rw [Tree.retype_check]
     exact p.transportAccepted (.assignTerm t (.identity h))
-      (x.normalizing p member).1
+      (x.membersTerminate p member).1
     rw [Tree.shape_retype, Tree.shape_retype, Tree.shape_retype]
   have rawSingle := ((x.push (.assignTerm t (.identity h))).agrees_iff
     qBackAgreesQSingle).mp raw
@@ -97,11 +97,11 @@ theorem universalTermInstanceMember {s} {a : Formula S N P (s :: G)}
       (p.universalTermInstance t).tree
   rw [Saturated.retypeInstanceMember]
   exact ((x.push (.assignTerm t (.identity h))).agrees_iff
-    (universalTermInstance_transport_agrees p t (x.normalizing p member).1)).mpr rawSingle
+    (universalTermInstance_transport_agrees p t (x.membersTerminate p member).1)).mpr rawSingle
 
 /-- A test of the transported eigenbody candidate is an elimination test for
     the universal-term candidate. The proof follows the executable order and
-    uses the checked principal equation only after both premises normalize. -/
+    uses the checked principal equation only after both premises become cut-free. -/
 theorem universalTermTest {s} {a : Formula S N P (s :: G)}
     {d : Context S N P G} {c : Formula S N P G}
     (x : Saturated (.ordinary s h) a)
@@ -109,21 +109,21 @@ theorem universalTermTest {s} {a : Formula S N P (s :: G)}
     (q : Tree .full h (a.instantiateTerm t :: d) c)
     (test : Tests (universalTermInstance x t).predicate q) :
     Tests (universal x).predicate (Tree.allL t q) := by
-  apply (testsClose_iff (universalSeedNormalizing x) (Tree.allL t q)).mpr
+  apply (testsClose_iff (universalSeedTerminates x) (Tree.allL t q)).mpr
   refine .intro (.intro test.1.1 ?_) ?_
   exact (UnarySweep.allL t).terminates q test.1.2
   intro g producer member
   cases member with
   | intro body member =>
-    have bodyNormal := x.normalizing body member
-    let .intro n bodyDone := bodyNormal.2
+    have bodyRun := x.membersTerminate body member
+    let .intro n bodyDone := bodyRun.2
     let .intro m consumerDone := test.1.2
     let bodyOne := (body.reduce n).val
     let consumerOne := (q.reduce m).val
-    have bodyAccepted := Tree.reduceAccepted body n bodyNormal.1
+    have bodyAccepted := Tree.reduceAccepted body n bodyRun.1
     have consumerAccepted := Tree.reduceAccepted q m test.1.1
     have reducedMember : x.predicate bodyOne :=
-      (x.reduceMember_iff body n bodyNormal.1).mpr member
+      (x.reduceMember_iff body n bodyRun.1).mpr member
     have instanceMember :
         (universalTermInstance x t).predicate (bodyOne.universalTermInstance t).tree :=
       universalTermInstanceMember x bodyOne t reducedMember
@@ -194,10 +194,10 @@ theorem universalPredicateInstanceMember {K}
     refine .intro ?_ (.intro ?_ ?_)
     rw [Tree.retype_check, Tree.retype_check]
     exact p.transportAccepted (.assignPredicate v (.identity h))
-      (x.normalizing p member).1
+      (x.membersTerminate p member).1
     rw [Tree.retype_check]
     exact p.transportAccepted (.assignPredicate v (.identity h))
-      (x.normalizing p member).1
+      (x.membersTerminate p member).1
     rw [Tree.shape_retype, Tree.shape_retype, Tree.shape_retype]
   have rawSingle := ((x.push (.assignPredicate v (.identity h))).agrees_iff
     qBackAgreesQSingle).mp raw
@@ -207,7 +207,7 @@ theorem universalPredicateInstanceMember {K}
   rw [Saturated.retypeInstanceMember]
   exact ((x.push (.assignPredicate v (.identity h))).agrees_iff
     (universalPredicateInstance_transport_agrees p v
-      (x.normalizing p member).1)).mpr rawSingle
+      (x.membersTerminate p member).1)).mpr rawSingle
 
 /-- A test of the transported predicate-eigenvariable candidate is an
     elimination test for the universal-predicate candidate. -/
@@ -218,20 +218,20 @@ theorem universalPredicateTest {K} {a : Formula S N (K :: P) G}
     (q : Tree .full h (a.instantiatePredicate v :: d) c)
     (test : Tests (universalPredicateInstance x v).predicate q) :
     Tests (universalPredicate x).predicate (Tree.allPredL v q) := by
-  apply (testsClose_iff (universalPredicateSeedNormalizing x)
+  apply (testsClose_iff (universalPredicateSeedTerminates x)
     (Tree.allPredL v q)).mpr
   refine .intro (.intro test.1.1 ?_) ?_
   exact (UnarySweep.allPredL v).terminates q test.1.2
   intro g producer member
   cases member with
   | intro body member =>
-    have bodyNormal := x.normalizing body member
-    let .intro n bodyDone := bodyNormal.2
+    have bodyRun := x.membersTerminate body member
+    let .intro n bodyDone := bodyRun.2
     let .intro m consumerDone := test.1.2
     let bodyOne := (body.reduce n).val
     let consumerOne := (q.reduce m).val
     have reducedMember : x.predicate bodyOne :=
-      (x.reduceMember_iff body n bodyNormal.1).mpr member
+      (x.reduceMember_iff body n bodyRun.1).mpr member
     have instanceMember :
         (universalPredicateInstance x v).predicate
           (bodyOne.universalPredicateInstance v).tree :=

@@ -155,7 +155,7 @@ freshness tests under every connective. The subsequent
 [equational extension](equational-nominal-logic.md) supplies general equality
 rewriting and contradictory-constraint elimination with those new cut arguments.
 
-These are proofs in `Prop`, not executable certificate normalization. The
+These are proofs in `Prop`, not executable certificate cut elimination. The
 new formulas and rules do not yet have certificate data or a parser.
 
 ## Completeness boundary and remaining integration
@@ -173,7 +173,7 @@ The full-logic milestones still include:
 - Inductive definitions and datatype binders inside ordinary formulas.
 - A coherent finite-permutation model interface and an appropriate algebraic
   completeness theorem for the combined logic.
-- Certificates and executable normalization for the new rules.
+- Certificates and executable cut elimination for the new rules.
 
 The parser remains deferred. None of these remaining results is assumed.
 

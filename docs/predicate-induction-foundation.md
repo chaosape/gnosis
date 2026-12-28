@@ -123,7 +123,7 @@ finite-stage exhaustion theorem holds for this supported operator.
 
 This blocks a semantic exhaustion argument that would extend the existing
 finite-spine induction proof to universal recursive bodies. It does not
-refute cut elimination. A normalization proof based on suitable
+refute cut elimination. A termination proof based on suitable
 reducibility candidates or another well-founded invariant remains needed.
 The existing combined cut theorem has not been extended to an unrestricted
 induction rule, and the finite theorem above is not advertised as that result.
@@ -178,7 +178,7 @@ instance. General inductive rules in the combined judgment remain absent.
 [Simultaneous-family semantics](simultaneous-definitions.md) now provides
 heterogeneous positive specifications, joint finite-support interpretation,
 least solutions and checked mutual invariant obligations. Their semantic
-soundness is independent of cut, while obligation normalization uses the
+soundness is independent of cut, while cut elimination for the obligations uses the
 proved kernel cut theorem. This does not add a family-call constructor to the
 object logic or discharge the remaining simultaneous/dependent-nesting cut
 argument.

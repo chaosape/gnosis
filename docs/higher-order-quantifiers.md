@@ -105,7 +105,7 @@ neither a term inhabitance axiom nor a semantic cut assumption.
 `cutAdmissible` replaces a displayed linear assumption with its cut-free
 producer. `cutElimination` transforms any full derivation into a cut-free
 proof of the same sequent. These are existence results in `Prop`, not an
-executable certificate normalizer.
+executable certificate cut elimination procedure.
 
 ## Models, soundness and countermodels
 

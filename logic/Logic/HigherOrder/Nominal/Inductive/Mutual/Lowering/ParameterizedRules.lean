@@ -27,9 +27,9 @@ theorem eliminate (source : Source S N Q P) (h : check source = true) (params : 
     (equal : SubstitutionsEqual w args args')
     (client : Derives n w (substituteFormula args' (inv i) :: delta) c) :
     CutFree w (.mu (family source h params) i args :: delta) c := by
-  apply Derives.muL (I := inv) _ equal (Nested.normalize client)
+  apply Derives.muL (I := inv) _ equal (Nested.eliminateCuts client)
   intro J j
-  simpa only [fill] using Nested.normalize (steps j)
+  simpa only [fill] using Nested.eliminateCuts (steps j)
 
 theorem applyFamily (source : Source S N Q P) (h : check source = true) (params : Assignment S N Q)
     (inv : Assignment S N P) {K G l m n} (i : Slot P K) {w : World S N G}
@@ -39,7 +39,7 @@ theorem applyFamily (source : Source S N Q P) (h : check source = true) (params 
       [Template.instantiate (Slots.join params inv) (source j)] (inv j))
     (equal : SubstitutionsEqual w args args')
     (client : Derives n w (substituteFormula args' (inv i) :: delta) c) :
-    CutFree w (gamma ++ delta) c := cutAdmissible (Nested.normalize producer) (eliminate source h params inv i steps equal client)
+    CutFree w (gamma ++ delta) c := cutAdmissible (Nested.eliminateCuts producer) (eliminate source h params inv i steps equal client)
 
 /-- Every accepted parameter occurrence is positive; arbitrary new formulas
     may instantiate it, including family calls and dependent nested solutions. -/

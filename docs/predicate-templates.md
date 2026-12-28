@@ -87,7 +87,7 @@ those of the [combined kernel](combined-inductive-kernel.md).
 to entire sequents. Assumptions are contravariant and the conclusion is
 covariant. Every assumption occurrence is retained, including repeated
 formulas; exchanges preserve multiplicity. A full input derivation can be
-normalized before transport, and the result is cut-free.
+made cut-free before transport, and the result is cut-free.
 
 `checkVariance` is an executable syntactic check with a separate Boolean
 direction for every predicate slot. `varianceMap` and `varianceSequent`
@@ -153,7 +153,7 @@ for all 119 explicit public declarations in the 15 new modules.
 Verification for this increment ran `lake clean`, a clean `lake build`
 (752 jobs), and root `make check`, all successfully with warnings treated as
 errors. The root check also ran ASCII validation, existing executable
-normalization regressions, certificate CLI tests and the transitive dependency
+cut elimination regressions, certificate CLI tests and the transitive dependency
 audits. A source scan found no proof placeholders, project axioms or unchecked
 implementation overrides in the new modules.
 

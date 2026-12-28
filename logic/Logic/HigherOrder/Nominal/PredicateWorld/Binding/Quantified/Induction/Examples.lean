@@ -232,7 +232,7 @@ theorem noInductiveDuplication : Not (Provable (S := S) (N := N) (.predicate [] 
     .tensorL (.tensorR ((unwrap .here).ofCutFree .full) ((unwrap .here).ofCutFree .full))
   exact .cut rfl ((wrap .here).ofCutFree .full) (.cut rfl p unpack)
 
-theorem normalizeInductiveCut (i : Slot P []) : CutFree h [.pred i noArgs] (.pred i noArgs) :=
+theorem eliminateInductiveCut (i : Slot P []) : CutFree h [.pred i noArgs] (.pred i noArgs) :=
   cutElimination (.cut rfl ((wrap i).ofCutFree .full) ((unwrap i).ofCutFree .full))
 
 end Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Examples

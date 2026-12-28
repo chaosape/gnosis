@@ -37,7 +37,7 @@ def Tree.reducePromotion {P G} {h : History S N P G} {g d a c}
   | other => exact .mk (.cut (.promote p) other) (fun ok => ok)
 
 /-- One local cut reduction, returning the original tree for an unsupported
-    shape. This is a total computational step, not a normalization theorem.
+    shape. This is a total computational step, not a termination theorem.
     Predicate witnesses may themselves contain arbitrary predicate binders. -/
 def Tree.reduceRoot {P G} {h : History S N P G} {g c} (source : Tree .full h g c) :
     {target : Tree .full h g c // source.check = true -> target.check = true} := by

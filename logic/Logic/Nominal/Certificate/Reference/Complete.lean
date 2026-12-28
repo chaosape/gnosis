@@ -44,7 +44,7 @@ theorem existsReferences_iff {j : Judgment} :
   .intro (fun h => h.elim (fun _ yes => referencesSound yes)) referencesComplete
 
 /-- This proves existence of finite data with no cut or application entries.
-    It does not implement normalization of an arbitrary accepted certificate. -/
+    It does not implement cut elimination on an arbitrary accepted certificate. -/
 theorem existsCutFreeReferences {j : Judgment} (p : j.Provable) :
     Exists fun es => checkReferences es j = true /\ es.any (fun e => e.rule.isCut) = false := by
   cases j with

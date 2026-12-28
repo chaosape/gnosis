@@ -49,12 +49,12 @@ theorem UnarySweep.terminates_iff {P Q G H} {h : History S N P G} {k : History S
     exact done
   . exact u.terminates p
 
-/-- The constructor conclusion enters the maximal normalizing candidate.
+/-- The constructor conclusion enters the maximal terminating candidate.
     Only the constructor's checker side conditions remain as hypotheses;
     no termination hypothesis for the conclusion is assumed. -/
-theorem UnarySweep.normal {P Q G H} {h : History S N P G} {k : History S N Q H} {g d a c}
+theorem UnarySweep.checkedRun {P Q G H} {h : History S N P G} {k : History S N Q H} {g d a c}
     (u : UnarySweep h k g d a c) (p : Tree .full h g a) (finite : Terminates p)
-    (accepted : (u.apply p).check = true) : Candidates.Normal (u.apply p) :=
+    (accepted : (u.apply p).check = true) : Candidates.CheckedTerminating (u.apply p) :=
   .intro accepted (u.terminates p finite)
 
 /-- Membership of a premise in any candidate gives membership of the unary
@@ -64,8 +64,8 @@ theorem UnarySweep.normal {P Q G H} {h : History S N P G} {k : History S N Q H} 
 theorem UnarySweep.member {P Q G H} {h : History S N P G} {k : History S N Q H} {g d a c}
     (u : UnarySweep h k g d a c) (x : Candidates.Saturated h a) (p : Tree .full h g a)
     (member : x.predicate p) (accepted : (u.apply p).check = true) :
-    (Candidates.normalCandidate k c).predicate (u.apply p) :=
-  u.normal p (x.normalizing p member).2 accepted
+    (Candidates.terminatingCandidate k c).predicate (u.apply p) :=
+  u.checkedRun p (x.membersTerminate p member).2 accepted
 
 namespace UnarySweep
 variable {P G} {h : History S N P G}

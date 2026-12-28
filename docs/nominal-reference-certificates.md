@@ -79,7 +79,7 @@ made valid by composing it; the final checker still validates every entry.
   self-freshness, discarding a strict token at reflexivity, and falsity.
 
 The existence of a cut-free certificate is a theorem in `Prop`; there is no
-executable normalization procedure for arbitrary accepted tables. Application
+executable cut elimination procedure for arbitrary accepted tables. Application
 is deliberately flagged as composition even though the underlying theorem
 establishes cut-free derivability. Instantiation preserves cut-free derivations
 and is not itself flagged as a cut.
@@ -94,7 +94,7 @@ The logical limits remain those of the prefix calculus: one nominal sort per
 history, outer generic prefixes, one distinguished nominal assumption and
 ordinary first-order side resources. Arbitrary nested nominal connectives,
 multiple nominal sorts, nominal semantic completeness, serialization and
-executable proof normalization remain open.
+executable cut elimination remain open.
 
 [Rules](../logic/Logic/Nominal/Certificate/Reference/Rule.lean),
 [checker](../logic/Logic/Nominal/Certificate/Reference/Check.lean),

@@ -59,7 +59,7 @@ arguments and captured variables.
 Principal cuts between two generic blocks are therefore included in the
 fundamental lemma. Its commuting cases transport whole actions, contexts and
 candidate assignments under a fresh declaration. There is no formula-size
-induction on an impredicatively instantiated body and no assumed normalization
+induction on an impredicatively instantiated body and no assumed termination
 theorem. The proof does not specify an executable reduction strategy.
 
 ## Pure facts and scope
@@ -144,4 +144,5 @@ binders as well as formal term arguments, with checked variance and a least
 candidate construction admitting identity and cut-free reflection. Existing closed fixed-point leaves do not establish those obligations. The
 subsequent [encoded induction](quantified-induction.md), [deep integration](deep-legacy-embedding.md)
 and [combined algebraic completeness](combined-algebraic-completeness.md) now
-supply that combination. Full executable normalization remains separate.
+supply that combination. The [typed certificate API](quantified-certificates.md#total-executable-cut-elimination)
+separately computes cut-free certificates for the quantified core.
