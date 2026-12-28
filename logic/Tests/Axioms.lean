@@ -20338,3 +20338,58 @@ run_cmd do
       if let some value := info.value? (allowOpaque := true) then
         pending := value.getUsedConstants.toList ++ pending
   logInfo m!"Checked {independent.length} independent and {proofs.length} proof joint-recursion bounds."
+
+#print axioms Logic.Reasoning.Specification.Propositional.ProofCheck.checkerEntryRealization
+#print axioms Logic.Reasoning.Specification.Propositional.ProofCheck.proofCheckerJoint
+#print axioms Logic.Reasoning.Specification.Propositional.ProofCheck.bound
+#print axioms Logic.Reasoning.Specification.Propositional.ProofCheck.checkerJointSoundness
+#print axioms Logic.Reasoning.Specification.Propositional.ProofCheck.checkerJointCutElimination
+#print axioms Logic.Reasoning.Specification.Propositional.ProofCheck.checkerJointConsistency
+#print axioms Logic.Reasoning.Specification.Propositional.ProofCheck.proofCheckIdentity_equation
+#print axioms Logic.Reasoning.Specification.Propositional.ProofCheck.proofCheckTensor_equation
+#print axioms Logic.Reasoning.Specification.Propositional.ProofCheck.proofHeightIdentity_equation
+#print axioms Logic.Reasoning.Specification.Propositional.ProofCheck.proofHeightExchange_equation
+#print axioms Logic.Reasoning.Specification.Propositional.ProofCheck.proofHeightTensor_equation
+#print axioms Logic.Reasoning.Specification.Propositional.ProofCheck.verdictAnd_true_intro
+
+open Lean in
+run_cmd do
+  let independent := [``Logic.Reasoning.Specification.Propositional.ProofCheck.checkerEntryRealization,
+    ``Logic.Reasoning.Specification.Propositional.ProofCheck.proofCheckerJoint,
+    ``Logic.Reasoning.Specification.Propositional.ProofCheck.bound]
+  let proofs := [``Logic.Reasoning.Specification.Propositional.ProofCheck.checkerJointSoundness,
+    ``Logic.Reasoning.Specification.Propositional.ProofCheck.checkerJointCutElimination,
+    ``Logic.Reasoning.Specification.Propositional.ProofCheck.checkerJointConsistency,
+    ``Logic.Reasoning.Specification.Propositional.ProofCheck.proofCheckIdentity_equation,
+    ``Logic.Reasoning.Specification.Propositional.ProofCheck.proofCheckTensor_equation,
+    ``Logic.Reasoning.Specification.Propositional.ProofCheck.proofHeightIdentity_equation,
+    ``Logic.Reasoning.Specification.Propositional.ProofCheck.proofHeightExchange_equation,
+    ``Logic.Reasoning.Specification.Propositional.ProofCheck.proofHeightTensor_equation,
+    ``Logic.Reasoning.Specification.Propositional.ProofCheck.verdictAnd_true_intro]
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  for n in independent ++ proofs do
+    for dep in (<- Lean.collectAxioms n) do
+      unless allowed.contains dep do
+        throwError "unexpected axiom {dep} in T04 audit {n}"
+  let env := (<- getEnv).setExporting false
+  let forbiddenProofs := ["Logic.Reasoning.JointDerives.",
+    "Logic.Reasoning.Derives.", "Logic.Reasoning.RecursiveDerives."]
+  for (roots, independentOnly) in [(independent, true), (proofs, false)] do
+    let mut pending := roots
+    let mut seen : NameSet := {}
+    while !pending.isEmpty do
+      let n := pending.head!
+      pending := pending.tail!
+      if seen.contains n then continue
+      seen := seen.insert n
+      let s := n.toString
+      if s.startsWith "Logic." && !(s.startsWith "Logic.Reasoning.") then
+        throwError "forbidden SL dependency in T04 declaration {n}"
+      if independentOnly && forbiddenProofs.any (fun namePrefix => s.startsWith namePrefix) then
+        throwError "T04 independent result depends on a reasoning proof {n}"
+      let some info := env.find? n | throwError "missing constant {n}"
+      pending := info.type.getUsedConstants.toList ++ pending
+      if let .inductInfo data := info then pending := data.ctors ++ pending
+      if let some value := info.value? (allowOpaque := true) then
+        pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {independent.length} independent and {proofs.length} proof T04 bounds."

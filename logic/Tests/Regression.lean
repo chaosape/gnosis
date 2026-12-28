@@ -10231,3 +10231,114 @@ example : Not (Part [1] [1] [1]) := by
   | right _ rest => cases rest
 
 end Logic.Tests.EvidenceJoint
+
+namespace Logic.Reasoning.Specification.Propositional.ProofCheck.Regression
+
+example : proofCheckerFamily.size = 28 := rfl
+
+def p0 : Expr [] .formula := formulaAtom labelZero
+def sing : Expr [] .context := cons p0 nil
+def tree : Expr [] .proof := proofIdentity modeFree sing p0
+def forced (f : Form signature []) := Form.Forces checkerModel () (Env.empty checkerModel) f
+
+theorem trueEq {V : List SortCode} (env : Env checkerModel V) {t : Tree .verdict} (h : verdictValue t = true) :
+    t = Term.eval env verdictTrue := by
+  cases t with
+  | node c f =>
+    cases c with | mk c h' =>
+    cases c <;> cases h'
+    case verdictFalse.refl => exact False.elim (Bool.false_ne_true h)
+    case verdictTrue.refl =>
+      apply congrArg (Data.Tree.node (grammar := description.grammar)
+        ({ val := .verdictTrue, property := rfl } : description.ConstructorAt .verdict))
+      funext i
+      exact Fin.elim0 i
+
+theorem zeroUnique (x y : Tree .label) (a : labelValue x = 0) (b : labelValue y = 0) :
+    x = y := by
+  cases x with | node c f =>
+  cases c with | mk c h =>
+  cases y with | node d g =>
+  cases d with | mk d h' =>
+  cases c <;> cases h <;> cases d <;> cases h'
+  all_goals
+    first
+    | exact False.elim (Nat.noConfusion a)
+    | exact False.elim (Nat.noConfusion b)
+    | (congr 1; funext i; exact Fin.elim0 i)
+
+theorem oneUnique (x y : Tree .label) (a : labelValue x = 1) (b : labelValue y = 1) :
+    x = y := by
+  cases x with | node c f =>
+  cases c with | mk c h =>
+  cases y with | node d g =>
+  cases d with | mk d h' =>
+  cases c <;> cases h <;> cases d <;> cases h'
+  all_goals
+    first
+    | exact False.elim (Nat.noConfusion a)
+    | exact False.elim (Nat.noConfusion b)
+    | (congr 1; apply funext; apply at1; apply zeroUnique _ _ (Nat.succ.inj a) (Nat.succ.inj b))
+
+theorem correctBound : forced (bound modeFree (labelSucc labelZero) sing p0) := by
+  refine Exists.intro (Term.eval (Env.empty checkerModel) tree) ?_
+  refine And.intro ?_ ?_
+  case refine_1 =>
+    erw [valid, Form.Forces.eq_4]
+    refine And.intro ?_ (And.intro ?_ (And.intro ?_ ?_))
+    all_goals erw [Form.Forces.eq_2]
+    case refine_1 => apply trueEq; rfl
+    all_goals rw [Term.eval_extend_rename_weaken]; rfl
+  refine Exists.intro (Term.eval (Env.empty checkerModel) labelZero) ?_
+  erw [Form.Forces.eq_2]
+  apply oneUnique <;> rfl
+
+theorem good : forced (valid modeFree sing p0 tree) :=
+  by
+    refine And.intro ?_ (And.intro rfl (And.intro rfl rfl))
+    erw [Form.Forces.eq_2]
+    apply trueEq
+    rfl
+
+theorem badContext : Not (forced (valid modeFree nil p0 tree)) := by
+  intro h
+  have e : Term.eval (Env.empty checkerModel) sing = Term.eval (Env.empty checkerModel) nil :=
+    h.2.2.1
+  cases e
+
+theorem badMode : Not (forced (valid modeFull sing p0 tree)) := by
+  intro h
+  have e : Term.eval (Env.empty checkerModel) modeFree = Term.eval (Env.empty checkerModel) modeFull :=
+    h.2.1
+  cases e
+
+theorem badFormula : Not (forced (valid modeFree sing formulaOne tree)) := by
+  intro h
+  have e : Term.eval (Env.empty checkerModel) p0 = Term.eval (Env.empty checkerModel) formulaOne :=
+    h.2.2.2
+  cases e
+
+theorem noWrongContext {m : RMode} (h : JointDerives proofCheckerFamily m []
+    (valid modeFree nil p0 tree)) : False :=
+  badContext (checkerJointSoundness h () (Env.empty checkerModel) (by intro a k; cases k))
+
+-- The parent and both child claims match. Only the left proof is invalid.
+def pairTree (left : Expr [] .proof) :=
+  proofTensorRight modeFree (cons p0 sing) (formulaTensor p0 p0) left tree
+
+example : proofCheckValue (.tensorRight .free [.one, .one] (.tensor .one .one)
+    (.identity .free [.one] .one) (.identity .free [.one] .one)) = true := rfl
+
+example (m c f left right) (h : proofCheckValue right = false) :
+    proofCheckValue (.tensorRight m c f left right) = false := by
+  simp [proofCheckValue, h]
+
+example : Not (forced (valid modeFree (cons p0 sing) (formulaTensor p0 p0)
+    (pairTree (proofMalformed modeFree sing p0)))) := by
+  intro h
+  have e := congrArg verdictValue (show Term.eval (Env.empty checkerModel)
+      (proofCheckCall (pairTree (proofMalformed modeFree sing p0))) =
+      Term.eval (Env.empty checkerModel) verdictTrue from h.1)
+  exact Bool.false_ne_true e
+
+end Logic.Reasoning.Specification.Propositional.ProofCheck.Regression

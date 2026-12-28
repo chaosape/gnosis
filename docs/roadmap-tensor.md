@@ -1,13 +1,13 @@
 # Milestone 3. Prove shared tensor inside R
 
 **Active task.** [T04](roadmap-tensor.md#t04-define-local-proof-checks-and-height)
-is open. [T03.3](permutation-evidence.md#t033-adjacent-swap-and-composition)
+has a checked partial grammar. [T03.3](permutation-evidence.md#t033-adjacent-swap-and-composition)
 and [T03.4](permutation-evidence.md#t034-justify-joint-use-and-inversion)
 are checked. T03a and T03b are checked in `EvidenceSelection.lean`.
 The finite joint theory has 16 definitions: four permutation passes, four
 branch projections, append, length and six selection or partition
 projections. Common-prefix, common-suffix, rotation, exact selection and
-ordered partitions are derived inside R. T04-T14 are open.
+ordered partitions are derived inside R. T04 is partial. T05-T14 are open.
 
 ## T01. Fix the interfaces
 
@@ -216,6 +216,22 @@ Reordering a sequent in a bounded SL proof still requires an explicit
 exchange. Retain T08's height test and T11's exchange budget.
 
 ## T04. Define local proof checks and height
+
+**Partial.** [ProofCheck](../logic/Logic/Reasoning/Specification/Propositional/ProofCheck/)
+defines identity, exchange, tensor right and a malformed case. Its 28
+operations have a joint realization, soundness, cut elimination and
+consistency. `Formulas.lean` defines `valid`, `heightAt`, `atMost`, `bound`
+and `withinR`. The verdict alone is insufficient. Validity also matches
+mode, context and conclusion. `Laws.lean` derives identity and tensor
+verdict equations and all three height equations in R. Regressions
+exercise concrete model instances, including a malformed child.
+
+**Next.** Derive identity `Bound` inside R. Prove the projection,
+singleton comparison and addition equations it needs, then use the
+identity tree and zero slack as witnesses. Do the same for tensor right,
+with a bound on the maximum of both heights. The T03 and T04 signatures
+are separate. Justify transport or unify their data before reusing T03
+laws. No correspondence with SL follows from the model tests.
 
 Use a finite tree whose nodes record the claimed sequent, rule tag,
 children and side data. Check exact child claims and number of premises.

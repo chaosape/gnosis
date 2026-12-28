@@ -4,8 +4,8 @@
 The finite joint judgment has soundness, cut elimination and conditional
 consistency. Its concrete joint realization covers ten context operations.
 The six additional projections still need agreement with the evaluator.
-The next tensor task is
-[T04](roadmap-tensor.md#t04-define-local-proof-checks-and-height).
+The [T04](roadmap-tensor.md#t04-define-local-proof-checks-and-height)
+checker now has a partial grammar. Derive the identity bound in R next.
 
 | Stage | Checked now | Still needed |
 | --- | --- | --- |
@@ -13,7 +13,8 @@ The next tensor task is
 | R10-R12 | Nonrecursive declarations, generated-data induction, one recursive definition per judgment, append associativity inside R and finite joint families with shared realization, joint induction, soundness, cut and consistency | No arbitrary inductive relations yet |
 | R13-R17 | Three proof rules, one shallow binder, a shared-history example, ordinary R consistency on a number/list signature, a choice of annotated trees and joint finite recursive theories | Preserve the trial boundaries and add only justified forms needed by later tasks |
 | T01-T02 | Interfaces, typed propositional data, quotation and evaluation | Express the context operations and reuse tests in R |
-| T03 | Lean permutation, selection and partition comparisons. Sixteen definitions, ten jointly realized. Common prefix/suffix, block rotation, exact occurrence selection and ordered partitions in R | Joint realization of the last six projections, T04-T14 |
+| T03 | Lean permutation, selection and partition comparisons. Sixteen definitions, ten jointly realized. Common prefix/suffix, block rotation, exact occurrence selection and ordered partitions in R | Joint realization of the last six projections |
+| T04 | 28 operations with a joint model, partial checker, verdict and height equations | Derive identity and tensor bounds in R, then T05-T14 |
 
 **Admission guard.** The [R12 counterexample](roadmap-reasoning.md#r12-admit-terminating-definitions)
 proves that a terminating declaration can conflict with a constructor.
@@ -56,7 +57,7 @@ reading the historical proof archive or entire audit file to start.
 | 2a | [R01-R04](roadmap-reasoning.md#r01-give-variables-and-symbols-sorts) | Checked | Sorted syntax and substitution through binders |
 | 2b | [R05-R09](roadmap-reasoning.md#r05-define-the-actual-reasoning-judgment) | Checked | R derivations, structural laws, cut, independent soundness and consistency |
 | 2c | [R10-R17](roadmap-reasoning.md#r11-introduce-data-with-justified-induction) | Joint finite integration checked | Add justified relation definitions when a client needs them |
-| 3a | [T01-T06](roadmap-tensor.md#t01-fix-the-interfaces) | T03 checked; T04 open | Finish T02 reuse tests, then encode all 21 propositional rules with exact heights |
+| 3a | [T01-T06](roadmap-tensor.md#t01-fix-the-interfaces) | T03 laws checked, T04 partial | Finish T02 reuse tests, then encode all 21 propositional rules with exact heights |
 | 3b | [T07-T09](roadmap-tensor.md#t07-prove-that-r-cannot-certify-a-spurious-bound) after T06 | Open | Bounded and unbounded adequacy, both directions, both modes |
 | 3c | [T10-T14](roadmap-tensor.md#t10-build-the-internal-proof-library) after T09 | Open | One closed R proof for arbitrary splits with the original bound |
 | 4a | [Q01-Q08](roadmap-quantified.md#q01-fix-the-target-and-representation) after T14 | Open | All 37 rule cases and side evidence checked |

@@ -3,8 +3,10 @@
 ## Current plan
 
 Start with the [working order](docs/roadmap.md#working-order).
-**T03.3, T03.4, T03a and T03b are checked.** The next open task is
+**T03.3, T03.4, T03a and T03b are checked.** Continue
 [T04](docs/roadmap-tensor.md#t04-define-local-proof-checks-and-height).
+Its partial proof checker has a separate 28-operation joint model.
+Derive the identity bound inside R. A model instance is already checked.
 The finite joint theory has 16 definitions. Ten have a shared realization.
 The last six projection functions still need one. The R laws cover exact
 occurrence selection, ordered partitions, permutation transport and

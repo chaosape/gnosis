@@ -210,3 +210,4 @@ import Logic.Reasoning.Specification.Propositional.EvidenceFormulas
 import Logic.Reasoning.Specification.Propositional.EvidenceJoint
 import Logic.Reasoning.Specification.Propositional.EvidenceLaws
 import Logic.Reasoning.Specification.Propositional.EvidenceSelection
+import Logic.Reasoning.Specification.Propositional.ProofCheck.Checks
