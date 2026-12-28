@@ -30,4 +30,24 @@ expect_status 1 --first-order "$examples/first-order-claim.json" "$examples/firs
 expect_status 2 --first-order "$examples/first-order-ill-typed-claim.json" "$examples/first-order.json"
 expect_status 1 --first-order "$examples/first-order-claim.json" "$examples/identity.json"
 expect_status 2 --first-order "$examples/identity-claim.json" "$examples/first-order.json"
+reasoning=$(mktemp -d)
+trap 'rm -f "$reasoning"/*.txt; rmdir "$reasoning"' EXIT
+lake env lean -DautoImplicit=false -DwarningAsError=true --run logic/Tests/ReasoningFiles.lean "$reasoning"
+for name in generic mutual coinduction rule ref boxed; do
+    expect_status 0 --reasoning "$reasoning/$name-claim.txt" "$reasoning/$name.txt"
+done
+expect_status 1 --reasoning "$reasoning/unboxed-claim.txt" "$reasoning/unboxed.txt"
+expect_status 1 --reasoning "$reasoning/unboxed-claim.txt" "$reasoning/boxed.txt"
+for name in cycle stale wrong-sort unbound wrong-index; do
+    expect_status 1 --reasoning "$reasoning/ref-claim.txt" "$reasoning/$name.txt"
+done
+expect_status 1 --reasoning "$reasoning/mutual-claim.txt" "$reasoning/skipped.txt"
+expect_status 1 --reasoning "$reasoning/mutual-claim.txt" "$reasoning/coinduction.txt"
+expect_status 1 --reasoning "$reasoning/rule-claim.txt" "$reasoning/missing.txt"
+expect_status 1 --reasoning "$reasoning/generic-claim.txt" "$reasoning/mutual.txt"
+expect_status 2 --reasoning "$reasoning/unbound.txt" "$reasoning/generic.txt"
+for text in '0' '1 1' '00 1 1' '0  1 1' '1junk'; do
+    printf '%s\n' "$text" > "$reasoning/malformed.txt"
+    expect_status 1 --reasoning "$reasoning/generic-claim.txt" "$reasoning/malformed.txt"
+done
 echo "Certificate CLI regressions passed."

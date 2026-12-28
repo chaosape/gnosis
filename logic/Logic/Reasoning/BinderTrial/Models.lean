@@ -14,7 +14,7 @@ interpretation is only used to show conversion distinguishes atoms. -/
 def Ty.value : Ty -> Type
   | .name => Nat
   | .obj => Unit
-  | .code => Unit
+  | .code => Bits
   | .arr s t => s.value -> t.value
 
 abbrev Values (V : List Ty) := (s : Ty) -> Var V s -> s.value

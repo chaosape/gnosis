@@ -1,6 +1,8 @@
 # Milestone 2. Build the reasoning logic
 
-**The R core and the joint T03 theory are checked. The next tensor task is [T04](roadmap-tensor.md#t04-define-local-proof-checks-and-height).**
+**The R core and the joint T03 theory are checked. The [T04 witness bounds](roadmap-tensor.md#t04-define-local-proof-checks-and-height) are checked.**
+The [complete propositional theory](propositional-bridge.md) uses R19
+for both closed shared tensor proofs and two-way correspondence.
 Use the [working order](roadmap.md#working-order) for the current status.
 R01-R09 give a many-sorted first-order intuitionistic logic with
 structural rules, simultaneous substitution, cut elimination, independent
@@ -9,7 +11,8 @@ R11 and R12 are separate extensions with conditional soundness. R13-R15
 exercise small examples of proof data, binders and history. R16 gives
 an ordinary model over a larger vocabulary. R17 is a design review.
 [R18](reasoning-binders.md) has checked two proof schemas and a
-binding experiment. Native R binders and relational induction are open.
+binding experiment. [R19](higher-reasoning.md) checks higher-order
+terms, generic names and mutual induction and coinduction separately.
 
 The completed integration work is recorded [under R16](#r16-prove-the-data-model-is-usable)
 and [T03.4](permutation-evidence.md#t034-justify-joint-use-and-inversion).
@@ -865,7 +868,7 @@ avoid the name. The semantic fixed-point
 experiment does not authorize new definition rules.
 
 **Next decision at Q01.** Compare the first-order encoding with an
-isolated typed binder judgment. Require a nested capture example, one
+R19 typed binder judgment. Require a nested capture example, one
 shared block across both branches, and an independently checked failure
 case. Complete the adoption tests before replacing the reference route.
 
@@ -890,3 +893,21 @@ Use these criteria when a new invariant exceeds the tested cases.
   and checker obligations before claiming support. Use the project's
   candidate discipline for any impredicative extension. Keep the
   first-order fragment and all successful tests available.
+
+## R19. Check higher-order R and simultaneous definitions
+
+**Checked in a separate judgment.** See [higher-order reasoning](higher-reasoning.md)
+for the exact grammar, model class, cut argument, proof format and example.
+Both least and greatest blocks allow mutually recursive calls between
+predicates on different types. The checker requires every invariant.
+The two-predicate regression proves different results for the two choices.
+The one-fresh-name theorem for supported models covers all formulas and
+finite lists, including both choices of simultaneous fixed point.
+
+1. Preserve the first-order generated-data development used in T03-T14.
+2. Justify any combined data and parameter model. Recheck support, raising
+   and shared histories on the Q01 cases before adopting new binder rules.
+3. Prove transfer and conservativity for the selected common fragment.
+   Replay the resulting proofs with the exact rules used by the theorem.
+4. Establish two-way SL correspondence independently. Higher-order terms
+   in R do not give an interpretation of SL proof trees on their own.

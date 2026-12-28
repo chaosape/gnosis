@@ -3,20 +3,21 @@
 ## Current plan
 
 Start with the [working order](docs/roadmap.md#working-order).
-**T03.3, T03.4, T03a and T03b are checked.** Continue
-[T04](docs/roadmap-tensor.md#t04-define-local-proof-checks-and-height).
-Its partial proof checker has a separate 28-operation joint model.
-Derive the identity bound inside R. A model instance is already checked.
-The finite joint theory has 16 definitions. Ten have a shared realization.
-The last six projection functions still need one. The R laws cover exact
-occurrence selection, ordered partitions, permutation transport and
-membership. Selection retains the occurrence and complete residual
-context.
+**The propositional bridge is checked.** Read the
+[proof map](docs/propositional-bridge.md). Higher-order R has closed
+proofs of shared tensor with and without a bound. Both directions of
+agreement with SL cover all 21 propositional rules in both modes.
+The T04 grammar is an earlier, smaller checker. Preserve it.
 
-[R18](docs/reasoning-binders.md) tested higher-order terms and `nabla`.
-The first-order context and trace schemas are checked. Keep T04 on
-the existing R rules. Revisit native binders at Q01. The tests add
-no new R rule and discharge no SL correspondence obligation.
+Continue [quantified correspondence](docs/roadmap-quantified.md)
+with Q03 variable lookup, then formation of typed terms in mixed
+histories. [Type formation](docs/indexed-replay.md#forming-types-against-a-supplied-signature)
+is checked for finite selections from arbitrary signatures. Keep the
+signature parameter explicit. `noUniformTable` explains why.
+Direct token replay and residual R obligations cover all 37 typed SL
+rules at a supplied signature. P1-P4 also have internal R proofs
+that reconstruct raw trees. For P5 the cut formula may be absent
+from the goal. Prove its formation independently before using it.
 
 Use the live roadmap if it has advanced. Only the current section of this
 handoff is needed to begin. The later proof history is for reference.
@@ -35,10 +36,9 @@ without writing Lean. Both kinds of definition will live in
 1. Read [AGENTS.md](AGENTS.md), [the build loop](docs/roadmap.md#build-and-audit-loop)
    and the current task. Inspect local changes, including untracked
    files. Preserve previous work. Work from this checkout.
-2. Read [permutation evidence](docs/permutation-evidence.md) through
-   T03b and the opening of
-   [T04](docs/roadmap-tensor.md#t04-define-local-proof-checks-and-height).
-   T03.3, T03.4, T03a and T03b are checked.
+2. Read [higher-order R](docs/higher-reasoning.md) and the
+   [quantified plan](docs/roadmap-quantified.md). Review the current
+   Q results before extending the grammar.
 3. Run `make check` from the root. Record the exact theorems, dependency
    bounds and next step.
 
@@ -140,15 +140,18 @@ without writing Lean. Both kinds of definition will live in
     family to 16 definitions. `EvidenceSelection.lean` proves exact
     selection, residual permutation, membership transport, append
     decomposition and ordered partitions inside R. The Lean `Selection`
-    results remain separate comparison targets.
+    results remain separate comparison targets. `EvidenceModel.lean`
+    provides the common realization for the full family.
+16. T04 verifies exact witness bounds in `ProofCheck/Bounds.lean`.
+    R19 is independent of these first-order proofs. Its worked mutual
+    induction and coinduction examples live in `Higher/Examples.lean`.
+17. The closed R tensor proofs are in `Internal/Sharing.lean`. The
+    independent bridge is in `Reasoning/Adequacy/Propositional/`.
+18. `Reasoning/Adequacy/Quantified/` checks the mixed claim encoding,
+    token replay and R obligations for typed certificates.
 
-The first major test is a single R proof that tensor splits a linear
-context and shares a reusable zone, with the exact reference height
-bound. Prove agreement with Lean separately in both directions.
-The existing Lean theorem cannot serve as an R axiom. The R core is
-checked, but internal SL derivability, its corresponding theorem and
-adequacy remain open. Do not restart SL, the earlier cut research
-or the parser. The independent [Prover plan](prover/README.md)
+Do not restart SL, the earlier cut research or the parser.
+The independent [Prover plan](prover/README.md)
 reuses typed SL checking for external proof files.
 
 ## Project and scope

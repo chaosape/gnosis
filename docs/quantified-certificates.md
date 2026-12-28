@@ -31,11 +31,11 @@ retains proofs of nominal-sort membership. It does not carry arbitrary
 `Derives`, `Entails`, `Apart` or `InstanceEquality` proofs as certificate fields.
 A transitive audit checks that separation, including constructor fields.
 
-There is no decoder from untyped trees, JSON or bytes into this API yet.
-Consequently this result is not a standalone checker for arbitrary external
-files. Such a decoder must validate typing, indices and claims; its correctness
-will need a separate proof. Rejecting malformed external input is not delegated
-to the Boolean checker on values that are already typed.
+[Indexed replay](indexed-replay.md) decodes arbitrary natural-number
+streams for a fixed signature. The expected claim and the proof have
+independent streams. Re-encoding checks canonical input. Both exact
+acceptance and coverage of all typed claims are proved. Signature
+files, byte decoding and quantified CLI replay remain open.
 
 ## Executable checks
 

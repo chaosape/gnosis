@@ -20107,6 +20107,21 @@ run_cmd do
 #print axioms Logic.Reasoning.JointDerives.consistent
 #print axioms Logic.Reasoning.JointDerives.constructorInject
 #print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.evidenceFamily
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.selectionSourceTree_satisfies
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.selectionSourceRealization
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.selectionSelectedTree_satisfies
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.selectionSelectedRealization
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.selectionResidualTree_satisfies
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.selectionResidualRealization
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.partitionSourceTree_satisfies
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.partitionSourceRealization
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.partitionLeftTree_satisfies
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.partitionLeftRealization
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.partitionRightTree_satisfies
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.partitionRightRealization
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.evidenceJoint
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.evidenceSoundness
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.evidenceConsistency
 #print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.partPermFree
 #print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.selectionPermFree
 #print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.pullbackPermFree
@@ -20257,6 +20272,19 @@ run_cmd do
     ``Logic.Reasoning.Specification.Propositional.PermutationTheory.lengthTree_eq_run,
     ``Logic.Reasoning.Specification.Propositional.PermutationTheory.contextJoint,
     ``Logic.Reasoning.Specification.Propositional.PermutationTheory.evidenceFamily,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.selectionSourceTree_satisfies,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.selectionSourceRealization,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.selectionSelectedTree_satisfies,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.selectionSelectedRealization,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.selectionResidualTree_satisfies,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.selectionResidualRealization,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.partitionSourceTree_satisfies,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.partitionSourceRealization,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.partitionLeftTree_satisfies,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.partitionLeftRealization,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.partitionRightTree_satisfies,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.partitionRightRealization,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.evidenceJoint,
     ``Logic.Reasoning.Specification.Propositional.PermutationTheory.splitPart,
     ``Logic.Reasoning.Specification.Propositional.PermutationTheory.contextFamily_definition_append,
     ``Logic.Reasoning.Specification.Propositional.PermutationTheory.contextFamily_definition_length]
@@ -20310,7 +20338,9 @@ run_cmd do
     ``Logic.Reasoning.Specification.Propositional.PermutationTheory.selectPermForwardFree,
     ``Logic.Reasoning.Specification.Propositional.PermutationTheory.splitPartIntro,
     ``Logic.Reasoning.Specification.Propositional.PermutationTheory.splitPartElim,
-    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.permSplitPartFree]
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.permSplitPartFree,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.evidenceSoundness,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.evidenceConsistency]
   let allowed := [``propext, ``Classical.choice, ``Quot.sound]
   for n in independent ++ proofs do
     for dep in (<- Lean.collectAxioms n) do
@@ -20351,6 +20381,17 @@ run_cmd do
 #print axioms Logic.Reasoning.Specification.Propositional.ProofCheck.proofHeightExchange_equation
 #print axioms Logic.Reasoning.Specification.Propositional.ProofCheck.proofHeightTensor_equation
 #print axioms Logic.Reasoning.Specification.Propositional.ProofCheck.verdictAnd_true_intro
+#print axioms Logic.Reasoning.Specification.Propositional.ProofCheck.comparisonRefl
+#print axioms Logic.Reasoning.Specification.Propositional.ProofCheck.labelAddZero
+#print axioms Logic.Reasoning.Specification.Propositional.ProofCheck.atMostIntro
+#print axioms Logic.Reasoning.Specification.Propositional.ProofCheck.boundIntro
+#print axioms Logic.Reasoning.Specification.Propositional.ProofCheck.exactBound
+#print axioms Logic.Reasoning.Specification.Propositional.ProofCheck.identityValid
+#print axioms Logic.Reasoning.Specification.Propositional.ProofCheck.identityBound
+#print axioms Logic.Reasoning.Specification.Propositional.ProofCheck.tensorValid
+#print axioms Logic.Reasoning.Specification.Propositional.ProofCheck.tensorBound
+#print axioms Logic.Reasoning.Specification.Propositional.ProofCheck.tensorChildren
+#print axioms Logic.Reasoning.Specification.Propositional.ProofCheck.malformedClash
 
 open Lean in
 run_cmd do
@@ -20365,7 +20406,18 @@ run_cmd do
     ``Logic.Reasoning.Specification.Propositional.ProofCheck.proofHeightIdentity_equation,
     ``Logic.Reasoning.Specification.Propositional.ProofCheck.proofHeightExchange_equation,
     ``Logic.Reasoning.Specification.Propositional.ProofCheck.proofHeightTensor_equation,
-    ``Logic.Reasoning.Specification.Propositional.ProofCheck.verdictAnd_true_intro]
+    ``Logic.Reasoning.Specification.Propositional.ProofCheck.verdictAnd_true_intro,
+    ``Logic.Reasoning.Specification.Propositional.ProofCheck.comparisonRefl,
+    ``Logic.Reasoning.Specification.Propositional.ProofCheck.labelAddZero,
+    ``Logic.Reasoning.Specification.Propositional.ProofCheck.atMostIntro,
+    ``Logic.Reasoning.Specification.Propositional.ProofCheck.boundIntro,
+    ``Logic.Reasoning.Specification.Propositional.ProofCheck.exactBound,
+    ``Logic.Reasoning.Specification.Propositional.ProofCheck.identityValid,
+    ``Logic.Reasoning.Specification.Propositional.ProofCheck.identityBound,
+    ``Logic.Reasoning.Specification.Propositional.ProofCheck.tensorValid,
+    ``Logic.Reasoning.Specification.Propositional.ProofCheck.tensorBound,
+    ``Logic.Reasoning.Specification.Propositional.ProofCheck.tensorChildren,
+    ``Logic.Reasoning.Specification.Propositional.ProofCheck.malformedClash]
   let allowed := [``propext, ``Classical.choice, ``Quot.sound]
   for n in independent ++ proofs do
     for dep in (<- Lean.collectAxioms n) do
@@ -20538,3 +20590,901 @@ run_cmd do
       if let some value := info.value? (allowOpaque := true) then
         pending := value.getUsedConstants.toList ++ pending
   logInfo m!"Checked {independent.length} independent and {proofs.length} proof R18 bounds."
+
+-- Higher-order reasoning. Bounds are specific to each checked result.
+#print axioms Logic.Reasoning.Higher.Subst.image_comp
+#print axioms Logic.Reasoning.Higher.Subst.lift_comp
+#print axioms Logic.Reasoning.Higher.Subst.image_rename
+#print axioms Logic.Reasoning.Higher.Subst.push_lift
+#print axioms Logic.Reasoning.Higher.Subst.lift_inst
+#print axioms Logic.Reasoning.Higher.Formula.sub_id
+#print axioms Logic.Reasoning.Higher.Formula.sub_comp
+#print axioms Logic.Reasoning.Higher.Formula.sub_up
+#print axioms Logic.Reasoning.Higher.Formula.sub_open
+#print axioms Logic.Reasoning.Higher.Formula.sub_closed
+#print axioms Logic.Reasoning.Higher.image_conv
+#print axioms Logic.Reasoning.Higher.value_congr
+#print axioms Logic.Reasoning.Higher.apart_irrefl
+#print axioms Logic.Reasoning.Higher.Body.congruent
+#print axioms Logic.Reasoning.Higher.Body.mono
+#print axioms Logic.Reasoning.Higher.Body.operator
+#print axioms Logic.Reasoning.Higher.Body.equation
+#print axioms Logic.Reasoning.Higher.Forces.future
+#print axioms Logic.Reasoning.Higher.Forces.congruent
+#print axioms Logic.Reasoning.Higher.Forces.sub
+#print axioms Logic.Reasoning.Higher.Forces.up
+#print axioms Logic.Reasoning.Higher.Forces.openAt
+#print axioms Logic.Reasoning.Higher.fill_meaning
+#print axioms Logic.Reasoning.Higher.point_meaning
+#print axioms Logic.Reasoning.Higher.step_meaning
+#print axioms Logic.Reasoning.Higher.Body.local_mono
+#print axioms Logic.Reasoning.Higher.Body.above
+#print axioms Logic.Reasoning.Higher.Body.leastAbove
+#print axioms Logic.Reasoning.Higher.Body.greatestAbove
+#print axioms Logic.Reasoning.Higher.entails_components
+#print axioms Logic.Reasoning.Higher.entails_iff
+#print axioms Logic.Reasoning.Higher.Principle.valid
+#print axioms Logic.Reasoning.Higher.Satisfies.observations
+#print axioms Logic.Reasoning.Higher.Nominal.Exchange.term_twice
+#print axioms Logic.Reasoning.Higher.Nominal.Exchange.term_mem
+#print axioms Logic.Reasoning.Higher.Nominal.Exchange.fixedEnv
+#print axioms Logic.Reasoning.Higher.Nominal.Exchange.val_twice
+#print axioms Logic.Reasoning.Higher.Nominal.Exchange.eval
+#print axioms Logic.Reasoning.Higher.Nominal.Exchange.apart
+#print axioms Logic.Reasoning.Higher.Nominal.Exchange.generic
+#print axioms Logic.Reasoning.Higher.Nominal.Exchange.body
+#print axioms Logic.Reasoning.Higher.Nominal.Exchange.step
+#print axioms Logic.Reasoning.Higher.Nominal.Exchange.solution
+#print axioms Logic.Reasoning.Higher.Nominal.Exchange.forces
+#print axioms Logic.Reasoning.Higher.Nominal.oneFresh
+#print axioms Logic.Reasoning.Higher.Nominal.sharedFresh
+#print axioms Logic.Reasoning.Higher.Nominal.markedSupported
+#print axioms Logic.Reasoning.Higher.Nominal.modelSupportNeeded
+#print axioms Logic.Reasoning.Higher.Derives.sub
+#print axioms Logic.Reasoning.Higher.Inclusion.transport
+#print axioms Logic.Reasoning.Higher.Providers.substitute
+#print axioms Logic.Reasoning.Higher.Derives.admissible
+#print axioms Logic.Reasoning.Higher.Derives.eliminateCuts
+#print axioms Logic.Reasoning.Higher.Derives.law
+#print axioms Logic.Reasoning.Higher.Derives.component
+#print axioms Logic.Reasoning.Higher.Derives.specialize
+#print axioms Logic.Reasoning.Higher.Derives.fold
+#print axioms Logic.Reasoning.Higher.Derives.unfoldAt
+#print axioms Logic.Reasoning.Higher.Derives.inductAt
+#print axioms Logic.Reasoning.Higher.Derives.coinductAt
+#print axioms Logic.Reasoning.Higher.Derives.soundness
+#print axioms Logic.Reasoning.Higher.Derives.consistent
+#print axioms Logic.Reasoning.Higher.Tree.check
+#print axioms Logic.Reasoning.Higher.Wire.resolve
+#print axioms Logic.Reasoning.Higher.Wire.verify
+#print axioms Logic.Reasoning.Higher.Wire.checkTokens
+#print axioms Logic.Reasoning.Higher.Wire.readExpected
+#print axioms Logic.Reasoning.Higher.Wire.checkText
+#print axioms Logic.Reasoning.Higher.Tree.sound
+#print axioms Logic.Reasoning.Higher.Tree.complete
+#print axioms Logic.Reasoning.Higher.Tree.accepted_iff
+#print axioms Logic.Reasoning.Higher.Wire.get_ty
+#print axioms Logic.Reasoning.Higher.Wire.get_index
+#print axioms Logic.Reasoning.Higher.Wire.get_term
+#print axioms Logic.Reasoning.Higher.Wire.get_rows
+#print axioms Logic.Reasoning.Higher.Wire.get_body
+#print axioms Logic.Reasoning.Higher.Wire.get_block
+#print axioms Logic.Reasoning.Higher.Wire.get_formula
+#print axioms Logic.Reasoning.Higher.Wire.get_invariants
+#print axioms Logic.Reasoning.Higher.Wire.get_principle
+#print axioms Logic.Reasoning.Higher.Wire.get_claim
+#print axioms Logic.Reasoning.Higher.Wire.get_tree
+#print axioms Logic.Reasoning.Higher.Wire.replay_sound
+#print axioms Logic.Reasoning.Higher.Wire.replay_iff
+#print axioms Logic.Reasoning.Higher.Wire.resolve_sound
+#print axioms Logic.Reasoning.Higher.Wire.discharge
+#print axioms Logic.Reasoning.Higher.Wire.usingRefs_sound
+#print axioms Logic.Reasoning.Higher.Wire.extend_sound
+#print axioms Logic.Reasoning.Higher.Wire.library_sound
+#print axioms Logic.Reasoning.Higher.Wire.verify_sound
+#print axioms Logic.Reasoning.Higher.Wire.verify_iff
+#print axioms Logic.Reasoning.Higher.Wire.parse_emit
+#print axioms Logic.Reasoning.Higher.Wire.parse_prefix
+#print axioms Logic.Reasoning.Higher.Wire.decode_iff
+#print axioms Logic.Reasoning.Higher.Wire.checkTokens_sound
+#print axioms Logic.Reasoning.Higher.Wire.checkTokens_iff
+#print axioms Logic.Reasoning.Higher.Wire.checkText_sound
+#print axioms Logic.Reasoning.Higher.Wire.checkText_valid
+#print axioms Logic.Reasoning.Higher.Examples.steps
+#print axioms Logic.Reasoning.Higher.Examples.costeps
+#print axioms Logic.Reasoning.Higher.Examples.starts
+#print axioms Logic.Reasoning.Higher.Examples.returns
+#print axioms Logic.Reasoning.Higher.Examples.requiresZero
+#print axioms Logic.Reasoning.Higher.Examples.noOne
+#print axioms Logic.Reasoning.Higher.Examples.permitsOne
+#print axioms Logic.Reasoning.Higher.Examples.everyFunction
+#print axioms Logic.Reasoning.Higher.Examples.genericAccepted
+#print axioms Logic.Reasoning.Higher.Examples.noExchange
+
+open Lean in
+run_cmd do
+  let roots : List (Prod Name (Prod String (List Name))) := [
+    (``Logic.Reasoning.Higher.Subst.image_comp, "terms", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Subst.lift_comp, "terms", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Subst.image_rename, "terms", [``Quot.sound]),
+    (``Logic.Reasoning.Higher.Subst.push_lift, "terms", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Subst.lift_inst, "terms", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Formula.sub_id, "terms", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Formula.sub_comp, "terms", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Formula.sub_up, "terms", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Formula.sub_open, "terms", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Formula.sub_closed, "terms", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.image_conv, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.value_congr, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.apart_irrefl, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Body.congruent, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Body.mono, "model", []),
+    (``Logic.Reasoning.Higher.Body.operator, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Body.equation, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Forces.future, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Forces.congruent, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Forces.sub, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Forces.up, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Forces.openAt, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.fill_meaning, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.point_meaning, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.step_meaning, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Body.local_mono, "model", []),
+    (``Logic.Reasoning.Higher.Body.above, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Body.leastAbove, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Body.greatestAbove, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.entails_components, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.entails_iff, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Principle.valid, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Satisfies.observations, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Nominal.Exchange.term_twice, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Nominal.Exchange.term_mem, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Nominal.Exchange.fixedEnv, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Nominal.Exchange.val_twice, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Nominal.Exchange.eval, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Nominal.Exchange.apart, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Nominal.Exchange.generic, "model", [``propext]),
+    (``Logic.Reasoning.Higher.Nominal.Exchange.body, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Nominal.Exchange.step, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Nominal.Exchange.solution, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Nominal.Exchange.forces, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Nominal.oneFresh, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Nominal.sharedFresh, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Nominal.markedSupported, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Nominal.modelSupportNeeded, "model", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Derives.sub, "cut", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Inclusion.transport, "cut", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Providers.substitute, "cut", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Derives.admissible, "cut", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Derives.eliminateCuts, "cut", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Derives.law, "rules", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Derives.component, "rules", []),
+    (``Logic.Reasoning.Higher.Derives.specialize, "rules", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Derives.fold, "rules", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Derives.unfoldAt, "rules", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Derives.inductAt, "rules", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Derives.coinductAt, "rules", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Derives.soundness, "sound", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Derives.consistent, "sound", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Tree.check, "checked", [``propext]),
+    (``Logic.Reasoning.Higher.Wire.resolve, "checked", [``propext, ``Classical.choice]),
+    (``Logic.Reasoning.Higher.Wire.verify, "checked", [``propext, ``Classical.choice]),
+    (``Logic.Reasoning.Higher.Wire.checkTokens, "checked", [``propext, ``Classical.choice]),
+    (``Logic.Reasoning.Higher.Wire.readExpected, "checked", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Wire.checkText, "checked", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Tree.sound, "replay", [``propext]),
+    (``Logic.Reasoning.Higher.Tree.complete, "replay", [``propext]),
+    (``Logic.Reasoning.Higher.Tree.accepted_iff, "replay", [``propext]),
+    (``Logic.Reasoning.Higher.Wire.get_ty, "replay", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Wire.get_index, "replay", [``propext]),
+    (``Logic.Reasoning.Higher.Wire.get_term, "replay", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Wire.get_rows, "replay", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Wire.get_body, "replay", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Wire.get_block, "replay", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Wire.get_formula, "replay", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Wire.get_invariants, "replay", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Wire.get_principle, "replay", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Wire.get_claim, "replay", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Wire.get_tree, "replay", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Wire.replay_sound, "replay", [``propext, ``Classical.choice]),
+    (``Logic.Reasoning.Higher.Wire.replay_iff, "replay", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Wire.resolve_sound, "replay", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Wire.discharge, "replay", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Wire.usingRefs_sound, "replay", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Wire.extend_sound, "replay", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Wire.library_sound, "replay", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Wire.verify_sound, "replay", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Wire.verify_iff, "replay", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Wire.parse_emit, "replay", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Wire.parse_prefix, "replay", [``propext]),
+    (``Logic.Reasoning.Higher.Wire.decode_iff, "replay", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Wire.checkTokens_sound, "replay", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Wire.checkTokens_iff, "replay", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Wire.checkText_sound, "replay", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Wire.checkText_valid, "end", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Examples.steps, "end", []),
+    (``Logic.Reasoning.Higher.Examples.costeps, "end", []),
+    (``Logic.Reasoning.Higher.Examples.starts, "end", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Examples.returns, "end", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Examples.requiresZero, "end", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Examples.noOne, "end", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Examples.permitsOne, "end", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Examples.everyFunction, "end", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Examples.genericAccepted, "end", [``propext]),
+    (``Logic.Reasoning.Higher.Examples.noExchange, "end", [``propext, ``Quot.sound])]
+  let env := (<- getEnv).setExporting false
+  for (n, _, allowed) in roots do
+    for dep in (<- Lean.collectAxioms n) do
+      unless allowed.contains dep do
+        throwError "unexpected axiom {dep} in higher-order R declaration {n}"
+  let proofs := ["Logic.Reasoning.Higher.Derives", "Logic.Reasoning.Derives",
+    "Logic.Reasoning.JointDerives", "Logic.Reasoning.GeneratedDerives"]
+  let semantics := ["Logic.Reasoning.Higher.Model", "Logic.Reasoning.Higher.Forces",
+    "Logic.Reasoning.Higher.Body.operator", "Logic.Reasoning.Higher.Body.solution",
+    "Logic.Reasoning.Higher.Principle.valid", "Logic.Reasoning.Higher.Derives.soundness"]
+  for group in ["terms", "model", "cut", "rules", "sound", "checked", "replay", "end"] do
+    let mut pending := (roots.filter (fun r => r.2.1 == group)).map Prod.fst
+    let mut seen : NameSet := {}
+    while !pending.isEmpty do
+      let n := pending.head!
+      pending := pending.tail!
+      if seen.contains n then continue
+      seen := seen.insert n
+      let s := n.toString
+      if s.startsWith "Logic." && !(s.startsWith "Logic.Reasoning.") then
+        throwError "SL dependency in higher-order R {group} at {s}"
+      if ["terms", "model", "checked"].contains group &&
+          proofs.any (fun pre => s.startsWith pre) then
+        throwError "derivability dependency in higher-order R {group} at {s}"
+      if ["terms", "cut", "rules", "checked", "replay"].contains group &&
+          semantics.any (fun pre => s.startsWith pre) then
+        throwError "semantic dependency in higher-order R {group} at {s}"
+      if ["sound", "model", "checked"].contains group &&
+          (s.startsWith "Logic.Reasoning.Higher.Providers" || s.endsWith ".eliminateCuts") then
+        throwError "cut dependency in higher-order R {group} at {s}"
+      let some info := env.find? n | throwError "missing constant {n}"
+      pending := info.type.getUsedConstants.toList ++ pending
+      if let .inductInfo data := info then pending := data.ctors ++ pending
+      if let some value := info.value? (allowOpaque := true) then
+        pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {roots.length} higher-order R axiom bounds and dependency groups."
+
+-- Propositional SL inside higher-order R.
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.bound_iff
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.derivableR_iff
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.derivable_iff
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.encodeProof
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.exact_iff
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.qAppend
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.qMode
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.qPerm
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.qReuse
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.withinR_iff
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.evalCost
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.extra
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.ordinary
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.standardClosed
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.branch_eq
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.jointPermIff
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.keyFormula_inj
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.keys_cons
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.keys_nil
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.listTerm_eval
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.permTransfer
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.reflectPerm
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.treePerm
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.Exact.branch
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.Exact.step
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.context_round
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.formula_round
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.mode_round
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.referenceClosed
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.to_from
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.replayDerivable
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.replayLoose
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.replayMerge
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.replayTensor
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.replayWithin
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.replay_iff
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.budget_iff
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.costValue
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.eval_num
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.eval_quote
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.input_iff
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.liftCore
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.loads
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.loadsCat
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.loose_iff
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.output_iff
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.sharedCost_value
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.shared_iff
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.split_iff
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.values
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.witness
+#print axioms Logic.Reasoning.GeneratedBridge.checkerTransfer
+#print axioms Logic.Reasoning.GeneratedBridge.contextTransfer
+#print axioms Logic.Reasoning.GeneratedBridge.fields_inj
+#print axioms Logic.Reasoning.GeneratedBridge.higher_iff
+#print axioms Logic.Reasoning.GeneratedBridge.joint_iff
+#print axioms Logic.Reasoning.GeneratedBridge.pack_inj
+#print axioms Logic.Reasoning.GeneratedBridge.term_eval
+#print axioms Logic.Reasoning.GeneratedBridge.transfer
+#print axioms Logic.Reasoning.Higher.Horn.Closed
+#print axioms Logic.Reasoning.Higher.Horn.ask
+#print axioms Logic.Reasoning.Higher.Horn.block
+#print axioms Logic.Reasoning.Higher.Horn.encode
+#print axioms Logic.Reasoning.Higher.Horn.query
+#print axioms Logic.Reasoning.Higher.Horn.Clause
+#print axioms Logic.Reasoning.Higher.Horn.Pattern
+#print axioms Logic.Reasoning.Higher.Horn.Pattern.map
+#print axioms Logic.Reasoning.Higher.Horn.image_encode
+#print axioms Logic.Reasoning.Higher.Horn.map_pattern
+#print axioms Logic.Reasoning.Higher.Horn.map_raise
+#print axioms Logic.Reasoning.Higher.Horn.encode_injective
+#print axioms Logic.Reasoning.Higher.Horn.exact_iff
+#print axioms Logic.Reasoning.Higher.Horn.invariantClosed
+#print axioms Logic.Reasoning.Higher.Horn.read_encode
+#print axioms Logic.Reasoning.Higher.Horn.reflect
+#print axioms Logic.Reasoning.Higher.Horn.sound
+#print axioms Logic.Reasoning.Higher.Horn.Clause.restrict
+#print axioms Logic.Reasoning.Higher.Horn.groundRules
+#print axioms Logic.Reasoning.Higher.Horn.rules
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.count_num
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.read_context
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.read_formula
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.read_mode
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.appendIntro
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.contextIntro
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.factsClosed
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.formulaIntro
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.inductionRule
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.leIntro
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.maxIntro
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.modeIntro
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.natIntro
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.outer_iff
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.permIntro
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.perm_iff
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.reuseIntro
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.reuse_iff
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.extended
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.steps
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.Local
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.Local.build
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.local_iff
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.noFreeCut
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.rejectStamp
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.stamped
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.laws_iff
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.rules
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.boxedLists
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.atOpen
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.eqBack
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.instSub
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.listInduction
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.rewriteAt
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.mergeClaim
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.consAt
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.consInvariant
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.invariant_at
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.mergeIn
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.mergeProof
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.nilInvariant
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.raiseSix
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.shiftInvariant
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.specializeMerge
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.upCons
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.program
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.loose
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.looseTensorClaim
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.sharedTensorClaim
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.combine
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.combineLoose
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.hide
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.looseOpen
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.looseTensor
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.openUp
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.sharedTensor
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.shiftLoose
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.tensorOpen
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.Statement
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.Statement.changeArgs
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.Statement.giveEx
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.Statement.openEx
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.Statement.opened
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.Statement.sub_run
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.Statement.useAll
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.groundSteps
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.operations
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.steps_iff
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.Steps.cross
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.Steps.empty
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.Steps.more
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.Steps.move
+#print axioms Logic.Reasoning.Specification.Propositional.Internal.Steps.share
+
+open Lean in
+run_cmd do
+  let roots : List (Prod Name (Prod String (List Name))) := [
+    (``Logic.Reasoning.Specification.Propositional.Internal.bound_iff, "adequacy", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.derivableR_iff, "adequacy", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.derivable_iff, "adequacy", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.encodeProof, "adequacy", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.exact_iff, "adequacy", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.qAppend, "adequacy", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.qMode, "adequacy", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.qPerm, "adequacy", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.qReuse, "adequacy", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.withinR_iff, "adequacy", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.evalCost, "adequacy", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.extra, "adequacy", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.ordinary, "adequacy", [``propext, ``Classical.choice]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.standardClosed, "adequacy", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.PermutationTheory.branch_eq, "generated", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.PermutationTheory.jointPermIff, "generated", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.PermutationTheory.keyFormula_inj, "generated", []),
+    (``Logic.Reasoning.Specification.Propositional.PermutationTheory.keys_cons, "generated", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.PermutationTheory.keys_nil, "generated", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.PermutationTheory.listTerm_eval, "generated", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.PermutationTheory.permTransfer, "generated", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.PermutationTheory.reflectPerm, "generated", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.PermutationTheory.treePerm, "generated", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.Exact.branch, "adequacy", []),
+    (``Logic.Reasoning.Specification.Propositional.Internal.Exact.step, "adequacy", []),
+    (``Logic.Reasoning.Specification.Propositional.Internal.context_round, "adequacy", [``propext, ``Classical.choice]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.formula_round, "adequacy", [``propext, ``Classical.choice]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.mode_round, "adequacy", []),
+    (``Logic.Reasoning.Specification.Propositional.Internal.referenceClosed, "adequacy", [``propext, ``Classical.choice]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.to_from, "adequacy", [``propext]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.replayDerivable, "wire", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.replayLoose, "wire", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.replayMerge, "wire", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.replayTensor, "wire", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.replayWithin, "wire", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.replay_iff, "wire", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.budget_iff, "adequacy", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.costValue, "adequacy", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.eval_num, "adequacy", [``propext, ``Classical.choice]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.eval_quote, "adequacy", [``propext, ``Classical.choice]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.input_iff, "adequacy", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.liftCore, "adequacy", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.loads, "adequacy", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.loadsCat, "adequacy", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.loose_iff, "adequacy", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.output_iff, "adequacy", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.sharedCost_value, "adequacy", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.shared_iff, "adequacy", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.split_iff, "adequacy", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.values, "adequacy", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.witness, "adequacy", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.GeneratedBridge.checkerTransfer, "generated", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.GeneratedBridge.contextTransfer, "generated", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.GeneratedBridge.fields_inj, "generated", []),
+    (``Logic.Reasoning.GeneratedBridge.higher_iff, "generated", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.GeneratedBridge.joint_iff, "generated", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.GeneratedBridge.pack_inj, "generated", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.GeneratedBridge.term_eval, "generated", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.GeneratedBridge.transfer, "generated", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Horn.Closed, "syntax", [``propext]),
+    (``Logic.Reasoning.Higher.Horn.ask, "syntax", [``propext]),
+    (``Logic.Reasoning.Higher.Horn.block, "syntax", [``propext]),
+    (``Logic.Reasoning.Higher.Horn.encode, "syntax", []),
+    (``Logic.Reasoning.Higher.Horn.query, "syntax", [``propext]),
+    (``Logic.Reasoning.Higher.Horn.Clause, "syntax", []),
+    (``Logic.Reasoning.Higher.Horn.Pattern, "syntax", []),
+    (``Logic.Reasoning.Higher.Horn.Pattern.map, "internal", []),
+    (``Logic.Reasoning.Higher.Horn.image_encode, "internal", []),
+    (``Logic.Reasoning.Higher.Horn.map_pattern, "internal", []),
+    (``Logic.Reasoning.Higher.Horn.map_raise, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Horn.encode_injective, "reflection", []),
+    (``Logic.Reasoning.Higher.Horn.exact_iff, "reflection", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Horn.invariantClosed, "reflection", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Horn.read_encode, "reflection", []),
+    (``Logic.Reasoning.Higher.Horn.reflect, "reflection", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Horn.sound, "reflection", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Horn.Clause.restrict, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Horn.groundRules, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Higher.Horn.rules, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.count_num, "internal", []),
+    (``Logic.Reasoning.Specification.Propositional.Internal.read_context, "internal", [``propext, ``Classical.choice]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.read_formula, "internal", [``propext, ``Classical.choice]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.read_mode, "internal", []),
+    (``Logic.Reasoning.Specification.Propositional.Internal.appendIntro, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.contextIntro, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.factsClosed, "reflection", [``propext, ``Classical.choice]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.formulaIntro, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.inductionRule, "reflection", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.leIntro, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.maxIntro, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.modeIntro, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.natIntro, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.outer_iff, "reflection", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.permIntro, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.perm_iff, "reflection", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.reuseIntro, "internal", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.reuse_iff, "reflection", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.extended, "syntax", [``propext]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.steps, "syntax", [``propext]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.Local, "reflection", [``propext]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.Local.build, "reflection", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.local_iff, "reflection", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.noFreeCut, "reflection", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.rejectStamp, "reflection", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.stamped, "reflection", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.laws_iff, "internal", [``propext]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.rules, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.boxedLists, "syntax", [``propext]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.atOpen, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.eqBack, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.instSub, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.listInduction, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.rewriteAt, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.mergeClaim, "syntax", [``propext]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.consAt, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.consInvariant, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.invariant_at, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.mergeIn, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.mergeProof, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.nilInvariant, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.raiseSix, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.shiftInvariant, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.specializeMerge, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.upCons, "internal", []),
+    (``Logic.Reasoning.Specification.Propositional.Internal.program, "syntax", [``propext]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.loose, "syntax", [``propext]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.looseTensorClaim, "syntax", [``propext]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.sharedTensorClaim, "syntax", [``propext]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.combine, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.combineLoose, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.hide, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.looseOpen, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.looseTensor, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.openUp, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.sharedTensor, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.shiftLoose, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.tensorOpen, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.Statement, "syntax", []),
+    (``Logic.Reasoning.Specification.Propositional.Internal.Statement.changeArgs, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.Statement.giveEx, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.Statement.openEx, "internal", [``propext]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.Statement.opened, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.Statement.sub_run, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.Statement.useAll, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.groundSteps, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.operations, "internal", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.steps_iff, "internal", [``propext]),
+    (``Logic.Reasoning.Specification.Propositional.Internal.Steps.cross, "internal", []),
+    (``Logic.Reasoning.Specification.Propositional.Internal.Steps.empty, "internal", []),
+    (``Logic.Reasoning.Specification.Propositional.Internal.Steps.more, "internal", []),
+    (``Logic.Reasoning.Specification.Propositional.Internal.Steps.move, "internal", []),
+    (``Logic.Reasoning.Specification.Propositional.Internal.Steps.share, "internal", [])]
+  let env := (<- getEnv).setExporting false
+  for (n, _, allowed) in roots do
+    for dep in (<- Lean.collectAxioms n) do
+      unless allowed.contains dep do
+        throwError "unexpected axiom {dep} in R bridge declaration {n}"
+  let sem := ["Logic.Reasoning.Higher.Forces", "Logic.Reasoning.Higher.Model",
+    "Logic.Reasoning.Higher.Body.operator", "Logic.Reasoning.Higher.Body.solution",
+    "Logic.Reasoning.Higher.Derives.soundness", "Logic.Reasoning.Higher.Horn.sound",
+    "Logic.Reasoning.Higher.Horn.reflect", "Logic.Reasoning.JointDerives.soundness"]
+  let rules := ["Logic.Reasoning.Higher.Derives", "Logic.Reasoning.JointDerives"]
+  let internalPrefix := "Logic.Reasoning.Specification.Propositional.Internal."
+  for group in ["syntax", "internal", "reflection", "generated", "adequacy", "wire"] do
+    let mut pending := (roots.filter (fun r => r.2.1 == group)).map Prod.fst
+    let mut seen : NameSet := {}
+    while !pending.isEmpty do
+      let n := pending.head!
+      pending := pending.tail!
+      if seen.contains n then continue
+      seen := seen.insert n
+      let s := n.toString
+      if !["adequacy", "wire"].contains group && s.startsWith "Logic." &&
+          !(s.startsWith "Logic.Reasoning.") then
+        throwError "SL dependency in {group} at {s}"
+      if group == "syntax" && rules.any (fun pre => s.startsWith pre) then
+        throwError "proof dependency in data grammar at {s}"
+      if ["syntax", "internal"].contains group && sem.any (fun pre => s.startsWith pre) then
+        throwError "semantic dependency in {group} at {s}"
+      if s.endsWith ".eliminateCuts" || s.endsWith ".cutElimination" ||
+          (group != "wire" && (s.endsWith ".admissible" ||
+            s.startsWith "Logic.Reasoning.Higher.Providers")) ||
+          s.startsWith "Logic.Metatheory." ||
+          s == "Logic.Certificate.CutElimination.Within.sharedTensor" then
+        throwError "cut or external tensor theorem in {group} at {s}"
+      if ["adequacy", "reflection"].contains group &&
+          ["mergeProof", "mergeIn", "sharedTensor", "looseTensor", "Steps.share"].any
+            (fun suffix => s == internalPrefix ++ suffix) then
+        throwError "internal tensor theorem in correspondence at {s}"
+      let some info := env.find? n | throwError "missing constant {n}"
+      pending := info.type.getUsedConstants.toList ++ pending
+      if let .inductInfo data := info then pending := data.ctors ++ pending
+      if let some value := info.value? (allowOpaque := true) then
+        pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {roots.length} R bridge axiom bounds and dependency groups."
+
+-- Indexed quotation, direct replay and residual R obligations.
+#print axioms Logic.Reasoning.Higher.Horn.code_eq_iff
+#print axioms Logic.Reasoning.Specification.Indexed.leaf
+#print axioms Logic.Reasoning.Specification.Indexed.fork
+#print axioms Logic.Reasoning.Specification.Indexed.boxed
+#print axioms Logic.Reasoning.Specification.Indexed.pureTest
+#print axioms Logic.Reasoning.Specification.Indexed.reuseProgram
+#print axioms Logic.Reasoning.Specification.Indexed.Reuse
+#print axioms Logic.Reasoning.Specification.Indexed.closedReuse
+#print axioms Logic.Reasoning.Specification.Indexed.reuse_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.fit
+#print axioms Logic.Reasoning.Adequacy.Quantified.putMixed
+#print axioms Logic.Reasoning.Adequacy.Quantified.getMixed
+#print axioms Logic.Reasoning.Adequacy.Quantified.mixedRoundTrip
+#print axioms Logic.Reasoning.Adequacy.Quantified.Claim
+#print axioms Logic.Reasoning.Adequacy.Quantified.putMode
+#print axioms Logic.Reasoning.Adequacy.Quantified.getMode
+#print axioms Logic.Reasoning.Adequacy.Quantified.putClaim
+#print axioms Logic.Reasoning.Adequacy.Quantified.getClaim
+#print axioms Logic.Reasoning.Adequacy.Quantified.claimRoundTrip
+#print axioms Logic.Reasoning.Adequacy.Quantified.toRaw
+#print axioms Logic.Reasoning.Adequacy.Quantified.fromRaw
+#print axioms Logic.Reasoning.Adequacy.Quantified.rawRoundTrip
+#print axioms Logic.Reasoning.Adequacy.Quantified.tokens
+#print axioms Logic.Reasoning.Adequacy.Quantified.unpack
+#print axioms Logic.Reasoning.Adequacy.Quantified.unpack_tokens
+#print axioms Logic.Reasoning.Adequacy.Quantified.unpack_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Provable
+#print axioms Logic.Reasoning.Adequacy.Quantified.verify
+#print axioms Logic.Reasoning.Adequacy.Quantified.checkTokens
+#print axioms Logic.Reasoning.Adequacy.Quantified.verify_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.check_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.certificate_round
+#print axioms Logic.Reasoning.Adequacy.Quantified.coverage
+#print axioms Logic.Reasoning.Adequacy.Quantified.tree
+#print axioms Logic.Reasoning.Adequacy.Quantified.recover
+#print axioms Logic.Reasoning.Adequacy.Quantified.recover_tree
+#print axioms Logic.Reasoning.Adequacy.Quantified.data
+#print axioms Logic.Reasoning.Adequacy.Quantified.quoteR
+#print axioms Logic.Reasoning.Adequacy.Quantified.read_quote
+#print axioms Logic.Reasoning.Adequacy.Quantified.literal_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.claim_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.evidence_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.reuseCons
+#print axioms Logic.Reasoning.Adequacy.Quantified.reusableInR
+#print axioms Logic.Reasoning.Adequacy.Quantified.both
+#print axioms Logic.Reasoning.Adequacy.Quantified.done
+#print axioms Logic.Reasoning.Adequacy.Quantified.done_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.sameData
+#print axioms Logic.Reasoning.Adequacy.Quantified.same_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.fact
+#print axioms Logic.Reasoning.Adequacy.Quantified.fact_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.every
+#print axioms Logic.Reasoning.Adequacy.Quantified.every_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.instances
+#print axioms Logic.Reasoning.Adequacy.Quantified.instances_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.full
+#print axioms Logic.Reasoning.Adequacy.Quantified.full_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.reusableGoal
+#print axioms Logic.Reasoning.Adequacy.Quantified.reusableGoal_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.obligations
+#print axioms Logic.Reasoning.Adequacy.Quantified.obligations_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.typed_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.goalFor
+#print axioms Logic.Reasoning.Adequacy.Quantified.goalFor_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.replay
+#print axioms Logic.Reasoning.Adequacy.Quantified.replay_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.twoCheckers
+
+
+-- Indexed raw proof reconstruction and exchange witnesses.
+#print axioms Logic.Reasoning.Specification.Indexed.Basics.program
+#print axioms Logic.Reasoning.Specification.Indexed.Basics.laws_iff
+#print axioms Logic.Reasoning.Specification.Indexed.Basics.rules
+#print axioms Logic.Reasoning.Specification.Indexed.Basics.Exchange
+#print axioms Logic.Reasoning.Specification.Indexed.Basics.Join
+#print axioms Logic.Reasoning.Specification.Indexed.Basics.Check
+#print axioms Logic.Reasoning.Specification.Indexed.Basics.closed
+#print axioms Logic.Reasoning.Specification.Indexed.Basics.joinProof
+#print axioms Logic.Reasoning.Specification.Indexed.Basics.shareProof
+#print axioms Logic.Reasoning.Specification.Indexed.Basics.exchange_iff
+#print axioms Logic.Reasoning.Specification.Indexed.Basics.checks_iff
+#print axioms Logic.Reasoning.Specification.Indexed.Basics.derivable_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Basics.data_inj
+#print axioms Logic.Reasoning.Adequacy.Quantified.Basics.uncons
+#print axioms Logic.Reasoning.Adequacy.Quantified.Basics.encodeJoin
+#print axioms Logic.Reasoning.Adequacy.Quantified.Basics.splitJoin
+#print axioms Logic.Reasoning.Adequacy.Quantified.Basics.permEncode
+#print axioms Logic.Reasoning.Adequacy.Quantified.Basics.permRecover
+#print axioms Logic.Reasoning.Adequacy.Quantified.Basics.permutation_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Basics.unTensor
+#print axioms Logic.Reasoning.Adequacy.Quantified.Basics.unLolli
+#print axioms Logic.Reasoning.Adequacy.Quantified.Basics.unConj
+#print axioms Logic.Reasoning.Adequacy.Quantified.Basics.unPlus
+#print axioms Logic.Reasoning.Adequacy.Quantified.Basics.unBox
+#print axioms Logic.Reasoning.Adequacy.Quantified.Basics.reuseData
+#print axioms Logic.Reasoning.Adequacy.Quantified.Basics.Included
+#print axioms Logic.Reasoning.Adequacy.Quantified.Basics.encodeTree
+#print axioms Logic.Reasoning.Adequacy.Quantified.Basics.includedAccepted
+#print axioms Logic.Reasoning.Adequacy.Quantified.Basics.recoverTree
+#print axioms Logic.Reasoning.Adequacy.Quantified.Basics.raw_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Basics.internal_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Basics.includedSound
+#print axioms Logic.Reasoning.Adequacy.Quantified.Basics.supported
+#print axioms Logic.Reasoning.Adequacy.Quantified.Basics.included_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Basics.checkTree_iff
+#print axioms Logic.Reasoning.Specification.Indexed.Formation.program
+#print axioms Logic.Reasoning.Specification.Indexed.Formation.core
+#print axioms Logic.Reasoning.Specification.Indexed.Formation.program_iff
+#print axioms Logic.Reasoning.Specification.Indexed.Formation.num_inj
+#print axioms Logic.Reasoning.Specification.Indexed.Formation.closed
+#print axioms Logic.Reasoning.Specification.Indexed.Formation.well_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Formation.symbols
+#print axioms Logic.Reasoning.Adequacy.Quantified.Formation.arrow_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Formation.con_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Formation.reconstruct
+#print axioms Logic.Reasoning.Adequacy.Quantified.Formation.vectorIntro
+#print axioms Logic.Reasoning.Adequacy.Quantified.Formation.introduce
+#print axioms Logic.Reasoning.Adequacy.Quantified.Formation.formed_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Formation.finite_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Formation.covered_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Formation.nullary_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Formation.noUniformTable
+
+open Lean in
+run_cmd do
+  let roots : List (Prod Name (Prod String (List Name))) := [
+    (``Logic.Reasoning.Higher.Horn.code_eq_iff, "reflection", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Indexed.leaf, "relations", []),
+    (``Logic.Reasoning.Specification.Indexed.fork, "relations", []),
+    (``Logic.Reasoning.Specification.Indexed.boxed, "relations", []),
+    (``Logic.Reasoning.Specification.Indexed.pureTest, "relations", []),
+    (``Logic.Reasoning.Specification.Indexed.reuseProgram, "relations", [``propext]),
+    (``Logic.Reasoning.Specification.Indexed.Reuse, "relations", []),
+    (``Logic.Reasoning.Specification.Indexed.closedReuse, "reflection", [``propext]),
+    (``Logic.Reasoning.Specification.Indexed.reuse_iff, "reflection", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.fit, "evaluator", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.putMixed, "evaluator", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.getMixed, "evaluator", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.mixedRoundTrip, "judgment", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Claim, "judgment", []),
+    (``Logic.Reasoning.Adequacy.Quantified.putMode, "evaluator", []),
+    (``Logic.Reasoning.Adequacy.Quantified.getMode, "evaluator", [``propext, ``Classical.choice]),
+    (``Logic.Reasoning.Adequacy.Quantified.putClaim, "evaluator", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.getClaim, "evaluator", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.claimRoundTrip, "judgment", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.toRaw, "evaluator", []),
+    (``Logic.Reasoning.Adequacy.Quantified.fromRaw, "evaluator", []),
+    (``Logic.Reasoning.Adequacy.Quantified.rawRoundTrip, "judgment", [``propext]),
+    (``Logic.Reasoning.Adequacy.Quantified.tokens, "evaluator", []),
+    (``Logic.Reasoning.Adequacy.Quantified.unpack, "evaluator", [``propext, ``Classical.choice]),
+    (``Logic.Reasoning.Adequacy.Quantified.unpack_tokens, "judgment", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.unpack_iff, "judgment", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Provable, "judgment", []),
+    (``Logic.Reasoning.Adequacy.Quantified.verify, "evaluator", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.checkTokens, "evaluator", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.verify_iff, "judgment", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.check_iff, "judgment", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.certificate_round, "judgment", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.coverage, "judgment", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.tree, "residual", []),
+    (``Logic.Reasoning.Adequacy.Quantified.recover, "residual", []),
+    (``Logic.Reasoning.Adequacy.Quantified.recover_tree, "residual", []),
+    (``Logic.Reasoning.Adequacy.Quantified.data, "residual", []),
+    (``Logic.Reasoning.Adequacy.Quantified.quoteR, "residual", []),
+    (``Logic.Reasoning.Adequacy.Quantified.read_quote, "residual", []),
+    (``Logic.Reasoning.Adequacy.Quantified.literal_iff, "residual", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.claim_iff, "residual", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.evidence_iff, "residual", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.reuseCons, "residual", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.reusableInR, "residual", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.both, "residual", []),
+    (``Logic.Reasoning.Adequacy.Quantified.done, "evaluator", []),
+    (``Logic.Reasoning.Adequacy.Quantified.done_iff, "residual", []),
+    (``Logic.Reasoning.Adequacy.Quantified.sameData, "evaluator", []),
+    (``Logic.Reasoning.Adequacy.Quantified.same_iff, "residual", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.fact, "evaluator", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.fact_iff, "residual", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.every, "evaluator", []),
+    (``Logic.Reasoning.Adequacy.Quantified.every_iff, "residual", [``propext]),
+    (``Logic.Reasoning.Adequacy.Quantified.instances, "evaluator", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.instances_iff, "residual", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.full, "evaluator", []),
+    (``Logic.Reasoning.Adequacy.Quantified.full_iff, "residual", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.reusableGoal, "evaluator", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.reusableGoal_iff, "residual", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.obligations, "evaluator", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.obligations_iff, "residual", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.typed_iff, "judgment", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.goalFor, "evaluator", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.goalFor_iff, "residual", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.replay, "evaluator", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.replay_iff, "judgment", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.twoCheckers, "judgment", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Indexed.Basics.program, "raw", [``propext]),
+    (``Logic.Reasoning.Specification.Indexed.Basics.laws_iff, "relation", [``propext]),
+    (``Logic.Reasoning.Specification.Indexed.Basics.rules, "relation", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Indexed.Basics.Exchange, "raw", []),
+    (``Logic.Reasoning.Specification.Indexed.Basics.Join, "raw", []),
+    (``Logic.Reasoning.Specification.Indexed.Basics.Check, "raw", []),
+    (``Logic.Reasoning.Specification.Indexed.Basics.closed, "relation", [``propext, ``Classical.choice]),
+    (``Logic.Reasoning.Specification.Indexed.Basics.joinProof, "relation", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Indexed.Basics.shareProof, "relation", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Indexed.Basics.exchange_iff, "relation", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Indexed.Basics.checks_iff, "relation", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Indexed.Basics.derivable_iff, "relation", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Basics.data_inj, "restore", []),
+    (``Logic.Reasoning.Adequacy.Quantified.Basics.uncons, "restore", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Basics.encodeJoin, "restore", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Basics.splitJoin, "restore", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Basics.permEncode, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Basics.permRecover, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Basics.permutation_iff, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Basics.unTensor, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Basics.unLolli, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Basics.unConj, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Basics.unPlus, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Basics.unBox, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Basics.reuseData, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Basics.Included, "restore", []),
+    (``Logic.Reasoning.Adequacy.Quantified.Basics.encodeTree, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Basics.includedAccepted, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Basics.recoverTree, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Basics.raw_iff, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Basics.internal_iff, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Basics.includedSound, "sound", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Basics.supported, "restore", [``propext, ``Classical.choice]),
+    (``Logic.Reasoning.Adequacy.Quantified.Basics.included_iff, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Basics.checkTree_iff, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Indexed.Formation.program, "raw", [``propext]),
+    (``Logic.Reasoning.Specification.Indexed.Formation.core, "raw", [``propext]),
+    (``Logic.Reasoning.Specification.Indexed.Formation.program_iff, "relation", [``propext]),
+    (``Logic.Reasoning.Specification.Indexed.Formation.num_inj, "relation", []),
+    (``Logic.Reasoning.Specification.Indexed.Formation.closed, "relation", [``propext]),
+    (``Logic.Reasoning.Specification.Indexed.Formation.well_iff, "relation", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Formation.symbols, "restore", []),
+    (``Logic.Reasoning.Adequacy.Quantified.Formation.arrow_iff, "restore", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Formation.con_iff, "restore", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Formation.reconstruct, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Formation.vectorIntro, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Formation.introduce, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Formation.formed_iff, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Formation.finite_iff, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Formation.covered_iff, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Formation.nullary_iff, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Formation.noUniformTable, "restore", [``propext, ``Classical.choice, ``Quot.sound])]
+  let env := (<- getEnv).setExporting false
+  for (n, _, allowed) in roots do
+    for dep in (<- Lean.collectAxioms n) do
+      unless allowed.contains dep do
+        throwError "unexpected axiom {dep} in quantified representation {n}"
+  let core := "Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified."
+  let adapter := "Logic.Reasoning.Adequacy.Quantified."
+  let proofs := ["Logic.Reasoning.Higher.Derives", "Logic.Reasoning.Higher.Forces",
+    core ++ "Derives", core ++ "Certificate.Tree.sound", core ++ "Certificate.complete"]
+  for group in ["relations", "reflection", "evaluator", "residual", "judgment", "raw", "relation", "restore", "sound"] do
+    let mut pending := (roots.filter (fun r => r.2.1 == group)).map Prod.fst
+    let mut seen : NameSet := {}
+    while !pending.isEmpty do
+      let n := pending.head!
+      pending := pending.tail!
+      if seen.contains n then continue
+      seen := seen.insert n
+      let s := n.toString
+      if ["relations", "reflection", "raw", "relation"].contains group &&
+          s.startsWith "Logic." && !(s.startsWith "Logic.Reasoning.") then
+        throwError "SL dependency in indexed R definitions at {s}"
+      if ["relations", "evaluator", "raw"].contains group && proofs.any (fun p => s.startsWith p) then
+        throwError "proof or model dependency in indexed data and execution at {s}"
+      if ["residual", "restore"].contains group && s.startsWith (core ++ "Derives") then
+        throwError "SL derivability in residual checker correspondence at {s}"
+      if s.startsWith (core ++ "Candidates") || s.endsWith ".eliminateCuts" ||
+          s.endsWith ".cutElimination" || s.startsWith (core ++ "Algebraic") then
+        throwError "cut or completeness dependency in indexed bridge at {s}"
+      if ["restore", "sound"].contains group &&
+          ["unpack", "checkTokens", "typed_iff", "verify", "replay", "obligations"].any
+            (fun id => s == adapter ++ id) then
+        throwError "external verdict or decoder in raw adequacy at {s}"
+      if group == "evaluator" && s.startsWith (adapter ++ "typed_iff") then
+        throwError "typed coverage theorem in executable code at {s}"
+      let some info := env.find? n | throwError "missing constant {n}"
+      pending := info.type.getUsedConstants.toList ++ pending
+      if let .inductInfo data := info then pending := data.ctors ++ pending
+      if let some value := info.value? (allowOpaque := true) then
+        pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {roots.length} indexed quotation, replay and R obligation bounds."

@@ -24,4 +24,9 @@ The [context investigation](../docs/context-shape.md) includes the checked
 quantified frame equivalence and an independent abstract transition study.
 See the [active roadmap](../docs/roadmap.md) and
 [proof record](../docs/logic-milestones.md) for priorities and checked scope.
-The specification parser remains deferred.
+[Higher-order R](../docs/higher-reasoning.md) checks simultaneous
+induction and coinduction, generic names and higher-order term proofs.
+Run `lake exe logic-check --reasoning EXPECTED.txt CERTIFICATE.txt` for
+this judgment. [Shared tensor](../docs/propositional-bridge.md) and the
+[indexed SL token adapter](../docs/indexed-replay.md) are checked.
+The specification parser and quantified SL file interface remain deferred.

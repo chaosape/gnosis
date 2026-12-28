@@ -1,13 +1,23 @@
 # Milestone 3. Prove shared tensor inside R
 
-**Active task.** [T04](roadmap-tensor.md#t04-define-local-proof-checks-and-height)
-has a checked partial grammar. [T03.3](permutation-evidence.md#t033-adjacent-swap-and-composition)
-and [T03.4](permutation-evidence.md#t034-justify-joint-use-and-inversion)
-are checked. T03a and T03b are checked in `EvidenceSelection.lean`.
-The finite joint theory has 16 definitions: four permutation passes, four
-branch projections, append, length and six selection or partition
-projections. Common-prefix, common-suffix, rotation, exact selection and
-ordered partitions are derived inside R. T04 is partial. T05-T14 are open.
+**Exit criteria checked in higher-order R.** The
+[proof and correspondence guide](propositional-bridge.md) maps the
+checked declarations to these goals. T01-T04 record the earlier
+first-order route. T05-T14 use positive relations in R19. The following
+checklist preserves the design constraints and original proof plan.
+
+| Goal | Checked evidence |
+| --- | --- |
+| T02-T03 | `outer_iff`, `reuse_iff`, `perm_iff`, `shared_iff`, `split_iff`, `permTransfer` |
+| T05-T06 | `local_iff`, `encodeProof`, `referenceClosed`, `exact_iff` |
+| T07-T09 | `withinR_iff`, `derivableR_iff` |
+| T10-T11 | Open expression laws, `listInduction`, `mergeProof`, `sharedCost_value` |
+| T12 | `sharedTensor`, `looseTensor`, `input_iff`, `output_iff`, `loose_iff` |
+| T13-T14 | `Internal.Regression`, token coverage and transitive checks in `Tests/Axioms.lean` |
+
+The open proof uses symbolic costs and permutations. It needs only the
+equations used by the proof, so a general arithmetic library and a
+translation of every R12 function remain separate work.
 
 ## T01. Fix the interfaces
 
@@ -67,12 +77,10 @@ Lean classification. Only `[!p,!p]` is reusable among those examples.
 **T02 operations.** The shared signature includes checked append,
 length, selection and partition definitions. `contextFamily` has ten
 entries with a shared realization. `evidenceFamily` extends it to 16
-entries. The six projection equations still need a shared realization. Membership and exact selection have internal R
-formulas. Outer bang recognition and list reuse still need their own
-internal definitions.
-Use a staged signature embedding or prove quotation transport when adding
-symbols. Recheck agreement on the examples below. Do this before marking
-the dependent T03 laws complete.
+entries with the shared realization `evidenceJoint`. Membership and
+exact selection have internal R
+formulas. The R19 program now checks outer bang and reuse.
+All five classification tests below are in the regression suite.
 
 1. Give R data constructors for `Mode`, atom labels, all formula
    constructors and finite contexts. Give each constructor a unique tag
@@ -226,12 +234,20 @@ mode, context and conclusion. `Laws.lean` derives identity and tensor
 verdict equations and all three height equations in R. Regressions
 exercise concrete model instances, including a malformed child.
 
-**Next.** Derive identity `Bound` inside R. Prove the projection,
-singleton comparison and addition equations it needs, then use the
-identity tree and zero slack as witnesses. Do the same for tensor right,
-with a bound on the maximum of both heights. The T03 and T04 signatures
-are separate. Justify transport or unify their data before reusing T03
-laws. No correspondence with SL follows from the model tests.
+**Witness bounds checked.** [Bounds.lean](../logic/Logic/Reasoning/Specification/Propositional/ProofCheck/Bounds.lean)
+derives reflexivity of the label, mode, formula and context comparisons
+by one R induction. The atom case uses label reflexivity and the cons
+case uses both the head and tail hypotheses. `labelAddZero` uses a
+second induction. `boundIntro` and `exactBound` introduce the tree and
+slack witnesses. `identityBound` works for arbitrary open formulas and
+either mode. `tensorBound` uses two valid child trees with exact heights
+i and j and gives the ordered concatenation at 1 + max(i,j).
+`tensorChildren` derives both child verdicts from one successful parent
+check. `malformedClash` rules out a malformed child on either side.
+
+The T04 results are introduction lemmas from supplied trees. T05 uses
+one new relational program to cover all tags. The old signatures stay
+separate. See the [transfer boundary](propositional-bridge.md#earlier-generated-data).
 
 Use a finite tree whose nodes record the claimed sequent, rule tag,
 children and side data. Check exact child claims and number of premises.
@@ -350,8 +366,8 @@ cannot replace the required R formula.
 proves `liftPerm`, two-member transport to one witness and
 `liftOrderedLaw`. The last proof derives step 3 from the premise of
 step 2 for any one-slot R formula of the T03 signature. Supply the
-particular list theorem and the reuse tests below. Preserve the open
-joint realization obligation for the six projections.
+particular list theorem and the reuse tests below. The six projections
+are now covered by `evidenceJoint`.
 
 First work with a fixed list predicate `P`. The notation below is
 a recipe for declarations. It assumes no quantifier over R predicates.

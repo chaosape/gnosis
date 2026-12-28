@@ -7,6 +7,13 @@ file concern raw terms modulo the choice of bound variable names. -/
 
 namespace Logic.Reasoning.BinderTrial
 
+/-- Free binary trees for testing the code sort. These live in the
+separating interpretation only. They add no constants to the syntax. -/
+inductive Bits where
+  | tip
+  | pair (l r : Bits)
+  deriving DecidableEq, Repr
+
 inductive Ty where
   | name
   | obj

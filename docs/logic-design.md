@@ -12,12 +12,12 @@ and a logical frame result using a nullary predicate binder.
 
 The [R18 investigation](reasoning-binders.md) checks that context
 lifting and trace invariants can use proof schemas in the existing
-first-order R extensions. The proposed next binding experiment uses
-simply typed syntax, conversion and generic names, with no quantification
-over R propositions. Generic agreement at fresh names determines a
+first-order R extensions. [R19](higher-reasoning.md) now checks a separate
+judgment with simply typed syntax, conversion, generic names, simultaneous
+least and greatest definitions, and no quantification over R propositions. Generic agreement at fresh names determines a
 syntactic function modulo beta and eta. A checked pair of R models
 shows why finite support alone cannot justify that conclusion for all
-function domains. R's primitive rules remain unchanged.
+function domains. The first-order R judgment remains unchanged.
 
 Typed scoped data, reasoning propositions and specification resources
 now have an ordered nonrecursive declaration checker. Expansion preserves
@@ -35,10 +35,13 @@ admitted grammar supports one structural recursive function at a time and
 helper calls with a decreasing shared rank. The [constructor clash](roadmap-reasoning.md#r12-admit-terminating-definitions)
 shows why a terminating body still needs a compatible interpretation.
 Arbitrary mutual recursion and
-nonstructural recursion remain outside it. Define specification derivability
-inside the reasoning logic after that definition theory is justified. Prove
-two-way adequacy against the existing Lean reference. This remains a planned
-proof obligation. Keep
+nonstructural recursion remain outside it. [Propositional correspondence](propositional-bridge.md)
+now uses finite positive clauses in higher-order R.
+For [quantified evidence](indexed-replay.md), the SL decoder enforces
+indices. R can prove the remaining obligations exactly when that typed
+tree passes. An independent R definition already quantifies over raw
+witnesses for all twenty cut-free propositional rule tags. Extending
+this to arbitrary quantified SL evidence remains open. Keep
 [transferred results and internal proofs](two-level-logic.md#what-we-can-reuse)
 distinct. The checked calculi described below remain the reference.
 
@@ -88,7 +91,13 @@ and one equality between trees of intermediate comparisons. All four
 functions use the existing single-argument structural recursion check.
 The [proof record](permutation-evidence.md) distinguishes the exact
 model interpretation from the R derivations under explicit equations.
-Joint use of equations and induction remains open.
+The joint theory now supports induction with all sixteen equations in
+one realized model. [T04](roadmap-tensor.md#t04-define-local-proof-checks-and-height)
+separately proves the height bounds for identity and tensor right from
+actual trees in R. Closed constructor equality and permutation transport
+are checked. The complete proof uses one R19 theory. Its clauses pair
+resource lists with explicit height expressions. The closed proofs use
+induction on a reusable zone of boxed occurrences, including repeats.
 
 In the proposed notation `G ; D |- F`, `G` contains linear occurrences
 and `D` contains finitely many reusable assumptions. A tensor split

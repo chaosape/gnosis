@@ -498,7 +498,7 @@
   T01 fixes the three product boundaries in `docs/tensor-interface.md`.
   T02 supplies the typed propositional data, checked quotation and
   evaluation, representation of every carrier value, and the explicit
-  reusable-context classification in Lean. Internal reuse remains open. Follow `docs/roadmap-tensor.md` in order.
+  reusable-context classification in Lean. R19 now checks the reuse tests.
 - T03 has a checked Lean comparison layer in
   `Specification/Propositional/PermutationWitness.lean` and
   `Selection.lean`. It proves finite permutation evidence equivalent to
@@ -510,9 +510,34 @@
   the intended model. `empty_example` and `keep_law` are ordinary R proofs
   with explicit equation premises. Every premise has its own R12 proof.
   Joint discharge, induction and internal T03 laws are now checked.
-  A joint realization exists for ten context definitions. The six
-  additional selection and partition projections still need agreement
-  with their evaluator. See `docs/permutation-evidence.md`.
+  All sixteen context definitions, including the selection and partition
+  projections, share one realization. See `docs/permutation-evidence.md`.
+  T04 has a separate 28-operation model and checked identity and tensor
+  bounds from actual witnesses. The full propositional encoding uses
+  higher-order R. See `docs/propositional-bridge.md`. Keep the internal
+  merge and tensor derivations independent of SL, semantics, external
+  correspondence and cut results. Preserve both directions of exact
+  height and sequent correspondence. Keep generated tree equality and
+  permutation transport distinct from general conservativity.
+- R19 in `Reasoning/Higher/` has higher-order terms, generic names and
+  strictly positive simultaneous inductive and coinductive predicates.
+  Its proof checker is separate from the generated-data judgment above.
+  The one-fresh-name theorem uses supported models. See
+  `docs/higher-reasoning.md` for the precise boundaries.
+- Quantified token replay and residual R obligations are in
+  `Reasoning/Adequacy/Quantified/`. Keep the signature explicit. The SL
+  decoder enforces indices. The residual compiler must remain independent
+  of the SL verdict. Preserve canonical re-encoding checks. Do not report
+  a Lean existential over typed trees as quantification inside R.
+  `Specification/Indexed/Basics.lean` and `Adequacy/Quantified/Basics.lean`
+  check raw P1-P4 evidence separately, including existential witnesses
+  in R. Preserve exact tree reconstruction at arbitrary mixed histories.
+  Keep this result distinct from unrestricted quantified correspondence.
+  The two `Formation.lean` files use a finite selection of identifiers
+  with arities taken from the supplied signature. The existential in
+  `finite_iff` is in Lean. Preserve the exact vector check, including
+  the terminator, and the scope of `noUniformTable`.
+  See `docs/indexed-replay.md`.
 
 ## Lean standards
 

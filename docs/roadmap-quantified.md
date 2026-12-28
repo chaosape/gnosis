@@ -1,8 +1,28 @@
 # Milestone 4. Extend correspondence to the quantified core
 
-**Start after T14.** No Q task is checked yet. This is the work to
-represent the [existing calculus](quantified-core.md) in R. The Lean
-calculus itself already has all 37 inference rules.
+**T14 is checked.** The [indexed replay adapter](indexed-replay.md)
+now quotes complete claims, mixed histories and typed evidence in R.
+It decodes independent natural-number streams at a supplied signature.
+Every rule is covered by direct SL replay and by the R obligations
+left after typed decoding. `reusableInR` is an independent R definition
+and equivalence for arbitrary quoted indexed contexts.
+
+**P1-P4 checked.** [Raw proof reconstruction](indexed-replay.md#internal-proof-reconstruction-for-p1-p4)
+covers all twenty cut-free propositional rules on arbitrary indexed
+formulas. The R program hides the witness internally. For each
+supported tree, including repeated occurrences and pure assumptions,
+`checkTree_iff` relates actual R proof existence to the typed verdict.
+
+**Q03 type formation checked.** [Finite arity tables](indexed-replay.md#forming-types-against-a-supplied-signature)
+suffice for each individual SL type. A single finite table cannot
+represent every possible arity function for all future type queries.
+
+**Next proof.** Reconstruct a typed variable from its position in the
+quoted scope. Then check constant instantiation, application and
+abstraction. P5 needs formation of the entire hidden cut formula.
+Keep the typed decoder as an independent comparison. In particular,
+`typed_iff` quantifies over well-typed evidence in Lean. Q09 requires
+quantification over evidence inside R for the entire grammar.
 
 ## Reference and evidence
 
@@ -42,14 +62,23 @@ Use the following files in
 
 ## Q01. Fix the target and representation
 
+**Checked representation.** Keep the possibly infinite signature as
+an explicit parameter. `claimRoundTrip` preserves the permission list,
+mode, both scopes, the ordered history and the whole sequent. The
+existing witness codecs represent all fixed leaves. The tests include
+a lambda referencing an older variable, distinct declaration orders,
+a shared generic block and predicate instantiation at a quantified
+type. The R tree representation supports literal equality. Further
+work is required to justify native raising and binder actions.
+
 Apply the [R18 adoption tests](reasoning-binders.md#adoption-tests).
-Compare explicit syntax codes with an isolated native-binder prototype
+Compare explicit syntax codes with the separate [R19 judgment](higher-reasoning.md)
 on Q03-Q06. Test a typed operation that captures an older variable,
 a witness under another binder and a block sharing one name across
 resources. If the prototype cannot preserve these, continue with the
 explicit route. Record which obligations require a primitive rule.
-Neither the R18 syntax quotient nor its generic agreement relation
-provides a derivability judgment or the correspondence below.
+R19 has its own derivability judgment and checker. The correspondence
+below still requires proofs in both directions.
 
 Use the following statement schematically. All indices must be preserved.
 
@@ -74,6 +103,9 @@ certificates.
 
 ## Q02. Revalidate the propositional cases
 
+The raw equivalences for P1-P4 are checked. P5 and the uniform R
+inversion lemma with a height parameter are still open.
+
 1. Derive a height-aware inversion lemma inside R for the top rule of
    a selected proof tree. Include exchange and same-goal structural
    cases. Do not assume that a tensor goal must end with tensor right.
@@ -85,6 +117,15 @@ certificates.
    before their derivation rules become available.
 
 ## Q03. Encode typed terms and histories
+
+The two `Formation.lean` files cover the closed types that index
+SL terms, including arbitrary finite constructor arities. Preserve
+`formed_iff` on raw inputs and the external signature parameter.
+`noUniformTable` rules out encoding arbitrary arity functions once as
+tokens. For constants, select identifiers and read their type schemes
+from the same supplied signature. Check the number of type arguments,
+substitution into each parameter position and the exact output type.
+Do not confuse a closed type with an open scheme.
 
 1. Represent types, term variables, functions, application and
    abstraction. Reject wrong domains, malformed arities and escaping
@@ -174,19 +215,27 @@ Use the same inventory for the standalone decoder in milestone 5a.
 Track representation and external replay separately. Fill cells with
 checked declaration names or links when proved.
 
-| Row | Exact reference constructors | Count | In R | External replay |
+The internal column tracks a derivation over raw indices.
+P1-P4 use `Basics.internal_iff` and `Basics.raw_iff` in
+[Basics.lean](../logic/Logic/Reasoning/Adequacy/Quantified/Basics.lean). Every row
+also has the separate `obligations_iff` result for typed inputs.
+The external column refers to `check_iff` and `coverage` in
+[Replay.lean](../logic/Logic/Reasoning/Adequacy/Quantified/Replay.lean).
+The signature must be supplied. General file input is still planned.
+
+| Row | Exact reference constructors | Count | Internal indices | Token replay |
 | --- | --- | ---: | --- | --- |
-| P1 | `id`, `exchange`, `oneR`, `oneL` | 4 | open | open |
-| P2 | `tensorR`, `tensorL`, `lolliR`, `lolliL` | 4 | open | open |
-| P3 | `withR`, `withL1`, `withL2`, `plusR1`, `plusR2`, `plusL`, `topR`, `zeroL` | 8 | open | open |
-| P4 | `promote`, `derelict`, `weaken`, `contract` | 4 | open | open |
-| P5 | `cut` | 1 | open | open |
-| U | `allR`, `allL`, `exR`, `exL` | 4 | open | open |
-| V | `allPredR`, `allPredL`, `exPredR`, `exPredL` | 4 | open | open |
-| N | `blockR`, `blockL` | 2 | open | open |
-| F1 | `factR`, `factL`, `contractFact` | 3 | open | open |
-| F2 | `facts`, `absurdFacts` | 2 | open | open |
-| F3 | `rewrite` | 1 | open | open |
+| P1 | `id`, `exchange`, `oneR`, `oneL` | 4 | checked | checked |
+| P2 | `tensorR`, `tensorL`, `lolliR`, `lolliL` | 4 | checked | checked |
+| P3 | `withR`, `withL1`, `withL2`, `plusR1`, `plusR2`, `plusL`, `topR`, `zeroL` | 8 | checked | checked |
+| P4 | `promote`, `derelict`, `weaken`, `contract` | 4 | checked | checked |
+| P5 | `cut` | 1 | open | checked |
+| U | `allR`, `allL`, `exR`, `exL` | 4 | open | checked |
+| V | `allPredR`, `allPredL`, `exPredR`, `exPredL` | 4 | open | checked |
+| N | `blockR`, `blockL` | 2 | open | checked |
+| F1 | `factR`, `factL`, `contractFact` | 3 | open | checked |
+| F2 | `facts`, `absurdFacts` | 2 | open | checked |
+| F3 | `rewrite` | 1 | open | checked |
 
 Check the inventory against the Lean inductive type by exhaustive
 cases. Verify P5 only in full mode and give a rejection test in free

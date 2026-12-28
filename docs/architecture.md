@@ -18,10 +18,10 @@ calculus is to let authors state, prove and replay such claims in Gnosis.
 | Part | Responsibility | Status |
 | --- | --- | --- |
 | Linear specification logic | Resource assertions, linear sequents and admissible definitions | Typed rules, semantics, metatheory and certificates checked in Lean |
-| Intuitionistic reasoning logic | Quantify over syntax, contexts, evidence, configurations and runs | Typed core, independent soundness, nonrecursive declaration checking and a separate generated-data induction extension checked in Lean. The extension needs `DataRealization` for soundness. Internal specification derivability and the shared tensor target remain open |
+| Intuitionistic reasoning logic | Quantify over syntax, contexts, evidence, configurations and runs | Generated-data induction and finite recursive theories use explicit realizations. [Higher-order R](higher-reasoning.md) separately checks typed binders, generic names, mutual induction and coinduction. [Shared tensor](propositional-bridge.md) uses positive relations in higher-order R |
 | Operational theories | Define Language and API steps in the specification logic | Planned. Require interpretation, operational adequacy and proofs of locality |
-| Lean | Check both calculi and the correspondence between them | Existing specification reference, proof heights and abstract transition experiments. Two-way correspondence remains open |
-| Prover | Construct proofs interactively and check submitted evidence independently | Typed linear checkers are in Logic. General external replay and interactive tooling are planned |
+| Lean | Check both calculi and the correspondence between them | Existing specification reference, proof heights and abstract transition experiments. Propositional correspondence is checked. Quantified correspondence remains open |
+| Prover | Construct proofs interactively and check submitted evidence independently | Logic checks propositional and first-order SL files and higher-order R files. [Quantified SL tokens](indexed-replay.md) are checked at a supplied signature. File replay and interactive tooling are planned |
 
 The linear checker can validate a particular sequent directly. To reason
 about that judgment, represent its syntax and proof conditions inside
@@ -339,8 +339,9 @@ checked; raw nominal input and an interactive frontend remain open.
   for both levels. Logic supplies verified typed checkers, including the
   [full quantified core](quantified-certificates.md). The existing
   `logic-check` file interface accepts propositional and first-order
-  proofs. Validate external quantified input, add checked reasoning
-  evidence and exact theorem application, then build tactics on top.
+  SL proofs and higher-order R proofs with typed references. Extend
+  external replay to quantified SL and the tensor theory. Check the
+  correspondence needed for theorem application across levels.
 - **Language** owns syntax, typing and its operational theory defined in Logic.
   The theory uses the proposed common execution/API framework; its interpretation
   and adequacy must be justified in Lean. The language plan

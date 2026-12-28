@@ -9,9 +9,10 @@ R judgment before changing the production rules. Use open syntax with
 checked conversion as the reference domain for binding operations.
 Do not add quantification over types containing reasoning propositions.
 
-This is a design recommendation. The checked results are two proof
+[R19](higher-reasoning.md) implements the separate judgment and checker.
+The rest of this page records the original R18 investigation. The checked results are two proof
 constructions in existing R judgments and isolated Lean experiments.
-There is no new R quantifier, declaration mechanism or checker rule.
+R18 itself added no R quantifier, declaration mechanism or checker rule.
 
 | Expression | Intended meaning | Status |
 | --- | --- | --- |
@@ -187,6 +188,11 @@ precedent. Formula-local renamings alone do not justify SL block transport.
 
 ### Proposed R rules
 
+This was the R18 design. [R19](higher-reasoning.md) uses a finite list
+of freshness observations under a common binder. Its cut proof substitutes
+hypotheses. The introduction and elimination reduction discussed below is
+a separate problem. Ordered SL histories remain part of Q06.
+
 Use `h` for an ordered support history, `H` for reusable assumptions
 and `up` for weakening across one new declaration. The following are
 candidate natural deduction rules for R. SL retains its separate block rules.
@@ -229,18 +235,27 @@ requires a terminal state or an available move together with the
 property at every successor. A self-loop satisfies the greatest solution
 and fails the least. A negative equation `P iff not P` has no solution.
 
-These are semantic results. Start with a checked strictly positive,
-stratified declaration grammar, with no hidden nominal constants in
-clauses. Prove monotonicity, equivariance and support for accepted
-syntax. The semantic proof quantifies over persistent relations in Lean.
-It supplies no R predicate binder, inversion rule or proof of eliminating
-cuts. Compare [stratification in G](https://arxiv.org/pdf/0908.1390#page=18)
+The R18 semantic proof quantifies over persistent relations in Lean.
+R19 adds a strictly positive declaration grammar with explicit names,
+the rules and checker, and proves monotonicity, conditional equivariance,
+support and explicit cut elimination. It supplies no R predicate
+quantifier. For more general definitions compare [stratification in G](https://arxiv.org/pdf/0908.1390#page=18)
 and [Tiu and Momigliano's reducibility method](https://arxiv.org/pdf/1009.6171#page=12)
-before designing those rules.
+before designing further rules.
 
 ## Adoption tests
 
-1. Keep T04-T14 independent of this experiment. At Q01 compare explicit
+R19 covers the isolated judgment, substitution, cofinite rules,
+strictly positive simultaneous blocks, independent metatheory and replay.
+It also checks equivariance and one fresh name for the full grammar
+under a uniform finite support condition on atomic tests. Closed generated equality,
+permutation transport, [shared tensor](propositional-bridge.md) and
+[indexed quotation](indexed-replay.md) are checked. Raising across
+mixed histories and general first-order conservativity remain open. The initial
+singleton admission test has been extended to homogeneous choices of
+least or greatest solution for a whole block.
+
+1. Keep the earlier T04 proof independent. At Q01 compare explicit
    codes and native binders on the same Q03-Q06 examples. Retain the
    explicit representation as a reference and fallback.
 2. Separate generated data from parameter sorts. Current `DataRealization`
@@ -264,8 +279,7 @@ before designing those rules.
    adoption. Re-run both proof schemas here and the T14 theorem.
 6. Admit recursive relations only after checking definitions and
    proving the derived or primitive rules, including cut and replay.
-   Keep simultaneous recursion and alternating least and greatest
-   definitions outside the first admission test.
+   Keep alternating least and greatest definitions outside R19.
 7. Require two-way correspondence with the indexed SL reference.
    A shorter notation, a successful example, or model validity alone
    cannot replace this test.

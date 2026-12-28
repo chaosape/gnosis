@@ -10,8 +10,9 @@ The [first reference theorem](#first-reference-theorem), the
 [context investigation](context-shape.md) and the independent R core are
 checked in Lean. The R core has natural-deduction rules, structural
 operations, cut elimination, Kripke semantics, soundness and consistency.
-Its internal representation of the specification judgment and its
-correspondence with that reference remain open. All surface notation here
+The [internal tensor theorem](propositional-bridge.md) and two-way
+propositional correspondence are checked. Quantified correspondence
+remains open. All surface notation here
 is schematic ASCII.
 
 ## Why two levels
@@ -121,12 +122,12 @@ annotated trees for the internal tensor proof.
 ### Which level is higher-order?
 
 SL supports higher-order terms and quantifies over predicates today.
-The checked R core is first-order with many sorts. Its formulas can
-describe finite syntax containing SL predicate binders. The
-[R18 investigation](reasoning-binders.md) recommends testing typed
-lambda terms, quantification over syntactic functions such as
-`tm -> o` and generic names in a separate R judgment. The proposal
-excludes quantification over any type containing `prop`. The checked
+The original R judgment for the tensor work is many-sorted and
+first-order. [Higher-order R](higher-reasoning.md) separately supports
+typed lambda terms, quantification at arrow types, generic names and
+mutually inductive or coinductive relations. It excludes quantification
+over any type containing `prop`. Closed generated equality, permutation
+transport and propositional correspondence are checked. The checked
 context and trace proofs accept R formulas at the level of a proof
 schema. Each instance is an R theorem with its own explicit premises.
 
@@ -423,5 +424,5 @@ environment and scheduling assumptions explicit.
   specification logic. Our exchange and height conventions need their own proof.
 - [Felty on a linear framework in Hybrid](https://drops.dagstuhl.de/storage/00lipics/lipics-vol131-fscd2019/LIPIcs.FSCD.2019.2/LIPIcs.FSCD.2019.2.pdf)
   provides a comparison for representing linear rules in an intuitionistic
-  host. The Gnosis R core is checked; its internal linear judgment and
-  correspondence remain open.
+  host. Gnosis now has a checked internal propositional judgment.
+  Quantified correspondence remains open.

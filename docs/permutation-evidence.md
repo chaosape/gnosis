@@ -1,10 +1,8 @@
 # Permutation evidence in R
 
-**T03.3, T03.4, T03a and T03b have checked derivations.** Joint
-soundness requires a shared realization. `contextJoint` supplies one for
-ten operations. The six additional projections in `evidenceFamily` have
-tree interpretations and syntactic proofs. A joint realization for all
-16 entries remains open. Common-prefix and common-suffix
+**T03.3, T03.4, T03a and T03b have checked derivations.** The
+[evidence model](../logic/Logic/Reasoning/Specification/Propositional/EvidenceModel.lean)
+realizes all 16 operations on the same generated trees. Common-prefix and common-suffix
 transport, block rotation, exact occurrence selection and ordered
 partitions are checked inside R. Selection retains the occurrence and
 its complete residual context. Partitions retain both ordered outputs.
@@ -233,6 +231,13 @@ for a partition witness. They use the generated `.selection` and
 `part` existentially quantify over those generated witnesses and require
 the projections to equal the displayed arguments. They do not use
 unordered membership to identify an occurrence.
+
+`EvidenceModel.lean` checks each projection against the strict recursive
+equations on every constructor and uses uniqueness of the R12 evaluator
+to obtain agreement on arbitrary trees. `evidenceJoint` extends the ten
+entries of `contextJoint` with these six realizations, all sharing
+`treeData`. `evidenceSoundness` and `evidenceConsistency` specialize the
+joint metatheorems to this model.
 
 `Specification/Propositional/EvidenceSelection.lean` proves the following
 free-mode R results over `evidenceFamily`:

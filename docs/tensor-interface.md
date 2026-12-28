@@ -13,8 +13,7 @@ The implementation keeps three products separate.
    formulas, modes, contexts, local checks, finite evidence and definitions
    used inside R. They must not import the existing Lean specification-logic
    theorem that is being reproduced.
-2. **Internal R proofs.** These live in a separate module such as
-   `Specification/Propositional/SharedTensor.lean`. Its theorem is a closed
+2. **Internal R proofs.** These live in `Specification/Propositional/Internal/Sharing.lean`. Its theorem is a closed
    derivation in R over the declared internal theory. Lean lemmas about R
    derivability cannot replace this proof object.
 3. **Lean adequacy and correspondence.** These live under
@@ -23,23 +22,20 @@ The implementation keeps three products separate.
    soundness. They prove that the two presentations agree. These modules are
    not dependencies of the internal definition or proof products.
 
-The separation will be enforced by narrow imports and dependency audits.
+The separation is enforced by narrow imports and dependency audits.
 The future parser is not part of any of these products.
 
 ## Proof mode convention
 
 For a closed internal proposition `P`, `HoldsR(P)` requires a free
 derivation with no undischarged assumptions in the declared theory.
-For the core alone this is
-
-```text
-Logic.Reasoning.Derives internalSignature .free [] P
-```
+The tensor proof uses `Higher.Derives .free [] P` in an empty
+scope. The earlier first-order program uses the joint judgment.
 
 Adding a function symbol to that signature leaves its interpretation
 unconstrained. A theorem using its defining equations must identify
 the checked extension that supplies them. The [joint finite family](permutation-evidence.md#t034-justify-joint-use-and-inversion)
-now supplies that extension. Its ten context definitions have distinct
+now supplies that extension. Its sixteen context definitions have distinct
 heads and one shared realization. Joint soundness, cut elimination and
 consistency are checked, and the common prefix, common suffix and block
 rotation derivations are closed in the joint judgment without displayed
@@ -76,8 +72,8 @@ implicit exchange.
 The independent positive height relation from R13 remains a comparison
 relation. It is not the primary internal checker. A semantic existential
 witness is not used in place of a displayed finite tree. The complete
-propositional grammar is a later T05 obligation; T02 starts by encoding all
-formula data and contexts.
+[propositional theory](propositional-bridge.md) uses a positive
+relation to validate explicit annotated nodes.
 
 ## Modes and allowed assumptions
 
@@ -91,12 +87,14 @@ The reusable context `D` remains separately marked in the final theorem.
 private assumptions of the two linear contexts. In T02, reusable means
 that every entry has an outer bang. It does not mean arbitrary reuse.
 
-## Next product
+## Checked products
 
 T02 supplies explicit typed data for mode values,
 atom labels, every formula constructor and finite contexts, with quotation,
 evaluation in the intended model, injectivity and representation laws.
-Those declarations are necessary before T04 can admit local proof checks
-inside R. T02 context operations and T03 permutation laws still need
-internal proofs. See [permutation evidence](permutation-evidence.md).
-Exchange remains an explicit proof node.
+T03 has internal proofs of the [permutation laws](permutation-evidence.md)
+and one model for all sixteen context operations. T04 uses a separate
+signature for local proof checks and derives identity and tensor-right
+bounds from witnesses. R19 proves the five reuse tests, equality
+transport on constructor trees and permutation transport. Exchange remains an
+explicit proof node.

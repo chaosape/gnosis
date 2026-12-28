@@ -10,13 +10,15 @@ against an independently supplied claim.
 | Interface | Checked scope |
 | --- | --- |
 | [logic-check](../logic/CheckMain.lean) | External JSON claims and certificates for propositional and typed first-order logic |
-| [Quantified checker](../docs/quantified-certificates.md) | Typed Lean trees for all 37 linear rules, with soundness and certificate coverage |
-| Reasoning checker, quantified file input and ITP | Planned |
+| [Quantified checker](../docs/quantified-certificates.md) | Typed trees and [token replay](../docs/indexed-replay.md) for all 37 rules at a supplied signature |
+| [Higher-order R](../docs/higher-reasoning.md) | `logic-check --reasoning` checks typed evidence, induction and coinduction, and references to earlier theorems |
+| Joint generated-data R replay, quantified SL file input and ITP | Planned |
 
 The existing typed checkers and proofs live in [Logic](../logic/).
-Lean currently ensures many indices match before the quantified checker
-can run. Prover must handle malformed input before it can rely on those
-guarantees. The remaining sections describe future work.
+The quantified SL decoder checks the supplied indices and reconstructs
+typed trees. The remaining file interface must identify the signature
+and handle input and resource failures. The following sections describe
+the next steps.
 
 ## What counts as a proof
 
@@ -58,9 +60,10 @@ for proofs and choosing a preferred order of rules are optional.
 
 ### 5b. Check reasoning proofs and composed claims
 
-Add an independent checker for R with soundness and coverage. Validate
-definitions and induction evidence. Restrict imports to checked,
-acyclic dependencies. Check the [two-level correspondence](../docs/two-level-logic.md#adequacy)
+Higher-order R has independent replay with soundness, coverage and
+acyclic theorem references. The [closed tensor proofs](../docs/propositional-bridge.md)
+have token coverage. Export the actual evidence and test it from disk.
+Check the [two-level correspondence](../docs/two-level-logic.md#adequacy)
 for each supported fragment. A reference to a general theorem must carry
 checked instantiations and discharge all premises.
 

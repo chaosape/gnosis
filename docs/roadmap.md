@@ -1,32 +1,32 @@
 # Gnosis roadmap
 
-**T03 has checked R derivations for selection and partitions.**
-The finite joint judgment has soundness, cut elimination and conditional
-consistency. Its concrete joint realization covers ten context operations.
-The six additional projections still need agreement with the evaluator.
-The [T04](roadmap-tensor.md#t04-define-local-proof-checks-and-height)
-checker now has a partial grammar. Derive the identity bound in R next.
+**Milestone 3 is checked.** [Shared tensor](propositional-bridge.md)
+has bounded and unbounded proofs inside higher-order R. All 21
+propositional SL tags have two-way correspondence in each mode.
+The bounded theorem keeps the original exchange cost.
 
-| Stage | Checked now | Still needed |
+**Current work is [quantified correspondence](roadmap-quantified.md).**
+The [indexed adapter](indexed-replay.md) checks natural-number tokens
+for all 37 quantified rules at a supplied signature. The remaining
+checks on typed certificates have equivalent R formulas. R also reconstructs raw
+evidence for the 20 cut-free propositional tags on indexed formulas.
+[Type formation](indexed-replay.md#forming-types-against-a-supplied-signature)
+is checked for finite selections from any arity function.
+Continue Q03 with variable lookup and typed term formation.
+Keep the existential over raw evidence inside R for Q09.
+
+| Stage | Checked now | Scope |
 | --- | --- | --- |
-| R01-R09 | Sorted first-order intuitionistic R, proof substitution, elimination of explicit composition, Kripke soundness and consistency | Preserve these results independently of the linear specification logic (SL) |
-| R10-R12 | Nonrecursive declarations, generated-data induction, one recursive definition per judgment, append associativity inside R and finite joint families with shared realization, joint induction, soundness, cut and consistency | No arbitrary inductive relations yet |
-| R13-R17 | Three proof rules, one shallow binder, a shared-history example, ordinary R consistency on a number/list signature, a choice of annotated trees and joint finite recursive theories | Preserve the trial boundaries and add only justified forms needed by later tasks |
-| [R18](reasoning-binders.md) | Closed R proof schemas for context splitting and trace invariants. Typed term, cofinite and fixed-point experiments in Lean | Native R binders, supported models and relation admission remain proposals |
-| T01-T02 | Interfaces, typed propositional data, quotation and evaluation | Express the context operations and reuse tests in R |
-| T03 | Lean permutation, selection and partition comparisons. Sixteen definitions, ten jointly realized. Common prefix/suffix, block rotation, exact occurrence selection and ordered partitions in R | Joint realization of the last six projections |
-| T04 | 28 operations with a joint model, partial checker, verdict and height equations | Derive identity and tensor bounds in R, then T05-T14 |
+| R01-R17 | First-order reasoning, generated data and realized finite recursive theories | The 16 context and 28 partial checker operations retain separate realizations |
+| [R18](reasoning-binders.md) and [R19](higher-reasoning.md) | Context and trace schemas, higher-order terms, generic names, mutual induction and coinduction, soundness, consistency, explicit cut elimination and replay | The one-fresh-name theorem requires supported models |
+| T01-T04 | Generated constructor equality, permutation transport and a partial first-order proof checker | General joint-theory transfer and conservativity remain open |
+| [T05-T14](propositional-bridge.md) | Exact height, bounded and unbounded adequacy, both closed R tensor proofs | Token coverage by existence. Export actual large certificates in M03 |
 
 **Admission guard.** The [R12 counterexample](roadmap-reasoning.md#r12-admit-terminating-definitions)
 proves that a terminating declaration can conflict with a constructor.
 Check distinct, fresh function symbols before combining definitions.
 All four permutation functions pass this check. Retain the semantic
 realization obligation.
-
-The first end-to-end target is still the shared tensor theorem with the
-original height bound, plus two-way agreement with Lean. See the
-[proof checklist](roadmap-tensor.md#t03-encode-permutations-with-multiplicities).
-The comparison results alone cannot discharge an R goal.
 
 **Build a small reasoning logic and test it on one linear theorem first.**
 Keep the checked linear specification logic as the reference. Authors
@@ -43,7 +43,7 @@ reasoning judgment. Neither path requires running an interactive session.
 
 The [handoff](../HANDOFF.md#current-plan) introduces the repository.
 `SL` means the existing higher-order linear specification logic.
-`R` means the first-order intuitionistic reasoning logic. An SL
+`R` means the intuitionistic reasoning logic. The tensor theorem uses its higher-order judgment. An SL
 predicate binder is part of the syntax R can describe. See the
 [definition boundary](two-level-logic.md#definitions-in-one-specification)
 for `o` and `prop`. The surface language and parser can wait.
@@ -57,25 +57,25 @@ reading the historical proof archive or entire audit file to start.
 | 1 | [Lean reference](#1-establish-the-reference-theorem-in-lean) | Checked | `Within.sharedTensor`, `within_iff`, `exchangeCost` |
 | 2a | [R01-R04](roadmap-reasoning.md#r01-give-variables-and-symbols-sorts) | Checked | Sorted syntax and substitution through binders |
 | 2b | [R05-R09](roadmap-reasoning.md#r05-define-the-actual-reasoning-judgment) | Checked | R derivations, structural laws, cut, independent soundness and consistency |
-| 2c | [R10-R17](roadmap-reasoning.md#r11-introduce-data-with-justified-induction) | Joint finite integration checked | Add justified relation definitions when a client needs them |
-| 3a | [T01-T06](roadmap-tensor.md#t01-fix-the-interfaces) | T03 laws checked, T04 partial | Finish T02 reuse tests, then encode all 21 propositional rules with exact heights |
-| 3b | [T07-T09](roadmap-tensor.md#t07-prove-that-r-cannot-certify-a-spurious-bound) after T06 | Open | Bounded and unbounded adequacy, both directions, both modes |
-| 3c | [T10-T14](roadmap-tensor.md#t10-build-the-internal-proof-library) after T09 | T10a schema checked | One closed R proof for arbitrary splits with the original bound |
-| 4a | [Q01-Q08](roadmap-quantified.md#q01-fix-the-target-and-representation) after T14 | Open | All 37 rule cases and side evidence checked |
+| 2c | [R10-R17](roadmap-reasoning.md#r11-introduce-data-with-justified-induction) | Joint finite integration checked | Maintain the finite joint models |
+| 2d | [R18-R19](higher-reasoning.md) | Higher-order judgment checked | Preserve its proof and model boundaries |
+| 3a | [T01-T06](roadmap-tensor.md#t01-fix-the-interfaces) | Checked in R19 | Reuse tests and all 21 propositional rules with exact heights |
+| 3b | [T07-T09](roadmap-tensor.md#t07-prove-that-r-cannot-certify-a-spurious-bound) after T06 | Checked | Bounded and unbounded adequacy, both directions, both modes |
+| 3c | [T10-T14](roadmap-tensor.md#t10-build-the-internal-proof-library) after T09 | Checked | Closed R proofs for arbitrary splits, with and without the original bound |
+| 4a | [Q01-Q08](roadmap-quantified.md#q01-fix-the-target-and-representation) after T14 | Internal P1-P4, typed obligations for all 37 | Reconstruct hidden cut and binder indices and pure evidence inside R |
 | 4b | [Q09-Q10](roadmap-quantified.md#q09-establish-correspondence-and-demonstrate-reuse) after Q08 | Open | Full correspondence, derived definitions and a general R theorem using binders |
-| 5 | [L01-L07, M01-M05, I01-I05](#5-deliver-proof-checking-and-the-interactive-prover) | Open | Independent replay before interactive construction |
+| 5 | [L01-L07, M01-M05, I01-I05](#5-deliver-proof-checking-and-the-interactive-prover) | R19 replay and direct quantified SL token replay checked | Produce concrete tensor files and a quantified SL file interface before interactive construction |
 | 6 | [E01-E07](#6-define-execution-and-prove-a-termination-example) | Open | Operational adequacy and termination for every permitted choice |
 | 7 | [V01-V08](#7-connect-language-libraries-and-verifier) | Open | A typed stream program with generated, justified obligations |
 | 8 | [S01-S06](#8-deliver-the-audited-source-workflow) | Open | Checked replacement under fixed audited specifications and bindings |
 | 9 | [C01-C07](#9-connect-compiler-and-runtime) | Open | Preservation, ABI and runtime refinement of that program |
 | APIs | [A0-A7](#future-logical-api-and-concurrency-program) alongside 6-9 | Open | One checked theory and refinement boundary per service |
 
-The table is the default sequence for one agent. L01 can start now
-if working specifically on the external checker. The R checker can
-start once the R rules stabilize. The [R18 investigation](reasoning-binders.md)
+The table is the default sequence for one agent. The file interface can proceed independently. The R19 checker runs
+independently. The [R18 investigation](reasoning-binders.md)
 found that the two tested invariants can use schemas in first-order R.
-Keep the tensor work on this basis. At Q01 compare explicit coding
-with a separate prototype for typed lambda terms and generic names.
+The tensor proof uses R19 positive definitions. At Q01 compare explicit coding
+with the R19 judgment for typed lambda terms and generic names.
 Use the [adoption tests](reasoning-binders.md#adoption-tests) before
 changing R. Exclude quantification over types containing `prop` from
 this proposal.
@@ -98,7 +98,7 @@ sections at each task, especially Sections 3-4 before T03.
 
 Keep the existing SL rules and proof-height accounting. The paper
 describes the Forum embedding as [work in progress](https://arxiv.org/pdf/2407.06625#page=15).
-It supplies no proof of Gnosis adequacy. The tasks above are open.
+The Gnosis proofs are independent of the paper. See the status table above.
 The translation example can wait until the compiler work.
 
 ### Recording progress
@@ -192,10 +192,9 @@ previous milestones and proof plans. The order below supersedes that schedule.
   Whole innermost cuts terminate in any order and agree on the result.
   Proof checking requires neither cut elimination nor eager inversion.
 - The R core is checked. Its induction and recursion extensions have
-  explicit model hypotheses. A single theory for all the operations
-  needed by the internal proof has yet to be justified. The full internal
-  SL judgment, two-way adequacy, the shared tensor proof inside R and a
-  decoder for arbitrary external quantified certificates remain open.
+  explicit model hypotheses. The internal propositional theory and
+  its adequacy are checked. The quantified internal judgment and
+  two-way agreement still need proofs.
 
 ## Foundation milestones
 
@@ -246,20 +245,11 @@ the choice provisional until the internal theorem works.
 
 ### 3. Prove the first internal metatheorem and adequacy
 
-Follow [T01-T14](roadmap-tensor.md). Define propositional syntax,
-contexts and bounded proof evidence inside R. Prove the theorem from
-milestone 1 **in R** for arbitrary splits, repeated occurrences and a shared reusable zone. Retain the
-bound `max(i,j) + 2 * length(D) + 2` including explicit exchange.
-In Lean prove both directions of
-[adequacy](two-level-logic.md#adequacy) for every well-formed represented
-sequent and bound. Cover both proof modes, then erase the bound.
-
-**Finish when** a checked reasoning proof works uniformly over unknown
-contexts and heights, and the external correspondence excludes spurious
-proofs as well as missing ones. A Lean proof alone or a computation on
-closed examples leaves this milestone open. If the experiment fails,
-revise the candidate or encoding before extending it. Keep the independent
-Lean development usable even if no candidate meets the requirements.
+[T01-T14](roadmap-tensor.md) reached the exit criteria using
+[positive relational definitions](propositional-bridge.md). The closed
+proofs `sharedTensor` and `looseTensor` quantify over unknown contexts.
+The external adequacy proofs include both SL modes and arbitrary
+bounds. Retain the separate internal, semantic and replay audits.
 
 ### 4. Represent the full specification logic in R
 
@@ -291,7 +281,11 @@ height bound or executable algorithm.
 
 #### 5a. Standalone linear checker
 
-L01 can start with the current [typed checker](quantified-certificates.md).
+The [indexed adapter](indexed-replay.md) proves exact decoding and
+replay for the expected claim and all 37 typed certificate tags.
+It covers the token layer of L01-L06 at a supplied signature. Resolve
+external signature identification, file encoding, resource limits and
+the remaining malformed-input fixtures before closing L07.
 Keep [logic-check](../logic/CheckMain.lean) and its existing propositional
 and first-order file tests working. No source parser is needed.
 
@@ -307,7 +301,9 @@ and first-order file tests working. No source parser is needed.
 
 #### 5b. Reasoning checker and theorem application
 
-Begin with stable R rules. Use T12 as the first general theorem.
+R19 has M01, M02 and M04 for its own rules. M03 has external
+replay for that judgment. The token theorem covers the closed tensor
+proofs by existence. Generate actual external evidence for them in M03.
 Restrict each bridge to the fragment with proved correspondence.
 
 | ID | Deliverable | Required check |

@@ -14,15 +14,19 @@ the metalogic that verifies both levels and their correspondence.
 
 The [first reference theorem](docs/two-level-logic.md#first-reference-theorem)
 is checked in Lean. The reasoning core has soundness, consistency and
-cut elimination. The [current proof](docs/permutation-evidence.md)
-develops permutation of linear contexts inside that core using checked
-equations. Internal shared tensor and its agreement with Lean remain open.
+cut elimination. The [internal tensor proof](docs/propositional-bridge.md)
+is checked in higher-order R. All 21 propositional SL rules have two-way
+correspondence with the R presentation, including explicit exchange and
+the exact proof height. Quantified SL correspondence is the next goal.
 
 The [typed checker](docs/quantified-certificates.md) covers all 37 rules
-of the quantified linear core. The current `logic-check` command accepts
-propositional and first-order files. The [Prover plan](prover/README.md)
-adds standalone checking of quantified and reasoning proofs, then an
-interactive theorem prover for both.
+of the quantified linear core. [Token replay](docs/indexed-replay.md)
+is checked at a supplied signature. The current `logic-check` command accepts
+propositional and first-order SL files. It also accepts [higher-order
+reasoning proofs](docs/higher-reasoning.md) with `--reasoning`. This
+separate R judgment includes generic names and mutually inductive and
+coinductive definitions. The [Prover plan](prover/README.md) adds
+quantified SL replay, proof export and interactive construction.
 
 ## Build and check
 

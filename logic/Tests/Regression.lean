@@ -10230,6 +10230,18 @@ example : Not (Part [1] [1] [1]) := by
   | left _ rest => cases rest
   | right _ rest => cases rest
 
+-- This uses all sixteen equations in one interpretation. In particular
+-- the same atom may occur in both branches with the right multiplicity.
+example : Form.Forces treeModel () (Env.empty treeModel)
+    (splitPart repeatedSource (cons atomP (cons atomP nil)) (cons atomP nil)) :=
+  evidenceSoundness (permSplitPartFree repeatedSource _ _
+    (liftContextJoint (contextReflexiveAt (H := []) repeatedSource)))
+    _ (by intro _ h; cases h)
+
+example (mode : RMode) :
+    Not (JointDerives evidenceFamily mode ([] : List (Form sig [])) .false) :=
+  evidenceConsistency mode
+
 end Logic.Tests.EvidenceJoint
 
 namespace Logic.Reasoning.Specification.Propositional.ProofCheck.Regression
@@ -10341,6 +10353,31 @@ example : Not (forced (valid modeFree (cons p0 sing) (formulaTensor p0 p0)
       Term.eval (Env.empty checkerModel) verdictTrue from h.1)
   exact Bool.false_ne_true e
 
+-- Object proofs at open terms, in either mode.
+example {V : List SortCode} (m : Expr V .mode) (a : Expr V .formula) (k : RMode) :
+    JointDerives proofCheckerFamily k [] (bound m (labelSucc labelZero) (cons a nil) a) :=
+  identityBound m a
+
+example : JointDerives proofCheckerFamily .free []
+    (bound modeFree (labelSucc (labelMaxCall (labelSucc labelZero) (labelSucc labelZero)))
+      (contextAppendCall sing sing) (formulaTensor p0 p0)) :=
+  tensorBound (identityValid _ _) (identityValid _ _)
+    (proofHeightIdentity_equation _ _ _) (proofHeightIdentity_equation _ _ _)
+
+example (k : RMode) :
+    Not (JointDerives proofCheckerFamily k []
+      (valid modeFree (cons p0 sing) (formulaTensor p0 p0)
+        (pairTree (proofMalformed modeFree sing p0)))) := by
+  intro h
+  exact checkerJointConsistency (malformedClash (tensorChildren h.conjElimLeft).conjElimLeft)
+
+example (k : RMode) :
+    Not (JointDerives proofCheckerFamily k []
+      (.eq (proofCheckCall (proofTensorRight modeFree sing p0 tree
+        (proofMalformed modeFree sing p0))) verdictTrue)) := by
+  intro h
+  exact checkerJointConsistency (malformedClash (tensorChildren h).conjElimRight)
+
 end Logic.Reasoning.Specification.Propositional.ProofCheck.Regression
 
 namespace Logic.Reasoning.Specification.Propositional.PermutationTheory.LiftPredicate
@@ -10432,3 +10469,498 @@ example : Form.Forces model () (fun s i => False.elim (Var.empty s i)) (law inpu
   validInModel input property
 
 end Logic.Reasoning.ListRecursionExamples.TraceInvariant
+
+namespace Logic.Reasoning.Higher.Regression
+
+open BinderTrial Examples
+
+-- Instantiate an actual quantified function at a lambda term.
+private def every : Formula [] := .all fn (.eq f f)
+private def universal : Tree [] := .allI fn (.eq f f) (.same fn f)
+private def identity : Tm [] fn := .lam x
+
+example : Tree.check .free [] (.eq identity identity)
+    (.allE fn (.eq f f) identity universal) = true := by decide
+
+example : Tree.check .free [] (.ex fn (.eq f f))
+    (.exI fn (.eq f f) identity (.same fn identity)) = true := by decide
+
+example : Tree.check .free [] (.eq (.atom 0) (.atom 1))
+    (.allE fn (.eq f f) identity universal) = false := by decide
+
+example : Tree.check .full [] every (.cut every every universal (.hyp every)) = true := by decide
+example : Tree.check .free [] every (.cut every every universal (.hyp every)) = false := by decide
+example : Tree.check .free [] every (.hyp every) = false := by decide
+
+example : Derives .free [] every :=
+  (Tree.sound (mode := .full) (H := []) (goal := every)
+    (.cut every every universal (.hyp every)) (by decide)).eliminateCuts
+
+example : Derives .free [] genericFresh := Tree.sound genericTree genericAccepted
+example : Not (Derives .full (V := []) [] (.nabla (.all .name
+    (.fresh (.var (.tail Ty.name (.head Ty.name))) (.var (.head Ty.name)))))) :=
+  noExchange _
+
+-- No space for an escaping generic name in the conclusion.
+example : Derives .free (V := []) [] (Formula.eq (.atom 1) (.atom 1)) :=
+  .genericE [] (.eq x x) _ (.genericI [] _ (.same _ x)) (.same _ (.atom 1))
+
+example : Tree.check .free (V := []) [] (.fresh (.atom 0) (.atom 0))
+    (.distinct 0 0) = false := by decide
+
+-- Mutual fold, simultaneous induction and the different greatest solution.
+example : Derives .free (V := []) [] (.fix .least Examples.block p (.atom 0)) := starts
+example : Derives .free (V := []) [] (.fix .least Examples.block q identity) := returns
+example : Not (Derives .full (V := []) [] (.fix .least Examples.block p (.atom 1))) := noOne
+example : Derives .free (V := []) [] (.fix .greatest Examples.block p (.atom 1)) := permitsOne
+example : Derives .free [] (.all fn (.fix .greatest Examples.block q f)) := everyFunction
+
+-- A one-member inductive declaration with no base case has no members.
+private def loop : Block [.name] := .cons (.call (.head Ty.name) x) .nil
+private def emptyInvariant : Invariants [.name] := .cons .bot .nil
+
+example : Not (Derives .free (V := []) [] (.fix .least loop (.head Ty.name) (.atom 0))) := by
+  intro h
+  apply Derives.consistent .free
+  apply Derives.inductAt loop emptyInvariant (.head Ty.name) (.atom 0) _ h
+  rw [closed_id]
+  exact .pair _ _ (.allI _ _ (.introImp _ _ (.hyp _ (.head _))))
+    (.introImp _ _ (.hyp _ (.head _)))
+
+open Wire Wire.Raw in
+example : getTerm [] .name (num 0) = none := by decide
+
+open Wire Wire.Raw in
+example : getBody [.name] [.name] (pair (num 0)
+    (pair (ty Ty.name) (pair (num 1) (num 0)))) = none := by decide
+
+open Wire Wire.Raw in
+example : getInvariants slots (invariants (S := [.name]) (.cons (.eq x x) .nil)) =
+    none := by decide
+
+example (claim : Wire.Claim) : (exists evidence,
+    Wire.checkTokens (Wire.emit claim.encode []) evidence = true) <-> claim.provable :=
+  Wire.checkTokens_iff claim
+
+open Logic.Reasoning.Higher.Nominal in
+example : Forces (marked 0) () (Subst.push (.atom 0) Subst.empty) probe /\
+    Not (Forces (marked 0) () Subst.empty (.nabla probe)) := modelSupportNeeded
+
+-- The first equation mentions 0, even when reasoning about the second
+-- component. The other branch mentions 1. The model singles out 2.
+open Logic.Reasoning.Higher.Nominal in
+example :
+    let left : Formula [.name] := .fix .least Examples.block q constant
+    let right : Formula [.name] := .fresh x (.atom 1)
+    let L := [left, right]
+    (forall a, List.Mem a L -> Forces (marked 2) () Subst.empty (.nabla a)) <->
+      (forall a, List.Mem a L -> Forces (marked 2) ()
+        (Subst.push (.atom 3) Subst.empty) a) := by
+  intro left right L
+  apply sharedFresh (markedSupported 2)
+  change Not (List.Mem 3 [2, 0, 0, 1])
+  intro h
+  repeat first | cases h | contradiction
+
+end Logic.Reasoning.Higher.Regression
+
+namespace Logic.Reasoning.Specification.Propositional.Internal.Regression
+
+open BinderTrial Higher.Horn Higher.Horn.Algebra
+open Logic.Certificate.CutElimination
+open Logic.Formula
+
+-- Every root tag has a concrete accepted instance.
+private def Accepts (j : Nat) :=
+  exists m g a t n : Bits, Holds (valid m g a (node j m g a t) n)
+
+private theorem accepted {j : Nat} {m g a t n : Bits}
+    (p : Holds (valid m g a (node j m g a t) n)) : Accepts j :=
+  Exists.intro m (Exists.intro g (Exists.intro a (Exists.intro t (Exists.intro n p))))
+
+private theorem unitRight :
+    Holds (valid tip tip unitF (node 2 tip tip unitF tip) (num 1)) :=
+  rules.oneR _ rules.freeMode
+
+private theorem ident :
+    Holds (valid tip (pair unitF tip) unitF (node 0 tip (pair unitF tip) unitF tip) (num 1)) :=
+  rules.id _ _ rules.freeMode rules.fOne
+
+private theorem two :
+    Holds (valid tip (pair unitF (pair unitF tip)) anyF
+      (node 14 tip (pair unitF (pair unitF tip)) anyF tip) (num 1)) :=
+  rules.topR _ _ rules.freeMode (contextIntro [.one, .one])
+
+private theorem boxes :
+    Holds (valid tip (pair (box unitF) (pair (box unitF) tip)) anyF
+      (node 14 tip (pair (box unitF) (pair (box unitF) tip)) anyF tip) (num 1)) :=
+  rules.topR _ _ rules.freeMode (contextIntro [.bang .one, .bang .one])
+
+example : Accepts 0 :=
+  accepted (rules.id _ _ rules.freeMode rules.fOne)
+
+example : Accepts 1 :=
+  accepted (rules.exchange _ _ _ _ _ _ _ unitRight rules.emptyPerm)
+
+example : Accepts 2 :=
+  accepted (rules.oneR _ rules.freeMode)
+
+example : Accepts 3 :=
+  accepted (rules.oneL _ _ _ _ _ unitRight)
+
+example : Accepts 4 :=
+  accepted (rules.tensorR _ _ _ _ _ _ _ _ _ _ _ unitRight unitRight (rules.appNil _ rules.nilCtx) (maxIntro 1 1))
+
+example : Accepts 5 :=
+  accepted (rules.tensorL _ _ _ _ _ _ _ two)
+
+example : Accepts 6 :=
+  accepted (rules.lolliR _ _ _ _ _ _ ident)
+
+example : Accepts 7 :=
+  accepted (rules.lolliL _ _ _ _ _ _ _ _ _ _ _ _ unitRight ident (rules.appNil _ rules.nilCtx) (maxIntro 1 1))
+
+example : Accepts 8 :=
+  accepted (rules.withR _ _ _ _ _ _ _ _ _ ident ident (maxIntro 1 1))
+
+example : Accepts 9 :=
+  accepted (rules.withL1 _ _ _ _ _ _ _ ident rules.fOne)
+
+example : Accepts 10 :=
+  accepted (rules.withL2 _ _ _ _ _ _ _ ident rules.fOne)
+
+example : Accepts 11 :=
+  accepted (rules.plusR1 _ _ _ _ _ _ ident rules.fOne)
+
+example : Accepts 12 :=
+  accepted (rules.plusR2 _ _ _ _ _ _ ident rules.fOne)
+
+example : Accepts 13 :=
+  accepted (rules.plusL _ _ _ _ _ _ _ _ _ _ ident ident (maxIntro 1 1))
+
+example : Accepts 14 :=
+  accepted (rules.topR _ _ rules.freeMode rules.nilCtx)
+
+example : Accepts 15 :=
+  accepted (rules.zeroL _ _ _ rules.freeMode rules.nilCtx rules.fOne)
+
+example : Accepts 16 :=
+  accepted (rules.promote _ _ _ _ _ unitRight rules.reuseNil)
+
+example : Accepts 17 :=
+  accepted (rules.derelict _ _ _ _ _ _ ident)
+
+example : Accepts 18 :=
+  accepted (rules.weaken _ _ _ _ _ _ unitRight rules.fOne)
+
+example : Accepts 19 :=
+  accepted (rules.contract _ _ _ _ _ _ boxes)
+
+example : Accepts 20 :=
+  accepted (rules.cut _ _ _ _ _ _ _ _ _ _ (rules.oneR _ rules.fullMode) (rules.id _ _ rules.fullMode rules.fOne)
+    (rules.appNil _ rules.nilCtx) (maxIntro 1 1))
+
+-- Changing the conclusion stamp fails at every tag, including exchange.
+example (j : Nat) (m a t n : Bits) :
+    Not (Holds (valid m tip a (node j m (pair a tip) a t) n)) := by
+  apply rejectStamp
+  intro h; cases h.2.1
+
+-- The free and full tags differ only in mode. The free *sequent*
+-- still has a different derivation by oneR.
+private def cutOne (m : Bits) :=
+  node 20 m tip unitF (pair (node 2 m tip unitF tip) (node 0 m (pair unitF tip) unitF tip))
+
+example : Holds (valid (next tip) tip unitF (cutOne (next tip)) (num 2)) :=
+  rules.cut _ _ _ _ _ _ _ _ _ _ (rules.oneR _ rules.fullMode)
+    (rules.id _ _ rules.fullMode rules.fOne) (rules.appNil _ rules.nilCtx) (maxIntro 1 1)
+
+example : Not (Holds (valid tip tip unitF (cutOne tip) (num 2))) := noFreeCut _ _ _ _ _
+
+-- Wrong additive sharing. The second premise has a singleton context.
+example : Not (Holds (valid tip tip (amp unitF unitF)
+    (node 8 tip tip (amp unitF unitF) (pair (node 2 tip tip unitF tip)
+      (node 0 tip (pair unitF tip) unitF tip))) (num 2))) := by
+  intro h
+  cases local_iff.mp h with
+  | withR _ _ _ _ _ _ _ _ _ _ right _ =>
+    exact rejectStamp (by intro e; cases e.2.1) right
+
+example : Holds (reuse (context [bangP, bangP])) := reuseIntro rfl
+example : Not (Holds (reuse (context [atomP, atomP]))) := by
+  rw [reuse_iff, <- checkReusable_eq_true_iff]; decide
+example : Not (Holds (reuse (context [atomPP]))) := by
+  rw [reuse_iff, <- checkReusable_eq_true_iff]; decide
+example : Not (Holds (reuse (context [bangTensored]))) := by
+  rw [reuse_iff, <- checkReusable_eq_true_iff]; decide
+example : Not (Holds (reuse (context [oneConjP]))) := by
+  rw [reuse_iff, <- checkReusable_eq_true_iff]; decide
+
+example : Not (exists w, Holds (perm (context [atomP,atomP]) (context [atomP]) w)) := by
+  rw [perm_iff]; intro h; cases h.length_eq
+
+example : Higher.Derives .free [] mergeClaim := mergeProof
+example : Higher.Derives .free [] sharedTensorClaim := sharedTensor
+example : Higher.Derives .free [] looseTensorClaim := looseTensor
+
+private def Q (n : Nat) (g d : Logic.Context) (a : Logic.Formula) :=
+  Holds (withinR (qM .free) (num n) (qG g) (qG d) (qF a))
+
+example : Q 1 [atom 0] [] (atom 0) := withinR_iff.mpr (Exists.intro .id (Nat.le_refl _))
+example : Not (Q 0 [atom 0] [] (atom 0)) := by
+  intro p
+  cases withinR_iff.mp p; rename_i t ht
+  exact Nat.not_le_of_gt t.heightPositive ht
+
+example : Q 2 [!(atom 1), atom 0] [] (atom 0) /\ Not (Q 2 [atom 0, !(atom 1)] [] (atom 0)) :=
+  And.intro (withinR_iff.mpr (exchangeCost 0 (atom 1)).1)
+    (fun h => (exchangeCost 0 (atom 1)).2 (withinR_iff.mp h))
+
+example : Not (Replayable (ask program (withinR (qM .free) (num 2)
+    (qG [atom 0, !(atom 1)]) (qG []) (qF (atom 0))))) :=
+  fun h => (exchangeCost 0 (atom 1)).2 (replayWithin.mp h)
+
+example : Not (Holds (derivableR (qM .full) (qG [atom 0]) (qG [])
+    (qF (atom 0 ** atom 0)))) := fun p => Logic.noDuplication 0 (derivableR_iff.mp p)
+
+example : Not (Holds (derivableR (qM .full) (qG [atom 0]) (qG []) (qF one))) :=
+  fun p => Logic.noDiscard 0 (derivableR_iff.mp p)
+
+example : Not (Shared [one & atom 0]) := by
+  rw [shared_iff]
+  intro p
+  cases p List.mem_cons_self; rename_i b h; cases h
+
+-- Instantiate the R derivation, then use correspondence only at the boundary.
+private theorem testShare {i j : Nat} {g l r d : Logic.Context} {a b : Logic.Formula}
+    (p : Within .free i (l ++ d) a) (q : Within .free j (r ++ d) b)
+    (s : g.Perm (l ++ r)) (u : Logic.Reusable d) :
+    Within .free (max i j + 2 * d.length + 2) (g ++ d) (a ** b) := by
+  apply output_iff.mp
+  exact combine (m := encode (qM .free)) (i := encode (num i)) (j := encode (num j))
+    (g := encode (quoteG g)) (l := encode (quoteG l)) (r := encode (quoteG r))
+    (a := encode (qF a)) (b := encode (qF b)) (d := encode (quoteG d))
+    (shared_iff.mpr u) (split_iff.mpr s) (input_iff.mpr p) (input_iff.mpr q)
+
+example : Within .free 7 [atom 0, !(atom 1)] (atom 0 ** atom 1) := by
+  apply testShare (i := 3) (j := 2) (g := [atom 0]) (l := [atom 0]) (r := []) (d := [!(atom 1)])
+  next => exact Exists.intro (.exchange (.swap _ _ []) (.weaken .id)) (Nat.le_refl _)
+  next => exact Exists.intro (.derelict .id) (Nat.le_refl _)
+  next => exact .refl _
+  intro _ h; cases h with
+  | head => exact Exists.intro _ rfl
+  | tail _ t => cases t
+
+example : Within .free 3 [atom 0, atom 0] (atom 0 ** atom 0) :=
+  testShare (i := 1) (j := 1) (g := [atom 0, atom 0]) (l := [atom 0]) (r := [atom 0]) (d := [])
+    (Exists.intro .id (Nat.le_refl _)) (Exists.intro .id (Nat.le_refl _))
+    (.refl _) (by intro _ h; cases h)
+
+example : Within .free 6 [!(atom 0)] (atom 0 ** atom 0) := by
+  apply testShare (i := 2) (j := 2) (g := []) (l := []) (r := []) (d := [!(atom 0)])
+  next => exact Exists.intro (.derelict .id) (Nat.le_refl _)
+  next => exact Exists.intro (.derelict .id) (Nat.le_refl _)
+  next => exact .refl _
+  intro _ h; cases h with
+  | head => exact Exists.intro _ rfl
+  | tail _ t => cases t
+
+end Logic.Reasoning.Specification.Propositional.Internal.Regression
+
+namespace Logic.Reasoning.Adequacy.Quantified.Tests
+
+open Logic.HigherOrder Logic.HigherOrder.Nominal
+open Logic.HigherOrder.Nominal.PredicateWorld
+open Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate
+open ImpredicativeIdentity (signature poly)
+
+private abbrev s : Ty signature.arity := .base 0
+private def mixed : History signature [s] [[s]] [s, s] :=
+  .ordinary s (.predicate [s] (.fresh s (.head _) .empty))
+private def changed : History signature [s] [[s]] [s, s] :=
+  .fresh s (.head _) (.predicate [s] (.ordinary s .empty))
+private def old : Logic.HigherOrder.Term signature [s, s] s := .var (.there .here)
+private def recent : Logic.HigherOrder.Term signature [s, s] s := .var .here
+private def captured : Logic.HigherOrder.Term signature [s, s] (.arrow s s) :=
+  .lam (.var (.there (.there .here)))
+private def beta : Logic.HigherOrder.Term signature [s, s] s := .app captured recent
+private def test : Binding.Formula signature [s] [[s]] [s,s] := .fixed (.equal beta old)
+private def block : Binding.Formula signature [s] [] [] :=
+  .nabla s (.head _) (.fixed (.equal (.var (A := s) .here) (.var .here)))
+
+private def query : Claim signature := .mk [s] .free [[s]] [s,s] mixed [test] test
+private def bound : Claim signature := .mk [s] .free [] [] .empty [block] block
+private def polyClaim (m : Logic.Mode) : Claim signature := .mk [] m [] [] .empty [] poly
+private def self : Evidence (polyClaim .full) :=
+  ImpredicativeIdentity.applySelf ImpredicativeIdentity.identity
+private def genericProof : Evidence bound :=
+  Tree.blockR (allowed := .head (a := s) []) (bodies := [.fixed (.equal
+    (.var (A := s) .here) (.var .here))]) (g := []) .id
+
+-- One decoder operates on the signature supplied by the application.
+-- The expected input is never recovered from the evidence stream.
+example : unpack (Claim signature) (tokens query) = some query := unpack_tokens query
+
+example : Not (Higher.Derives .free [] (.eq (quoteR mixed) (quoteR changed))) := by
+  rw [literal_iff]; intro h; cases h
+example : Not (Higher.Derives .free [] (.eq (quoteR beta) (quoteR old))) := by
+  rw [literal_iff]; intro h; cases h
+
+example : Holds (fact (hist := mixed.terms) (fs := []) (.convert beta old)) := by
+  rw [fact_iff, FactTree.check, checkBetaEta_iff]
+  exact Convert.beta (.var (.there (.there .here))) recent
+
+#guard !(checkBetaEta recent old)
+#guard checkBetaEta beta old
+
+example : Holds (reusableGoal [test, .bang test, test]) := by rw [reusableGoal_iff]; rfl
+
+-- A fixed leaf with an embedded bang has different rules from an outer bang.
+example : Not (Holds (reusableGoal
+    [Binding.Formula.fixed (S := signature) (N := []) (P := []) (G := []) (.bang .one)])) := by
+  rw [reusableGoal_iff]; decide
+
+example : Holds (obligations self) := (obligations_iff self).mpr rfl
+example : Holds (obligations genericProof) := (obligations_iff genericProof).mpr rfl
+example : (exists evidence proof, replay signature (tokens query) evidence proof = true) :=
+  (twoCheckers query).mpr .id
+
+-- Execute the raw input paths. Cut is rejected in free mode even when
+-- all sequent indices match. Trailing and truncated streams are rejected.
+#guard checkTokens signature (tokens (polyClaim .full)) (tokens self)
+#guard !(checkTokens signature (tokens (polyClaim .free)) (tokens self))
+#guard checkTokens signature (tokens query) (tokens (X := Evidence query) .id)
+#guard checkTokens signature (tokens bound) (tokens genericProof)
+#guard !(checkTokens signature (tokens bound) (tokens self))
+#guard !(checkTokens signature [] (tokens self))
+#guard !(checkTokens signature (tokens query) [])
+#guard !(checkTokens signature (tokens query ++ [1]) (tokens (X := Evidence query) .id))
+#guard !(checkTokens signature (tokens bound) (tokens genericProof ++ [0]))
+#guard (getMixed signature [] [[s]] [s,s] (putMixed mixed)).isNone
+
+private def doneTree : Higher.Tree [] := .introImp .bot .bot (.hyp .bot)
+private def proofTokens := Higher.Wire.emit (Higher.Wire.direct doneTree) []
+
+#guard replay signature (tokens bound) (tokens genericProof) proofTokens
+#guard !(replay signature (tokens (polyClaim .full)) (tokens self) proofTokens)
+
+-- R reconstructs raw proof nodes before any external typed decoding.
+open Specification.Indexed
+open scoped Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate.Witness
+private abbrev F := Binding.Formula signature [s] [[s]] [s,s]
+private abbrev unit : F := .fixed .one
+private abbrev top : F := .fixed .top
+private def idTree : Tree .free mixed [test] test := .id
+private def unitTree : Tree .free mixed [] unit := .oneR
+private def pairTree : Tree .free mixed [test, test] (.tensor test test) :=
+  .tensorR (Gamma := [test]) (Delta := [test]) idTree idTree
+
+private def Raw {g : List F} {a : F} (t : Tree .free mixed g a) :=
+  Specification.Indexed.Basics.Holds
+    (Specification.Indexed.Basics.checks (data g) (data a) (data t))
+
+example : Raw idTree := (Basics.checkTree_iff _).mpr (And.intro rfl rfl)
+example : Raw (.exchange (.swap test test []) pairTree) :=
+  (Basics.checkTree_iff _).mpr (And.intro rfl rfl)
+example : Raw unitTree := (Basics.checkTree_iff _).mpr (And.intro rfl rfl)
+example : Raw (.oneL idTree) := (Basics.checkTree_iff _).mpr (And.intro rfl rfl)
+example : Raw pairTree := (Basics.checkTree_iff _).mpr (And.intro rfl rfl)
+example : Raw (.tensorL pairTree) := (Basics.checkTree_iff _).mpr (And.intro rfl rfl)
+example : Raw (.lolliR idTree) := (Basics.checkTree_iff _).mpr (And.intro rfl rfl)
+example : Raw (.lolliL unitTree idTree) := (Basics.checkTree_iff _).mpr (And.intro rfl rfl)
+example : Raw (.withR idTree idTree) := (Basics.checkTree_iff _).mpr (And.intro rfl rfl)
+example : Raw (.withL1 (B := unit) idTree) := (Basics.checkTree_iff _).mpr (And.intro rfl rfl)
+example : Raw (.withL2 (A := unit) idTree) := (Basics.checkTree_iff _).mpr (And.intro rfl rfl)
+example : Raw (.plusR1 (B := unit) idTree) := (Basics.checkTree_iff _).mpr (And.intro rfl rfl)
+example : Raw (.plusR2 (A := unit) idTree) := (Basics.checkTree_iff _).mpr (And.intro rfl rfl)
+example : Raw (.plusL idTree idTree) := (Basics.checkTree_iff _).mpr (And.intro rfl rfl)
+example : Raw (.topR (Gamma := [test, test])) := (Basics.checkTree_iff _).mpr (And.intro rfl rfl)
+example : Raw (.zeroL (Gamma := [test]) (C := top)) := (Basics.checkTree_iff _).mpr (And.intro rfl rfl)
+example : Raw (.promote idTree) := (Basics.checkTree_iff _).mpr (And.intro rfl rfl)
+example : Raw (.derelict idTree) := (Basics.checkTree_iff _).mpr (And.intro rfl rfl)
+example : Raw (.weaken (A := test) unitTree) := (Basics.checkTree_iff _).mpr (And.intro rfl rfl)
+example : Raw (.contract (.weaken (A := test) (.weaken (A := test) unitTree))) :=
+  (Basics.checkTree_iff _).mpr (And.intro rfl rfl)
+
+-- The same R proof cannot be reused for a different literal list.
+example : Not (Specification.Indexed.Basics.Holds (Specification.Indexed.Basics.checks
+    (data [test, test]) (data test) (data idTree))) := by
+  intro p
+  cases Specification.Indexed.Basics.checks_iff.mp p
+
+example : Not (Raw (.promote (Tree.id (A := unit)))) := by
+  unfold Raw
+  rw [Basics.checkTree_iff]
+  intro p; cases p.2
+
+example (w : BinderTrial.Bits) : Not (Specification.Indexed.Basics.Holds
+    (Specification.Indexed.Basics.exchange (data [test,test]) (data [test]) w)) := by
+  rw [Basics.permutation_iff]
+  intro p
+  cases p; rename_i e _
+  cases e.sound.length_eq
+
+example : Specification.Indexed.Basics.Holds (Specification.Indexed.Basics.derivable
+    (data [test,test]) (data (Binding.Formula.tensor test test))) := by
+  apply (Basics.internal_iff .free mixed _ _).mpr
+  exact Exists.intro pairTree (.tensorR (.identity _) (.identity _))
+
+-- The same goal can have proofs in the fragment even if this tree is outside.
+example : Not (Raw (Tree.cut unitTree (Tree.id (A := unit)))) := by
+  unfold Raw
+  rw [Basics.checkTree_iff]
+  intro p; cases p.1
+
+end Logic.Reasoning.Adequacy.Quantified.Tests
+
+namespace Logic.Reasoning.Adequacy.Quantified.Formation.Tests
+open Logic.HigherOrder
+open Specification.Indexed
+
+-- Symbol 2 takes a single argument, all other constructors are nullary.
+private def arities (c : Nat) := if c = 2 then 1 else 0
+private def nested : Ty arities :=
+  .arrow (.base 3) (.con 2 (fun _ => .con 9 Fin.elim0))
+
+example : Higher.Derives .free [] (formed arities [9, 2] (data nested)) := by
+  apply (covered_iff _).mpr
+  change HasSubset.Subset [2, 9] [9, 2]
+  simp [List.subset_def]
+
+example : Not (Higher.Derives .full [] (formed arities [2] (data nested))) := by
+  rw [covered_iff]
+  intro h
+  have bad : List.Mem 9 [2] := h (a := 9) (.tail 2 (.head []))
+  cases bad with | tail _ x => cases x
+
+-- No extension of the table can make an empty argument list fit symbol 2.
+example (cs : List Nat) : Not (Higher.Derives .free [] (formed arities cs (emptyCon 2))) := by
+  intro h
+  have e := (nullary_iff arities 2).mp
+    ((finite_iff (m := .free) _ _).mp (Exists.intro cs h))
+  cases e
+
+example : Higher.Derives .free [] (formed arities [9] (emptyCon 9)) := by
+  exact (covered_iff (a := arities) (.con 9 Fin.elim0)).mpr
+    ((con_iff _ _).mpr (And.intro (.head _) (fun i => Fin.elim0 i)))
+
+-- The old getTypes decoder may ignore a trailing field at length zero.
+-- R must require a canonical terminator even in this case.
+example : Not (Higher.Derives .full []
+    (formed arities [9] (fork (leaf 10) (leaf 1)))) := by
+  intro h
+  have k := (Specification.Indexed.Formation.well_iff (m := .full)
+    (i := none) (a := arities) (cs := [9]) (x := fork (leaf 10) (leaf 1))).mp h
+  generalize he : (fork (leaf 10) (leaf 1) : BinderTrial.Bits) = z at k
+  cases k with
+  | atom _ => cases he
+  | arrow => cases he
+  | app c hc hv =>
+    cases hc with
+    | head =>
+      change Specification.Indexed.Formation.Well arities [9] (some 0) _ at hv
+      cases hv
+      cases he
+    | tail _ rest => cases rest
+
+end Logic.Reasoning.Adequacy.Quantified.Formation.Tests
