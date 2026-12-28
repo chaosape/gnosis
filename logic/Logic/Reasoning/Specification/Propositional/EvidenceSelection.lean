@@ -38,7 +38,7 @@ private theorem subst_consEvidence {V W : List Kind} (sigma : Sub sig V W)
   | Fin.mk 0 _ => rfl
   | Fin.mk 1 _ => rfl
 
-private theorem subst_permEvidence {V W : List Kind} (sigma : Sub sig V W)
+theorem subst_permEvidence {V W : List Kind} (sigma : Sub sig V W)
     (left right : Expr V ctx) :
     Form.subst sigma (perm left right) =
       perm (Term.subst sigma left) (Term.subst sigma right) := by
@@ -60,7 +60,7 @@ private theorem subst_appendEvidence {V W : List Kind} (sigma : Sub sig V W)
   | Fin.mk 0 _ => rfl
   | Fin.mk 1 _ => rfl
 
-private theorem rename_appendEvidence {V W : List Kind} (rho : Ren V W)
+theorem rename_appendEvidence {V W : List Kind} (rho : Ren V W)
     (left right : Expr V ctx) :
     Term.rename rho (appendExpr left right) =
       appendExpr (Term.rename rho left) (Term.rename rho right) := by
@@ -2509,7 +2509,7 @@ private theorem rename_evidenceSymmetricLaw {W : List Kind}
   unfold evidenceSymmetricLawAt evidenceSymmetricCoreAt
   simp only [Form.rename, rename_perm, Term.rename, Ren.lift]
 
-private theorem evidenceSymmetricApply {V : List Kind}
+theorem evidenceSymmetricApply {V : List Kind}
     {H : List (Form sig V)} {xs ys : Expr V ctx}
     (proof : JointDerives evidenceFamily .free H (perm xs ys)) :
     JointDerives evidenceFamily .free H (perm ys xs) := by
@@ -2716,7 +2716,7 @@ private theorem evidencePermCons {V : List Kind}
   JointDerives.impElim
     (liftContextJoint (contextKeepImpAt (H := H) head source target)) proof
 
-private theorem evidencePermTrans {V : List Kind}
+theorem evidencePermTrans {V : List Kind}
     {H : List (Form sig V)} {source middle target : Expr V ctx}
     (left : JointDerives evidenceFamily .free H (perm source middle))
     (right : JointDerives evidenceFamily .free H (perm middle target)) :
@@ -3225,7 +3225,7 @@ private theorem subst_partitionRightAt {V W : List Kind}
   match index with
   | Fin.mk 0 _ => rfl
 
-private theorem subst_part {V W : List Kind} (sigma : Sub sig V W)
+theorem subst_part {V W : List Kind} (sigma : Sub sig V W)
     (source left right : Expr V ctx) :
     Form.subst sigma (part source left right) =
       part (Term.subst sigma source) (Term.subst sigma left)

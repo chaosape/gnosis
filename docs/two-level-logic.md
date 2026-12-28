@@ -121,11 +121,14 @@ annotated trees for the internal tensor proof.
 ### Which level is higher-order?
 
 SL supports higher-order terms and quantifies over predicates today.
-The starting R proposal is first-order with many sorts. It can quantify
-over an SL formula as a finite object, including syntax that contains
-predicate binders. Quantification over an arbitrary R property of states
-is a stronger request. Use the [invariant experiment](roadmap-reasoning.md#r18-test-the-limits-of-first-order-reasoning)
-to decide whether an extension is necessary.
+The checked R core is first-order with many sorts. Its formulas can
+describe finite syntax containing SL predicate binders. The
+[R18 investigation](reasoning-binders.md) recommends testing typed
+lambda terms, quantification over syntactic functions such as
+`tm -> o` and generic names in a separate R judgment. The proposal
+excludes quantification over any type containing `prop`. The checked
+context and trace proofs accept R formulas at the level of a proof
+schema. Each instance is an R theorem with its own explicit premises.
 
 ### What a theorem author sees
 

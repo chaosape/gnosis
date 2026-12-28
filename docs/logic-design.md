@@ -10,6 +10,15 @@ external metalogic. The checked [context investigation](context-shape.md)
 includes a [tensor height bound](two-level-logic.md#first-reference-theorem)
 and a logical frame result using a nullary predicate binder.
 
+The [R18 investigation](reasoning-binders.md) checks that context
+lifting and trace invariants can use proof schemas in the existing
+first-order R extensions. The proposed next binding experiment uses
+simply typed syntax, conversion and generic names, with no quantification
+over R propositions. Generic agreement at fresh names determines a
+syntactic function modulo beta and eta. A checked pair of R models
+shows why finite support alone cannot justify that conclusion for all
+function domains. R's primitive rules remain unchanged.
+
 Typed scoped data, reasoning propositions and specification resources
 now have an ordered nonrecursive declaration checker. Expansion preserves
 renaming, captured substitution and model evaluation. It rejects dangling

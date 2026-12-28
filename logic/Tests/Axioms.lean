@@ -20393,3 +20393,148 @@ run_cmd do
       if let some value := info.value? (allowOpaque := true) then
         pending := value.getUsedConstants.toList ++ pending
   logInfo m!"Checked {independent.length} independent and {proofs.length} proof T04 bounds."
+
+#print axioms Logic.Reasoning.ListRecursionExamples.TraceInvariant.joint
+#print axioms Logic.Reasoning.ListRecursionExamples.TraceInvariant.invariant
+#print axioms Logic.Reasoning.ListRecursionExamples.TraceInvariant.validInModel
+#print axioms Logic.Reasoning.BinderTrial.Tm.support_rename
+#print axioms Logic.Reasoning.BinderTrial.Action.close_fresh
+#print axioms Logic.Reasoning.BinderTrial.Action.close_iff
+#print axioms Logic.Reasoning.BinderTrial.Assignment.avoids_iff
+#print axioms Logic.Reasoning.BinderTrial.Assignment.commutes_iff
+#print axioms Logic.Reasoning.BinderTrial.Assignment.generic_commutes
+#print axioms Logic.Reasoning.BinderTrial.Assignment.captures
+#print axioms Logic.Reasoning.BinderTrial.Action.fixed
+#print axioms Logic.Reasoning.BinderTrial.Action.act_comp
+#print axioms Logic.Reasoning.BinderTrial.Action.close_open
+#print axioms Logic.Reasoning.BinderTrial.Action.open_close
+#print axioms Logic.Reasoning.BinderTrial.Action.act_plug
+#print axioms Logic.Reasoning.BinderTrial.Conv.act
+#print axioms Logic.Reasoning.BinderTrial.Conv.freshTest
+#print axioms Logic.Reasoning.BinderTrial.Generic.pick
+#print axioms Logic.Reasoning.BinderTrial.Generic.shared
+#print axioms Logic.Reasoning.BinderTrial.Generic.oneFresh
+#print axioms Logic.Reasoning.BinderTrial.diagonal
+#print axioms Logic.Reasoning.BinderTrial.distinct
+#print axioms Logic.Reasoning.BinderTrial.noDiagonalSplit
+#print axioms Logic.Reasoning.BinderTrial.noUniversalExchange
+#print axioms Logic.Reasoning.BinderTrial.Conv.genericTest
+#print axioms Logic.Reasoning.BinderTrial.Conv.genericExt
+#print axioms Logic.Reasoning.BinderTrial.exceptional_supported
+#print axioms Logic.Reasoning.BinderTrial.supportedCounterexample
+#print axioms Logic.Reasoning.BinderTrial.Operation.quote_interpret
+#print axioms Logic.Reasoning.BinderTrial.Operation.represent
+#print axioms Logic.Reasoning.BinderTrial.Operation.interpret_quote
+#print axioms Logic.Reasoning.BinderTrial.Operation.forall_iff
+#print axioms Logic.Reasoning.BinderTrial.Operation.beta
+#print axioms Logic.Reasoning.BinderTrial.Operation.call_subst
+#print axioms Logic.Reasoning.BinderTrial.Conv.eval
+#print axioms Logic.Reasoning.BinderTrial.sample_ext
+#print axioms Logic.Reasoning.BinderTrial.separate
+#print axioms Logic.Reasoning.BinderTrial.Probe.characterise
+#print axioms Logic.Reasoning.BinderTrial.Probe.syntaxModel
+#print axioms Logic.Reasoning.BinderTrial.Probe.supportedModel
+#print axioms Logic.Reasoning.BinderTrial.FixedPoints.Operator.inductionRule
+#print axioms Logic.Reasoning.BinderTrial.FixedPoints.Operator.coinductionRule
+#print axioms Logic.Reasoning.BinderTrial.FixedPoints.Operator.least_eq
+#print axioms Logic.Reasoning.BinderTrial.FixedPoints.Operator.greatest_eq
+#print axioms Logic.Reasoning.BinderTrial.FixedPoints.Operator.generic
+#print axioms Logic.Reasoning.BinderTrial.FixedPoints.loop_separates
+#print axioms Logic.Reasoning.BinderTrial.FixedPoints.noNegativePoint
+#print axioms Logic.Reasoning.BinderTrial.Probe.underivable
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.LiftPredicate.liftIntro
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.LiftPredicate.liftPerm
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.LiftPredicate.withMembers
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.LiftPredicate.orderedAt
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.LiftPredicate.split
+#print axioms Logic.Reasoning.Specification.Propositional.PermutationTheory.LiftPredicate.liftOrderedLaw
+
+open Lean in
+run_cmd do
+  let constructive := [``Logic.Reasoning.BinderTrial.Generic.pick,
+    ``Logic.Reasoning.BinderTrial.Generic.shared,
+    ``Logic.Reasoning.BinderTrial.Generic.oneFresh,
+    ``Logic.Reasoning.BinderTrial.diagonal,
+    ``Logic.Reasoning.BinderTrial.distinct,
+    ``Logic.Reasoning.BinderTrial.noDiagonalSplit,
+    ``Logic.Reasoning.BinderTrial.noUniversalExchange,
+    ``Logic.Reasoning.BinderTrial.exceptional_supported,
+    ``Logic.Reasoning.BinderTrial.supportedCounterexample,
+    ``Logic.Reasoning.BinderTrial.FixedPoints.Operator.inductionRule,
+    ``Logic.Reasoning.BinderTrial.FixedPoints.Operator.coinductionRule,
+    ``Logic.Reasoning.BinderTrial.FixedPoints.Operator.least_eq,
+    ``Logic.Reasoning.BinderTrial.FixedPoints.Operator.greatest_eq,
+    ``Logic.Reasoning.BinderTrial.FixedPoints.Operator.generic,
+    ``Logic.Reasoning.BinderTrial.FixedPoints.loop_separates,
+    ``Logic.Reasoning.BinderTrial.FixedPoints.noNegativePoint]
+  let quotientOnly := [``Logic.Reasoning.BinderTrial.Action.fixed]
+  let transport := [``Logic.Reasoning.BinderTrial.Tm.support_rename,
+    ``Logic.Reasoning.BinderTrial.Action.close_fresh,
+    ``Logic.Reasoning.BinderTrial.Assignment.avoids_iff]
+  let conversion := [``Logic.Reasoning.BinderTrial.Action.close_iff,
+    ``Logic.Reasoning.BinderTrial.Assignment.commutes_iff,
+    ``Logic.Reasoning.BinderTrial.Assignment.generic_commutes,
+    ``Logic.Reasoning.BinderTrial.Assignment.captures,
+    ``Logic.Reasoning.BinderTrial.Action.act_comp,
+    ``Logic.Reasoning.BinderTrial.Action.close_open,
+    ``Logic.Reasoning.BinderTrial.Action.open_close,
+    ``Logic.Reasoning.BinderTrial.Action.act_plug,
+    ``Logic.Reasoning.BinderTrial.Conv.act,
+    ``Logic.Reasoning.BinderTrial.Conv.freshTest,
+    ``Logic.Reasoning.BinderTrial.Conv.genericTest,
+    ``Logic.Reasoning.BinderTrial.Conv.genericExt,
+    ``Logic.Reasoning.BinderTrial.Operation.quote_interpret,
+    ``Logic.Reasoning.BinderTrial.Operation.represent,
+    ``Logic.Reasoning.BinderTrial.Operation.interpret_quote,
+    ``Logic.Reasoning.BinderTrial.Operation.forall_iff,
+    ``Logic.Reasoning.BinderTrial.Operation.beta,
+    ``Logic.Reasoning.BinderTrial.Operation.call_subst,
+    ``Logic.Reasoning.BinderTrial.Conv.eval,
+    ``Logic.Reasoning.BinderTrial.sample_ext,
+    ``Logic.Reasoning.BinderTrial.separate]
+  let models := [``Logic.Reasoning.BinderTrial.Probe.characterise,
+    ``Logic.Reasoning.BinderTrial.Probe.syntaxModel,
+    ``Logic.Reasoning.BinderTrial.Probe.supportedModel,
+    ``Logic.Reasoning.ListRecursionExamples.TraceInvariant.joint]
+  let independent := constructive ++ quotientOnly ++ transport ++ conversion ++ models
+  let proofs := [``Logic.Reasoning.ListRecursionExamples.TraceInvariant.invariant,
+    ``Logic.Reasoning.ListRecursionExamples.TraceInvariant.validInModel,
+    ``Logic.Reasoning.BinderTrial.Probe.underivable,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.LiftPredicate.liftIntro,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.LiftPredicate.liftPerm,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.LiftPredicate.withMembers,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.LiftPredicate.orderedAt,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.LiftPredicate.split,
+    ``Logic.Reasoning.Specification.Propositional.PermutationTheory.LiftPredicate.liftOrderedLaw]
+  for (roots, allowed) in [(constructive, []), (quotientOnly, [``Quot.sound]),
+      (transport, [``propext]), (conversion, [``propext, ``Quot.sound]),
+      (models ++ proofs, [``propext, ``Classical.choice, ``Quot.sound])] do
+    for n in roots do
+      for dep in (<- Lean.collectAxioms n) do
+        unless allowed.contains dep do
+          throwError "unexpected axiom {dep} in R18 audit {n}"
+  let env := (<- getEnv).setExporting false
+  let forbiddenProofs := ["Logic.Reasoning.JointDerives.",
+    "Logic.Reasoning.Derives.", "Logic.Reasoning.RecursiveDerives.",
+    "Logic.Reasoning.GeneratedDerives."]
+  for (roots, independentOnly) in [(independent, true), (proofs, false)] do
+    let mut pending := roots
+    let mut seen : NameSet := {}
+    while !pending.isEmpty do
+      let n := pending.head!
+      pending := pending.tail!
+      if seen.contains n then continue
+      seen := seen.insert n
+      let s := n.toString
+      if s.startsWith "Logic." && !(s.startsWith "Logic.Reasoning.") then
+        throwError "forbidden SL dependency in R18 declaration {n}"
+      if s.endsWith ".eliminateCuts" || s.endsWith ".eliminateCut" then
+        throwError "R18 trial depends on cut elimination {n}"
+      if independentOnly && forbiddenProofs.any (fun namePrefix => s.startsWith namePrefix) then
+        throwError "R18 independent result depends on a reasoning proof {n}"
+      let some info := env.find? n | throwError "missing constant {n}"
+      pending := info.type.getUsedConstants.toList ++ pending
+      if let .inductInfo data := info then pending := data.ctors ++ pending
+      if let some value := info.value? (allowOpaque := true) then
+        pending := value.getUsedConstants.toList ++ pending
+  logInfo m!"Checked {independent.length} independent and {proofs.length} proof R18 bounds."

@@ -8,7 +8,8 @@ Kripke soundness and consistency. R10 checks nonrecursive declarations.
 R11 and R12 are separate extensions with conditional soundness. R13-R15
 exercise small examples of proof data, binders and history. R16 gives
 an ordinary model over a larger vocabulary. R17 is a design review.
-R18 is conditional on a demonstrable need for stronger reasoning.
+[R18](reasoning-binders.md) has checked two proof schemas and a
+binding experiment. Native R binders and relational induction are open.
 
 The completed integration work is recorded [under R16](#r16-prove-the-data-model-is-usable)
 and [T03.4](permutation-evidence.md#t034-justify-joint-use-and-inversion).
@@ -850,8 +851,25 @@ revise the representation. Do not add an axiom for the desired result.
 
 ## R18. Test the limits of first-order reasoning
 
-Keep this test open while working through T and Q. A failed binder
-experiment or a program theorem may trigger it. It does not block T01.
+**Investigation complete for the two targeted uses.** Read
+[the results and adoption tests](reasoning-binders.md). The context
+and finite-trace tests both produce closed R proofs from supplied R
+formulas. Neither requires a primitive predicate quantifier. The
+concrete reusable and unique-binding clients of T10 are still open.
+
+A separate Lean experiment validates generic equality of typed function
+syntax modulo beta and eta. It refutes the analogous principle for
+arbitrary finitely supported functions. For raw terms, abstraction
+commutes with every instance of a substitution exactly when its images
+avoid the name. The semantic fixed-point
+experiment does not authorize new definition rules.
+
+**Next decision at Q01.** Compare the first-order encoding with an
+isolated typed binder judgment. Require a nested capture example, one
+shared block across both branches, and an independently checked failure
+case. Complete the adoption tests before replacing the reference route.
+
+Use these criteria when a new invariant exceeds the tested cases.
 
 - Quantification over a term of sort `Formula` ranges over syntax.
   Quantification inside a represented SL predicate binder belongs to SL.

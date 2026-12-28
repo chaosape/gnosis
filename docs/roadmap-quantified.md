@@ -42,6 +42,15 @@ Use the following files in
 
 ## Q01. Fix the target and representation
 
+Apply the [R18 adoption tests](reasoning-binders.md#adoption-tests).
+Compare explicit syntax codes with an isolated native-binder prototype
+on Q03-Q06. Test a typed operation that captures an older variable,
+a witness under another binder and a block sharing one name across
+resources. If the prototype cannot preserve these, continue with the
+explicit route. Record which obligations require a primitive rule.
+Neither the R18 syntax quotient nor its generic agreement relation
+provides a derivability judgment or the correspondence below.
+
 Use the following statement schematically. All indices must be preserved.
 
 ```text

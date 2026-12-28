@@ -10342,3 +10342,93 @@ example : Not (forced (valid modeFree (cons p0 sing) (formulaTensor p0 p0)
   exact Bool.false_ne_true e
 
 end Logic.Reasoning.Specification.Propositional.ProofCheck.Regression
+
+namespace Logic.Reasoning.Specification.Propositional.PermutationTheory.LiftPredicate
+
+-- The context slot occurs below a binder of the very same sort.
+private def nestedTest : Predicate :=
+  .ex ctx (.eq (.var (.head ctx)) (.var (.tail ctx (.head ctx))))
+
+example : Proves [] (.imp (orderedLaw nestedTest) (liftedLaw nestedTest)) :=
+  liftOrderedLaw nestedTest
+
+example {V : List Kind} (g : Expr V ctx) :
+    instanceOf nestedTest g =
+      .ex ctx (.eq (.var (.head ctx)) (Term.rename (Ren.weaken ctx) g)) := rfl
+
+end Logic.Reasoning.Specification.Propositional.PermutationTheory.LiftPredicate
+
+namespace Logic.Reasoning.BinderTrial
+
+-- The inner variable is bound by a lambda. The outer one is supplied
+-- by the operation's caller. Their identical types cannot justify a swap.
+private def capture : Tm [.name] (.arr .name .name) :=
+  .lam (.var (.tail Ty.name (.head Ty.name)))
+
+example (n : Nat) : (Operation.interpret capture).call (.atom n) =
+    .lam (.atom n) := rfl
+
+example (n : Nat) : Conv (.app (.lam capture) (.atom n)) (.lam (.atom n)) :=
+  Operation.beta (Operation.interpret capture) _
+
+example : (Action.close (V := []) 5).act
+    ((Action.plug (.atom 5)).act capture) = capture :=
+  Action.close_open capture (by intro h; cases h)
+
+-- A name in the support can collapse a free occurrence and a binder.
+example : (Action.plug (V := []) (.atom 0)).act (.var (.head Ty.name)) =
+    (Action.plug (.atom 0)).act (.atom 0) := rfl
+
+example : Not (Conv (Tm.var (V := [.name]) (.head Ty.name)) (.atom 0)) := by
+  intro h
+  let empty : Values [] := fun _ i => nomatch i
+  have bad : 1 = 0 := h.eval (Values.push (a := .name) empty (1 : Nat))
+  cases bad
+
+-- The older variable's image mentions 3. A later name must avoid it.
+example : Assignment.Commutes (Action.plug (V := []) (.atom 3)).vars 4 := by
+  apply (Assignment.commutes_iff _ _).mpr
+  change Not (List.Mem 4 [3])
+  intro h
+  cases h with
+  | tail _ impossible => cases impossible
+
+example : Not (Assignment.Commutes (Action.plug (V := []) (.atom 3)).vars 3) :=
+  Assignment.captures _
+
+-- The input can itself be a function that returns an SL code.
+example {V : List Ty} (f : Tm V (.arr (.arr .obj .code) .code)) :
+    (Operation.interpret f).quote = f := Operation.quote_interpret _
+
+example (V : List Ty) :
+    Probe.holds (Probe.model (sample (V := V) (a := .name))) () :=
+  Probe.syntaxModel _ _
+
+example : Not (Probe.holds (Probe.model Probe.observe) ()) := Probe.supportedModel
+example : Not (Derives Probe.signature .full [] Probe.law) := Probe.underivable _
+example : Not (Generic (fun x => Generic (fun y => x = y))) := noDiagonalSplit
+example : forall y, Generic (fun x => Not (y = x)) := distinct
+example : Not (Generic (fun x => forall y, Not (y = x))) := noUniversalExchange
+
+open FixedPoints in
+example (F : KripkeFrame) (w : F.World) :
+    (loop F).greatest.holds w () /\ Not ((loop F).least.holds w ()) :=
+  loop_separates (F := F) w
+
+end Logic.Reasoning.BinderTrial
+
+namespace Logic.Reasoning.ListRecursionExamples.TraceInvariant
+
+-- A formula with a nested quantifier can be supplied as the invariant.
+private def input : Predicate :=
+  .eq (.var (.head ValueSort.list)) (.var (.head ValueSort.list))
+
+private def property : Predicate :=
+  .ex .list (.eq (.var (.head ValueSort.list))
+    (.var (.tail ValueSort.list (.head ValueSort.list))))
+
+example : Proves [] (law input property) := invariant input property
+example : Form.Forces model () (fun s i => False.elim (Var.empty s i)) (law input property) :=
+  validInModel input property
+
+end Logic.Reasoning.ListRecursionExamples.TraceInvariant

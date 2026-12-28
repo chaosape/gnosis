@@ -12,6 +12,7 @@ checker now has a partial grammar. Derive the identity bound in R next.
 | R01-R09 | Sorted first-order intuitionistic R, proof substitution, elimination of explicit composition, Kripke soundness and consistency | Preserve these results independently of the linear specification logic (SL) |
 | R10-R12 | Nonrecursive declarations, generated-data induction, one recursive definition per judgment, append associativity inside R and finite joint families with shared realization, joint induction, soundness, cut and consistency | No arbitrary inductive relations yet |
 | R13-R17 | Three proof rules, one shallow binder, a shared-history example, ordinary R consistency on a number/list signature, a choice of annotated trees and joint finite recursive theories | Preserve the trial boundaries and add only justified forms needed by later tasks |
+| [R18](reasoning-binders.md) | Closed R proof schemas for context splitting and trace invariants. Typed term, cofinite and fixed-point experiments in Lean | Native R binders, supported models and relation admission remain proposals |
 | T01-T02 | Interfaces, typed propositional data, quotation and evaluation | Express the context operations and reuse tests in R |
 | T03 | Lean permutation, selection and partition comparisons. Sixteen definitions, ten jointly realized. Common prefix/suffix, block rotation, exact occurrence selection and ordered partitions in R | Joint realization of the last six projections |
 | T04 | 28 operations with a joint model, partial checker, verdict and height equations | Derive identity and tensor bounds in R, then T05-T14 |
@@ -59,7 +60,7 @@ reading the historical proof archive or entire audit file to start.
 | 2c | [R10-R17](roadmap-reasoning.md#r11-introduce-data-with-justified-induction) | Joint finite integration checked | Add justified relation definitions when a client needs them |
 | 3a | [T01-T06](roadmap-tensor.md#t01-fix-the-interfaces) | T03 laws checked, T04 partial | Finish T02 reuse tests, then encode all 21 propositional rules with exact heights |
 | 3b | [T07-T09](roadmap-tensor.md#t07-prove-that-r-cannot-certify-a-spurious-bound) after T06 | Open | Bounded and unbounded adequacy, both directions, both modes |
-| 3c | [T10-T14](roadmap-tensor.md#t10-build-the-internal-proof-library) after T09 | Open | One closed R proof for arbitrary splits with the original bound |
+| 3c | [T10-T14](roadmap-tensor.md#t10-build-the-internal-proof-library) after T09 | T10a schema checked | One closed R proof for arbitrary splits with the original bound |
 | 4a | [Q01-Q08](roadmap-quantified.md#q01-fix-the-target-and-representation) after T14 | Open | All 37 rule cases and side evidence checked |
 | 4b | [Q09-Q10](roadmap-quantified.md#q09-establish-correspondence-and-demonstrate-reuse) after Q08 | Open | Full correspondence, derived definitions and a general R theorem using binders |
 | 5 | [L01-L07, M01-M05, I01-I05](#5-deliver-proof-checking-and-the-interactive-prover) | Open | Independent replay before interactive construction |
@@ -71,9 +72,13 @@ reading the historical proof archive or entire audit file to start.
 
 The table is the default sequence for one agent. L01 can start now
 if working specifically on the external checker. The R checker can
-start once the R rules stabilize. [R18](roadmap-reasoning.md#r18-test-the-limits-of-first-order-reasoning)
-is a design decision if an actual invariant needs higher-order R.
-It does not block the first tensor theorem.
+start once the R rules stabilize. The [R18 investigation](reasoning-binders.md)
+found that the two tested invariants can use schemas in first-order R.
+Keep the tensor work on this basis. At Q01 compare explicit coding
+with a separate prototype for typed lambda terms and generic names.
+Use the [adoption tests](reasoning-binders.md#adoption-tests) before
+changing R. Exclude quantification over types containing `prop` from
+this proposal.
 
 ### Reading plan for partitionable contexts
 

@@ -345,6 +345,14 @@ cannot replace the required R formula.
 
 ### T10a. Lift a context predicate
 
+**Partial, checked during [R18](reasoning-binders.md#context-predicates).**
+[LiftPredicate.lean](../logic/Logic/Reasoning/Specification/Propositional/LiftPredicate.lean)
+proves `liftPerm`, two-member transport to one witness and
+`liftOrderedLaw`. The last proof derives step 3 from the premise of
+step 2 for any one-slot R formula of the T03 signature. Supply the
+particular list theorem and the reuse tests below. Preserve the open
+joint realization obligation for the six projections.
+
 First work with a fixed list predicate `P`. The notation below is
 a recipe for declarations. It assumes no quantifier over R predicates.
 

@@ -211,3 +211,9 @@ import Logic.Reasoning.Specification.Propositional.EvidenceJoint
 import Logic.Reasoning.Specification.Propositional.EvidenceLaws
 import Logic.Reasoning.Specification.Propositional.EvidenceSelection
 import Logic.Reasoning.Specification.Propositional.ProofCheck.Checks
+import Logic.Reasoning.Specification.Propositional.LiftPredicate
+import Logic.Reasoning.BinderTrial.Models
+import Logic.Reasoning.BinderTrial.Operations
+import Logic.Reasoning.BinderTrial.FixedPoints
+import Logic.Reasoning.TraceInvariant
+import Logic.Reasoning.BinderTrial.Transport

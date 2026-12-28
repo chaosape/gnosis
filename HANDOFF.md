@@ -13,6 +13,11 @@ occurrence selection, ordered partitions, permutation transport and
 membership. Selection retains the occurrence and complete residual
 context.
 
+[R18](docs/reasoning-binders.md) tested higher-order terms and `nabla`.
+The first-order context and trace schemas are checked. Keep T04 on
+the existing R rules. Revisit native binders at Q01. The tests add
+no new R rule and discharge no SL correspondence obligation.
+
 Use the live roadmap if it has advanced. Only the current section of this
 handoff is needed to begin. The later proof history is for reference.
 
