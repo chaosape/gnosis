@@ -40,10 +40,13 @@ Read the [roadmap](docs/roadmap.md) and
 [G4](docs/deepseek-plan.md#g4-build-the-first-program-and-its-proof).
 Use `cat` as the reference application. [Session induction](docs/stream-copy.md#session-induction-in-r)
 is checked in higher-order R. Read `Protocol.inductionProof`,
-`Protocol.ground_iff`, then `Emitted.sourceGuaranteeR`. Lean validates
-the local facts and composes the source guarantee. Next express the
-joint bound entry theorem inside R. Start with the relation between a
-session index and the selected control path over the same calls.
+`Protocol.ground_iff`, then `Emitted.sourceGuaranteeR`. Each instance
+now carries a [joint R proof](docs/stream-copy.md#joint-entry-proof-in-r).
+Read `Joint.copyGoal`, `Joint.combined_iff` and `Emitted.combinedAgreement`.
+R binds the path witnesses. Lean still validates finite local tables
+per input. Next make the evidence interface uniform and derive the
+entry theorem for arbitrary sessions inside R. Preserve the audit
+that prevents table rows from assuming a whole path.
 The current entry proof is specialized to buffered copy up to sequence
 association. A different algorithm under the same four-file interface
 must eventually work with the same verifier. Coverage for the external

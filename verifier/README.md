@@ -11,7 +11,14 @@ higher-order R. Byte and flag formulas use first-order R.
 [Session induction](../docs/stream-copy.md#session-induction-in-r) uses a
 closed proof in higher-order R. Each session proof uses finite local
 facts checked in Lean. `Protocol.ground_iff` proves agreement for every
-slot and ground tree. Lean composes the source guarantee. `Copied.allReturns` fixes the status
+slot and ground tree.
+
+[Joint.copyGoal](Verifier/JointCopy.lean) combines the session, selected
+entry, control and resource paths, descriptor trace and byte accounting
+in one R formula per instance. R binds the paths. Lean checks local
+tables and proves [Emitted.combinedAgreement](Verifier/StreamGuarantee.lean)
+against the interpreter. The outer universal theorem is still in Lean.
+`Copied.allReturns` fixes the status
 and final interpreter state for every return on an admitted session.
 `Emitted.entryAgreement` compares the
 selected source entry to the interpreter in both directions on all

@@ -256,7 +256,11 @@ The stream checker uses the full R query for structured control,
 descriptor traces and each memory and output endpoint. It uses a distinct
 SL control theory for the stream language. Higher-order R handles
 [session induction](stream-copy.md#session-induction-in-r). Lean checks
-primitive and local facts and composes the entry theorem. See the [stream proof boundary](stream-copy.md#proof-boundary).
+the local tables. The [joint R goal](stream-copy.md#joint-entry-proof-in-r)
+binds both paths and uses the direct API translation. `ApiEmbedding.reflectAt`
+recovers actual SL clause evaluations for arbitrary witnesses in any R
+model over closed syntax. The interpreter comparison and quantification
+over sessions remain in Lean.
 
 ## What the program proofs establish
 

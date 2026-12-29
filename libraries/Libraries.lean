@@ -5,6 +5,7 @@ import Libraries.Memory.Output
 import Libraries.Streams
 import Libraries.Control
 import Libraries.Execution
+import Libraries.ExecutionEvidence
 import Libraries.Evaluation
 import Libraries.Primitives
 import Libraries.Word

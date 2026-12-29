@@ -317,4 +317,76 @@ example (l : Layer) :
   let .intro a (.intro eq _) := (ground_iff ..).mp h
   cases a <;> cases eq
 
+-- The same short write and zero retry must have a joint proof for
+-- the selected program, with an error result and no leftover calls.
+private def request : Joint.Request := .mk "gnosis_main" 0 shortCalls 1 []
+
+private def complete := Joint.Combined Authorized (Gnosis.Verifier.Stream.Copy.program 2)
+  2 0 shortCalls partialResult
+
+example : complete request := by
+  have path : EntryPath (Gnosis.Verifier.Stream.Copy.program 2) 0 shortCalls 1 :=
+    partialSession.entryPath (body := mainBody 2) rfl rfl (by decide) (by decide)
+  exact (Joint.introduce partialSession path partialSession.descriptors).combine (by decide)
+
+private theorem correctRequest {call} (h : complete call) : request = call :=
+  h.entry.project.2.1
+
+example : Not (complete {request with entry := "other"}) := by
+  intro h
+  exact absurd (congrArg Joint.Request.entry (correctRequest h))
+    (show Not ("gnosis_main" = "other") by decide)
+
+-- Counts remain distinct even when the interpreter's i32 values coincide.
+example : Not (complete {request with count := 4294967296}) := by
+  intro h
+  cases congrArg Joint.Request.count (correctRequest h)
+
+example : Not (complete {request with calls := []}) := by
+  intro h
+  cases congrArg Joint.Request.calls (correctRequest h)
+
+example : Not (complete {request with status := 0}) := by
+  intro h
+  cases congrArg Joint.Request.status (correctRequest h)
+
+example : Not (complete {request with rest := [release]}) := by
+  intro h
+  cases congrArg Joint.Request.rest (correctRequest h)
+
+-- An equal byte count does not permit a different sequence.
+example : Not (Logic.Reasoning.Higher.Derives .free []
+    (Joint.accounting {received := [65,66], accepted := [66,65]})) := by
+  intro h
+  cases (Joint.accounting_iff.mp h).balance
+
+-- Stale data is inside the allocation, but outside the latest read.
+example (w : Window) : Not (Gnosis.Verifier.Stream.Copy.Allowed 8 (.live 2 1)
+    (send 1 2 1) w) := by
+  intro h
+  generalize hx : send 1 2 1 = op at h
+  cases h <;> cases hx
+
 end SessionProofs
+
+namespace Disconnected
+open Gnosis.Libraries
+open Logic.Reasoning.Higher
+
+-- Each step is individually possible, but the second one starts
+-- from false instead of true. No choice of table can bridge this gap.
+private def leaf (_ : Unit) (a b : Bool) := a = false /\ b = true
+private def twice : Control.Script Unit := .seq (.atom ()) (.atom ())
+private def state (b : Bool) : Object.Data := if b then .leaf else .fork .leaf .leaf
+
+example : Not (exists t, Execution.Evidence.Valid leaf (Flow.PathWitness.number twice) state t /\
+    Derives .free [] (Flow.PathWitness.goal t (twice.code (Flow.PathWitness.number twice))
+      (state false) (state true))) := by
+  have inj : Function.Injective state := by intro a b; cases a <;> cases b <;> simp [state]
+  rw [Flow.PathWitness.exact leaf inj (Flow.PathWitness.separates twice)]
+  intro h
+  let .intro m (.intro a b) := Flow.seq.mp h
+  have bad := (Flow.atom.mp a).2.symm.trans (Flow.atom.mp b).1
+  contradiction
+
+end Disconnected

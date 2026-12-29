@@ -33,30 +33,37 @@ abbrev Store := Gnosis.Libraries.Memory.Bytes
 
 /-- The two lists at each endpoint are received and accepted histories.
 A control call cannot substitute for a successful transfer. -/
+inductive Access (cap : Nat) (q : Check) :
+    Calls -> Heap -> Data -> Data -> Calls -> Heap -> Data -> Data -> Prop where
+  | control {op args v cs h a b} : Control op args v ->
+      Access cap q (.mk op args v :: cs) h a b cs h a b
+  | alloc {cs t} :
+      q (Memory.streams [] []) (Memory.streams t [])
+        (allocAction cap [] (.malloc cap) t (.address base)) ->
+      Access cap q (allocate cap 1 :: cs) [] [] [] cs t [] []
+  | fill {cs h a b t} (fd : Int32) (chunk : Data) :
+      q (Memory.streams h b) (Memory.streams t b)
+        (allocAction cap h (.write base chunk) t .done) ->
+      Access cap q (receive cap fd (Int64.ofNat chunk.length) :: cs) h a b cs t (a ++ chunk) b
+  | output {cs h a b out} (off n : Nat) (r : Int64) :
+      q (Memory.streams h b) (Memory.streams h out)
+        (outputAction cap h {base with offset := off} n b r out) ->
+      Access cap q (send off n r :: cs) h a b cs h a out
+  | free {cs h a b} :
+      q (Memory.streams h b) (Memory.streams [none] b)
+        (allocAction cap h (.free base) [none] .done) ->
+      Access cap q (release :: cs) h a b cs [none] a b
+
+/-- A path is the reflexive, transitive closure of the five primitive
+access rules. Only individual accesses may occur in a witness table. -/
 inductive Path (cap : Nat) (q : Check) :
     Calls -> Heap -> Data -> Data -> Calls -> Heap -> Data -> Data -> Prop where
   | nil {cs h a b} : Path cap q cs h a b cs h a b
   | seq {cs h a b mid t c d tail u e f} :
       Path cap q cs h a b mid t c d -> Path cap q mid t c d tail u e f ->
       Path cap q cs h a b tail u e f
-  | control {op args v cs h a b} : Control op args v ->
-      Path cap q (.mk op args v :: cs) h a b cs h a b
-  | alloc {cs t} :
-      q (Memory.streams [] []) (Memory.streams t [])
-        (allocAction cap [] (.malloc cap) t (.address base)) ->
-      Path cap q (allocate cap 1 :: cs) [] [] [] cs t [] []
-  | fill {cs h a b t} (fd : Int32) (chunk : Data) :
-      q (Memory.streams h b) (Memory.streams t b)
-        (allocAction cap h (.write base chunk) t .done) ->
-      Path cap q (receive cap fd (Int64.ofNat chunk.length) :: cs) h a b cs t (a ++ chunk) b
-  | output {cs h a b out} (off n : Nat) (r : Int64) :
-      q (Memory.streams h b) (Memory.streams h out)
-        (outputAction cap h {base with offset := off} n b r out) ->
-      Path cap q (send off n r :: cs) h a b cs h a out
-  | free {cs h a b} :
-      q (Memory.streams h b) (Memory.streams [none] b)
-        (allocAction cap h (.free base) [none] .done) ->
-      Path cap q (release :: cs) h a b cs [none] a b
+  | one {cs h a b tail t c d} :
+      Access cap q cs h a b tail t c d -> Path cap q cs h a b tail t c d
 
 def MemorySteps (cap : Nat) (calls : Calls) (received accepted : Data) (q : Check) : Prop :=
   exists h, (h = [] \/ h = [none]) /\ Path cap q calls [] [] [] [] h received accepted
@@ -75,7 +82,7 @@ theorem Protocol.Drains.path (drain : Protocol.Drains off bs cs tail out pending
   | done => rw [List.append_nil]; exact .nil
   | @stop off bs tail r pos bad =>
     rw [List.append_nil]
-    refine .seq (.output off bs.length r (lift _ _ _ ?_)) (.control (.report 0))
+    refine .seq (.one (.output off bs.length r (lift _ _ _ ?_))) (.one (.control (.report 0)))
     apply Memory.send_iff.mpr
     refine .intro bs (.intro 0 (.intro hit (.intro ?_ (.intro ?_ ?_))))
     . cases bs <;> simp_all
@@ -104,7 +111,7 @@ theorem Protocol.Drains.path (drain : Protocol.Drains off bs cs tail out pending
       split at acc <;> simp_all <;> omega
     subst j
     rw [<- List.append_assoc]
-    refine .seq (.output off bs.length _ (lift _ _ _ ok)) (ih ?_ ?_ _)
+    refine .seq (.one (.output off bs.length _ (lift _ _ _ ok))) (ih ?_ ?_ _)
     . rw [List.length_drop]; omega
     . rw [List.length_drop]; exact rest.1
 
@@ -123,7 +130,7 @@ theorem fillFromDrain {fd : Int32} {old : Store} {mid : Calls} (lift : Lifts q)
   let .intro _ (.intro _ (.intro _ (.intro _ (.intro _ (.intro _ (.intro hit _)))))) :=
     write_safe store
   exact .intro new (.intro ((write_bounds edit).2.trans len)
-    (.seq (.fill fd bs (lift _ _ _ action)) (drain.path lift (by omega) hit (a ++ bs) b)))
+    (.seq (.one (.fill fd bs (lift _ _ _ action))) (drain.path lift (by omega) hit (a ++ bs) b)))
 
 def Buffered (cap : Nat) (q : Check) (cs tail : Calls) (r : Result) : Prop :=
   forall old : Store, old.length = cap -> forall a b : Data,
@@ -138,12 +145,12 @@ theorem Protocol.Reading.path (h : Protocol.Reading cap i fd cs tail r) (lift : 
   | eof =>
     intro old len a b
     simp only [List.append_nil]
-    exact .intro old (.intro len (.control (.emptyRead _ _ _ (by decide))))
+    exact .intro old (.intro len (.one (.control (.emptyRead _ _ _ (by decide)))))
   | error =>
     intro old len a b
     simp only [List.append_nil]
     exact .intro old (.intro len
-      (.seq (.control (.emptyRead _ _ _ (by decide))) (.control (.report _))))
+      (.seq (.one (.control (.emptyRead _ _ _ (by decide)))) (.one (.control (.report _)))))
   | abort _ le _ drain =>
     intro old len a b
     exact fillFromDrain lift len bound le drain a b
@@ -161,15 +168,15 @@ theorem Protocol.Single.path {idx : Nat} (h : Protocol.Single cap idx cs tail r)
   | stdin reads => exact reads.path lift bound old len a b
   | missing =>
     simp only [List.append_nil]
-    exact .intro old (.intro len (.seq (.control (.openInput _ _)) (.control (.report _))))
+    exact .intro old (.intro len (.seq (.one (.control (.openInput _ _))) (.one (.control (.report _)))))
   | file _ _ reads =>
     let .intro new (.intro size body) := reads.path lift bound old len a b
-    exact .intro new (.intro size (.seq (.control (.openInput _ _))
-      (.seq body (.control (.close _ _)))))
+    exact .intro new (.intro size (.seq (.one (.control (.openInput _ _)))
+      (.seq body (.one (.control (.close _ _))))))
   | closeError _ _ reads =>
     let .intro new (.intro size body) := reads.path lift bound old len a b
-    exact .intro new (.intro size (.seq (.control (.openInput _ _))
-      (.seq body (.seq (.control (.close _ _)) (.control (.report _))))))
+    exact .intro new (.intro size (.seq (.one (.control (.openInput _ _)))
+      (.seq body (.seq (.one (.control (.close _ _))) (.one (.control (.report _)))))))
 
 theorem Protocol.Sequence.path {idx n : Nat} (h : Protocol.Sequence cap idx n cs tail r) (lift : Lifts q)
     (bound : cap < 2^63) : Buffered cap q cs tail r := by
@@ -195,15 +202,15 @@ theorem Buffered.finish (h : Buffered cap q cs [release] r) (lift : Lifts q) :
   let .intro new (.intro _ body) := h old (by simp [old]) [] []
   have freeStep : Allocator.StepQuery cap [some new] (.free base) [none] .done :=
     (Allocator.step_iff ..).mpr (by simp [Allocator.perform, free, base, lookup])
-  exact .intro [none] (.intro (.inr rfl) (.seq (.alloc (lift _ _ _ request))
-    (.seq body (.free (lift _ _ _ freeStep)))))
+  exact .intro [none] (.intro (.inr rfl) (.seq (.one (.alloc (lift _ _ _ request)))
+    (.seq body (.one (.free (lift _ _ _ freeStep))))))
 
 theorem Protocol.Admitted.memory {count : Nat} (h : Protocol.Admitted cap count cs r) (lift : Lifts q)
     (bound : cap < 2^63) : MemorySteps cap cs r.received r.accepted q := by
   induction h using Protocol.sessionCases with
   | noMemory =>
     exact .intro [] (.intro (.inl rfl)
-      (.seq (.control (.noMemory _)) (.control (.report 0))))
+      (.seq (.one (.control (.noMemory _))) (.one (.control (.report 0)))))
   | stdin _ inputs | files _ inputs => exact (inputs.path lift bound).finish lift
 
 theorem Drain.path (drain : Drain off bs cs tail out pending)

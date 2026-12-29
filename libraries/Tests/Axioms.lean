@@ -6,6 +6,11 @@ import Libraries
 #print axioms Gnosis.Libraries.Word.exact
 #print axioms Gnosis.Libraries.Control.exactPath
 #print axioms Gnosis.Libraries.Execution.exact
+#print axioms Gnosis.Libraries.Execution.selected
+#print axioms Gnosis.Libraries.Execution.Evidence.peel
+#print axioms Gnosis.Libraries.Execution.Evidence.decode
+#print axioms Gnosis.Libraries.Execution.Evidence.encode
+#print axioms Gnosis.Libraries.Execution.Evidence.exact
 #print axioms Gnosis.Libraries.Evaluation.member
 #print axioms Gnosis.Libraries.Evaluation.eval_zero
 #print axioms Gnosis.Libraries.Evaluation.args_zero
@@ -225,6 +230,11 @@ open Lean in
       ``Gnosis.Libraries.Word.exact,
       ``Gnosis.Libraries.Control.exactPath,
       ``Gnosis.Libraries.Execution.exact,
+      ``Gnosis.Libraries.Execution.selected,
+      ``Gnosis.Libraries.Execution.Evidence.peel,
+      ``Gnosis.Libraries.Execution.Evidence.decode,
+      ``Gnosis.Libraries.Execution.Evidence.encode,
+      ``Gnosis.Libraries.Execution.Evidence.exact,
       ``Gnosis.Libraries.Evaluation.member,
       ``Gnosis.Libraries.Evaluation.eval_zero,
       ``Gnosis.Libraries.Evaluation.args_zero,

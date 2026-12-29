@@ -19,6 +19,9 @@ at every bit width.
 recursive operands and argument lists. Its pure results come from a
 table checked by the verifier. [Execution](Libraries/Execution.lean)
 joins primitive steps in sequences, alternatives and finite loops.
+[ExecutionEvidence](Libraries/ExecutionEvidence.lean) checks the same
+path against tables of individual steps and states. The verifier binds
+the shared path in R.
 
 Run `lake build GnosisLibraries` from the repository root.
 `make check` runs `Tests/Regression.lean`, `Tests/Memory.lean` and `Tests/Axioms.lean`.

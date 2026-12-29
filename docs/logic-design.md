@@ -574,7 +574,10 @@ control path and every state join. Lean supplies the primitive proofs
 and verifies all rows in the finite lookup and operator table.
 [Agreement](stream-copy.md#proof-boundary) covers successful finite
 runs in both directions, with a separate expression rejection theorem.
-The universal session proof in R and general language semantics are open.
+The [joint R proof](stream-copy.md#joint-entry-proof-in-r) has two
+existential path witnesses for each admitted session. The session
+induction principle is a closed R derivation. The outer universal
+entry theorem over arbitrary sessions is still in Lean.
 
 For the [stream program](stream-copy.md), the initial private heap is
 empty. Inherited streams are available at startup. Allocation creates a

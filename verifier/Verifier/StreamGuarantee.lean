@@ -1,5 +1,6 @@
 import Verifier.StreamCoverage
 import Verifier.StreamWindow
+import Verifier.JointCopy
 
 /-! One source-level guarantee over the same program, calls and bytes.
 The byte contents come from the environmental session. The interpreter
@@ -28,6 +29,7 @@ private theorem authorize : Lifts Authorized := by
 /-- Observations of one finite execution. Output means acceptance by
 the modeled interface. No claim here concerns eventual delivery. -/
 structure Copied (p : Program) (cap n : Nat) (calls : Calls) (io : Result) : Prop where
+  joint : Joint.Combined Authorized p cap n calls io (Joint.expected p n calls io)
   protocol : Protocol.Admitted cap n calls io
   control : EntryPath p n calls (status io.failed)
   execution : Executes p n calls (status io.failed)
@@ -65,23 +67,48 @@ private theorem invariant : Closed accounting where
     . intro stopped
       simp [Result.thenDo, Result.push, right.2.2 stopped]
 
-theorem VerifiedContract.copyFromProof {p : Program} {s : Specification} (v : VerifiedContract p s)
-    {n cs io} (bound : n < s.limit) (protocol : Protocol.Admitted s.capacity n cs io) :
-    Copied p s.capacity n cs io := by
-  have ok : accounting io := protocol.closed invariant
-  have control := v.execution _ _ _ (Nat.lt_of_lt_of_le bound v.safeSizes.2.2.2) protocol
-  have windows (before after : Calls) (split : cs = before ++ after) : Safe s.capacity .empty before := by
-    subst cs
-    exact Safe.prefix _ protocol.safe
-  refine .mk protocol control control.sound (control.allReturns v.supported) protocol.descriptors windows
-    (protocol.memory authorize v.safeSizes.2.1)
-    ok.1 ok.2.1 ok.2.2 ?_
+theorem Protocol.Admitted.accounted {cap n cs io} (h : Protocol.Admitted cap n cs io) :
+    Joint.Accounted io := by
+  have ok : accounting io := h.closed invariant
+  refine .mk ok.1 ok.2.1 ok.2.2 ?_
   intro success
   have running : io.stopped = false := by
     cases h : io.stopped with
     | false => rfl
     | true => rw [ok.2.2 h] at success; contradiction
   simpa only [ok.2.1 running, List.append_nil] using ok.1
+
+theorem Joint.Checked.combine {p : Program} {cap n cs io call} (h : Joint.Checked p cap n cs io call)
+    (size : cap < 2^63) : Joint.Combined Authorized p cap n cs io call := by
+  have protocol := h.project.1
+  exact Joint.combined_iff.mpr (.intro h (.intro protocol.safe
+    (.intro (protocol.memory authorize size) protocol.accounted)))
+
+theorem VerifiedContract.copyFromProof {p : Program} {s : Specification} (v : VerifiedContract p s)
+    {n cs io} (bound : n < s.limit) (protocol : Protocol.Admitted s.capacity n cs io) :
+    Copied p s.capacity n cs io := by
+  have control := v.execution _ _ _ (Nat.lt_of_lt_of_le bound v.safeSizes.2.2.2) protocol
+  have joint := (Joint.introduce protocol control protocol.descriptors).combine v.safeSizes.2.1
+  let .intro entry (.intro safe (.intro mem ok)) := Joint.combined_iff.mp joint
+  let .intro admission (.intro _ (.intro path desc)) := entry.project
+  have windows (before after : Calls) (split : cs = before ++ after) : Safe s.capacity .empty before := by
+    subst cs
+    exact Safe.prefix _ safe
+  exact .mk joint admission path path.sound (entry.allReturns v.supported) desc windows mem
+    ok.balance ok.drained ok.failedOnStop ok.success
+
+/-- At the contract's capacity and count bound, the joint R statement
+accepts precisely the admitted sessions and the exact entry request. -/
+theorem VerifiedContract.joint_iff {p : Program} {s : Specification} (v : VerifiedContract p s)
+    {n cs io call} (bound : n < s.limit) :
+    Joint.Combined Authorized p s.capacity n cs io call <->
+      Protocol.Admitted s.capacity n cs io /\ Joint.expected p n cs io = call := by
+  constructor
+  . intro h
+    exact .intro h.entry.project.1 h.entry.project.2.1
+  . intro h
+    rw [<- h.2]
+    exact (v.copyFromProof bound h.1).joint
 
 /-- Explicit witnesses for the same contract as the universal result.
 These schedules establish nonvacuity, not coverage of the operating system. -/
@@ -160,9 +187,34 @@ theorem Emitted.entryAgreement {v : Verified impl spec mapping proof deps} {lowe
   rw [same] at ok
   exact ok.supported.exact count cs code
 
+/-- Even outside the chosen contract bounds, the joint statement has
+an exact interpretation for the actual emitted source entry. -/
+theorem Emitted.jointAgreement {v : Verified impl spec mapping proof deps} {lower}
+    (a : Emitted v lower) (cap n : Nat) (cs : Calls) (io : Result) (call : Joint.Request) :
+    Joint.Checked v.source cap n cs io call <->
+      Session cap n cs io /\ Joint.expected v.source n cs io = call /\
+        Executes v.source n cs (status io.failed) := by
+  let .intro b (.intro hit eq) := List.mem_map.mp a.bound
+  let .intro _ _ _ _ _ _ _ ok := v.checked b hit
+  have same : b.target v.source = v.source := by simp [Binding.target, eq]
+  rw [same] at ok
+  exact Joint.interpreter_iff ok.supported
+
+/-- Exact comparison for the joint R goal at every representable capacity.
+It does not require the schedule to be known in advance or the count
+to fall below the chosen contract limit. -/
+theorem Emitted.combinedAgreement {v : Verified impl spec mapping proof deps} {lower}
+    (a : Emitted v lower) {cap : Nat} (size : cap < 2^63) (n : Nat) (cs : Calls)
+    (io : Result) (call : Joint.Request) :
+    Joint.Combined Authorized v.source cap n cs io call <->
+      Session cap n cs io /\ Joint.expected v.source n cs io = call /\
+        Executes v.source n cs (status io.failed) := by
+  rw [<- a.jointAgreement cap n cs io call]
+  exact .intro Joint.Combined.entry (fun h => h.combine size)
+
 /-- The source guarantee for every supported R proof of a session.
-Only the session judgment and its induction are internal to higher-order R.
-Lean composes the guarantee with control, memory and descriptor proofs. -/
+Each instance carries a single joint R proof. Universal quantification
+over submissions and the interpreter comparison remain in Lean. -/
 theorem Emitted.sourceGuaranteeR {v : Verified impl spec mapping proof deps} {lower}
     (a : Emitted v lower) :
     Source.parseProgram impl = .ok v.source /\ lower v.source = .ok a.ir /\

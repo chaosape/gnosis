@@ -109,4 +109,29 @@ theorem exact (s : Script A) (p : Proof step) (x y : X) :
   case left.alt a ih l r => exact ih l x y
   case right.alt a ih l r => exact ih r x y
 
+/-- A single labeling suffices when every instruction of the selected
+script is distinguished from every other possible instruction. -/
+def Separates (label : A -> Data) : Script A -> Prop
+  | .atom a => forall b, label b = label a -> b = a
+  | .seq a b | .alt a b => Separates label a /\ Separates label b
+  | .loop a => Separates label a
+
+set_option maxHeartbeats 2000000 in
+theorem selected {label : A -> Data} {state : X -> Data}
+    (states : Function.Injective state) (s : Script A) (p : Proof step) (x y : X)
+    (sep : Separates label s) :
+    Holds theory runSlot (query (s.code label) (p.code label state) (state x) (state y)) <->
+      Connects s p x y := by
+  have eq (a b) : state a = state b <-> a = b := .intro (fun h => states h) (congrArg _)
+  change Matches .. <-> _
+  induction p generalizing s x y <;> cases s <;> rw [peel]
+  all_goals simp [Script.code, Proof.code, Connects, taggedCode, tagCode, and_assoc, eq]
+  case atom.atom i _ _ _ j =>
+    exact and_congr (.intro (sep i) (congrArg label)) (and_congr eq_comm eq_comm)
+  case stop.loop => exact eq_comm
+  case pair.seq m a b ih jh l r => exact and_congr (ih _ _ _ sep.1) (jh _ _ _ sep.2)
+  case pair.loop m a b ih jh l => exact and_congr (ih l x m sep) (jh (.loop l) m y sep)
+  case left.alt a ih l r => exact ih l x y sep.1
+  case right.alt a ih l r => exact ih r x y sep.2
+
 end Gnosis.Libraries.Execution

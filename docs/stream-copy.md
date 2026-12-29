@@ -301,6 +301,52 @@ proofs and the client invariant checker use R induction without
 falling back to the reference Lean induction or recovering the old
 protocol first.
 
+## Joint entry proof in R
+
+[Joint.copyGoal](../verifier/Verifier/JointCopy.lean) is one R formula
+for a given session and a proposed entry request. The checked source
+theorem now includes its derivation in `Copied.joint`. For the bound
+program, [VerifiedContract.joint_iff](../verifier/Verifier/StreamGuarantee.lean)
+says exactly when this proof exists below the contract's argument limit.
+The session must be admitted and the request must match all five fields.
+
+| Request field | Required value |
+| --- | --- |
+| Entry | Name selected by the binding |
+| Count | Original natural number, before conversion to i32 |
+| Calls | Entire list of requests and replies, in order |
+| Status | 1 on failure, 0 otherwise |
+| Remaining calls | Empty |
+
+[JointEntry](../verifier/Verifier/JointEntry.lean) links that request
+to the descriptor trace and the initial and final control states.
+The [path witness](../verifier/Verifier/PathWitness.lean) is an R
+existential. Two SL predicates inspect the same tree.
+
+1. [ExecutionEvidence](../libraries/Libraries/ExecutionEvidence.lean)
+   checks that each leaf is a locally justified step and each intermediate
+   state is represented. A table contains no branch choices or joins.
+2. [Execution](../libraries/Libraries/Execution.lean) checks that the
+   tree follows the selected script, starts and ends at the requested
+   states and connects every intermediate state.
+
+A second existential binds the [resource path](../verifier/Verifier/ResourceWitness.lean).
+It starts with the same call list and empty heap and histories. Each
+access consumes the next call, carries the required local authorization
+and advances the latest-read window. The final marker requires no calls
+left, the exact received and accepted byte histories, and either an
+empty heap or the retired allocation. `Resource.exact` proves both
+directions against the memory and write-window judgments. The accounting
+formula checks the SL append relation on byte sequences, the empty
+pending suffix while running, failure on stop and equality on success.
+
+For the emitted source at any capacity below 2^63,
+`Emitted.combinedAgreement` relates the entire proof to session admission,
+the exact request and successful interpretation with the specified status.
+Successful interpretation here includes returning an error status from
+the program. This comparison uses the source semantics. It does not
+assert that all external executions obey the protocol.
+
 ## Where the derivations are
 
 For each projected operation, G is the finite context before the
@@ -367,8 +413,11 @@ one side. A loop supplies a finite number of iterations and a stop that
 preserves state. A guard can consume replies, even on the final test.
 
 [Flow.linked_iff](../verifier/Verifier/Control.lean) establishes the
-quotation in higher-order R. All labelings of instructions and states
-must agree, so an encoding collision cannot justify a join.
+quotation in higher-order R for all labelings. The joint proof uses
+`Execution.selected` to justify one concrete labeling. Instructions
+are numbered by their first occurrence in the selected script. An
+absent instruction cannot have an in-script number. State encodings
+are injective, including scoped names and the residual calls.
 `Flow.run_iff` proves equivalence to the earlier separate path and
 state checks.
 
@@ -434,11 +483,14 @@ as discarding the expression and then running the body. The operands,
 local names and operations still
 have to match. A different algorithm needs its own proof.
 
-Lean validates the local facts and interprets the induction premises.
-It composes the verified client claims, interpreter, SL control,
-descriptor and memory results. The joint entry theorem remains a Lean
-theorem about R and SL proofs. Expressing its complete conclusion
-inside R and generating obligations for arbitrary ML loops remain open.
+Lean selects the typed entry, validates the tables and local facts,
+and interprets the induction premises. For every admitted instance
+it constructs a joint R proof and recovers the paths and observations
+from that proof. The tables may differ across instances. The outer
+quantification over sessions and tables, the interpreter comparison
+and the proof for all returning fuel values remain in Lean. A single
+uniform R proof for arbitrary sessions and automatic generation of
+loop obligations remain open.
 
 The abstract protocol permits nonnegative acquired descriptor numbers.
 The Linux launcher moves opened files above the standard descriptors.

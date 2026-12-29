@@ -59,6 +59,14 @@ private theorem satisfies {H} (h : Valid H) (P : Node -> Prop) :
   rw [Horn.image_encode, Horn.read_encode]
   exact ok.test P
 
+/-- Local assumptions can be satisfied together. A supported proof
+can therefore be used to reflect an independent API query. -/
+theorem Supported.realize {A : Higher.Formula []} (h : Supported A) :
+    exists M : Higher.Model [], exists w, Higher.Forces M w empty A := by
+  let .intro H (.intro valid proof) := h
+  exact .intro (model (fun _ => False)) (.intro ()
+    (proof.soundness _ _ _ (satisfies valid _)))
+
 private theorem recover {P a} (h : Observes P a.code) : P a := by
   let .intro b (.intro eq ok) := h
   rwa [code_injective eq]

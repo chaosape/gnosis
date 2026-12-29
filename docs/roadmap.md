@@ -42,11 +42,18 @@ guarantee as the acceptance test. Work in this order.
    and slot. The same contract admits successful inputs, allocation
    failures and a refused write after any accepted prefix.
 
-   **Next.** Express the joint bound entry theorem in higher-order R.
-   Start by relating the session index to the actual entry and SL
-   control path inside R. Share its calls and bytes with the descriptor
-   and memory paths. Include initialization, every write range, cleanup,
-   byte accounting and status. Keep the interpreter comparison separate.
+   **Joint instances checked.** [Joint.copyGoal](stream-copy.md#joint-entry-proof-in-r)
+   binds control and resource paths inside R. It checks the selected
+   entry request, descriptor trace, memory, write bounds, cleanup,
+   accounting and status. `Emitted.combinedAgreement` compares the
+   result in both directions with admitted source executions.
+
+   **Next.** Prove a uniform entry theorem in R. Today Lean selects
+   the body, validates finite tables for each instance and quantifies
+   over sessions. Start by making the local evidence interface uniform
+   across inputs. Derive path composition in R under that interface
+   and use session induction to build the paths for arbitrary indices.
+   Keep the interpreter comparison separate.
 3. Generate obligations for arbitrary supported programs and loops.
    Check proofs against those obligations, including an alternative
    implementation of `cat` that changes the algorithm. Keep the audited

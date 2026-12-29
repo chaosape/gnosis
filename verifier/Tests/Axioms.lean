@@ -70,6 +70,34 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Verifier.Stream.Copy.verify
 #print axioms Gnosis.Verifier.Flow.quoted_iff
 #print axioms Gnosis.Verifier.Flow.linked_iff
+#print axioms Gnosis.Verifier.ApiEmbedding.invariantClosedAt
+#print axioms Gnosis.Verifier.ApiEmbedding.reflectAt
+#print axioms Gnosis.Verifier.ApiEmbedding.reflectGround
+#print axioms Gnosis.Verifier.Flow.PathWitness.introduce
+#print axioms Gnosis.Verifier.Flow.PathWitness.extract
+#print axioms Gnosis.Verifier.Flow.PathWitness.ofRun
+#print axioms Gnosis.Verifier.Flow.PathWitness.toRun
+#print axioms Gnosis.Verifier.Flow.PathWitness.exact
+#print axioms Gnosis.Verifier.Flow.PathWitness.separates
+#print axioms Gnosis.Verifier.Stream.Copy.Protocol.Supported.realize
+#print axioms Gnosis.Verifier.Stream.Copy.Resource.travel_iff
+#print axioms Gnosis.Verifier.Stream.Copy.Resource.point_injective
+#print axioms Gnosis.Verifier.Stream.Copy.Resource.exact
+#print axioms Gnosis.Verifier.Stream.Copy.Joint.point_injective
+#print axioms Gnosis.Verifier.Stream.Copy.Joint.request_injective
+#print axioms Gnosis.Verifier.Stream.Copy.Joint.dataEq_sound
+#print axioms Gnosis.Verifier.Stream.Copy.Joint.introduce
+#print axioms Gnosis.Verifier.Stream.Copy.Joint.Checked.project
+#print axioms Gnosis.Verifier.Stream.Copy.Joint.checked_iff
+#print axioms Gnosis.Verifier.Stream.Copy.Joint.interpreter_iff
+#print axioms Gnosis.Verifier.Stream.Copy.Joint.Checked.allReturns
+#print axioms Gnosis.Verifier.Stream.Copy.Joint.accounting_iff
+#print axioms Gnosis.Verifier.Stream.Copy.Joint.combined_iff
+#print axioms Gnosis.Verifier.Stream.Copy.Protocol.Admitted.accounted
+#print axioms Gnosis.Verifier.Stream.Copy.Joint.Checked.combine
+#print axioms Gnosis.Verifier.Stream.Copy.VerifiedContract.joint_iff
+#print axioms Gnosis.Verifier.Stream.Copy.Emitted.jointAgreement
+#print axioms Gnosis.Verifier.Stream.Copy.Emitted.combinedAgreement
 #print axioms Gnosis.Verifier.Flow.run_iff
 #print axioms Gnosis.Verifier.Stream.Primitive.call_injective
 #print axioms Gnosis.Verifier.Stream.Primitive.require_iff
@@ -215,6 +243,34 @@ open Lean in
       ``Gnosis.Verifier.Stream.Copy.verify,
       ``Gnosis.Verifier.Flow.quoted_iff,
       ``Gnosis.Verifier.Flow.linked_iff,
+      ``Gnosis.Verifier.ApiEmbedding.invariantClosedAt,
+      ``Gnosis.Verifier.ApiEmbedding.reflectAt,
+      ``Gnosis.Verifier.ApiEmbedding.reflectGround,
+      ``Gnosis.Verifier.Flow.PathWitness.introduce,
+      ``Gnosis.Verifier.Flow.PathWitness.extract,
+      ``Gnosis.Verifier.Flow.PathWitness.ofRun,
+      ``Gnosis.Verifier.Flow.PathWitness.toRun,
+      ``Gnosis.Verifier.Flow.PathWitness.exact,
+      ``Gnosis.Verifier.Flow.PathWitness.separates,
+      ``Gnosis.Verifier.Stream.Copy.Protocol.Supported.realize,
+      ``Gnosis.Verifier.Stream.Copy.Resource.travel_iff,
+      ``Gnosis.Verifier.Stream.Copy.Resource.point_injective,
+      ``Gnosis.Verifier.Stream.Copy.Resource.exact,
+      ``Gnosis.Verifier.Stream.Copy.Joint.point_injective,
+      ``Gnosis.Verifier.Stream.Copy.Joint.request_injective,
+      ``Gnosis.Verifier.Stream.Copy.Joint.dataEq_sound,
+      ``Gnosis.Verifier.Stream.Copy.Joint.introduce,
+      ``Gnosis.Verifier.Stream.Copy.Joint.Checked.project,
+      ``Gnosis.Verifier.Stream.Copy.Joint.checked_iff,
+      ``Gnosis.Verifier.Stream.Copy.Joint.interpreter_iff,
+      ``Gnosis.Verifier.Stream.Copy.Joint.Checked.allReturns,
+      ``Gnosis.Verifier.Stream.Copy.Joint.accounting_iff,
+      ``Gnosis.Verifier.Stream.Copy.Joint.combined_iff,
+      ``Gnosis.Verifier.Stream.Copy.Protocol.Admitted.accounted,
+      ``Gnosis.Verifier.Stream.Copy.Joint.Checked.combine,
+      ``Gnosis.Verifier.Stream.Copy.VerifiedContract.joint_iff,
+      ``Gnosis.Verifier.Stream.Copy.Emitted.jointAgreement,
+      ``Gnosis.Verifier.Stream.Copy.Emitted.combinedAgreement,
       ``Gnosis.Verifier.Flow.run_iff,
       ``Gnosis.Verifier.Stream.Primitive.call_injective,
       ``Gnosis.Verifier.Stream.Primitive.require_iff,
@@ -395,3 +451,19 @@ open Lean Gnosis.Verifier.Stream.Copy in
       unless [``propext, ``Quot.sound].contains axiomName do
         throwError "unexpected axiom {axiomName} in the R proof {name}"
   logInfo "Checked the R induction proof, local facts and use in the source guarantees."
+
+  for root in [``Joint.Local, ``Resource.Local, ``Gnosis.Libraries.Execution.Evidence.Valid] do
+    let deps <- collect root
+    for name in [``Gnosis.Verifier.Flow.Run, ``EntryPath, ``Path, ``MemorySteps, ``Safe,
+        ``Session, ``Protocol.Admitted, ``Gnosis.Language.executeWithFuel] do
+      if deps.contains name then throwError "local evidence {root} assumes {name}"
+  let joint <- collect ``Joint.combined_iff
+  for name in [``Gnosis.Language.executeWithFuel, ``Gnosis.Language.evalStmt,
+      ``Gnosis.Language.evalExpr, ``Protocol.Proves.claim, ``Session.induction] do
+    if joint.contains name then throwError "joint correspondence uses {name}"
+  let system <- collect ``Emitted.sourceGuarantee
+  for name in [``Joint.combined_iff, ``Joint.Checked.project, ``Joint.reflectAccount,
+      ``Resource.reflect, ``Gnosis.Verifier.Flow.PathWitness.extract,
+      ``Gnosis.Libraries.Execution.Evidence.decode, ``Gnosis.Libraries.Execution.selected] do
+    unless system.contains name do throwError "source guarantee bypasses {name}"
+  logInfo "Checked independence of the local tables and reconstruction of both R paths."

@@ -206,9 +206,13 @@ def test (p : Api.Program S) : Input [] [dataTy] -> Prop
   | .atSlot (.head _) x => accepted p (observe x)
   | .atSlot (.tail _ i) _ => nomatch i
 
-def inv (p : Api.Program S) : Relation trivialModel.frame (Input [] [dataTy]) :=
+def invAt (M : Model []) (p : Api.Program S) : Relation M.frame (Input [] [dataTy]) :=
   { holds := fun _ x => test p x
     future := fun _ h => h }
+
+abbrev inv (p : Api.Program S) := invAt trivialModel p
+
+variable {M : Model []} {w : World M}
 
 def input (f : Subst V []) (e : Args G V) : Api.Inputs G :=
   fun i => unpack (read (image f (e i)))
@@ -228,7 +232,7 @@ theorem readTag (f : Subst V []) (i : Label S) (t : Code V) :
   rw [Horn.image_encode, Horn.read_encode]
 
 theorem different (p : Api.Program S) (f : Subst V [])
-    (h : Body.holds trivialModel (inv p) () f impossible) : False := by
+    (h : Body.holds M (invAt M p) w f impossible) : False := by
   have e := congrArg observe (show value f (encode Bits.tip) =
     value f (encode (Bits.pair .tip .tip)) from h)
   change read (image f (encode Bits.tip)) =
@@ -244,7 +248,7 @@ theorem decode {i : Label S} {x : Bits} (h : accepted p (.pair (index i) x)) :
   exact ok
 
 theorem reflectBody (b : Api.Body S G) (f : Subst V []) (e : Args G V)
-    (h : Body.holds trivialModel (inv p) () f (compile b e)) :
+    (h : Body.holds M (invAt M p) w f (compile b e)) :
     Api.Run p (input f e) b := by
   induction b generalizing V with
   | yes => exact .yes
@@ -257,7 +261,7 @@ theorem reflectBody (b : Api.Body S G) (f : Subst V []) (e : Args G V)
   | both _ _ ha hb => exact .both (ha f e h.1) (hb f e h.2)
   | either _ _ ha hb => exact h.elim (fun a => .left (ha f e a)) (fun b => .right (hb f e b))
   | someValue b ih =>
-    change exists a : Code [], Body.holds trivialModel (inv p) () (push a f) (compile b (more e)) at h
+    change exists a : Code [], Body.holds M (invAt M p) w (push a f) (compile b (more e)) at h
     let .intro a hit := h
     have ih' := ih (push a f) (more e) hit
     have eq : input (push a f) (more e) = Api.bind (input f e) (unpack (read a)) := by
@@ -278,7 +282,7 @@ theorem bits_unpack (x : Bits) : bits (unpack x) = x := by
   induction x <;> simp [unpack, bits, *]
 
 theorem dispatch_closed (l : List (Label S)) (x : Code [])
-    (h : Body.holds trivialModel (inv p) () (push x empty) (dispatch p l)) :
+    (h : Body.holds M (invAt M p) w (push x empty) (dispatch p l)) :
     accepted p (read x) := by
   induction l with
   | nil => exact False.elim (different p _ h)
@@ -302,8 +306,8 @@ theorem dispatch_closed (l : List (Label S)) (x : Code [])
         rw [Api.Holds, single]
         exact reflectBody _ _ _ ok
 
-theorem invariantClosed (p : Api.Program S) :
-    Below ((Body.operator trivialModel (block p)).step (inv p)) (inv p) := by
+theorem invariantClosedAt (M : Model []) (p : Api.Program S) :
+    Below ((Body.operator M (block p)).step (invAt M p)) (invAt M p) := by
   intro w key
   cases key with
   | atSlot j x =>
@@ -313,14 +317,27 @@ theorem invariantClosed (p : Api.Program S) :
       induction x using Quotient.inductionOn with
       | _ t => exact fun h => dispatch_closed (labels S) t h
 
-theorem reflect {i : Label S} {d : Data} (h : Proved (sequent p i d)) : Api.Holds p i d := by
-  let t : Code [] := encode (bits d)
-  have a : accepted p (read (image empty (tag i t))) :=
-    (Body.operator trivialModel (block p)).inductionRule (inv p)
-      (invariantClosed p) () (.atSlot selfSlot (value empty (tag i t)))
-      (h.soundness trivialModel () empty (by intro _ j; cases j))
-  rw [readTag, show t = encode (bits d) by rfl, Horn.image_encode, Horn.read_encode] at a
-  simpa only [roundTrip] using decode a
+theorem invariantClosed (p : Api.Program S) :
+    Below ((Body.operator trivialModel (block p)).step (inv p)) (inv p) :=
+  invariantClosedAt trivialModel p
+
+/-- API bodies consult no external relation symbols. Reflect their
+queries even under other validated assumptions and existential binders. -/
+theorem reflectAt {i : Label S} {f : Subst V []} {t : Code V}
+    (h : Forces M w f (query p i t)) : Api.Holds p i (unpack (read (image f t))) := by
+  have a : accepted p (read (image f (tag i t))) :=
+    (Body.operator M (block p)).inductionRule (invAt M p)
+      (invariantClosedAt M p) w (.atSlot selfSlot (value f (tag i t))) h
+  rw [readTag] at a
+  exact decode a
+
+theorem reflectGround {i : Label S} {d : Data} (h : Forces M w empty (sequent p i d)) :
+    Api.Holds p i d := by
+  have a := reflectAt (p := p) (i := i) (t := encode (bits d)) h
+  simpa only [Horn.image_encode, Horn.read_encode, roundTrip] using a
+
+theorem reflect {i : Label S} {d : Data} (h : Proved (sequent p i d)) : Api.Holds p i d :=
+  reflectGround (h.soundness trivialModel () empty (by intro _ j; cases j))
 
 theorem sequent_iff (p : Api.Program S) (i : Label S) (d : Data) :
     Proved (sequent p i d) <-> Api.Provable p i d :=

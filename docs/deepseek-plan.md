@@ -200,7 +200,7 @@ verified program. Read `Copied` to see what the source theorem covers.
    `Emitted.entryAgreement` applies to the actual bound program.
    Retain rejection tests for forged rows, swapped calls and disconnected
    states. The primitive evidence and table validity are checked in Lean.
-3. **Session induction checked. Joint entry theorem next.**
+3. **Joint instances checked. Uniform entry theorem next.**
    - [SessionLogic](../verifier/Verifier/SessionLogic.lean) defines
      Drain, Reads, Input, Inputs and Session in one R block. Its closed
      induction theorem works for every unary R formula. The
@@ -212,19 +212,26 @@ verified program. Read `Copied` to see what the source theorem covers.
      dependency audit on local facts and the R proof. The checker still
      interprets the five client obligations in Lean after checking the
      submitted first-order R proofs.
-   - Start with [Emitted.sourceGuaranteeR](../verifier/Verifier/StreamGuarantee.lean).
-     Its quantified conclusion is still in Lean. Define the R relation
-     linking one session index, the selected function and the initial
-     state to the SL control path and terminal status. Prove agreement
-     in both directions. Reject substitutions of another entry, a
-     different argument count or a disconnected call suffix.
-   - Use those same calls and byte histories for descriptor ownership,
-     write windows, SL memory transitions and cleanup. Bind the path
-     witnesses in R. Keep local evidence independent of recursive and
-     whole-run claims. Prove the combined statement in R and compare it
-     with the source guarantee, including `Copied.allReturns`. Keep the
-     interpreter comparison independent. Preserve `Witnesses` on the
-     same contract for both successful and failed schedules.
+   - [Joint.copyGoal](../verifier/Verifier/JointCopy.lean) checks one
+     session, request and both paths in R. The typed function lookup
+     and finite local tables are supplied in Lean. Preserve the two-way
+     theorems `VerifiedContract.joint_iff` and `Emitted.combinedAgreement`,
+     including the original count before i32 conversion. Keep the
+     [dependency audit](../verifier/Tests/Axioms.lean) on the tables.
+   - Next identify which local facts must hold for every input. Define
+     typed relations for individual instruction and resource steps.
+     Prove their agreement with the current validated rows in both
+     directions. A local relation must never assume a path, admission
+     of the session or the desired observation.
+   - Derive R rules for extending a path by one justified leaf and
+     joining paths at the same state, including exact call suffixes.
+     Start with a single write and the subsequent write loop. Extend
+     to reads, ordered inputs, allocation, cleanup and the exit status.
+     Apply `Protocol.inductionProof` to the resulting invariant for an
+     arbitrary index. Do not fix a finite table and silently exclude
+     sessions requiring other rows. Show how the resulting theorem
+     recovers every checked instance. Keep the interpreter comparison,
+     `Copied.allReturns` and the successful and failed witnesses.
 4. **Generate obligations.** Generate branch and loop goals from the
    typed source with explicit invariants. Recheck proof evidence for
    each goal. Reject a skipped close, a stale write and an incorrect
