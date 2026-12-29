@@ -7,48 +7,18 @@ Keep producing checked results. A plan, generated syntax or passing example
 does not close a theorem. At each checkpoint record the exact command,
 result, proof boundary and first unfinished item in HANDOFF.md.
 
-The user wants to write, execute and prove a program. The first target
-is [a random list built from an empty heap](random-list.md). Compute
-its sum, release all cells, print the signed decimal result and LF on
-stdout, and build an executable through LLVM. The handwritten LLVM
-target runs today. Use it to test the source implementation. The central logic
-task is embedding all of linear logic in the reasoning logic. The first
-demo and the complete embedding have separate acceptance tests below.
-There is no verified time estimate for the remaining research.
+The reference program is [cat](stream-copy.md) in the sibling
+`gnosis-linux-utilities` repository. The first deliverable is a proof
+for a different implementation of the same contract without changing
+the verifier. The embedding covers all 37 SL rules. Use the existing
+proof and source guarantee as regression tests.
 
 ### Session order
 
-G1-G5 identify work areas. They need not finish in numerical order.
-For a session aimed at writing and proving the first program, use this order.
-
-1. **Reproduce the baseline.** Run G0 and the short G3 command. Record
-   the three exit statuses. Fix a broken baseline before depending on it.
-2. **Get one node working.** Start G4 with typed data. Execute an
-   empty run and a one-node run, including open and close. For a draw
-   of 7 require exactly one allocation, two stores, a read of that
-   same node, one release and stdout bytes [55, 10]. Keep debug traces
-   separate from program output. Require exit status 0.
-3. **Check one execution independently.** Define the needed SL steps
-   and construct evidence for the one-node trace. The expected claim
-   must fix the program, input, events and outcome independently of the
-   proof. Change the stored value without changing the draw. Require
-   rejection. Start with direct SL replay. If replay is blocked, name
-   the exact missing rule, encoding or export operation and implement it.
-4. **Exercise the loop.** Run the three-node case and failures in
-   [the test contract](random-list.md#required-tests). Check the second
-   draw failure and a write that succeeds on one byte then fails.
-   Follow G5 to build the same typed program through LLVM. Preserve a
-   trace that can be inspected and replayed outside the interpreter.
-5. **Generalize.** Prove the construction invariant for arbitrary valid n
-   and compose it with sum, cleanup and stdout in R. G1 is the next open
-   logic proof. Use G2 for the missing cases of correspondence. List
-   any unproved bridge used in a proposed argument as a blocker. Keep
-   the direct replay tests running as G3 adds interactive construction.
-
-If working only on the logic, proceed from G0 to G1 and G2. If working
-on the program, avoid spending the session on unrelated logic cases,
-parser design or general tactic search. End with a command that runs
-the smallest example actually implemented and a precise proof status.
+Read G0, then work on [G4](#g4-build-the-first-program-and-its-proof).
+G1 and G2 document the foundation. G3 tracks independently checkable
+proof files and the prover. G5 connects the verified source to native
+execution. The [roadmap](roadmap.md) specifies the dependency order.
 
 ## What the names mean
 
@@ -69,56 +39,30 @@ the smallest example actually implemented and a precise proof status.
 
 ## G0. Use the right checkout
 
-The base commit when this plan was written was `ce20995`.
-There is additional local work. Use the working directory containing
-this document. A fresh checkout of the base alone lacks the new files.
-Check `git status --short --branch`. Preserve local changes, including
-untracked source files. Keep private `opencode.json` out of any transfer.
-
-Read AGENTS.md and the current section of HANDOFF.md. Use the root
-Makefile and the pinned Lake version. Ignore obsolete completion
-positions in old agent notes. Use ASCII in all project files. Keep the
-project in Lean. Do not add Python runtime or proof dependencies.
+Use the working tree containing this document. Check both repositories
+with `git status --short --branch` and preserve untracked source.
+Keep private `opencode.json` out of transfers. Use the pinned toolchain.
 
 ```sh
-lake build Logic.Reasoning.Adequacy.Quantified.Action \
-  Logic.Reasoning.Specification.Indexed.Traversal \
-  Logic.Reasoning.Adequacy.Quantified.File \
-  Prover.Core Prover.LinearSyntax Prover.Exchange
 make check
-make test-random-sum
-./build/random-sum-test 3
+make -C ../gnosis-linux-utilities check
 ```
 
-The last command should print exactly `14` and LF. For real draws use
-`./build/random-sum 3`. See the [build instructions](random-list.md#build-and-run).
-
-A successful root build alone misses some new modules. The current
-working tree has the following starting points.
-
-| File or directory | What to reuse | Missing |
-| --- | --- | --- |
-| [Indexed](../logic/Logic/Reasoning/Specification/Indexed/) | Horn definitions for lookup, signature fragments, terms, substitutions, raw formula traversal | Recover SL formula actions and the remaining rule indices |
-| [Adequacy](../logic/Logic/Reasoning/Adequacy/Quantified/) | `Lookup`, `Terms`, `Action` and the earlier `Basics` bridge | Add `Traversal.lean` here. Keep the direction of imports from Adequacy to reference and encoding |
-| [File.lean](../logic/Logic/Reasoning/Adequacy/Quantified/File.lean) | Versioned quantified claims, type schemes, exact evidence replay, soundness and coverage for typed expected claims | Extend regression and axiom audits, check combined input handling |
-| [Prover](../prover/Prover/) | `Input`, `LinearSyntax`, `Core`, `Exchange` | No command loop, runnable ITP, tactic dispatcher or proof export yet |
-| Language, Libraries, Verifier | Architectural plans | Implement typed source, operational definitions, evidence and proofs |
-| [LLVM example](../examples/random-sum/random-sum.ll) and [runtime](../runtime/gnosis.h) | Handwritten IR, native and scripted services, output and failure tests | Generate IR from the same AST used for verification. Prove lowering and service conformance |
-
-Add the new logic modules to the default import graph, targeted regression
-cases to `logic/Tests/Regression.lean`, and explicit axiom bounds and
-dependency audits to `logic/Tests/Axioms.lean`. The earlier audit count
-does not cover the new theorems automatically. Do this as each group is
-integrated. Do not spend a session reorganizing the repository.
+Read [the system theorem](../verifier/Verifier/StreamGuarantee.lean)
+and [the proof boundary](stream-copy.md#proof-boundary) first.
+The toolkit builds independently of the downstream repository.
+Add audits for new theorem dependencies with each increment.
 
 ## G1. Finish the formula action proof
+
+Checked. Retain the tests and proof boundaries below.
 
 Reference files live under
 [Binding](../logic/Logic/HigherOrder/Nominal/PredicateWorld/Binding/).
 Open `Syntax.lean`, `Arguments.lean`, `Replacement.lean` and the specific
 certificate codec for the constructor in question.
 
-The first new file is
+The main proof file is
 `logic/Logic/Reasoning/Adequacy/Quantified/Traversal.lean`. Import
 `Logic.Reasoning.Specification.Indexed.Traversal` and
 `Logic.Reasoning.Adequacy.Quantified.Action`. The raw relation already
@@ -164,6 +108,8 @@ has `Traversal.eval_iff` and `Traversal.functional`. Do not reimplement it.
 
 ## G2. Close the full SL embedding
 
+The core correspondence is checked. Use these criteria for regression.
+
 Use the [quantified inventory](roadmap-quantified.md#q08-check-the-rule-inventory).
 Each row needs a positive case, a near miss, reconstruction of every
 accepted raw witness and construction of R proofs for every included SL
@@ -189,15 +135,17 @@ finite summary of an arbitrary arity function for all type queries.
 Document restrictions on supported signatures. A table selected only
 from the root can miss symbols introduced by cut.
 
-**Current boundary.** The full 21-rule propositional bridge is checked.
-Twenty cut-free propositional tags on quantified syntax have internal
-reconstruction. Direct replay handles all 37 rules. The typed residual
-equivalence for all 37 does not discharge Q09.
+**Current boundary.** [Sequents.correspondence](indexed-replay.md#full-correspondence)
+checks both directions for all 37 rules. `Binders` proves three
+schematic claims inside higher-order R. `Transfer` and `Derived` give
+external corollaries. Keep the Lean positivity check explicit and
+test exported proof artifacts separately. The general bridge does
+not automatically connect a source-level contract to a program.
 
 ## G3. Make a proof usable outside Lean
 
 Use [the Prover plan](../prover/README.md). The direct checkers can
-exercise a supported fragment while G2 progresses. Avoid accepting
+exercise a supported fragment while source elaboration progresses. Avoid accepting
 arbitrary R claims as linear proofs. The following are distinct tasks.
 
 1. Keep the existing JSON paths and the R path. Test the new quantified
@@ -233,89 +181,80 @@ arbitrary R claims as linear proofs. The following are distinct tasks.
 
 ## G4. Build the first program and its proof
 
-**Resume at step 3.** Read the [API proof map](api-adequacy.md).
-The initial typed AST, the SL API bundle and interpreter trace agreement
-are checked. Implement labeled control over the typed AST. Start with
-one call and its continuation. Reuse the existing SL step and trace
-slots. Reject an event that is permitted by the API but inconsistent
-with the current instruction. Keep program control out of Libraries.
+The checked [stream workflow](stream-copy.md) elaborates four roles
+and imports, validates the buffered copy proof and compiles the
+verified program. Read `Copied` to see what the source theorem covers.
 
-Use the [startup and execution contract](random-list.md) as the
-acceptance test. The following work can be exercised incrementally.
-Only rely on a checked bridge for the particular rules in each claim.
-Do not wait for a complete source language to test a typed example.
-
-Keep the typed input under `language/`, API models under `libraries/`,
-and the relation between fixed input, program and evidence under
-`verifier/`. Keep example-specific code out of the logical kernel.
-Add focused Lake targets for new Lean modules and a root test that
-exercises the example. A typed example is a first step. The four-file
-workflow is ready only when a user can change the implementation and
-check fresh evidence against unchanged audited inputs.
-
-| Order | Owner and implementation | Exit condition |
-| --- | --- | --- |
-| 1 | Language defines a typed AST for inputs, calls, branching, recursion or loops, arithmetic, heap operations and outcomes. Use explicit initialization code | The entry point takes n. No host list, preopened handle, or populated heap may be passed in |
-| 2 | Libraries defines RNG, memory and stdout operations in SL. Distinguish raw, partially written and ready cells. Specify all errors | A successful allocation gives one fresh identity. An open failure produces no handle. A short write accepts exactly its prefix |
-| 3 | Language defines labeled evaluation in SL. Relate represented configurations, linear contexts and the whole heap. Prove rule adequacy | Replay a zero-length run and a three-element run with explicit initialization before worker entry |
-| 4 | Build a deterministic test interpreter with a scripted environment using the same AST. Link each observed step to the SL model | The trace in random-list.md is reproducible. Inject each declared failure |
-| 5 | Verifier proves construction, read-only traversal, cleanup, decimal formatting, output, sequencing and framing | Cover every permitted draw, write partition and error, with explicit progress assumptions |
-| 6 | Prover and Verifier connect the four files below to an independent claim and certificate | Fresh replay rejects a modified program, missing release and weakened binding |
-
-Use separate outcome predicates for safety, successful return, failure,
-termination and resource accounting. Keep the operational theory in SL
-and general arguments about executions in R. A reference interpreter
-must not become an independent authoritative semantics.
+1. **Preserve primitive agreement.** `Local.read_iff` and `write_iff`
+   cover shadowing and missing bindings. `Word.exact` covers every width.
+   `Primitive.receive_iff` checks operation, arguments, result type and
+   residual history. The byte memory proof constrains the actual contents.
+   Use [direct derivations](../verifier/Verifier/ExpressionRules.lean).
+   Keep the dependency check for `Session.entryPath` independent of
+   interpreter evaluation. Preserve the recursive `StreamOnly` restriction.
+2. **Recursive evaluation checked for stream programs.** Preserve
+   `Embedded.eval_iff`, `args_iff` and the [depth theorem](../verifier/Verifier/ExpressionDepth.lean).
+   SL consumes the exact replies and joins statement endpoints.
+   `Runs.bounded` and `Runs.exact` give both directions for the ML
+   [fragment](../verifier/Verifier/StatementAgreement.lean).
+   `Emitted.entryAgreement` applies to the actual bound program.
+   Retain rejection tests for forged rows, swapped calls and disconnected
+   states. The primitive evidence and table validity are checked in Lean.
+3. **Session induction checked. Joint entry theorem next.**
+   - [SessionLogic](../verifier/Verifier/SessionLogic.lean) defines
+     Drain, Reads, Input, Inputs and Session in one R block. Its closed
+     induction theorem works for every unary R formula. The
+     [ground correspondence](../verifier/Verifier/SessionDerivation.lean)
+     covers every slot and tree. Preserve rejection of wrong slots,
+     missing reports, zero as progress and joins after a stop.
+   - [SessionElimination](../verifier/Verifier/SessionElimination.lean)
+     supplies the induction rules for the path proofs. Keep the
+     dependency audit on local facts and the R proof. The checker still
+     interprets the five client obligations in Lean after checking the
+     submitted first-order R proofs.
+   - Start with [Emitted.sourceGuaranteeR](../verifier/Verifier/StreamGuarantee.lean).
+     Its quantified conclusion is still in Lean. Define the R relation
+     linking one session index, the selected function and the initial
+     state to the SL control path and terminal status. Prove agreement
+     in both directions. Reject substitutions of another entry, a
+     different argument count or a disconnected call suffix.
+   - Use those same calls and byte histories for descriptor ownership,
+     write windows, SL memory transitions and cleanup. Bind the path
+     witnesses in R. Keep local evidence independent of recursive and
+     whole-run claims. Prove the combined statement in R and compare it
+     with the source guarantee, including `Copied.allReturns`. Keep the
+     interpreter comparison independent. Preserve `Witnesses` on the
+     same contract for both successful and failed schedules.
+4. **Generate obligations.** Generate branch and loop goals from the
+   typed source with explicit invariants. Recheck proof evidence for
+   each goal. Reject a skipped close, a stale write and an incorrect
+   offset. Support a distinct copy algorithm with no verifier changes.
+5. **Cover the environment.** Relate admissible external calls to
+   sessions. Prove safety for all finite prefixes. Prove conditional
+   progress independently, recording the required assumptions on input
+   and blocking calls. Distinguish acceptance by stdout from delivery.
 
 ### Four files for the first end-to-end test
 
-Use a common stem such as `randomSum`. The grammar is still proposed.
-Start with typed declarations and print the exact generated obligations.
-
-- `randomSum.spec` defines the mathematical sum, the heap representation,
-  the RNG, allocation and stdout protocols or imports, and success and
-  error requirements. State the empty initial heap, no open RNG and
-  exactly one decimal line on success.
-- `randomSum.bind` maps the function signature, argument and result
-  representations, all errors and the entry procedure to those
-  obligations. It cannot assume that initialization already ran.
-- `randomSum.impl` contains open, the allocation and initialization
-  loop, close, sum, cleanup, formatting and a write loop that advances
-  by the accepted count. Produce one typed AST
-  for verification and execution.
-- `randomSum.proof` proves the exact obligations for that AST. A proof
-  cannot select an easier claim. Check a changed return, reordered
-  initialization, skipped cell, leaked handle and stale proof.
-
-The first useful demonstration is an executable trace with independently
-checked evidence for that trace. Report separately when the universal
-program theorem has been proved.
+Human reviewers own `cat.spec`, `cat.bind` and their resolved imports.
+Change `cat.impl` and `cat.proof` together. Use `make prove-cat` in the
+client to check a proof and `make check` to run the binary and fault
+tests too. Keep schedule replay separate from universal proofs.
 
 ## G5. Generate the executable from the checked input
 
-1. Preserve the [handwritten target](../examples/random-sum/random-sum.ll)
-   as a comparison. Feed the G4 typed AST to Compiler. Do not copy the
-   target file into the output of a pretend compiler. Change a source
-   operation in a test and check that its lowering changes too.
-2. Define the LLVM subset needed for branches, loop variables, loads,
-   stores, integer conversions, arithmetic and runtime calls. Check
-   the target layout, alignment, lifetimes and allocation failure edges.
-   Prove that each partial sum fits in signed i64 and the formatted
-   line fits in 21 bytes. Prove the exact success and failure traces.
-3. Lower to a fresh `.ll` artifact. Use the same Clang object build
-   and C link steps as `make random-sum`. Link the generated object
-   separately against each implementation of the [runtime ABI](../runtime/gnosis.h).
-   Keep the handwritten binary out of the generated program's test path.
-4. Run the [integration suite](../tests/integration/random-sum.sh)
-   against both versions. Reject an omitted LF, a repeated prefix after
-   a short write, a success status on output failure or an extra write.
-   Test missing stdout and invalid arguments before reporting completion.
-5. Check that the specification and evidence identify the actual program
-   sent to Compiler. Prove the lowering relation and linked observable
-   trace inclusion, including partial output. Record every remaining
-   assumption about entry, runtime, libraries, Clang, LLVM and the OS.
-   Report native execution, source proof, compiler preservation and
-   runtime refinement separately. See [C01-C07](roadmap.md#9-connect-compiler-and-runtime).
+1. Retain `Emitted.sourceGuarantee`. A successful build identifies the
+   verified AST, its bound entry, the source contract and the emitted IR.
+2. Define the executable LLVM subset, ABI, layouts and observations.
+   Record any undefined behavior and prove the lowering avoids it.
+3. Prove simulation of the actual expression, control and call lowering.
+   Preserve signed widths, wrapping arithmetic, errors and cleanup.
+4. Prove refinement of each runtime service or list its conformance as
+   a trust assumption. Keep OS, linker, LLVM and hardware explicit.
+5. Compose the proofs for the linked program. Compare all observable
+   behaviors with the audited contract. Keep safety distinct from
+   termination and delivery. Follow the separate compilation and
+   [build plan](roadmap.md#makefile-builds) for multiple modules.
 
 ## Work discipline and final report
 

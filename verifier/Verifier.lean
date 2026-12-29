@@ -1,4 +1,9 @@
 import Verifier.Execution
-import Verifier.Contract
-import Verifier.Workflow
+import Verifier.EntryAgreement
+import Verifier.ExpressionDepth
+import Verifier.StreamWorkflow
+import Verifier.StreamCoverage
+import Verifier.StreamGuarantee
+import Verifier.ProgramEmbedding
+import Verifier.StreamReplay
 import Verifier.ApiTrace

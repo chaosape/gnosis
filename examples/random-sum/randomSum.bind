@@ -1,4 +1,0 @@
-(bind random_sum
-  (entry random_sum)
-  (signature ((count u32)) i32)
-  (claim random-list-sum-v1))

@@ -7,11 +7,12 @@ Every rule is covered by direct SL replay and by the R obligations
 left after typed decoding. `reusableInR` is an independent R definition
 and equivalence for arbitrary quoted indexed contexts.
 
-**P1-P4 checked.** [Raw proof reconstruction](indexed-replay.md#internal-proof-reconstruction-for-p1-p4)
-covers all twenty cut-free propositional rules on arbitrary indexed
-formulas. The R program hides the witness internally. For each
-supported tree, including repeated occurrences and pure assumptions,
-`checkTree_iff` relates actual R proof existence to the typed verdict.
+**Q09 correspondence checked.** [Full correspondence](indexed-replay.md#full-correspondence)
+covers all 37 constructors, both proof modes, arbitrary mixed histories
+and any supplied signature. The finite declaration selection is in Lean.
+R binds the entire proof witness internally. [R token coverage](indexed-replay.md#checking-r-evidence-for-the-sequent-alone)
+now holds without a submitted SL proof. Closed R binder proofs and
+external transfers of cut and the two model results are checked separately.
 
 **Q03 type formation checked.** [Finite arity tables](indexed-replay.md#forming-types-against-a-supplied-signature)
 suffice for each individual SL type. A single finite table cannot
@@ -26,11 +27,11 @@ Replacement covers formal-argument opening, capture movement beneath
 term binders, lifting beneath predicate binders and single-predicate
 instantiation. It also has output uniqueness and an exact iff.
 
-**Next proof.** Q03 still needs mixed-history formation. P5 needs
-formation of the entire hidden cut formula.
-Keep the typed decoder as an independent comparison. In particular,
-`typed_iff` quantifies over well-typed evidence in Lean. Q09 requires
-quantification over evidence inside R for the entire grammar.
+**Remaining work.** Q10 has external transfer for the existing checked
+single and family encodings. Internal recognition of source positivity,
+native elaboration in R, height-aware quantified inversion (Q02) and the
+binding invariant (Q06a) are separate tasks. Use the sections below as
+regression criteria for the completed rules.
 
 ## Reference and evidence
 
@@ -86,7 +87,7 @@ a witness under another binder and a block sharing one name across
 resources. If the prototype cannot preserve these, continue with the
 explicit route. Record which obligations require a primitive rule.
 R19 has its own derivability judgment and checker. The correspondence
-below still requires proofs in both directions.
+below uses explicit syntax codes and has proofs in both directions.
 
 Use the following statement schematically. All indices must be preserved.
 
@@ -111,8 +112,8 @@ certificates.
 
 ## Q02. Revalidate the propositional cases
 
-The raw equivalences for P1-P4 are checked. P5 and the uniform R
-inversion lemma with a height parameter are still open.
+The raw equivalences for P1-P5 are checked. The uniform R inversion
+lemma with a height parameter remains open.
 
 1. Derive a height-aware inversion lemma inside R for the top rule of
    a selected proof tree. Include exchange and same-goal structural
@@ -224,9 +225,9 @@ Track representation and external replay separately. Fill cells with
 checked declaration names or links when proved.
 
 The internal column tracks a derivation over raw indices.
-P1-P4 use `Basics.internal_iff` and `Basics.raw_iff` in
-[Basics.lean](../logic/Logic/Reasoning/Adequacy/Quantified/Basics.lean). Every row
-also has the separate `obligations_iff` result for typed inputs.
+All rows use `Sequents.raw_iff`, `checkTree_iff` and `derives_iff` in
+[Sequents.lean](../logic/Logic/Reasoning/Adequacy/Quantified/Sequents.lean).
+Every row also has the separate `obligations_iff` result for typed inputs.
 The external column refers to `check_iff` and `coverage` in
 [Replay.lean](../logic/Logic/Reasoning/Adequacy/Quantified/Replay.lean).
 The signature must be supplied. The [file command](indexed-replay.md#quantified-files)
@@ -238,13 +239,13 @@ supports signatures given by finite prefixes with fixed defaults.
 | P2 | `tensorR`, `tensorL`, `lolliR`, `lolliL` | 4 | checked | checked |
 | P3 | `withR`, `withL1`, `withL2`, `plusR1`, `plusR2`, `plusL`, `topR`, `zeroL` | 8 | checked | checked |
 | P4 | `promote`, `derelict`, `weaken`, `contract` | 4 | checked | checked |
-| P5 | `cut` | 1 | open | checked |
-| U | `allR`, `allL`, `exR`, `exL` | 4 | open | checked |
-| V | `allPredR`, `allPredL`, `exPredR`, `exPredL` | 4 | open | checked |
-| N | `blockR`, `blockL` | 2 | open | checked |
-| F1 | `factR`, `factL`, `contractFact` | 3 | open | checked |
-| F2 | `facts`, `absurdFacts` | 2 | open | checked |
-| F3 | `rewrite` | 1 | open | checked |
+| P5 | `cut` | 1 | checked | checked |
+| U | `allR`, `allL`, `exR`, `exL` | 4 | checked | checked |
+| V | `allPredR`, `allPredL`, `exPredR`, `exPredL` | 4 | checked | checked |
+| N | `blockR`, `blockL` | 2 | checked | checked |
+| F1 | `factR`, `factL`, `contractFact` | 3 | checked | checked |
+| F2 | `facts`, `absurdFacts` | 2 | checked | checked |
+| F3 | `rewrite` | 1 | checked | checked |
 
 Check the inventory against the Lean inductive type by exhaustive
 cases. Verify P5 only in full mode and give a rejection test in free
@@ -252,6 +253,9 @@ mode. A row count alone is insufficient. Recheck that the well-formed
 encodings cover every constructor's legitimate witnesses.
 
 ## Q09. Establish correspondence and demonstrate reuse
+
+**Checked.** See [the theorem and its quantifier boundary](indexed-replay.md#full-correspondence).
+The following criteria describe the proof and the transfer tests.
 
 1. Prove the two Q01 directions over all supported inputs in both modes.
    The forward implication must exclude spurious internal proofs.
@@ -270,6 +274,12 @@ encodings cover every constructor's legitimate witnesses.
    representation theorem for arbitrary resource models.
 
 ## Q10. Cover derived definitions
+
+**Core transfer checked.** [Derived](../logic/Logic/Reasoning/Adequacy/Quantified/Derived.lean)
+covers single operators and heterogeneous compiled families, including
+the existing source elaboration via `source_iff`. Keep the signed
+admission check explicit. An internal R implementation of source
+admission and compilation would require separate proofs.
 
 1. Represent a single [signed positive operator](quantified-induction.md).
    Check admissibility and the exact returned formula. Test one accepted

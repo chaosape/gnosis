@@ -3,9 +3,15 @@
 Gnosis has six component directories and a separate `libraries/` directory.
 The root Makefile coordinates builds. A component can use its own construction
 tools behind a Make target. The root Lake package builds Logic and
-`logic-check` by default. The initial Prover library also builds through
-explicit module targets. The root Makefile additionally builds a native
-[random sum example](random-list.md) from handwritten LLVM IR and C.
+`logic-check` by default. The root Makefile also builds the Prover library, language,
+verifier, compiler and Linux runtime. The [stream application](stream-copy.md)
+uses its own Makefile in the sibling utilities checkout.
+
+Gnosis programs should build from ordinary Makefiles. Each tool should
+accept explicit input and output paths, report failure with a nonzero
+exit status and expose dependencies to Make. Lake builds the Lean tools.
+An application using installed tools should need no Lake project or
+dedicated Gnosis build daemon. See the [build plan](roadmap.md#makefile-builds).
 
 ## Two logical levels
 
@@ -20,8 +26,8 @@ calculus is to let authors state, prove and replay such claims in Gnosis.
 | --- | --- | --- |
 | Linear specification logic | Resource assertions, linear sequents and admissible definitions | Typed rules, semantics, metatheory and certificates checked in Lean |
 | Intuitionistic reasoning logic | Quantify over syntax, contexts, evidence, configurations and runs | Generated-data induction and finite recursive theories use explicit realizations. [Higher-order R](higher-reasoning.md) separately checks typed binders, generic names, mutual induction and coinduction. [Shared tensor](propositional-bridge.md) uses positive relations in higher-order R |
-| Operational theories | Define Language and API steps in the specification logic | [Initial API theory](api-adequacy.md), trace adequacy and passive framing checked. Program control remains open |
-| Lean | Check both calculi and the correspondence between them | Existing specification reference, proof heights and abstract transition experiments. Propositional correspondence is checked. Quantified correspondence remains open |
+| Operational theories | Define Language and API steps in the specification logic | [Initial API theory](api-adequacy.md), trace adequacy and passive framing checked. SL control paths and stream primitives are connected to source execution |
+| Lean | Check both calculi and the correspondence between them | Existing specification reference, proof heights and abstract transition experiments. Propositional and quantified correspondence are checked |
 | Prover | Construct proofs interactively and check submitted evidence independently | Logic checks propositional, first-order and [quantified SL files](indexed-replay.md#quantified-files) and higher-order R files. Interactive construction is in progress |
 
 The linear checker can validate a particular sequent directly. To reason
@@ -48,8 +54,7 @@ gnosis/
   compiler/       # compilation and preservation proofs
   runtime/        # concrete services and refinement evidence
   libraries/      # reusable theories, data structures and logical APIs
-  examples/       # cross-component programs and target examples
-  tests/integration/  # native and end-to-end checks
+  tests/integration/  # checks spanning components
   docs/
   Makefile
   lakefile.toml
@@ -68,13 +73,13 @@ implementations and proofs together. A library may omit roles it does not
 need. See [library layout](../libraries/README.md).
 
 The first runtime services live in `runtime/platforms/posix/` and
-`runtime/testing/`. They implement the example's memory, RNG and stdout
-calls. Their logical API contracts belong in the libraries. The runtime
+`runtime/testing/`. They provide memory, RNG and stream calls and
+support fault injection. Their logical API contracts belong in the libraries. The runtime
 is responsible for concrete implementations and refinement evidence.
 
 Tests for one component stay with that component. Root `tests/integration/`
-holds checks spanning components, and root `examples/` holds shared examples.
-The existing
+holds checks spanning components. The [reference application](stream-copy.md)
+lives in the separate `gnosis-linux-utilities` repository. The existing
 logic fixtures remain under `logic/Examples/`. The logical kernel must not
 depend on standard libraries, platform services or the programming language.
 
@@ -95,10 +100,29 @@ the program works and how its correctness is proved without human review.
 | `.impl` | Executable Language definitions of the functions | AI may edit autonomously |
 | `.proof` | Prover proofs, helper lemmas and tactics that establish the required claims | AI may edit autonomously |
 
-The split lets one specification serve several functions and implementations.
-A binding identifies the function and relates its typed inputs and outputs
-to the logical parameters. The binding creates a proof obligation. It cannot
-establish that the function satisfies the formula.
+Each declaration in a `.bind` file selects a specification and a typed
+function. Several specifications can apply to the same function. They may
+have different preconditions and each creates a separate proof obligation.
+For example, given two specification predicates on functions, binding
+both to `copy` should require both R theorems independently.
+
+```text
+R |- copyBytes copy
+R |- releaseBuffer copy
+```
+
+Combining the preconditions would weaken the obligations. A proof for
+one binding cannot waive another. The [stream checker](stream-copy.md#multiple-bindings)
+implements name resolution and per-binding checks for its restricted
+contracts. General R theorem generation, reusable specifications across
+functions and explicit mappings for logical parameters remain planned.
+
+The [stream source format](stream-copy.md#namespaces-and-imports) uses
+namespaces and explicit imports. An imported definition closes over its
+declared dependencies. The client supplies all library texts. The checker
+rejects ambiguous short references and cycles. The checked build feeds the
+same typed AST to verification and LLVM emission. A trusted backend and
+runtime are still required for execution.
 
 ### Proposed verification workflow
 
@@ -123,10 +147,26 @@ postcondition that constrains only a return value can leave an unwanted
 write to a second stream unconstrained. The [stream example](logical-apis.md#first-instances-streams-and-standard-io)
 shows how to make the permitted events explicit.
 
-The four roles and their review policy are settled. File syntax, import
-resolution and the mechanism for recording an audit remain open. The
-[typed certificate checker](quantified-certificates.md) works on Lean
-values today. It does not yet read Gnosis files or enforce this workflow.
+The four roles and their review policy are settled. The current
+[stream workflow](stream-copy.md) resolves explicit imports and checks
+multiple bindings. General file syntax and a mechanism for recording
+an audit remain open.
+
+### Planned module boundary
+
+A client should compile against exported type signatures and verify
+against audited contracts without access to the provider's `.impl` or
+`.proof`. Use the resolved `.spec` and `.bind` files to generate the
+interface. The compiler and verifier must identify the same typed
+implementation and imported interfaces. A client's proof remains
+conditional until the selected providers discharge its assumptions.
+
+Start with explicit imports and exports. See the roadmap for
+[independent proof checking and rebuilds](roadmap.md#separate-verification)
+and [separate compilation and linking](roadmap.md#separate-compilation-and-verified-linking).
+The first test replaces a buffer writer without recompiling its caller.
+The linking theorem must cover resources, failures and observable
+behavior, including the actions of imported functions.
 
 ## Logical APIs and the execution boundary
 
@@ -341,16 +381,20 @@ checked; raw nominal input and an interactive frontend remain open.
 - **Prover** will offer [one interactive prover and standalone checking](../prover/README.md)
   for both levels. Logic supplies verified typed checkers, including the
   [full quantified core](quantified-certificates.md). The existing
-  `logic-check` file interface accepts propositional and first-order
-  SL proofs and higher-order R proofs with typed references. Extend
-  external replay to quantified SL and the tensor theory. Check the
-  correspondence needed for theorem application across levels.
+  `logic-check` file interface accepts propositional, first-order and
+  quantified SL proofs and higher-order R proofs. The
+  [embedding](indexed-replay.md#full-correspondence) relates all 37
+  quantified SL rules to one R definition. The interactive layer still
+  needs to elaborate quoted sequents with the intended signature and
+  export proofs for the resulting claims.
 - **Language** owns syntax, typing and its operational theory defined in Logic.
   The theory uses the proposed common execution/API framework; its interpretation
   and adequacy must be justified in Lean. The language plan
   includes Hindley-Milner inference, parametric polymorphism, algebraic data
   types, pattern matching, higher-order functions, general recursion, mutable
-  references and eventually modules. The selection of a sound generalization
+  references and eventually a full module system. Use curried signatures
+  and the [64-bit target plan](roadmap.md#word-sizes-and-function-signatures).
+  The selection of a sound generalization
   discipline for polymorphism with mutation remains open. Verification should
   require no linear types, dependent types or ownership restrictions in Language.
 - **Verifier** consumes the Logic definitions of Language and logical APIs.
@@ -373,21 +417,20 @@ checked; raw nominal input and an interactive frontend remain open.
 
 ## Memory boundary
 
-At launch the program owns an empty heap and has no open RNG.
-The [first program](random-list.md) must open the RNG interface,
-allocate each list node and write its value and link before publishing
-the node. The sum worker receives the constructed heap. After traversal
-the caller releases the list and writes one decimal line to stdout.
-Initialization and output must be covered by the entry contract. Neither the test
-harness nor a binding may supply the worker's precondition for free.
+The [reference application](stream-copy.md) begins with inherited
+descriptors and no private buffer. Its contract includes allocation, input selection,
+short writes, error reporting and cleanup. Every acquired input has a
+close obligation. A client borrows stdin without closing it.
 
-Language must give allocation, aliasing and deallocation operational meanings.
-These will be internal Logic definitions connected to the memory API.
-Distinguish an allocation's identity from an address that might later be reused.
-A typed view should describe a range and interpretation of bytes within an
-allocation. Multiple aliases and overlapping views may describe the same bytes.
-An additional view must not silently create a second independent permission to
-mutate or free those bytes. Layout, compatibility and permission rules remain open.
+The [byte memory model](memory.md) uses a live allocation identity and
+offset for every access. Allocation, zeroed allocation and resize establish
+the bounds. A separate allocation never changes earlier bounds. Each byte
+has one exclusive key in the finite context. Indexed language layouts can
+share a byte range, provided each use establishes the required interpretation
+and access rights. The SL allocator and stdout theories now share a
+checked buffer operation. Its read uses the same bytes as the stream
+event and preserves ownership. The Linux executable uses an opaque buffer token. Native representations, the program-wide correspondence
+and lowering from arbitrary source data types still require proofs.
 
 Verifier should relate live allocations to ownership resources. For example, a
 function can transfer ownership to a caller in its postcondition. A compositional

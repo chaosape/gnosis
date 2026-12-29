@@ -7,9 +7,12 @@ clauses over tree data, independent family linking, and a partial
 commutative monoid model of exact resource claims. The first SL theory
 covers the allocator, heap cells, a scripted RNG and stdout acceptance.
 Lean checks typed step and trace adequacy, replay and passive framing
-for this theory. The model uses monotone numeric identities. General
-nominal support, program control, concurrent agents, asynchronous I/O
-and native implementation refinement remain research tasks.
+for this theory. [SL program control](api-adequacy.md#what-the-program-proofs-establish)
+covers control paths, scoped locals, signed tests and stream replies
+in the [Linux stream client](stream-copy.md). The model uses
+monotone numeric identities. General nominal
+support, full program correspondence, concurrent agents, asynchronous
+I/O and native implementation refinement remain research tasks.
 
 Examples below use ASCII design notation. For the actual clauses see
 [Libraries.Api.Services](../libraries/Libraries/Api/Services.lean).
@@ -67,11 +70,8 @@ These are decisions about the intended architecture, not checked theorems.
   `.proof` files autonomously under the
   [source review policy](architecture.md#gnosis-source-files-and-review).
 
-The [first heap and RNG example](random-list.md) specifies a test for
-these interfaces. Opening creates the first live RNG resource. The
-program allocates and initializes the list node by node before the sum
-worker runs. Its failure tests distinguish a rejected allocation from
-a failed draw with an outstanding allocation.
+The [first stream client](stream-copy.md) distinguishes failure to
+acquire a buffer from a later error while the buffer is live.
 
 ## Proposed API definition package
 
@@ -250,10 +250,11 @@ to run and must not add an eventual-completion assumption.
 
 ## First instances: streams and standard I/O
 
-Standard input, output and error will be initial bindings of a generic stream
-API. Give underlying streams nominal identities and separate logical handles,
-access modes and permissions. Redirection can change a handle's binding;
-distinct handles can alias one stream or physical destination. An alias must
+Standard input, output and error will be inherited handles of a
+[generic stream API](roadmap.md#shared-stream-operations). Give
+underlying streams nominal identities and separate logical handles,
+access modes and permissions. Redirection can change a handle's binding.
+Distinct handles can alias one stream or physical destination. An alias must
 not manufacture a second independently mutable stream state.
 
 Start with an idealized byte-sequence model: a successful read removes a
@@ -283,22 +284,44 @@ A deterministic simulated stream is useful for testing particular schedules
 and input sequences. It proves neither completeness of testing nor correctness
 for every behavior of an operating-system-backed implementation.
 
-In the [LLVM example](random-list.md), stdout is inherited. The write
-loop borrows a buffer after freeing the list. A successful call accepts
-only its reported prefix. The next call receives the remaining suffix.
-The logical model must track the same stream across retries, specify
-access to the inherited endpoint and permit failure after partial output.
+In the [stream application](stream-copy.md), stdout is inherited.
+A successful call accepts only its reported prefix. The next call
+receives the remaining suffix. The logical model tracks the same stream
+across retries and permits failure after partial output.
+
+The [synchronous buffer query](memory.md#output-from-a-buffer) now
+checks one such call using the shared byte memory model. The slice is
+readable before and after the call. Only the accepted prefix enters
+the history. The proof covers the remaining readable suffix, including
+a failed attempt. Connecting this query to the native executable loop
+remains open. The separate [Linux stream client](stream-copy.md) uses
+this buffer query for every admitted finite source session within the
+argument bound. Its descriptor trace distinguishes borrowed stdin from
+opened files. Every write requests the pending suffix of the latest
+read. Selected schedules also exercise the source interpreter in tests.
+
+For input from a file or socket, the proposed dual operation requires a
+writable range. A successful receipt of k bytes initializes just those
+k positions. Existing bytes and initialization markers outside that
+prefix stay in the frame. For asynchronous I/O, transfer the relevant
+permission to a pending request. Restore it only when completion or a
+confirmed cancellation rules out further device access. These are
+design obligations for future APIs.
 
 ### Example of an audited stream operation
 
-Consider a Language function that writes a byte sequence to a selected stream.
+Consider the planned Language signature
+`write : handle -> ptr -> size -> result size`.
+Partial application captures values. The final call requires a live
+stream capability and a readable range. The binding must relate the
+count or error to the native result before converting it to a size.
 The names below illustrate the four roles. A common filename stem is optional
 in this example and the source grammar remains open.
 
 | File | Responsibility |
 | --- | --- |
 | `stream.spec` | Define the allowed events of this call. On success with count `n`, the stream accepts exactly the first `n` bytes. Specify failure outcomes and prohibit extra writes by this call. |
-| `stream.bind` | Bind the Language `write` signature to that contract. Map the handle to its nominal stream, the buffer to the input sequence, and each return case to its logical outcome. |
+| `stream.bind` | Map the handle to its nominal stream, the pointer and length to the owned byte range, and each return case to its logical outcome. |
 | `stream.impl` | Implement the operation, for example using a simulated output buffer. |
 | `stream.proof` | Prove that every permitted execution of this implementation satisfies the bound contract, including partial writes and failures. |
 

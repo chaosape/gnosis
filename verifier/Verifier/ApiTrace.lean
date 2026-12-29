@@ -1,4 +1,4 @@
-import Verifier.Workflow
+import Verifier.Execution
 import Language.ApiReplay
 import Language.ApiResources
 
@@ -15,19 +15,19 @@ theorem VerifiedExecution.slTrace {claim evidence}
   rw [<- verified.traceMatches]
   exact (trace_iff _ _ _ initial).mpr verified.apiTrace
 
-theorem CheckedExecution.slTrace_iff (checked : CheckedExecution) (t : ApiState) :
-    TraceQuery .initial checked.evidence.trace t <->
-      t = checked.verified.execution.history.final := by
+theorem VerifiedExecution.slTrace_iff {claim evidence} (checked : VerifiedExecution claim evidence) (t : ApiState) :
+    TraceQuery .initial evidence.trace t <->
+      t = checked.execution.history.final := by
   constructor
-  . exact fun h => traceUnique initial h checked.verified.slTrace
+  . exact fun h => traceUnique initial h checked.slTrace
   . intro eq
     rw [eq]
-    exact checked.verified.slTrace
+    exact checked.slTrace
 
-theorem CheckedExecution.framedTrace (checked : CheckedExecution)
+theorem VerifiedExecution.framedTrace {claim evidence} (checked : VerifiedExecution claim evidence)
     (f : ApiResources.Store) (fits : ApiResources.Fits .initial f) :
-    Gnosis.Libraries.Api.Path (ApiResources.Permitted f) .initial checked.evidence.trace
-      checked.verified.execution.history.final :=
-  (ApiResources.frameTrace _ _ _ f initial fits).mpr checked.verified.slTrace
+    Gnosis.Libraries.Api.Path (ApiResources.Permitted f) .initial evidence.trace
+      checked.execution.history.final :=
+  (ApiResources.frameTrace _ _ _ f initial fits).mpr checked.slTrace
 
 end Gnosis.Verifier

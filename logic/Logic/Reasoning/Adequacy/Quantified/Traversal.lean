@@ -275,7 +275,7 @@ private theorem formalArgumentsCode (B H : List (Ty S.arity)) :
   simpa only [data, tree, put, Codec.put, formalArguments, putTerm,
     shiftCode, prefixBits] using packedShiftedCode [] B H
 
-private theorem shiftRenames {P : List (List (Ty S.arity))}
+theorem shiftRenames {P : List (List (Ty S.arity))}
     (B : List (Ty S.arity)) :
     SlotRenames (_root_.Logic.Reasoning.Specification.Indexed.Action.shift)
       (fun {J} (i : _root_.Logic.HigherOrder.Nominal.Inductive.Kernel.Predicate.Slot P J) =>

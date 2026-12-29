@@ -228,4 +228,11 @@ import Logic.Reasoning.Adequacy.Quantified.Obligations
 import Logic.Reasoning.Adequacy.Quantified.Basics
 import Logic.Reasoning.Adequacy.Quantified.Formation
 import Logic.Reasoning.Adequacy.Quantified.Traversal
+import Logic.Reasoning.Adequacy.Quantified.History
+import Logic.Reasoning.Adequacy.Quantified.Formulas
+import Logic.Reasoning.Adequacy.Quantified.Sequents
+import Logic.Reasoning.Adequacy.Quantified.SequentReplay
+import Logic.Reasoning.Adequacy.Quantified.Transfer
+import Logic.Reasoning.Adequacy.Quantified.Derived
+import Logic.Reasoning.Specification.Indexed.Binders
 import Logic.Reasoning.Adequacy.Quantified.File

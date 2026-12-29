@@ -153,6 +153,24 @@ theorem int32_injective {left right : Int32}
       (by simp [leftNegative, rightNegative])
       (natCode_injective equal)
 
+theorem int64_injective {left right : Int64}
+    (equal : int64 left = int64 right) : left = right := by
+  apply Int64.toInt_inj.mp
+  by_cases leftNegative : left.toInt < 0 <;>
+    by_cases rightNegative : right.toInt < 0
+  . simp only [int64, leftNegative, rightNegative, Data.fork.injEq,
+      true_and] at equal
+    exact signed_injective
+      (by simp [leftNegative, rightNegative])
+      (natCode_injective equal)
+  . simp [int64, leftNegative, rightNegative] at equal
+  . simp [int64, leftNegative, rightNegative] at equal
+  . simp only [int64, leftNegative, rightNegative, Data.fork.injEq,
+      true_and] at equal
+    exact signed_injective
+      (by simp [leftNegative, rightNegative])
+      (natCode_injective equal)
+
 theorem ptr_injective {left right : Ptr}
     (equal : ptr left = ptr right) : left = right := by
   cases left

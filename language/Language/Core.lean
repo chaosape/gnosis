@@ -74,6 +74,30 @@ inductive Builtin where
   | stdoutWrite
   deriving Repr, DecidableEq
 
+/-- Synchronous buffer and descriptor calls. Source programs select
+from fixed signatures and cannot supply arbitrary foreign symbols. -/
+inductive StreamOp where
+  | newBuffer | freeBuffer | openInput | read | write | close | report
+  deriving Repr, DecidableEq
+
+structure StreamSignature where
+  name : String
+  symbol : String
+  args : List Ty
+  result : Ty
+
+def StreamOp.signature : StreamOp -> StreamSignature
+  | .newBuffer => .mk "bufferNew" "gnosis_buffer_new" [.i64] .i64
+  | .freeBuffer => .mk "bufferFree" "gnosis_buffer_free" [.i64] .unit
+  | .openInput => .mk "openInputArg" "gnosis_open_input_arg" [.i32] .i32
+  | .read => .mk "streamRead" "gnosis_stream_read" [.i32, .i64, .i64] .i64
+  | .write => .mk "streamWrite" "gnosis_stream_write" [.i32, .i64, .i64, .i64] .i64
+  | .close => .mk "streamClose" "gnosis_stream_close" [.i32] .i32
+  | .report => .mk "reportError" "gnosis_report_error" [.i32] .unit
+
+def StreamOp.all : List StreamOp :=
+  [.newBuffer, .freeBuffer, .openInput, .read, .write, .close, .report]
+
 inductive Expr where
   | var (name : String)
   | unit
@@ -85,6 +109,7 @@ inductive Expr where
   | unary (op : UnOp) (arg : Expr)
   | binary (op : BinOp) (left right : Expr)
   | builtin (op : Builtin) (args : List Expr)
+  | stream (op : StreamOp) (args : List Expr)
   deriving Repr
 
 inductive Stmt where
@@ -92,6 +117,7 @@ inductive Stmt where
   | local (name : String) (ty : Ty) (initial : Expr) (body : Stmt)
   | assign (name : String) (value : Expr)
   | effect (value : Expr) (body : Stmt)
+  | discard (value : Expr)
   | return (value : Expr)
   | ite (condition : Expr) (thenBranch elseBranch : Stmt)
   | whileDo (condition : Expr) (body after : Stmt)
@@ -108,6 +134,7 @@ structure Function where
 structure Program where
   entry : String
   functions : List Function
+  moduleName : String := ""
   deriving Repr
 
 def Stmt.guaranteedReturn : Stmt -> Bool
@@ -116,6 +143,7 @@ def Stmt.guaranteedReturn : Stmt -> Bool
   | .bind _ _ body => body.guaranteedReturn
   | .local _ _ _ body => body.guaranteedReturn
   | .effect _ body => body.guaranteedReturn
+  | .discard _ => false
   | .ite _ thenBranch elseBranch =>
       thenBranch.guaranteedReturn && elseBranch.guaranteedReturn
   | .whileDo _ _ after => after.guaranteedReturn
@@ -241,6 +269,9 @@ def checkExpr (program : Program) (context : List (Prod String Ty)) :
   | .builtin op args => do
       checkArguments program context (Builtin.argTypes op) args
       .ok { ty := Builtin.resultType op }
+  | .stream op args => do
+      checkArguments program context op.signature.args args
+      .ok { ty := op.signature.result }
 
 def checkArguments (program : Program) (context : List (Prod String Ty)) :
     List Ty -> List Expr -> Except String Unit
@@ -279,6 +310,8 @@ def checkStmt (program : Program) (result : Ty)
   | .effect value body => do
       discard <| checkExpr program context value
       checkStmt program result context body
+  | .discard value => do
+      discard <| checkExpr program context value
   | .return value => do
       let checked <- checkExpr program context value
       if checked.ty = result then .ok ()

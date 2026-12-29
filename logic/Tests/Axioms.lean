@@ -21308,6 +21308,83 @@ run_cmd do
 #print axioms Logic.Reasoning.Adequacy.Quantified.Basics.supported
 #print axioms Logic.Reasoning.Adequacy.Quantified.Basics.included_iff
 #print axioms Logic.Reasoning.Adequacy.Quantified.Basics.checkTree_iff
+#print axioms Logic.Reasoning.Specification.Indexed.Mixed.program
+#print axioms Logic.Reasoning.Specification.Indexed.Mixed.closed
+#print axioms Logic.Reasoning.Specification.Indexed.Mixed.well_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Mixed.encode
+#print axioms Logic.Reasoning.Adequacy.Quantified.Mixed.reconstruct
+#print axioms Logic.Reasoning.Adequacy.Quantified.Mixed.raw_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Mixed.typed_iff
+#print axioms Logic.Reasoning.Specification.Indexed.Formulas.program
+#print axioms Logic.Reasoning.Specification.Indexed.Formulas.reflect
+#print axioms Logic.Reasoning.Adequacy.Quantified.Formulas.argumentsProof
+#print axioms Logic.Reasoning.Adequacy.Quantified.Formulas.recover
+#print axioms Logic.Reasoning.Adequacy.Quantified.Formulas.recoverContext
+#print axioms Logic.Reasoning.Adequacy.Quantified.Formulas.legacy
+#print axioms Logic.Reasoning.Adequacy.Quantified.Formulas.encode
+#print axioms Logic.Reasoning.Adequacy.Quantified.Formulas.form_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Formulas.context_iff
+#print axioms Logic.Reasoning.Specification.Indexed.Sequents.program
+#print axioms Logic.Reasoning.Specification.Indexed.Sequents.check_iff
+#print axioms Logic.Reasoning.Specification.Indexed.Sequents.derivable_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Sequents.recoverTree
+#print axioms Logic.Reasoning.Adequacy.Quantified.Sequents.encodeTree
+#print axioms Logic.Reasoning.Adequacy.Quantified.Sequents.raw_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Sequents.internal_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Sequents.untyped_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Sequents.checkTree_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Sequents.includedSound
+#print axioms Logic.Reasoning.Specification.Indexed.Conversion.program
+#print axioms Logic.Reasoning.Specification.Indexed.Conversion.related_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Conversion.encode
+#print axioms Logic.Reasoning.Adequacy.Quantified.Conversion.recover
+#print axioms Logic.Reasoning.Adequacy.Quantified.Conversion.raw_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Conversion.convert_iff
+#print axioms Logic.Reasoning.Specification.Indexed.Freshness.program
+#print axioms Logic.Reasoning.Specification.Indexed.Freshness.erase_iff
+#print axioms Logic.Reasoning.Specification.Indexed.Freshness.mapping_iff
+#print axioms Logic.Reasoning.Specification.Indexed.Freshness.fresh_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Freshness.eraseHistory
+#print axioms Logic.Reasoning.Adequacy.Quantified.Freshness.eraseUnique
+#print axioms Logic.Reasoning.Adequacy.Quantified.Freshness.recoverMap
+#print axioms Logic.Reasoning.Adequacy.Quantified.Freshness.maps_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Freshness.recover
+#print axioms Logic.Reasoning.Adequacy.Quantified.Freshness.apart_iff
+#print axioms Logic.Reasoning.Specification.Indexed.Evidence.program
+#print axioms Logic.Reasoning.Specification.Indexed.Evidence.proof_iff
+#print axioms Logic.Reasoning.Specification.Indexed.Evidence.conflict_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Evidence.encode
+#print axioms Logic.Reasoning.Adequacy.Quantified.Evidence.recover
+#print axioms Logic.Reasoning.Adequacy.Quantified.Evidence.raw_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Evidence.recoverConflict
+#print axioms Logic.Reasoning.Specification.Indexed.Rewriting.program
+#print axioms Logic.Reasoning.Specification.Indexed.Rewriting.table_iff
+#print axioms Logic.Reasoning.Specification.Indexed.Rewriting.labels_iff
+#print axioms Logic.Reasoning.Specification.Indexed.Rewriting.instance_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Rewriting.encodeTable
+#print axioms Logic.Reasoning.Adequacy.Quantified.Rewriting.recoverTable
+#print axioms Logic.Reasoning.Adequacy.Quantified.Rewriting.encodeLabels
+#print axioms Logic.Reasoning.Adequacy.Quantified.Rewriting.recoverLabels
+#print axioms Logic.Reasoning.Adequacy.Quantified.Rewriting.encode
+#print axioms Logic.Reasoning.Adequacy.Quantified.Rewriting.recover
+#print axioms Logic.Reasoning.Adequacy.Quantified.Rewriting.raw_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Sequents.included_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Sequents.derives_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Sequents.correspondence
+#print axioms Logic.Reasoning.Adequacy.Quantified.Sequents.cutFree_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Sequents.splice
+#print axioms Logic.Reasoning.Adequacy.Quantified.Sequents.resourceSound
+#print axioms Logic.Reasoning.Adequacy.Quantified.Sequents.algebraic_iff
+#print axioms Logic.Reasoning.Specification.Indexed.Binders.allR
+#print axioms Logic.Reasoning.Specification.Indexed.Binders.allPredR
+#print axioms Logic.Reasoning.Specification.Indexed.Binders.blockR
+#print axioms Logic.Reasoning.Adequacy.Quantified.Sequents.fixedPoint
+#print axioms Logic.Reasoning.Adequacy.Quantified.Sequents.induct
+#print axioms Logic.Reasoning.Adequacy.Quantified.Sequents.family
+#print axioms Logic.Reasoning.Adequacy.Quantified.Sequents.source_iff
+#print axioms Logic.Reasoning.Adequacy.Quantified.Sequents.checkR
+#print axioms Logic.Reasoning.Adequacy.Quantified.Sequents.checkR_sound
+#print axioms Logic.Reasoning.Adequacy.Quantified.Sequents.checkR_iff
 #print axioms Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.many
 #print axioms Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.legacy
 #print axioms Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.formula
@@ -21446,6 +21523,83 @@ run_cmd do
     (``Logic.Reasoning.Adequacy.Quantified.Basics.supported, "restore", [``propext, ``Classical.choice]),
     (``Logic.Reasoning.Adequacy.Quantified.Basics.included_iff, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.Reasoning.Adequacy.Quantified.Basics.checkTree_iff, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Indexed.Mixed.program, "raw", [``propext]),
+    (``Logic.Reasoning.Specification.Indexed.Mixed.closed, "relation", [``propext, ``Classical.choice]),
+    (``Logic.Reasoning.Specification.Indexed.Mixed.well_iff, "relation", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Mixed.encode, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Mixed.reconstruct, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Mixed.raw_iff, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Mixed.typed_iff, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Indexed.Formulas.program, "raw", [``propext]),
+    (``Logic.Reasoning.Specification.Indexed.Formulas.reflect, "relation", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Formulas.argumentsProof, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Formulas.recover, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Formulas.recoverContext, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Formulas.legacy, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Formulas.encode, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Formulas.form_iff, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Formulas.context_iff, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Indexed.Sequents.program, "raw", [``propext]),
+    (``Logic.Reasoning.Specification.Indexed.Sequents.check_iff, "relation", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Indexed.Sequents.derivable_iff, "relation", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Sequents.recoverTree, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Sequents.encodeTree, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Sequents.raw_iff, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Sequents.internal_iff, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Sequents.untyped_iff, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Sequents.checkTree_iff, "sound", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Sequents.includedSound, "sound", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Indexed.Conversion.program, "raw", [``propext]),
+    (``Logic.Reasoning.Specification.Indexed.Conversion.related_iff, "relation", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Conversion.encode, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Conversion.recover, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Conversion.raw_iff, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Conversion.convert_iff, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Indexed.Freshness.program, "raw", [``propext]),
+    (``Logic.Reasoning.Specification.Indexed.Freshness.erase_iff, "relation", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Indexed.Freshness.mapping_iff, "relation", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Indexed.Freshness.fresh_iff, "relation", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Freshness.eraseHistory, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Freshness.eraseUnique, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Freshness.recoverMap, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Freshness.maps_iff, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Freshness.recover, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Freshness.apart_iff, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Indexed.Evidence.program, "raw", [``propext]),
+    (``Logic.Reasoning.Specification.Indexed.Evidence.proof_iff, "relation", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Indexed.Evidence.conflict_iff, "relation", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Evidence.encode, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Evidence.recover, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Evidence.raw_iff, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Evidence.recoverConflict, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Indexed.Rewriting.program, "raw", [``propext]),
+    (``Logic.Reasoning.Specification.Indexed.Rewriting.table_iff, "relation", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Indexed.Rewriting.labels_iff, "relation", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Indexed.Rewriting.instance_iff, "relation", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Rewriting.encodeTable, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Rewriting.recoverTable, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Rewriting.encodeLabels, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Rewriting.recoverLabels, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Rewriting.encode, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Rewriting.recover, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Rewriting.raw_iff, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Sequents.included_iff, "restore", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Sequents.derives_iff, "sound", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Sequents.correspondence, "sound", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Sequents.cutFree_iff, "transfer", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Sequents.splice, "transfer", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Sequents.resourceSound, "transfer", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Sequents.algebraic_iff, "transfer", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Indexed.Binders.allR, "relation", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Indexed.Binders.allPredR, "relation", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Specification.Indexed.Binders.blockR, "relation", [``propext, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Sequents.fixedPoint, "transfer", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Sequents.induct, "transfer", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Sequents.family, "transfer", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Sequents.source_iff, "transfer", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Sequents.checkR, "sound", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Sequents.checkR_sound, "sound", [``propext, ``Classical.choice, ``Quot.sound]),
+    (``Logic.Reasoning.Adequacy.Quantified.Sequents.checkR_iff, "sound", [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.many, "residual", [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.legacy, "residual", [``propext, ``Classical.choice, ``Quot.sound]),
     (``Logic.Reasoning.Adequacy.Quantified.Traversal.Syntax.formula, "residual", [``propext, ``Classical.choice, ``Quot.sound]),
@@ -21487,7 +21641,7 @@ run_cmd do
   let adapter := "Logic.Reasoning.Adequacy.Quantified."
   let proofs := ["Logic.Reasoning.Higher.Derives", "Logic.Reasoning.Higher.Forces",
     core ++ "Derives", core ++ "Certificate.Tree.sound", core ++ "Certificate.complete"]
-  for group in ["relations", "reflection", "evaluator", "residual", "judgment", "raw", "relation", "restore", "sound"] do
+  for group in ["relations", "reflection", "evaluator", "residual", "judgment", "raw", "relation", "restore", "sound", "transfer"] do
     let mut pending := (roots.filter (fun r => r.2.1 == group)).map Prod.fst
     let mut seen : NameSet := {}
     while !pending.isEmpty do
@@ -21503,10 +21657,10 @@ run_cmd do
         throwError "proof or model dependency in indexed data and execution at {s}"
       if ["residual", "restore"].contains group && s.startsWith (core ++ "Derives") then
         throwError "SL derivability in residual checker correspondence at {s}"
-      if s.startsWith (core ++ "Candidates") || s.endsWith ".eliminateCuts" ||
-          s.endsWith ".cutElimination" || s.startsWith (core ++ "Algebraic") then
+      if group != "transfer" && (s.startsWith (core ++ "Candidates") || s.endsWith ".eliminateCuts" ||
+          s.endsWith ".cutElimination" || s.startsWith (core ++ "Algebraic")) then
         throwError "cut or completeness dependency in indexed bridge at {s}"
-      if ["restore", "sound"].contains group &&
+      if ["restore", "sound", "transfer"].contains group &&
           ["unpack", "checkTokens", "typed_iff", "verify", "replay", "obligations"].any
             (fun id => s == adapter ++ id) then
         throwError "external verdict or decoder in raw adequacy at {s}"

@@ -1,4 +1,4 @@
-import Language.Core
+import Language.ML
 
 /-! S-expression source parser for the first typed fragment.
 
@@ -168,9 +168,10 @@ partial def elaborateExprForm (source : SExpr) : Except String Expr := do
       let right <- elaborateExpr right
       pure (.binary operation left right)
   | .atom operation :: arguments =>
-      let builtin <- parseBuiltin operation
       let elaborated <- elaborateExprList arguments
-      pure (.builtin builtin elaborated)
+      match StreamOp.all.find? (fun op => op.signature.name == operation) with
+      | some op => pure (.stream op elaborated)
+      | none => return .builtin (<- parseBuiltin operation) elaborated
   | [] => .error "empty expression form"
   | _ => .error "malformed expression form"
 
@@ -191,6 +192,7 @@ partial def elaborateStmt (source : SExpr) : Except String Stmt :=
   | .list items => elaborateStmtForm items
 
 partial def elaborateStmtForm : List SExpr -> Except String Stmt
+  | [.atom "discard", value] => do return .discard (<- elaborateExpr value)
   | [.atom "bind", .atom name, value, body] => do
       let value <- elaborateExpr value
       let body <- elaborateStmt body
@@ -249,14 +251,21 @@ def elaborateFunction (source : SExpr) : Except String Function := do
 def elaborateProgram (source : SExpr) : Except String Program := do
   let items <- source.expectList
   match items with
+  | .atom "program" :: .list [.atom "namespace", .atom ns] ::
+      .list [.atom "entry", .atom entry] :: functions => do
+      let parsed <- Tokens.parseAll Tokens.qualified ns
+      if parsed != ns || ns == Tokens.streamModule then throw "invalid program namespace"
+      pure { entry, functions := <- functions.mapM elaborateFunction, moduleName := ns }
   | .atom "program" :: .list [.atom "entry", .atom entry] :: functions => do
       let elaborated <- functions.mapM elaborateFunction
       pure { entry := entry, functions := elaborated }
   | _ => .error "program must start with (entry name) and list functions"
 
 def parseProgram (text : String) : Except String Program := do
-  let source <- parseSExpr text
-  elaborateProgram source
+  if text.trimAsciiStart.startsWith "(" && !text.trimAsciiStart.startsWith "(*" then
+    elaborateProgram (<- parseSExpr text)
+  else
+    ML.parseProgram text
 
 private def formatTy : Ty -> String
   | .unit => "unit"
@@ -327,6 +336,8 @@ partial def formatExpr : Expr -> String
       parenthesize ["binary", formatBinOp operation, formatExpr left, formatExpr right]
   | .builtin operation arguments =>
       parenthesize (formatBuiltin operation :: arguments.map formatExpr)
+  | .stream operation arguments =>
+      parenthesize (operation.signature.name :: arguments.map formatExpr)
 
 partial def formatExprList (expressions : List Expr) : List String :=
   expressions.map formatExpr
@@ -342,6 +353,7 @@ partial def formatStmt (indent : String) : Stmt -> String
   | .local name ty initial body =>
       parenthesize ["local", name, formatTy ty, formatExpr initial,
         formatStmt (indent ++ "  ") body]
+  | .discard value => parenthesize ["discard", formatExpr value]
   | .assign name value => parenthesize ["assign", name, formatExpr value]
   | .effect value body =>
       parenthesize ["effect", formatExpr value, formatStmt (indent ++ "  ") body]
@@ -369,7 +381,8 @@ def formatFunction (fn : Function) : String :=
     formatStmt "  " fn.body]
 
 def formatProgram (program : Program) : String :=
-  parenthesize (["program", parenthesize ["entry", program.entry]] ++
+  let ns := if program.moduleName.isEmpty then [] else [parenthesize ["namespace", program.moduleName]]
+  parenthesize (["program"] ++ ns ++ [parenthesize ["entry", program.entry]] ++
     program.functions.map formatFunction)
 
 end Gnosis.Language.Source

@@ -1,10 +1,15 @@
-# Quantified claims, certificate replay and R obligations
+# Quantified SL in R and certificate replay
 
 The [Lean adapter](../logic/Logic/Reasoning/Adequacy/Quantified/) works at
 a supplied SL signature. The signature maps natural numbers to arities
 and constant types. There is no assumption that these functions have a
 finite description. The caller must use the intended signature on both
 sides. The token stream neither selects nor authenticates a signature.
+
+**[Full correspondence](#full-correspondence) is checked.** For both
+proof modes, a higher-order R query about an SL sequent is provable
+exactly when the independent SL judgment holds. This is separate from
+the decoder and the residual obligations described first.
 
 ## Checked input
 
@@ -161,29 +166,105 @@ indexes finite lists by natural numbers and constructs an arity function
 that disagrees at its own list's index. Even a noncomputable predicate
 cannot provide that interface.
 
-This leaves two options for Q09. Use explicitly supported signatures
-with a fixed finite presentation, or retain external access to a
-supplied signature and justify the finite part used by each proof.
-A theorem using the second approach must say which data are supplied
-in Lean and which witnesses are bound inside R. This result concerns
-type formation. It does not establish an impossibility result about
-SL derivability.
+Q09 keeps the signature explicit. Each proof may select a finite set of
+declarations justified by the full signature. A cut can use a constant
+absent from the conclusion. A table restricted to that conclusion
+would require a new coverage proof.
 
-## Remaining logical work
+## Full correspondence
 
-`typed_iff` has the following shape, with the existential in Lean.
+[Sequents.correspondence](../logic/Logic/Reasoning/Adequacy/Quantified/Sequents.lean)
+is the main theorem. In the following statement S is a signature, N is
+the list of permitted nominal sorts, m is the SL proof mode, h is an
+ordered history with scopes P and G, and g and a are the assumptions
+and goal at those indices.
 
 ```text
-(exists t : Evidence c, Holds (obligations t)) iff Provable c
+(exists ds, Legal (Input (signature S)) ds and
+  Higher.Derives free [] (ask (supply program ds)
+    (derivable (world m h) (data g) (data a))))
+iff
+  Binding.Quantified.Derives m h g a
 ```
 
-[Q09](roadmap-quantified.md#q09-establish-correspondence-and-demonstrate-reuse)
-requires one R formula over the quoted sequent alone. Its proof witness
-must be quantified inside R. For P1-P4, `recoverTree` already discharges this
-obligation. The missing cut case needs a way to justify the hidden
-intermediate formula. It need not occur in the conclusion. Quantifier
-rules introduce new types, witnesses and histories. Recovering those
-indices requires additional internal relations. The positive-clause
-method used for [propositional SL](propositional-bridge.md) supplies
-a starting point. No decoder success predicate has been added as an
-R axiom.
+The left side is abbreviated `Sequents.holds m h g a`. Lean quantifies
+over ds. Only arities and constant schemes from S may be supplied, each
+under the appropriate program namespace. For a fixed ds the query is one
+R formula. The SL proof tree is bound inside the R definition by
+`Local.hide`. The root checks both scopes, the history, the context
+and the goal before hiding the witness. The R proof mode is always
+free. The SL mode in the world controls whether tag 30 is legal.
+
+### What gets reconstructed
+
+The [R program](../logic/Logic/Reasoning/Specification/Indexed/Sequents.lean)
+uses finite positive clauses and an explicit encoding of binders.
+The matching [adequacy proofs](../logic/Logic/Reasoning/Adequacy/Quantified/)
+reconstruct every hidden index. The proofs work at open histories.
+
+| Module | Obligation |
+| --- | --- |
+| History | Recover the ordered declaration sequence and both scopes. Require permission at each fresh declaration. Preserve the distinction between different orders with equal final scopes. |
+| Formulas | Check every term and predicate argument, including lengths, types and captures. Check signed recursive tables inside legacy leaves. Such leaves keep their original proof rules. |
+| Conversion | Prove beta/eta conversion by its generating rules, checking hidden terms and computing substitution and weakening in R. |
+| Freshness | Reconstruct all seven history maps, including the intermediate history of composition. Check the generating declaration and every transport of an apartness witness. |
+| Evidence | Check the exact hypothesis position and all equality and freshness steps. A conflict requires a term proved fresh for itself. |
+| Rewriting | Recover a single source body and common predicate replacements. Check both substitution tables and equality at each position. Recompute the two endpoints. |
+| Sequents | Reconstruct all 37 rules. Both children of cut share a world. A generic block opens one name for all selected bodies. Pure prefixes retain the exact remaining linear suffix. |
+
+`raw_iff` recovers a typed tree with the exact supplied encoding.
+`included_iff` equates the inductive reconstruction conditions with
+`Tree.check = true` for every constructor. `checkTree_iff` includes
+rejected certificates. `untyped_iff` also recovers raw history, scope,
+assumption and goal codes for fixed S, N and m. `internal_iff` hides
+the witness. `derives_iff` connects proof existence to SL using
+typed certificate soundness and coverage. The separate `typed_iff`
+for residual checks takes a typed witness from Lean and plays no role
+in this correspondence.
+
+### Checking R evidence for the sequent alone
+
+[SequentReplay](../logic/Logic/Reasoning/Adequacy/Quantified/SequentReplay.lean)
+defines `checkR`. Given the typed SL sequent and a legal selection of
+declarations, it constructs the expected R claim and checks a list of
+R proof tokens. No SL evidence stream is required. `checkR_sound` proves
+that a successful check entails the exact SL judgment. `checkR_iff`
+proves the converse by existence of some legal selection and R tokens.
+A particular incomplete declaration list can still fail.
+
+The caller in Lean supplies the signature, typed sequent and proof that
+the declarations are legal. This library entry point does not read
+untrusted declaration lists. Executing the representation on large
+queries may be expensive. The regression for self-instantiation proves
+token existence. It does not emit or benchmark that proof file.
+
+### Reuse and limits
+
+[Binders](../logic/Logic/Reasoning/Specification/Indexed/Binders.lean)
+contains closed higher-order R proofs of `allRClaim`, `allPredRClaim`
+and `blockRClaim` for any declaration list. Their data variables are
+universally quantified in R. The child tree is existentially quantified
+in R. Given that child, root formation and the specified context actions,
+they prove the parent derivability query. The block theorem requires a
+common fresh extension and both context joins.
+
+[Transfer](../logic/Logic/Reasoning/Adequacy/Quantified/Transfer.lean)
+proves external corollaries in Lean. `cutFree_iff` transfers cut
+elimination and `splice` composes two cut-free queries. `resourceSound`
+gives soundness for the supported resource models. `algebraic_iff`
+gives equivalence for the mixed-history algebraic doctrine class.
+Completeness for the pointwise resource class does not follow.
+
+[Derived](../logic/Logic/Reasoning/Adequacy/Quantified/Derived.lean)
+transfers fold, unfold and induction to the R queries for the actual
+compiled formulas. `source_iff` retains the exact accepted output of
+the source compiler, including its rejection boundary. The positivity
+checker and compiler still run in Lean. These transfers are separate
+from proofs of general metatheorems inside R.
+
+The correspondence is unbounded and concerns proof existence. It gives
+no height formula for quantified proofs, efficient witness extraction,
+file elaborator or proof that an executable implements its contract.
+A client must elaborate its program into an SL theory and its enclosing
+claim into R. The [stream example](stream-copy.md#proof-boundary)
+still uses a specialized execution theorem.

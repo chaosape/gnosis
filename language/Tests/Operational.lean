@@ -1,6 +1,6 @@
 import Language.ApiLogic
 import Language.Operational
-import Language.RandomSum
+import Language.Interpreter
 
 namespace Gnosis.Language.Tests.Operational
 
@@ -60,9 +60,13 @@ example : (replayTrace ApiState.initial [
     .rngClose 42 0,
     .stdoutWrite [55, 10] 2]).isSome := rfl
 
+private def echo : Program :=
+  { entry := "echo"
+    functions := [.mk "echo" [("x", .i32)] .i32 (.return (.var "x"))] }
+
 #guard runHasValidApiTrace
-  (runWithFuel RandomSum.program [.u32 3]
-    { drawReplies := [.ok 7, .ok 2, .ok 5] } defaultFuel)
+  (runWithFuel echo [.i32 7]
+    {} defaultFuel)
 
 #guard !runHasValidApiTrace
   { outcome := .failed "invalid write acceptance"
@@ -101,12 +105,12 @@ example : ApiTrace ApiState.initial
   runWithFuel_apiTrace failureAfterAllocation [.draw .error] {} defaultFuel
 
 example : ApiTrace ApiState.initial
-    (runWithFuel RandomSum.program [.u32 3]
-      { drawReplies := [.ok 7, .ok 2, .ok 5] } defaultFuel).trace
-    (runWithFuelHistory RandomSum.program [.u32 3]
-      { drawReplies := [.ok 7, .ok 2, .ok 5] } defaultFuel).history.final :=
-  runWithFuel_apiTrace RandomSum.program [.u32 3]
-    { drawReplies := [.ok 7, .ok 2, .ok 5] } defaultFuel
+    (runWithFuel echo [.i32 7]
+      {} defaultFuel).trace
+    (runWithFuelHistory echo [.i32 7]
+      {} defaultFuel).history.final :=
+  runWithFuel_apiTrace echo [.i32 7]
+    {} defaultFuel
 
 example : ApiState.initial.allocatorSound :=
   ApiState.initial_allocatorSound
@@ -119,11 +123,11 @@ example : Not (List.Mem ApiState.initial.nextId ApiState.initial.used) :=
   (ApiState.next_identity_fresh ApiState.initial
     ApiState.initial_allocatorSound).right
 
-example : (runWithFuelHistory RandomSum.program [.u32 3]
-    { drawReplies := [.ok 7, .ok 2, .ok 5] }
+example : (runWithFuelHistory echo [.i32 7]
+    {}
     defaultFuel).history.final.allocatorSound :=
-  runWithFuel_allocatorSound RandomSum.program [.u32 3]
-    { drawReplies := [.ok 7, .ok 2, .ok 5] } defaultFuel
+  runWithFuel_allocatorSound echo [.i32 7]
+    {} defaultFuel
 
 example :
     Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Source.check

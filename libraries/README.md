@@ -7,8 +7,21 @@ resource framing. [Services](Libraries/Api/Services.lean) defines the
 first memory, RNG and stdout operations. Read the
 [API proof map](../docs/api-adequacy.md) for the precise coverage.
 
+[Libraries.Memory](Libraries/Memory/) defines six SL byte memory operations,
+checked trace replay, lifetime proofs and a linked stdout query. See the [memory model](../docs/memory.md)
+for the allocation, initialization and resize rules.
+
+[Primitives](Libraries/Primitives.lean) defines SL queries for the sign
+of an integer and the next reply in a stream history. [Word](Libraries/Word.lean)
+defines addition with carry and proves agreement with modular addition
+at every bit width.
+[Evaluation](Libraries/Evaluation.lean) threads stream replies through
+recursive operands and argument lists. Its pure results come from a
+table checked by the verifier. [Execution](Libraries/Execution.lean)
+joins primitive steps in sequences, alternatives and finite loops.
+
 Run `lake build GnosisLibraries` from the repository root.
-`make check` runs `Tests/Regression.lean` and `Tests/Axioms.lean`.
+`make check` runs `Tests/Regression.lean`, `Tests/Memory.lean` and `Tests/Axioms.lean`.
 
 ## Organization
 

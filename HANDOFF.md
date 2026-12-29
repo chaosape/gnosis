@@ -2,53 +2,57 @@
 
 ## Current plan
 
-Read the [DeepSeek plan](docs/deepseek-plan.md) and the
-[first program contract](docs/random-list.md). Use the working tree.
-The published base alone lacks some of the modules in G0. The first
-program starts with an empty heap and no RNG. Its initialization opens
-the interface and allocates and fills one cell at a time. Only the
-worker may assume an already constructed list. After sum, free the
-list and write one signed decimal line to stdout.
+[Full quantified correspondence](docs/indexed-replay.md#full-correspondence)
+is checked. Start at `Sequents.correspondence` in
+[Sequents.lean](logic/Logic/Reasoning/Adequacy/Quantified/Sequents.lean).
+The proof covers all 37 constructors in both modes. The R definition
+binds the proof tree. Only signature declarations are supplied externally.
+Use `Sequents.holds` and `derives_iff` when proving external results.
+`Transfer` and `Derived` are external corollaries. The three closed
+binder proofs in `Indexed.Binders` are internal R theorems.
+`Sequents.checkR_iff` covers R proof tokens alone given a typed
+sequent and a legal selection of signature declarations.
 
-Run these commands to reproduce the current first-program checkpoint:
+For `cat`, start with [Emitted.sourceGuarantee](verifier/Verifier/StreamGuarantee.lean)
+and [the proof boundary](docs/stream-copy.md#proof-boundary). The utility
+imports the reviewed [stream history](libraries/streams/History.spec).
+Build with `make linux-tools`, then `make check` in the sibling
+`gnosis-linux-utilities` checkout. Its default build verifies the
+program and compiles that AST. The separate replay command tests fixtures.
+
+For every admitted finite session the composed source theorem covers
+exact calls and status, descriptor cleanup, memory, write windows and
+byte accounting. `Copied.allReturns` covers every return, even below
+the sufficient fuel bound. `Emitted.entryAgreement` also compares the actual
+entry path to successful interpreter execution for any supplied calls.
+[Execution](libraries/Libraries/Execution.lean) checks all intermediate
+states in SL. [Evaluation](libraries/Libraries/Evaluation.lean) threads
+calls through nested operands and arguments. Lean checks every primitive
+row against its environment. [Runs.exact](verifier/Verifier/StatementAgreement.lean)
+covers the i32 stream fragment with tail returns and unit loop
+continuations. The [audit](verifier/Tests/Axioms.lean) checks that
+`Session.entryPath` avoids interpreter evaluation and that expression
+steps still require the quoted SL queries.
+
+### Resume at Phase 1
+
+Read the [roadmap](docs/roadmap.md) and
+[G4](docs/deepseek-plan.md#g4-build-the-first-program-and-its-proof).
+Use `cat` as the reference application. [Session induction](docs/stream-copy.md#session-induction-in-r)
+is checked in higher-order R. Read `Protocol.inductionProof`,
+`Protocol.ground_iff`, then `Emitted.sourceGuaranteeR`. Lean validates
+the local facts and composes the source guarantee. Next express the
+joint bound entry theorem inside R. Start with the relation between a
+session index and the selected control path over the same calls.
+The current entry proof is specialized to buffered copy up to sequence
+association. A different algorithm under the same four-file interface
+must eventually work with the same verifier. Coverage for the external
+environment and native refinement remain open.
 
 ```sh
 make check
-./build/random-sum-test 3
-make test-random-sum-generated
-make test-random-sum-interpreter
-make test-random-sum-workflow
+make -C ../gnosis-linux-utilities check
 ```
-
-The scripted target prints `14` followed by LF. `Language.Core` now has
-a typed imperative fragment and executable type checker.
-`Language.RandomSum` is the typed `randomSum` program, and
-`examples/random-sum/randomSum.impl` is its checked source spelling.
-`Language.Interpreter` executes that AST with scripted environment
-replies. Failed evaluation now preserves the actual heap, RNG and output
-state instead of replacing it with the initial state.
-
-`Language.Operational` defines an independent API transition relation
-`ApiStep` and a proof-producing replay checker `ApiTrace`. Accepted
-trace evidence carries a real Lean proof of every recorded open,
-allocation, draw, load, store, release, close and write transition.
-The interpreter now builds an `ApiHistory` while it executes. Each
-internally performed API call uses `checkedStep`, and an accepted result
-stores the returned transition proof. `runWithFuelHistory` exposes that
-proof and the exact state agreement. The theorems `runWithFuel_apiTrace`
-and `runWithFuel_stateAgrees` cover every interpreter result, including
-failure after partial effects. The [SL trace proof](docs/api-adequacy.md)
-now connects those histories to the library definitions.
-
-`gnosis-compile` lowers the typed AST to LLVM IR and the generated
-binary passes the scripted suite. `gnosis-verify` and
-`gnosis-workflow` check listed executions against the parser,
-typechecker and binding signature. The verifier consumes the
-proof-carrying interpreter history and proves that the history equals
-the exact program, arguments, script and fuel run. The independent
-replay checker remains a negative-test target. The four-file workflow
-currently checks structural source clauses and all required listed
-cases. It does not prove a universal program theorem.
 
 ### Logical API checkpoint
 
@@ -71,7 +75,7 @@ The working tree contains the following Lean-checked results.
   from a good starting state. `recoverStep` recovers typed hidden
   successors. `runWithFuel_SL` covers every interpreter API history.
 - `Language.ApiReplay` proves exact replay for given typed events.
-  `Verifier.CheckedExecution.slTrace_iff` fixes the final state of an
+  `Verifier.VerifiedExecution.slTrace_iff` fixes the final state of an
   accepted case. This includes the allocator history.
 - Independent families link without changing old queries. SL resource
   atoms have an exclusive map model. `ApiResources.frameTrace`
@@ -85,21 +89,6 @@ an isolated source copy. The library, language and verifier audits
 print and enforce bounds. The forward proof uses `propext` and
 `Quot.sound`. The final equivalences also use `Classical.choice`.
 
-### Resume at G4 step 3
-
-Define program control in SL under `language/`. Begin with an API
-call in a typed configuration. Track the instruction, operands,
-continuation, result and API state. Reuse `Services.stepSlot`.
-Show that an internal instruction leaves the API state unchanged and
-that a call emits exactly its matching event and successor. Prove
-the converse for that instruction. Reject a valid API event requested
-at the wrong instruction. Then connect control steps to the interpreter,
-including failure after partial effects.
-
-An SL API trace by itself does not constrain which program requested
-the events. General R proofs of construction, traversal, cleanup and
-output, compiler preservation and native runtime refinement remain open.
-
 Start with the [working order](docs/roadmap.md#working-order).
 **The propositional bridge is checked.** Read the
 [proof map](docs/propositional-bridge.md). Higher-order R has closed
@@ -107,19 +96,12 @@ proofs of shared tensor with and without a bound. Both directions of
 agreement with SL cover all 21 propositional rules in both modes.
 The T04 grammar is an earlier, smaller checker. Preserve it.
 
-For [quantified correspondence](docs/roadmap-quantified.md), G1 in
-`Reasoning/Adequacy/Quantified/Traversal.lean` now relates raw formula
-traversal to typed substitution, typed predicate renaming and typed
-predicate replacement. Replacement includes formal-argument opening,
-capture movement beneath term binders, predicate-binder lifting,
-single-predicate instantiation, output uniqueness and an exact iff.
-Lookup, typed terms, term actions and raw traversal build as individual
-targets. Mixed-history formation is the next quantified bridge proof.
-Keep the signature explicit. `noUniformTable` explains why.
-Direct token replay and residual R obligations cover all 37 typed SL
-rules at a supplied signature. P1-P4 also have internal R proofs
-that reconstruct raw trees. For P5 the cut formula may be absent
-from the goal. Prove its formation independently before using it.
+The [quantified roadmap](docs/roadmap-quantified.md) separates
+unbounded correspondence from height inversion, the binding invariant
+and internal source elaboration. Keep the signature explicit.
+`noUniformTable` explains why. A hidden cut can use a symbol absent
+from the end sequent. Never populate the R declaration list with a
+checker verdict or a prevalidated proof.
 
 The `logic-check --quantified` command now accepts a finite signature
 presentation. Prover has library modules and no interactive executable

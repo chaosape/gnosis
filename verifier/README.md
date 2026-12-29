@@ -1,18 +1,45 @@
 # Verifier
 
-The current verifier checks listed executions of a typed program. It re-executes
-the program with scripted environment replies and consumes the proof-carrying
-history produced during that execution. `VerifiedExecution` proves that this
-history belongs to the exact claim and carries the type-check, exit, stdout,
-heap, RNG, event and final-state obligations. An independent replay checker is
-retained for negative transition tests. `gnosis-workflow`
-checks the four source roles, their signature agreement and the required case
-list.
+[StreamWorkflow](Verifier/StreamWorkflow.lean) checks ML-style stream
+programs against [multiple named contracts](../docs/stream-copy.md#multiple-bindings)
+in one submission. Each binding requires its own proof. Multiple contracts
+can share a function.
+[Emitted.sourceGuarantee](Verifier/StreamGuarantee.lean) states the
+guarantee for a Linux build. The copy algorithm uses SL paths for control
+and descriptors and SL sequents for memory and output, quoted in
+higher-order R. Byte and flag formulas use first-order R.
+[Session induction](../docs/stream-copy.md#session-induction-in-r) uses a
+closed proof in higher-order R. Each session proof uses finite local
+facts checked in Lean. `Protocol.ground_iff` proves agreement for every
+slot and ground tree. Lean composes the source guarantee. `Copied.allReturns` fixes the status
+and final interpreter state for every return on an admitted session.
+`Emitted.entryAgreement` compares the
+selected source entry to the interpreter in both directions on all
+supplied call lists. Only admitted sessions carry the copy guarantee.
 
-[Verifier.ApiTrace](Verifier/ApiTrace.lean) relates accepted evidence
-to the [SL API theory](../docs/api-adequacy.md). Each checked event
-list determines a unique final API state. The proof also covers a
-compatible passive frame. Program control in SL and a deductive
-verifier covering all allowed draws, failures and write partitions
-remain open. Safety, partial correctness, resource usage, termination
-and liveness require separate proofs.
+[Expression agreement](Verifier/ExpressionAgreement.lean) checks the
+recursive SL queries at each depth, including the exact order of replies.
+Lean validates the finite table of pure primitive results.
+[Statement agreement](Verifier/StatementAgreement.lean) covers tail
+returns and ML loops, including guards that consume calls. SL checks
+each state join. The [audit](Tests/Axioms.lean) checks that `Session.entryPath` builds
+the path without the interpreter's evaluators. The separate agreement
+proof connects that path to execution. See the [proof boundary](../docs/stream-copy.md#proof-boundary).
+[StreamReplay](Verifier/StreamReplay.lean) handles finite test fixtures
+through a separate command.
+
+[ApiEmbedding](Verifier/ApiEmbedding.lean) gives positive API families
+a direct interpretation in higher-order R. [ProgramEmbedding](Verifier/ProgramEmbedding.lean)
+proves this interpretation agrees with the full sequent embedding on
+closed calls. `quotedRun_iff` relates the embedded SL execution query to
+`ProgramMachine` execution for each step count and event list. The stream language has its own
+[control theory](Verifier/StreamControl.lean) and a separate interpreter
+agreement theorem.
+
+[Execution](Verifier/Execution.lean) also checks evidence for individual
+scripted executions. [ApiTrace](Verifier/ApiTrace.lean) proves the
+[SL API theory](../docs/api-adequacy.md) determines a unique final state
+for each accepted event list and supports compatible passive frames.
+`gnosis-verify --impl FILE COUNT EXIT [DRAW ...]` tests one u32 invocation.
+It obtains stdout from the run itself. Use the stream contract checker
+for independent output obligations.

@@ -1,9 +1,8 @@
 import Verifier.Execution
-import Language.RandomSum
+import Language.Interpreter
 import Language.Source
 
 open Gnosis.Language
-open Gnosis.Language.RandomSum
 open Gnosis.Verifier
 
 def selectProgram (args : List String) : IO (Prod Program (List String)) := do
@@ -15,7 +14,9 @@ def selectProgram (args : List String) : IO (Prod Program (List String)) := do
           IO.eprintln s!"gnosis-verify: {message}"
           IO.Process.exit 1
       | .ok parsed => pure (parsed, rest)
-  | _ => pure (program, args)
+  | _ =>
+      IO.eprintln "usage: gnosis-verify --impl FILE COUNT EXIT [DRAW ...]"
+      IO.Process.exit 2
 
 def main (args : List String) : IO UInt32 := do
   let (selected, claimArgs) <- selectProgram args
@@ -28,7 +29,7 @@ def main (args : List String) : IO UInt32 := do
             IO.eprintln "gnosis-verify: count out of range"
             pure 2
           else
-            let script := defaultTestScript (parsedDraws.filterMap id)
+            let script : Script := { drawReplies := (parsedDraws.filterMap id).map DrawReply.ok }
             let run := runWithFuel selected [.u32 (UInt32.ofNat count)] script defaultFuel
             let claim : ExecutionClaim := {
               program := selected
@@ -44,8 +45,8 @@ def main (args : List String) : IO UInt32 := do
                 IO.eprintln "rejected"
                 pure 1
       | _, _, _ =>
-          IO.eprintln "usage: gnosis-verify [--impl FILE] COUNT EXIT [DRAW ...]"
+          IO.eprintln "usage: gnosis-verify --impl FILE COUNT EXIT [DRAW ...]"
           pure 2
   | _ =>
-      IO.eprintln "usage: gnosis-verify [--impl FILE] COUNT EXIT [DRAW ...]"
+      IO.eprintln "usage: gnosis-verify --impl FILE COUNT EXIT [DRAW ...]"
       pure 2

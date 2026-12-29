@@ -5,8 +5,16 @@ references and explicit memory management. Its authoritative abstract
 semantics is intended to live inside SL using the common execution and
 logical API framework.
 
-The present implementation is an initial typed imperative fragment. It has an
-executable type checker, a typed `randomSum` AST and a scripted interpreter.
+The [ML front end](Language/ML.lean) supports multiple typed functions,
+local references, loops, branches and fully applied stream calls.
+Calls between ML functions remain open.
+It shares the typed AST with the core S-expression syntax. See the
+[Linux stream workflow](../docs/stream-copy.md) for the supported
+fragment, source execution proof and native assumptions.
+
+The typed core has a type checker and a scripted interpreter.
+`gnosis-run --impl FILE COUNT [DRAW ...]` is a test harness for programs
+taking a single u32. Use `gnosis-workflow --replay-streams` for stream tests.
 `Language.Operational` models external API transitions and constructs `ApiTrace`
 proofs for recorded runs. [API adequacy](../docs/api-adequacy.md) proves
 that these steps and traces agree with the SL library from good states.
@@ -16,8 +24,28 @@ returns the resulting checked history, and `runWithFuel_apiTrace` proves that
 the recorded events trace from the initial API state to the returned final
 state. This also holds for a failed run that already performed effects.
 `ApiCorrespondence.runWithFuel_SL` gives the SL trace proof.
-`replay_iff` establishes exact executable replay. Program control in
-SL and general proofs over all permitted outcomes remain open.
+`replay_iff` establishes exact executable replay. The scripted execution
+checker re-executes the program with this interpreter. The native
+executable runs the compiled code.
+
+[ProgramMachine](Language/ProgramMachine.lean) defines SL control over
+resolved statements. [ProgramLinear](Language/ProgramLinear.lean)
+checks each resource change in the finite SL context. A pointer is a
+value. Each owned cell, local slot and service state has its own fact.
+[ProgramValues](Language/ProgramValues.lean) proves that SL codes
+distinguish values, names and whole environments. These encodings
+are shared with the [stream expression rules](../libraries/Libraries/Evaluation.lean).
+[Statement agreement](../verifier/Verifier/StatementAgreement.lean)
+relates the SL control proof to successful source execution in both
+directions for the i32 stream fragment.
+See the [proof map](../docs/api-adequacy.md#what-the-program-proofs-establish).
+
+[MemoryLayout](Language/MemoryLayout.lean) translates indexed language
+values into [byte memory](../docs/memory.md). [MemoryNodes](Language/MemoryNodes.lean)
+relates abstract node chains to byte allocations.
+[MemoryAllocator](Language/MemoryAllocator.lean) checks the finite
+context for each memory step and history. [MemoryIO](Language/MemoryIO.lean)
+connects a readable byte range to the stdout history. General lowering from typed layouts to native memory remains open.
 
 The programming language's type system remains independent of linear ownership
 in specifications. See the [architecture](../docs/architecture.md) and

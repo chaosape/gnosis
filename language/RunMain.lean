@@ -1,8 +1,7 @@
-import Language.RandomSum
+import Language.Interpreter
 import Language.Source
 
 open Gnosis.Language
-open Gnosis.Language.RandomSum
 
 def parseNat (text : String) : Option Nat := text.toNat?
 
@@ -31,16 +30,18 @@ def selectProgram (args : List String) : IO (Prod Program (List String)) := do
           IO.eprintln s!"gnosis-run: {message}"
           IO.Process.exit 1
       | .ok parsed => pure (parsed, rest)
-  | _ => pure (program, args)
+  | _ =>
+      IO.eprintln "usage: gnosis-run --impl FILE COUNT [DRAW ...]"
+      IO.Process.exit 2
 
 def main (args : List String) : IO UInt32 := do
   let (selected, runArgs) <- selectProgram args
   match parseArgs runArgs with
   | none =>
-      IO.eprintln "usage: gnosis-run [--impl FILE] COUNT [DRAW ...]"
+      IO.eprintln "usage: gnosis-run --impl FILE COUNT [DRAW ...]"
       pure 2
   | some (count, draws) =>
-      match runChecked selected [.u32 count] (defaultTestScript draws) defaultFuel with
+      match runChecked selected [.u32 count] { drawReplies := draws.map DrawReply.ok } defaultFuel with
       | .error message =>
           IO.eprintln s!"gnosis-run: {message}"
           pure 1

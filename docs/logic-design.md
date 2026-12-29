@@ -37,12 +37,13 @@ shows why a terminating body still needs a compatible interpretation.
 Arbitrary mutual recursion and
 nonstructural recursion remain outside it. [Propositional correspondence](propositional-bridge.md)
 now uses finite positive clauses in higher-order R.
-For [quantified evidence](indexed-replay.md), the SL decoder enforces
-indices. R can prove the remaining obligations exactly when that typed
-tree passes. An independent R definition already quantifies over raw
-witnesses for all twenty cut-free propositional rule tags. Extending
-this to arbitrary quantified SL evidence remains open. Keep
-[transferred results and internal proofs](two-level-logic.md#what-we-can-reuse)
+For [quantified sequents](indexed-replay.md#full-correspondence),
+the higher-order R definition binds the raw proof witness and checks
+every inference, including substitutions, history maps and rewriting.
+Lean proves both directions against the independent 37-rule judgment.
+The supplied signature determines the available declarations. The
+decoder and the R checks on already typed evidence remain independent
+comparisons. Keep [transferred results and internal proofs](two-level-logic.md#what-we-can-reuse)
 distinct. The checked calculi described below remain the reference.
 
 R13 selects finite annotated proof trees for the future propositional
@@ -564,22 +565,23 @@ clauses to SL. Finite evaluations interpret all recursive slots together.
 The interpreted ground call holds exactly at the resource unit when a
 finite evaluation exists. Separate SL atoms carry ownership. The initial
 service bundle uses this distinction to keep a compatible frame unchanged
-during a trace. The language control relation is still open.
+during a trace.
 
-For the [proposed startup example](random-list.md), the initial
-ownership context is empty and the heap is the empty map. If the
-configuration uses a linear control fact, only that fact is present
-initially. Reusable declarations describe available operations. They
-grant no live handle or cell. An open step introduces the RNG resource.
-Each allocation introduces a fresh identity, and the stores must make
-both fields readable before the new head is published. Prove that
-worker entry entails the full list footprint in the same heap. Prove
-cleanup against the entire live state, including unpublished cells on
-failure. After cleanup, require the concatenation of accepted stdout
-bytes on success to equal the signed decimal sum plus LF. On error
-account for any prefix already accepted. The handwritten LLVM test
-does not discharge these obligations for the operational theory and
-its adequacy proof.
+For the stream fragment, [SL expression rules](../libraries/Libraries/Evaluation.lean)
+check the order of operands, reply consumption and the return type tag.
+The [execution rules](../libraries/Libraries/Execution.lean) check the
+control path and every state join. Lean supplies the primitive proofs
+and verifies all rows in the finite lookup and operator table.
+[Agreement](stream-copy.md#proof-boundary) covers successful finite
+runs in both directions, with a separate expression rejection theorem.
+The universal session proof in R and general language semantics are open.
+
+For the [stream program](stream-copy.md), the initial private heap is
+empty. Inherited streams are available at startup. Allocation creates a
+private buffer. A read establishes its valid prefix and a short write
+advances through that prefix. The caller must account for any unsent
+suffix and release the allocation even when a later operation fails.
+The descriptor trace and memory path use the same call sequence.
 
 In the [planned source format](architecture.md#gnosis-source-files-and-review),
 a `.spec` file defines a Logic contract. A `.bind` file selects a Language

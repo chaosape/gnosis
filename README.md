@@ -6,6 +6,14 @@ memory management while keeping the programming language independent of the proo
 
 ## Current direction
 
+The first downstream utility is a [Linux stream-copy program](docs/stream-copy.md).
+Use `make linux-tools` for the compiler, verifier and Linux runtime.
+The separate utilities checkout builds `cat` from ML-style Gnosis source.
+The default build checks the [source guarantee](docs/stream-copy.md#what-a-checked-build-guarantees)
+for every admitted finite session and passes the same program to LLVM
+generation. Run `make prove-cat` for the proof alone or `make replay-cat`
+for the separate test schedules. Native refinement remains open.
+
 The [roadmap](docs/roadmap.md) plans two user-facing logical levels.
 The linear specification logic describes resources and operations.
 A small intuitionistic reasoning logic will let authors prove theorems
@@ -17,7 +25,9 @@ is checked in Lean. The reasoning core has soundness, consistency and
 cut elimination. The [internal tensor proof](docs/propositional-bridge.md)
 is checked in higher-order R. All 21 propositional SL rules have two-way
 correspondence with the R presentation, including explicit exchange and
-the exact proof height. Quantified SL correspondence is the next goal.
+the exact proof height. [Quantified SL correspondence](docs/indexed-replay.md#full-correspondence)
+also holds for all 37 rules, in both modes, at any supplied signature.
+The quantified theorem concerns proof existence without a height bound.
 
 The [typed checker](docs/quantified-certificates.md) covers all 37 rules
 of the quantified linear core. [Token replay](docs/indexed-replay.md)
@@ -35,8 +45,8 @@ proof export and interactive construction.
 Run these commands from the repository root with [Elan](https://github.com/leanprover/elan)
 and GNU Make on your path. Elan reads `lean-toolchain` and installs the pinned Lean
 release if needed. The current library has no external Lean dependencies.
-The native example targets x86-64 Linux and needs a C11 toolchain and
-Clang. Make can use the Clang bundled with Lean.
+Building the Linux runtime needs a C11 compiler. Building the separate
+Linux utility also requires Clang on x86-64 Linux.
 
 ```sh
 make             # build every implemented component
@@ -45,25 +55,19 @@ make check       # check ASCII, build, test proofs and native code, audit axioms
 
 For Logic alone, run `lake build` or `make logic`. Use `make test` for the
 regressions, `make audit` for the dependency report and `make clean` to remove
-generated Lake output and example binaries.
+generated Lake output and runtime artifacts.
 
-### Run the first LLVM example
+### Build and check the first application
+
+With a sibling checkout of `gnosis-linux-utilities`, run
 
 ```sh
-make random-sum
-./build/random-sum 3
-make test-random-sum
-./build/random-sum-test 3
+make -C ../gnosis-linux-utilities check
+printf 'hello\n' | ../gnosis-linux-utilities/build/cat
 ```
 
-The [native example](docs/random-list.md) opens the RNG, builds a
-heap list of the requested length, closes the RNG, computes the sum,
-frees every node and writes the signed decimal sum plus LF to stdout.
-The test executable draws 7, 2 and 5 for length 3 and prints `14`.
-These two targets use handwritten LLVM IR. The typed example also
-compiles to LLVM IR through `gnosis-compile`. The generated target
-passes the scripted suite. Compiler preservation and universal program
-verification remain open.
+The toolkit builds independently. The client Makefile checks its four
+sources and imports before emitting LLVM IR.
 
 ## Components
 
@@ -71,16 +75,16 @@ verification remain open.
 | --- | --- | --- |
 | [logic](logic/) | Calculi, models and metatheory in Lean 4 | Specification reference, typed certificates and reasoning core checked. Internal specification proofs in progress |
 | [prover](prover/) | Standalone replay and interactive proof construction | Logic provides replay. Initial Prover modules build. The interactive executable is planned |
-| [language](language/) | SML-inspired language with operational semantics defined in the logic | Typed fragment, interpreter and SL API trace agreement checked. Program control in SL is open |
-| [verifier](verifier/) | Deductive verifier connecting programs to the logic | Listed execution evidence linked to SL traces |
+| [language](language/) | SML-inspired language with operational semantics defined in the logic | Typed ML subset, SL API traces, scoped locals and expression agreement |
+| [verifier](verifier/) | Deductive verifier connecting programs to the logic | Buffered copy proof for admitted sessions. General verification open |
 | [compiler](compiler/) | Verified compilation to LLVM IR | Initial lowering tested. Preservation open |
-| [runtime](runtime/) | Runtime implementations of logical APIs, including explicit memory management | Native and scripted services for the LLVM example, unverified |
+| [runtime](runtime/) | Runtime implementations of logical APIs, including explicit memory management | Linux runtime archive, unverified |
 | [libraries](libraries/) | Reusable theories, data structures and logical APIs | Positive SL clause library, memory, RNG and stdout acceptance checked |
 
 Libraries keep related `.spec`, `.bind`, `.impl` and `.proof` files together.
-Component tests stay with their component. Shared [examples](examples/) and
-[integration tests](tests/integration/) live at the root. See the
-[repository layout](docs/architecture.md#repository-layout) for these boundaries.
+Component tests stay with their component. Application code and black-box
+tests live in the separate utilities checkout. See the
+[repository layout](docs/architecture.md#repository-layout).
 
 ## Planned Gnosis source files
 

@@ -10,8 +10,17 @@ does not establish a universal correctness theorem by itself. -/
 
 namespace Gnosis.Language
 
+/-- A call witnessed by the independent stream trace checker. The
+ordinary interpreter starts with no external stream replies. -/
+structure StreamCall where
+  op : StreamOp
+  args : List Value
+  result : Value
+  deriving Repr, DecidableEq
+
 structure RuntimeState where
   history : ApiHistory := ApiHistory.empty
+  remainingCalls : List StreamCall := []
   nextId : Nat := 1
   allocationRequests : Nat := 0
   drawCount : Nat := 0
@@ -62,7 +71,7 @@ abbrev Eval (alpha : Type) := ExceptT String (StateM RuntimeState) alpha
 
 def failEval {alpha : Type} (message : String) : Eval alpha := throw message
 
-private def recordEvent (event : Event) : Eval Unit := do
+def recordEvent (event : Event) : Eval Unit := do
   let state <- get
   match checkedStep state.history.final event with
   | none => failEval s!"event violates the logical API model: {repr event}"
@@ -70,7 +79,7 @@ private def recordEvent (event : Event) : Eval Unit := do
       set { state with
         history := state.history.record event step.1 step.2 }
 
-private def valueOfType (ty : Ty) (value : Value) : Bool :=
+def valueOfType (ty : Ty) (value : Value) : Bool :=
   match ty, value with
   | .unit, .unit => true
   | .bool, .bool _ => true
@@ -82,7 +91,7 @@ private def valueOfType (ty : Ty) (value : Value) : Bool :=
   | .bytes, .bytes _ => true
   | _, _ => false
 
-private def requireValue (expected : Ty) (value : Value) : Eval Value := do
+def requireValue (expected : Ty) (value : Value) : Eval Value := do
   if valueOfType expected value then
     pure value
   else
@@ -93,6 +102,18 @@ def decimalBytes (value : Int64) : List UInt8 :=
 
 private def dropBytes (count : Nat) (bytes : List UInt8) : List UInt8 :=
   bytes.drop count
+
+def receive (op : StreamOp) (values : List Value) : Eval Value := do
+  let state <- get
+  match state.remainingCalls with
+  | [] => failEval s!"missing stream evidence for {op.signature.name}"
+  | call :: rest =>
+    if call.op != op || call.args != values then
+      failEval s!"unexpected {op.signature.name} call with {repr values}"
+    let checked <- requireValue op.signature.result call.result
+    set { state with remainingCalls := rest }
+    pure checked
+
 
 mutual
 
@@ -121,6 +142,9 @@ def evalExpr (script : Script) (program : Program) (env : EvalEnv) :
       | .builtin op args => do
           let values <- evalExprList script program env fuel args
           evalBuiltin script op values
+      | .stream op args => do
+          let values <- evalExprList script program env fuel args
+          receive op values
 
 def evalExprList (script : Script) (program : Program) (env : EvalEnv) :
     Nat -> List Expr -> Eval (List Value)
@@ -284,19 +308,30 @@ inductive EvalResult where
   | continued (env : EvalEnv)
   | returned (value : Value)
 
+/-- Leaving a local scope removes just its own entry. Writes to older
+bindings survive and a return bypasses all enclosing continuations. -/
+def EvalResult.leaveScope : EvalResult -> EvalResult
+  | .continued env => .continued { locals := env.locals.tail }
+  | .returned value => .returned value
+
 def evalStmt (script : Script) (program : Program) (resultType : Ty)
     (env : EvalEnv) :
     Nat -> Stmt -> Eval EvalResult
   | 0, _ => failEval "statement fuel exhausted"
   | fuel + 1, statement =>
       match statement with
+      | .discard value => do
+          discard <| evalExpr script program env fuel value
+          pure (.continued env)
       | .bind name value body => do
           let evaluated <- evalExpr script program env fuel value
-          evalStmt script program resultType (env.bind name evaluated) fuel body
+          let result <- evalStmt script program resultType (env.bind name evaluated) fuel body
+          pure result.leaveScope
       | .local name ty initial body => do
           let evaluated <- evalExpr script program env fuel initial
           let checked <- requireValue ty evaluated
-          evalStmt script program resultType (env.bind name checked) fuel body
+          let result <- evalStmt script program resultType (env.bind name checked) fuel body
+          pure result.leaveScope
       | .assign name value => do
           let evaluated <- evalExpr script program env fuel value
           match env.assign name evaluated with
@@ -343,8 +378,9 @@ def finishState (state : RuntimeState) (outcome : Outcome) : RunResult :=
     trace := state.history.events
     stdout := state.history.final.stdout }
 
-private def executeWithFuel (program : Program) (entryArgs : List Value)
-    (script : Script) (fuel : Nat) : Prod Outcome RuntimeState :=
+def executeWithFuel (program : Program) (entryArgs : List Value)
+    (script : Script) (fuel : Nat) (calls : List StreamCall := []) :
+    Prod Outcome RuntimeState :=
   let action : Eval Value := do
       match lookupFunction program program.entry with
       | none => failEval s!"entry function {program.entry} is missing"
@@ -358,7 +394,7 @@ private def executeWithFuel (program : Program) (entryArgs : List Value)
             match result with
             | .returned value => pure value
             | .continued _ => failEval s!"function {fn.name} fell through"
-  let (result, state) := action.run {}
+  let (result, state) := action.run { remainingCalls := calls }
   match result with
   | .ok value => (.returned value, state)
   | .error message => (.failed message, state)

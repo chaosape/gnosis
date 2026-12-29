@@ -1,5 +1,4 @@
 import Compiler
-import Language.RandomSum
 import Language.Source
 
 open Gnosis.Compiler
@@ -14,9 +13,8 @@ def main (args : List String) : IO UInt32 := do
             IO.eprintln s!"gnosis-compile: {message}"
             IO.Process.exit 1
         | .ok parsed => pure (parsed, output)
-    | [output] => pure (Gnosis.Language.RandomSum.program, output)
     | _ =>
-        IO.eprintln "usage: gnosis-compile [IMPLEMENTATION] OUTPUT"
+        IO.eprintln "usage: gnosis-compile IMPLEMENTATION OUTPUT"
         IO.Process.exit 2
   match checkProgram program with
   | .error message =>

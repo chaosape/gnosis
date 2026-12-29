@@ -5,44 +5,87 @@ has bounded and unbounded proofs inside higher-order R. All 21
 propositional SL tags have two-way correspondence in each mode.
 The bounded theorem keeps the original exchange cost.
 
-**Current work is [quantified correspondence](roadmap-quantified.md).**
-The [indexed adapter](indexed-replay.md) checks natural-number tokens
-for all 37 quantified rules at a supplied signature. The remaining
-checks on typed certificates have equivalent R formulas. R also reconstructs raw
-evidence for the 20 cut-free propositional tags on indexed formulas.
-[Type formation](indexed-replay.md#forming-types-against-a-supplied-signature)
-is checked for finite selections from any arity function.
-The working tree also builds lookup, typed terms, term actions and raw
-formula traversal. Agreement with typed formula substitution, typed
-predicate renaming and typed predicate replacement is checked,
-including formal-argument opening, capture movement, output uniqueness
-and exact iff statements. The next quantified bridge obligation is
-mixed-history formation.
-Mixed histories and the hidden cut formula still require formation
-proofs.
-Keep the existential over raw evidence inside R for Q09.
+**Quantified correspondence is checked.** [Q09](indexed-replay.md#full-correspondence)
+covers all 37 rules at arbitrary mixed histories in both proof modes.
+R binds the proof tree. Lean supplies a finite selection of declarations
+from the signature. The checked transfers cover cut, resource soundness,
+algebraic completeness and compiled induction rules. R itself has closed
+proofs for term, predicate and shared generic introduction.
+
+**Next integration.** Use [cat](stream-copy.md#what-a-checked-build-guarantees)
+as the reference application. The current Linux build proves the source
+contract over admitted finite sessions and compiles the same typed AST.
+[Emitted.entryAgreement](../verifier/Verifier/StreamGuarantee.lean)
+proves that a checked path for that source entry exists exactly when
+the interpreter returns the specified status and consumes the supplied
+calls at all sufficiently large fuel values. This comparison applies
+even to schedules outside the contract. It does not make them safe.
+For each admitted session, `Copied.allReturns` also fixes the result
+and final interpreter state of every return at any fuel value.
+
+**Phase 1. General program verification.** Keep the same observable
+guarantee as the acceptance test. Work in this order.
+
+1. **Checked for the stream fragment.** SL handles recursive
+   [expressions and arguments](../libraries/Libraries/Evaluation.lean)
+   and [control with state joins](../libraries/Libraries/Execution.lean).
+   [Expression depth](../verifier/Verifier/ExpressionDepth.lean) separates
+   insufficient fuel from failure at every depth. [Statement agreement](../verifier/Verifier/StatementAgreement.lean)
+   covers tail returns and loops with a unit continuation, including
+   effectful guards. Lean checks each primitive step and the finite
+   table of pure results. Preserve the [dependency audit](../verifier/Tests/Axioms.lean).
+2. **Session induction checked.** [Five session predicates](stream-copy.md#session-induction-in-r)
+   share a least fixed point in higher-order R. The closed induction proof
+   drives control, descriptors, write bounds, memory and byte accounting.
+   Lean checks local facts and composes the source theorem. The R
+   judgments agree with the reference protocol for every ground tree
+   and slot. The same contract admits successful inputs, allocation
+   failures and a refused write after any accepted prefix.
+
+   **Next.** Express the joint bound entry theorem in higher-order R.
+   Start by relating the session index to the actual entry and SL
+   control path inside R. Share its calls and bytes with the descriptor
+   and memory paths. Include initialization, every write range, cleanup,
+   byte accounting and status. Keep the interpreter comparison separate.
+3. Generate obligations for arbitrary supported programs and loops.
+   Check proofs against those obligations, including an alternative
+   implementation of `cat` that changes the algorithm. Keep the audited
+   contract, bindings, libraries and verifier unchanged for this test.
+4. Prove coverage of the permitted environment. Separate safety of
+   arbitrary prefixes from progress under explicit assumptions on calls
+   and inputs. Continue with module verification and native refinement.
+
+[R proof tokens](indexed-replay.md#checking-r-evidence-for-the-sequent-alone)
+can certify a quoted SL sequent given a typed claim and validated
+declarations.
+[Q02, Q06a and Q10](roadmap-quantified.md) track height-aware inversion,
+binding invariants and the distinction between external and internal
+source checks.
 
 Use the [implementation handoff](deepseek-plan.md) for stepwise tasks.
-The first program test is [random list construction](random-list.md).
-Start from an empty heap and no RNG handle. Include opening the RNG,
-allocating and initializing each cell, calling sum, cleaning up and
-writing the decimal sum plus LF to stdout in the entry contract.
-A handwritten LLVM executable runs with native and scripted services.
-The first typed imperative AST, its executable type checker, the typed
-`randomSum` program, a scripted interpreter, a generated LLVM target,
-listed-execution replay and a four-file structural workflow are now
-implemented and tested. `Language.Operational` has a proof-producing
-Lean API transition checker. The interpreter constructs its API history
-from checked transitions and exposes a Lean proof that every resulting
-event list has the recorded final state, including on failure. The
-[logical API adequacy proofs](api-adequacy.md) connect those histories
-to SL and establish exact replay of a given typed event list.
-
 [G4 and G5](deepseek-plan.md#g4-build-the-first-program-and-its-proof)
-still require program control in SL, a proof over
-every permitted execution, compiler preservation and runtime
-refinement. The generated LLVM target passes the scripted suite but its
-lowering is not proved semantics-preserving.
+use the same application, source contract and compiler input. The
+[logical API adequacy proofs](api-adequacy.md) also cover a separate
+service theory and exact replay of typed histories.
+
+**Downstream checkpoint.** [Linux stream copy](stream-copy.md) now has
+typed ML-style functions, a checked buffer interface, file operations,
+LLVM lowering and a Makefile client. Four independent parsers feed a
+specialized verifier. One [binding file](stream-copy.md#multiple-bindings)
+can select several contracts for the same function or different functions.
+The [resolver](stream-copy.md#namespaces-and-imports) checks the explicit
+library graph. The Linux build generates LLVM text from the checked AST.
+Next generalize proof generation beyond the copy algorithm and prove
+coverage for the external environment. The emission theorem identifies
+the compiler input. Native refinement is still open.
+
+**Program plan.** Use the same application
+to check [word sizes and stream calls](#word-sizes-and-function-signatures),
+then [verify modules independently](#separate-verification) and
+[compile and link them](#separate-compilation-and-verified-linking)
+from [ordinary Makefiles](#makefile-builds).
+The current compiler reads one complete program. Separate
+compilation of Gnosis modules and the linking theorem are open.
 
 | Stage | Checked now | Scope |
 | --- | --- | --- |
@@ -91,13 +134,14 @@ reading the historical proof archive or entire audit file to start.
 | 3a | [T01-T06](roadmap-tensor.md#t01-fix-the-interfaces) | Checked in R19 | Reuse tests and all 21 propositional rules with exact heights |
 | 3b | [T07-T09](roadmap-tensor.md#t07-prove-that-r-cannot-certify-a-spurious-bound) after T06 | Checked | Bounded and unbounded adequacy, both directions, both modes |
 | 3c | [T10-T14](roadmap-tensor.md#t10-build-the-internal-proof-library) after T09 | Checked | Closed R proofs for arbitrary splits, with and without the original bound |
-| 4a | [Q01-Q08](roadmap-quantified.md#q01-fix-the-target-and-representation) after T14 | Internal P1-P4, typed obligations for all 37 | Reconstruct hidden cut and binder indices and pure evidence inside R |
-| 4b | [Q09-Q10](roadmap-quantified.md#q09-establish-correspondence-and-demonstrate-reuse) after Q08 | Open | Full correspondence, derived definitions and a general R theorem using binders |
+| 4a | [Q01-Q08](roadmap-quantified.md#q01-fix-the-target-and-representation) after T14 | All 37 tags checked in R | Retain malformed-index regressions. Height inversion and binding transport are separate |
+| 4b | [Q09-Q10](roadmap-quantified.md#q09-establish-correspondence-and-demonstrate-reuse) after Q08 | Q09, internal binder proofs and Q10 core transfers checked | Connect source elaboration and certificate export to R queries |
 | 5 | [L01-L07, M01-M05, I01-I05](#5-deliver-proof-checking-and-the-interactive-prover) | R19 replay, quantified SL token and file replay, initial Prover modules | Finish file audits, export concrete tensor files and build the interactive executable |
 | 6 | [E01-E07](#6-define-execution-and-prove-a-termination-example) | Open | Operational adequacy and termination for every permitted choice |
-| 7 | [V01-V08](#7-connect-language-libraries-and-verifier) | Typed AST, interpreter and SL API trace adequacy checked. Program control and universal proof open | First prove the heap and RNG example, then the stream program with generated obligations |
-| 8 | [S01-S06](#8-deliver-the-audited-source-workflow) | Partial four-file structural workflow | Checked replacement under fixed audited specifications and bindings |
-| 9 | [C01-C07](#9-connect-compiler-and-runtime) | Generated target passes tests; preservation open | Preservation, ABI and runtime refinement of that program |
+| 7 | [V01-V08](#7-connect-language-libraries-and-verifier) | Typed AST, API trace adequacy and two-way stream execution agreement checked | Verify stream implementations with generated obligations |
+| 8 | [S01-S09](#8-deliver-the-audited-source-workflow) | Four-file stream proof with explicit imports and multiple bindings | Verify a client using audited interfaces and recheck a replacement provider independently |
+| 9 | [C01-C10](#9-connect-compiler-and-runtime) | Generated target passes tests. Preservation and separate compilation open | Compile separate objects, check their imports and prove preservation and linked trace refinement |
+| Builds | [B01-B04](#makefile-builds) alongside 8-9 | GNU Make builds the single-program example | Build and check independent modules with parallel, incremental and clean builds |
 | APIs | [A0-A7](#future-logical-api-and-concurrency-program) alongside 6-9 | First synchronous fragment checked | One checked theory and refinement boundary per service |
 
 The [API checkpoint](api-adequacy.md) covers the following parts of G4.
@@ -113,16 +157,28 @@ The [API checkpoint](api-adequacy.md) covers the following parts of G4.
   compatible passive frames with future allocation IDs reserved.
   Fine-grained transfers, interference and concurrent safety remain open.
 - **API-6.** The scripted interpreter produces SL API traces. Replay is
-  exact for a given typed history. Accepted workflow cases have a
-  unique final API state for their submitted events. This does not
+  exact for a given typed history. Each
+  [VerifiedExecution](../verifier/Verifier/ApiTrace.lean) has a
+  unique final API state for its submitted events. This does not
   prove source-level evaluation or native conformance.
 
-**Next for G4.** Define control steps in SL for the actual typed AST.
-Check an API call against its current instruction and continuation.
-Prove both directions for the call and absence of API effects for
-internal steps. Reject a legal event issued at the wrong instruction.
-Then prove projection to the existing SL trace and interpreter agreement,
-including failed execution. Use R for general program properties.
+- **G4 control.** [Resolved SL control](api-adequacy.md#from-a-program-instruction-to-an-api-call)
+  checks the ten service event forms and projects finite runs to API
+  traces. The stream proof uses the same scoped environments and a
+  separate [control relation](stream-copy.md#proof-boundary).
+- **Finite contexts.** [Linear execution](api-adequacy.md#the-finite-linear-context)
+  tracks all local slots, service state and individual cells. Each change
+  preserves the remaining multiset. `Walk` follows pointers independently
+  of context order. Keep this interface in further program proofs.
+
+- **Byte memory.** [Bounds and typed layouts](memory.md) cover arbitrary
+  finite SL histories of allocation, zeroed allocation, read, write,
+  free and resize. All six have checked finite-context footprints.
+  The linked stdout query checks buffer reads, short writes, errors
+  and the remaining readable suffix. Indexed value round trips and
+  the byte representation of finite chains are checked. The stream
+  proof accounts for the buffer across retries and cleanup. Establish
+  native layout and lowering agreement before relying on the executable.
 
 The table is the default sequence for one agent. The file interface can proceed independently. The R19 checker runs
 independently. The [R18 investigation](reasoning-binders.md)
@@ -246,8 +302,9 @@ previous milestones and proof plans. The order below supersedes that schedule.
   Proof checking requires neither cut elimination nor eager inversion.
 - The R core is checked. Its induction and recursion extensions have
   explicit model hypotheses. The internal propositional theory and
-  its adequacy are checked. The quantified internal judgment and
-  two-way agreement still need proofs.
+  its adequacy are checked. The quantified sequent embedding has
+  two-way agreement for all 37 rules. The surrounding client contract
+  still needs to be elaborated in higher-order R.
 
 ## Foundation milestones
 
@@ -306,15 +363,10 @@ bounds. Retain the separate internal, semantic and replay audits.
 
 ### 4. Represent the full specification logic in R
 
-Follow [Q01-Q10](roadmap-quantified.md) and its
+See [Q01-Q10](roadmap-quantified.md) and the
 [constructor inventory](roadmap-quantified.md#q08-check-the-rule-inventory).
-Use the [reuse plan](two-level-logic.md#what-we-can-reuse). Encode the
-specification rules as definitions in R. Prove their correspondence with
-the existing Lean judgment. Preserve the original proofs of soundness,
-cut elimination, consistency and algebraic completeness. For each extension
-record exactly which results follow externally by correspondence and which
-general lemmas have actual R proofs. Recheck R's metatheory if its rules
-change.
+[Full correspondence](indexed-replay.md#full-correspondence) now connects
+the independent SL metatheory to R. Maintain the following checks.
 
 | Increment | Required demonstration |
 | --- | --- |
@@ -324,11 +376,11 @@ change.
 | Predicate quantification | Captured replacement under all binders, arbitrary permitted witnesses and an adequate account of impredicative instantiation |
 | Inductive theories | Signed positivity, simultaneous families, nesting, fold/unfold, invariant induction and source elaboration with their stated restrictions |
 
-**Finish when** both directions cover all 37 reference rules and both modes,
-the derived definitions have their own correspondence proofs, and a general
-internal metatheorem uses the extended binders. Record any gaps between
-the internal and Lean results. Transfer of cut existence alone gives no
-height bound or executable algorithm.
+**Boundary.** All 37 rules and both modes have correspondence. The
+binder results use R existential elimination on raw proof witnesses.
+The separate derivation transfers use Lean for positivity checking,
+compilation and metatheory. Transferring cut existence gives no height
+bound or executable algorithm.
 
 ### 5. Deliver proof checking and the interactive prover
 
@@ -473,23 +525,19 @@ explicit scheduler assumptions.
 
 ### 7. Connect Language, libraries and Verifier
 
-Start with typed data, before source parsing. Exercise the
-[heap and RNG example](random-list.md) first. Its entry claim covers
-the entire run from an empty heap, including errors during initialization,
-close and output. Prove that each short write consumes only the accepted
-prefix and that the final stdout bytes encode the sum of this run's draws.
-Keep the following stream example through milestones 7 to 9.
-A function allocates a byte buffer, fills it,
-attempts one stream write and reports the accepted count or an error.
-It must release any allocated buffer on every return path. State
-blocking and progress assumptions separately.
+Work from the typed program produced by the current parser.
+The [stream contract](stream-copy.md) covers a complete entry call.
+Prove general rules for building and discharging obligations against
+this contract. Every short write consumes only the accepted prefix.
+Release any owned buffer and discharge close obligations on every
+return path. State blocking and progress assumptions separately.
 
 | ID | Owner and work | Required check |
 | --- | --- | --- |
-| V01 | Language defines typed syntax for values, functions, calls, sequencing, results and errors | Reject an ill-typed invocation independently of any specification |
+| V01 | Language defines typed syntax for values, functions, calls, sequencing, results and errors | Reject an ill-typed invocation independently of any specification. Extend the prototype with V01a below |
 | V02 | Language defines evaluation over that AST inside SL | Prove the program encoding preserves binding and the interpretation of success and failure steps |
 | V03 | Libraries model bytes, explicit allocation, buffer contents, aliases, typed views and release | Prove ownership and freshness invariants. Test reuse of an address with a fresh allocation identity |
-| V04 | Libraries model named streams and accepted-byte events | Distinguish partial success, error, blocking and eventual delivery. Exercise two handles for one stream |
+| V04 | Libraries model named streams and accepted-byte events | Exercise two handles for one stream. Check the buffer and event cases in V04a below |
 | V05 | Bind logical values to typed representations | Check construction and observation. Use empty lists and cons cells as a structural example. Keep storage ownership separate |
 | V06 | Verifier defines the program judgment and proves rules against all allowed steps | Check resource framing and every outcome of sequence, call and failure. Record progress hypotheses separately |
 | V07 | Verifier generates conditions from the exact typed program and audited bindings | Prove discharging every generated claim entails the program judgment. Run replay on the actual generated claims |
@@ -501,26 +549,90 @@ a rejected certificate, an unproved condition and a program counterexample.
 Expand Language toward Hindley-Milner inference, algebraic data types,
 pattern matching, higher-order functions, general recursion and mutable
 references. Justify polymorphic generalization in the presence of mutation.
-Leave modules for later. Grow the [libraries](../libraries/README.md) for
+Start with explicit imports and exports for separate compilation. Defer
+structures, signatures and functors as a full SML-style module system.
+Grow the [libraries](../libraries/README.md) for
 integers, floats, strings, lists, sets and references alongside their bindings.
+
+#### Word sizes and function signatures
+
+**V01a. Planned first target.** Use a 64-bit data model. Keep the
+stream ABI's explicit widths, including its 32-bit descriptors and
+64-bit offsets. Check each conversion at the binding and ABI boundaries.
+
+| Language type | First representation | Required check |
+| --- | --- | --- |
+| `byte` | `u8` | Byte encoding round trip |
+| `int`, `offset` | `i64` | Signed arithmetic, negative seeks and overflow policy |
+| `word`, `size` | `u64` | Bounds on lengths, products and range ends before conversion |
+| `ptr` | 64-bit target pointer | Preserve live allocation identity, offset, bounds and alignment |
+| `handle` | Opaque, mapped by the binding | Check identity, access mode, lifetime and native descriptor conversion |
+
+Keep explicit signed and unsigned widths of 8, 16, 32 and 64 bits.
+Use mathematical integers and naturals in specifications. Prove that
+each machine value represents its logical value. Test the extrema,
+one past each bound, narrowing and a length that fits `size` but exceeds
+a native signed count. Specify whether such a call fails or is split
+and account for all observable events.
+
+Write multi-argument signatures with right-associative `->`. Check
+partial application, evaluation order and closure lifetime. For a
+curried stream operation, supplying a handle alone must produce no I/O.
+Check the authority to use the handle and buffer when the call executes.
+Copying a closure cannot duplicate a linear permission.
+
+#### Shared stream operations
+
+**V04a. Planned public interface.** The original external operations are
+`rngOpen`, `rngDraw`, `rngClose` and `stdoutWrite`. Keep those regression
+cases and the new [bootstrap stream ABI](stream-copy.md#implementation-language).
+Use the [checked buffer query](memory.md#output-from-a-buffer)
+as the first instance of the following design. These are proposed
+signatures, outside the current parser.
+
+```text
+open  : path -> mode -> result handle
+read  : handle -> ptr -> size -> result size
+write : handle -> ptr -> size -> result size
+seek  : handle -> offset -> origin -> result offset
+close : handle -> result unit
+```
+
+1. Model stdin, stdout and stderr as inherited handles. Track shared
+   stream identities, redirection and ordered events. Test two aliased
+   handles and a closed handle. Keep RNG acquisition explicit.
+2. Connect the actual stdout loop to `Send.remaining`. Prove that
+   output borrows initialized bytes and retries only the unsent suffix.
+   Distinguish acceptance from delivery and state progress assumptions.
+3. Prove that input needs writable storage and initializes only the
+   received prefix. Preserve the suffix and the frame. Define zero-length
+   calls, EOF, blocking, short transfers and errors explicitly.
+4. Extend to files with open, seek and close. Restrict seeking to
+   capable handles. Reuse read, write and close for sockets where
+   justified. Leave connection setup and asynchronous transfers to A2-A4.
 
 ### 8. Deliver the audited source workflow
 
-Start after the typed interfaces stabilize. This is the first source
-parser milestone. Use the [four file roles](architecture.md#gnosis-source-files-and-review)
+Extend the current single-program parser and structural checks using
+the [four file roles](architecture.md#gnosis-source-files-and-review)
 and the [stream example](logical-apis.md#example-of-an-audited-stream-operation).
 
-1. **S01.** Define the ASCII grammar and module resolution. Resolve
-   imports, record dependencies and reject ambiguous or circular imports.
+1. **S01.** The stream subset supports ASCII namespaces, explicit
+   specification dependencies, qualified names and rejection of cycles.
+   Extend the resolver to published modules and stable audited interfaces.
+   Add dependency metadata for separate builds.
 2. **S02.** Elaborate `.spec` with [level checks](two-level-logic.md#definitions-in-one-specification).
    Show human reviewers the resolved terms, definitions, logical level,
    assumptions and theorem statements. Check elaboration against them.
 3. **S03.** Elaborate `.bind` into the exact signatures, representation
    relations and obligations. Reject missing public bindings and
-   incomplete outcome mappings. Audit effective imports with both files.
-4. **S04.** Elaborate `.impl` once to a typed program. Feed this identical
-   artifact to Verifier and Compiler. Check `.proof` evidence against
-   the generated claims, including all local lemmas and imports.
+   incomplete outcome mappings. The stream subset checks named bindings,
+   complete coverage of functions and contracts, and independent proofs
+   at `i32 -> i32`. Generalize this to typed R obligations, retaining each
+   contract's own preconditions. Audit effective imports with both files.
+4. **S04.** The checked stream build elaborates `.impl` once, checks
+   the claims and passes the same typed syntax to Compiler. Extend this
+   to general R evidence and imported implementation interfaces.
 5. **S05.** Permit an agent to change implementation and proof under
    unchanged approved inputs. Recompute affected claims. Reject a
    weakened claim, renamed dependency, stale proof or unverified helper.
@@ -529,12 +641,42 @@ and the [stream example](logical-apis.md#example-of-an-audited-stream-operation)
    correct replacement stream implementation. Reject an implementation
    that writes extra bytes to a second stream even if its count is right.
 
+#### Separate verification
+
+These steps are open. Start with two modules, a buffer writer and its
+caller. Split the stream loop from input selection and cleanup.
+Keep a single owner for every allocation across calls.
+
+1. **S07. Export audited interfaces.** Resolve each public name to its
+   module, type signature, representation relation and contract. Generate
+   the interface from reviewed `.spec` and `.bind` inputs and their
+   resolved imports. Record the exact dependencies. Keep generated
+   metadata outside the four human-authored file types.
+2. **S08. Check a module in isolation.** Type-check a caller with only
+   imported signatures available. Prove its obligations against the
+   imported contracts without reading provider implementations or proofs.
+   Record those assumptions in the result. Independently prove each
+   provider meets its exports, including errors, effects and resource
+   transfers. Reject unresolved assumptions and circular justification
+   before accepting a closed program.
+3. **S09. Check replacement and reuse.** Swap in a correct provider,
+   then try one that leaks a buffer or emits an extra event. Compare
+   incremental results with a fresh build and proof replay. Reject
+   stale evidence even when an exported symbol keeps its name.
+
+| Changed input | Required work when other inputs stay fixed |
+| --- | --- |
+| `.impl` | Rebuild and reverify the changed module, then relink. Reuse callers only if the audited interface and ABI still match |
+| `.proof` | Replay changed evidence and affected proof dependencies. Keep unchanged code |
+| `.spec` | Review changed obligations and recheck affected proofs, including callers. Reuse code if typed inputs and ABI are unchanged |
+| `.bind` | Review changed mappings and recheck affected claims. Rebuild code that depends on changed signatures, layouts or calling conventions |
+| Target, toolchain or imported interface | Invalidate dependent artifacts and evidence according to their recorded inputs. Fall back to a clean check if identity is uncertain |
+
 ### 9. Connect Compiler and Runtime
 
-The first [native target](random-list.md#build-and-run) is a working
-example of the intended ABI. Generate LLVM IR from the same typed input
-used by Verifier and repeat its output and failure tests. The handwritten
-IR and C services have no preservation or refinement proof.
+The [Linux client](stream-copy.md#build) generates LLVM IR from the
+same typed program used by the verifier. Prove lowering preserves the
+source guarantee and the linked runtime implements the declared calls.
 
 1. **C01.** State source observations, failures, allowed external calls
    and initial state assumptions. Define a target LLVM IR subset and
@@ -565,6 +707,81 @@ program at the verified boundary is allowed by the audited model under
 the listed assumptions. Verify accepted bytes, cleanup and error paths.
 Delivery and progress require separate guarantees. Expand the language,
 targets and services only with corresponding evidence.
+
+#### Separate compilation and verified linking
+
+1. **C08. Compile independent units.** After S07 and C03, emit one LLVM
+   module and object per `.impl` from its checked typed AST and imported
+   signatures. Start with monomorphic calls. Use the B01-B04 Makefile
+   tests to build the caller with provider sources absent. Link it
+   against two providers without recompiling the caller. Run both
+   success and failure tests.
+2. **C09. Check the link.** Match each import to one export with the
+   required type, ABI, contract and evidence for the actual implementation.
+   Reject missing or duplicate symbols, incompatible layouts, stale
+   objects and undisclosed foreign dependencies. Compose S08 with C04
+   and C06. Prove that discharging the import assumptions preserves
+   the caller's guarantees and that every linked observable trace is
+   allowed by the entry contract, under the stated runtime assumptions.
+   State this theorem at the modeled IR boundary. Native linking, Clang
+   and the LLVM backend remain explicit trust assumptions.
+3. **C10. Extend the calling convention.** Specify partial application,
+   closure environments and their lifetimes across modules. Compare a
+   uniform representation with specialization for polymorphic exports.
+   Test one imported function at two types and a partially applied
+   function crossing a module boundary. Prove representation and call
+   preservation before claiming these cases support independent builds.
+
+#### Makefile builds
+
+An application developer should be able to write a small GNU Makefile
+using installed command-line tools. Keep the root Makefile as the
+toolkit entry point. Lake builds the tools themselves. The current
+[single-program client](stream-copy.md#build) already
+builds with an application Makefile. The following work is planned.
+
+1. **B01. Expose file inputs and outputs.** Provide noninteractive
+   commands for interface generation, type checking, obligation
+   generation, proof checking, compilation and link checking. Accept
+   explicit paths, support out-of-tree builds and return nonzero on
+   failure. Publish outputs atomically. Give each target one writer.
+2. **B02. Generate Make dependencies.** Use the same import resolver
+   as S07 to emit Make-compatible `.d` files. Load them with
+   `-include`. Ensure Make discovers imports on the first parallel
+   build and refreshes them when resolution changes. Track tool versions,
+   target and flags as explicit prerequisites. Preserve timestamps on
+   unchanged public interfaces so private edits stay local.
+3. **B03. Separate code and proof targets.** Let `make` build the program
+   and `make check` validate its obligations, provider evidence and link
+   assumptions. A verified release must satisfy both. Check artifact
+   identities even when Make considers a target current. A timestamp
+   or an empty success file cannot establish correctness.
+4. **B04. Exercise a real client Makefile.** Run a clean `make -j` with
+   installed tools outside the Gnosis checkout. Require a second build
+   to do no work. Apply each S09 edit, record which commands run and
+   compare the results with a clean build. Delete a dependency, change
+   an import, interrupt compilation and submit a bad proof. A failed
+   check must never publish a verified release.
+
+Example prerequisites for a caller that imports a writer follow below.
+These names are illustrative generated artifacts under `build/`. The
+four source file roles stay unchanged. The dependency generator supplies
+imported prerequisites. The application Makefile supplies recipes.
+
+```make
+build/caller.typed: caller.impl build/caller.types build/writer.types
+build/caller.ll: build/caller.typed build/caller.abi build/writer.abi
+build/caller.o: build/caller.ll
+build/caller.claims: build/caller.typed build/caller.contract build/writer.contract
+build/caller.checked: caller.proof build/caller.claims
+build/app: build/caller.o build/writer.o build/runtime.o
+build/app.checked: build/app build/caller.checked build/writer.checked build/link.inputs
+```
+
+Generate `.types`, `.abi` and `.contract` from the same resolved
+interface. Record selected objects, providers, foreign assumptions and
+tool settings in `link.inputs`. The caller never needs `writer.impl`
+or `writer.proof` to produce its own object or conditional proof.
 
 #### C02a. Coordinate related contexts
 
@@ -610,7 +827,7 @@ can proceed independently of device and weak-memory research.
 | --- | --- | --- |
 | A0 | Review internal definition, typing, positivity, support and adequacy requirements | Checked interpretation of the selected theories and their proof interfaces |
 | A1 | Typed transitions, finite runs, permutation and fresh-name laws, conditional framing | A0, API-1 through API-4 |
-| A2 | Submission, pending ownership, completion, cancellation and failure. Start with stdin, stdout and stderr as streams, then partial operations, blocking, buffering, redirection and global traces | A1, API-3 and API-4 |
+| A2 | Extend the [shared stream operations](#shared-stream-operations) to submission, pending ownership, completion, cancellation and failure. Return buffer permissions only after further device access is ruled out | A1, V04a, API-3 and API-4 |
 | A3 | Language evaluation, spawn/join/yield and result ownership under nondeterministic sequential consistency. Prove all-schedule safety | A1 and A2, API-2 through API-5 |
 | A4 | Synchronization, invariants, fractional permissions, atomics, channels, shared memory, accelerators and networks. Study weaker memory models separately | A3, API-3 through API-5 |
 | A5 | Prove interpreter correctness for a stated executable subset. Provide simulation and record/replay tests | A1 and the selected API, API-6 |

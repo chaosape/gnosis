@@ -1,5 +1,21 @@
 # Working on Gnosis
 
+## Review the system theorem first
+
+Apply [Prove Responsibly in 2027](https://stng.substack.com/p/prove-responsibly-in-2027)
+by Adam Chlipala. Start with the shortest readable statement of the
+behavior a user cares about. Inspect its definitions, assumptions and
+failure cases. Check that the premises are attainable and try to exhibit
+a bad implementation the theorem still permits. Counts of proofs, lines,
+tests, tools and covered paths do not establish specification adequacy.
+
+Use one reviewed interface per boundary, shared across clients and
+providers. Prove compatibility when representations differ. Compose the
+actual proofs in Lean across R, SL, the typed program, APIs and eventually
+the linked implementation. A shared name alone does not prove agreement.
+Report the strongest composed guarantee, the behaviors it leaves open and
+the remaining trusted components. Prioritize closing those gaps.
+
 ## Scope and layout
 
 - Use only characters directly available on a standard English keyboard
@@ -532,7 +548,14 @@
   `Specification/Indexed/Basics.lean` and `Adequacy/Quantified/Basics.lean`
   check raw P1-P4 evidence separately, including existential witnesses
   in R. Preserve exact tree reconstruction at arbitrary mixed histories.
-  Keep this result distinct from unrestricted quantified correspondence.
+  Keep this smaller result distinct from the complete embedding.
+  `Indexed.Sequents` and `Adequacy.Quantified.Sequents` now cover all 37
+  rules in both modes. Only signature declarations may be supplied to
+  the R query. Keep the proof witness inside R. Preserve the dependency
+  separation between raw syntax, reconstruction, `correspondence` and
+  external corollaries in `Transfer` and `Derived`. Keep `Binders` free
+  of SL proof and model dependencies. Quantified proof heights and
+  internal source positivity checking require separate proofs.
   The two `Formation.lean` files use a finite selection of identifiers
   with arities taken from the supplied signature. The existential in
   `finite_iff` is in Lean. Preserve the exact vector check, including

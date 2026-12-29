@@ -1,0 +1,40 @@
+/* ABI regression tests for the native buffer registry. */
+#include "streams.h"
+#include <assert.h>
+#include <limits.h>
+#include <unistd.h>
+
+int main(void) {
+    int pipes[2];
+    assert(pipe(pipes) == 0);
+    int64_t b = gnosis_buffer_new(4);
+    int64_t c = gnosis_buffer_new(8);
+    assert(b > 0 && c > 0 && b != c);
+    assert(gnosis_buffer_new(-1) == -1);
+    assert(gnosis_stream_write(pipes[1], b, 0, 1) == -1);
+    assert(write(pipes[1], "abcdX", 5) == 5);
+    assert(gnosis_stream_read(pipes[0], b, 5) == -1);
+    assert(gnosis_stream_read(pipes[0], b, 4) == 4);
+    assert(gnosis_stream_write(pipes[1], b, 3, 2) == -1);
+    assert(gnosis_stream_write(pipes[1], b, INT64_MAX, 1) == -1);
+    assert(gnosis_stream_write(pipes[1], b, 1, INT64_MAX) == -1);
+    assert(gnosis_stream_write(pipes[1], b, 1, 2) == 2);
+    assert(gnosis_stream_read(pipes[0], b, 1) == 1);
+    /* A short read invalidates the preceding tail for stream output. */
+    assert(gnosis_stream_write(pipes[1], b, 1, 1) == -1);
+    assert(gnosis_stream_write(pipes[1], b, 0, 1) == 1);
+    gnosis_buffer_free(b);
+    assert(gnosis_stream_write(pipes[1], b, 0, 1) == -1);
+    assert(gnosis_stream_read(pipes[0], b, 1) == -1);
+    int64_t fresh = gnosis_buffer_new(4);
+    assert(fresh > c);
+    assert(gnosis_stream_write(pipes[1], fresh, 0, 1) == -1);
+    char result[3];
+    assert(read(pipes[0], result, sizeof(result)) == 3);
+    assert(result[0] == 'b' && result[1] == 'c' && result[2] == 'X');
+    gnosis_buffer_free(c);
+    gnosis_buffer_free(fresh);
+    assert(close(pipes[0]) == 0);
+    assert(close(pipes[1]) == 0);
+    return 0;
+}

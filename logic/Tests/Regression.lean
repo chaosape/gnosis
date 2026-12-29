@@ -11138,3 +11138,284 @@ example : Not (Higher.Derives .full []
     | tail _ rest => cases rest
 
 end Logic.Reasoning.Adequacy.Quantified.Formation.Tests
+
+namespace Logic.Reasoning.Adequacy.Quantified.Mixed.Tests
+open Logic.HigherOrder
+open Logic.HigherOrder.Nominal.PredicateWorld
+open Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate
+open Specification.Indexed Specification.Indexed.Mixed
+
+private abbrev S := ImpredicativeIdentity.signature
+private abbrev s : Ty S.arity := .base 0
+private def first : History S [s] [[s]] [s,s] :=
+  .ordinary s (.predicate [s] (.fresh s (.head _) .empty))
+private def last : History S [s] [[s]] [s,s] :=
+  .fresh s (.head _) (.predicate [s] (.ordinary s .empty))
+
+example : Proved S.arity (history (data [s]) (data first) (data [[s]]) (data [s,s])) :=
+  well_iff.mpr (encode first)
+example : Proved S.arity (history (data [s]) (data last) (data [[s]]) (data [s,s])) :=
+  well_iff.mpr (encode last)
+example : Not (data first = data last) := by
+  intro eq
+  cases Basics.data_inj eq
+
+-- No permission, a forged predecessor or a wrong result scope.
+example : Not (Proved S.arity (history (leaf 0) (decl 2 (leaf 0) (data s) (leaf 0))
+    (leaf 0) (data [s]))) := by
+  intro d
+  cases well_iff.mp d with
+  | fresh _ _ m => cases m
+example : Not (Proved S.arity (history (data [s])
+    (decl 1 (data [s]) (data s) (leaf 0)) (leaf 0) (data [s,s]))) := by
+  intro d
+  cases well_iff.mp d with
+  | ordinary h _ => cases h
+example : Not (Proved S.arity (history (data [s]) (data first) (leaf 0) (data [s,s]))) := by
+  intro d
+  cases well_iff.mp d with
+  | ordinary h _ => cases h
+end Logic.Reasoning.Adequacy.Quantified.Mixed.Tests
+
+namespace Logic.Reasoning.Adequacy.Quantified.Sequents.Tests
+
+open Logic.HigherOrder
+open Logic.HigherOrder.Nominal.PredicateWorld
+open Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Certificate
+open Specification.Indexed Specification.Indexed.Sequents
+
+private abbrev S := ImpredicativeIdentity.signature
+private abbrev s : Ty S.arity := .base 0
+private abbrev H : History S [] [] [] := .empty
+private abbrev U : Binding.Formula S [] [] [] := .fixed .one
+private abbrev T : Binding.Formula S [] [] [] := .fixed .top
+private abbrev asks := Query (Terms.signature S)
+
+-- The cut formula does not occur anywhere in the end sequent.
+private def hiddenCut (m : Logic.Mode) : Tree m H [] T :=
+  .cut (d := []) .oneR (.topR (Gamma := [U]))
+
+example : asks (node (world .full H) (leaf 0) (data T) (data (hiddenCut .full))) :=
+  (checkTree_iff (hiddenCut .full)).mpr rfl
+example : data (hiddenCut .free) = data (hiddenCut .full) := rfl
+example : Not (asks (node (world .free H) (leaf 0) (data T) (data (hiddenCut .full)))) := by
+  intro d
+  have bad := (checkTree_iff (hiddenCut .free)).mp d
+  cases bad
+example : asks (derivable (world .full H) (leaf 0) (data T)) :=
+  (internal_iff .full H [] T).mpr
+    (.intro (hiddenCut .full) ((included_iff _).mpr rfl))
+
+-- Predicate substitution at a quantified type, with cut and self-application.
+private def selfUse := ImpredicativeIdentity.applySelf ImpredicativeIdentity.identity
+example : asks (derivable (world .full H) (leaf 0) (data ImpredicativeIdentity.poly)) :=
+  (internal_iff .full H [] _).mpr (.intro selfUse ((included_iff _).mpr rfl))
+
+private def body : Binding.Formula S [s] [] [s] :=
+  .fixed (.equal (.var (A := s) .here) (.var .here))
+private def gen : Binding.Formula S [s] [] [] := .nabla s (.head _) body
+private abbrev names : History S [s] [] [] := .empty
+private def shared : Tree .free names [gen] gen :=
+  Tree.blockR (allowed := .head (a := s) []) (bodies := [body]) (g := []) .id
+
+example : asks (derivable (world .free names) (data [gen]) (data gen)) :=
+  (internal_iff .free names [gen] gen).mpr (.intro shared (.blockR (.identity body)))
+
+-- Reuse the same raw generic formula under a permission list that forbids it.
+example : Not (Formulas.Check S (Specification.Indexed.Formulas.form
+    (leaf 0) (leaf 0) (leaf 0) (data gen))) := by
+  intro d
+  let .intro a e := Formulas.recover (S := S) (N := []) (P := []) (G := []) d
+  cases a with
+  | nabla _ allowed _ => cases allowed
+  | _ => cases e
+
+private def openAtom : Binding.Formula S [] [[]] [] :=
+  .pred .here Logic.HigherOrder.Term.var
+example : Not (Formulas.Check S (Specification.Indexed.Formulas.form
+    (leaf 0) (leaf 0) (leaf 0) (data openAtom))) := by
+  intro d
+  let .intro a e := Formulas.recover (S := S) (N := []) (P := []) (G := []) d
+  cases a with
+  | pred i _ => cases i
+  | _ => cases e
+
+private def allOne : Binding.Formula S [] [] [] := .all s (.fixed .one)
+private def termProof : Tree .free H [] allOne := .allR .oneR
+example : asks (node (world .free H) (leaf 0) (data allOne) (data termProof)) :=
+  (checkTree_iff termProof).mpr rfl
+
+private abbrev localH : History S [s] [] [s] := .ordinary s .empty
+private def useTwice : Tree .free localH [body] body :=
+  .contractFact (.equal (.var (A := s) .here) (.var .here))
+    (.factL (.equal (.var (A := s) .here) (.var .here)) .id)
+example : asks (node (world .free localH) (data [body]) (data body) (data useTwice)) :=
+  (checkTree_iff useTwice).mpr rfl
+
+example (f : BinderTrial.Bits) : Not (asks (asFact f (data openAtom))) := by
+  intro d
+  have impossible : AsFact f (data openAtom) :=
+    Theory.holds_iff.mp d _ (Specification.Indexed.Sequents.closed _)
+      (fun _ => Specification.Indexed.Sequents.inputs _)
+  cases impossible
+
+-- Two selected resources must open under the same declaration.
+private def twoNames : Tree .free names [gen, gen] (.nabla s (.head _) (.tensor body body)) :=
+  Tree.blockR (allowed := .head (a := s) []) (bodies := [body, body]) (g := [])
+    (.tensorR (Gamma := [body]) (Delta := [body]) .id .id)
+example : asks (node (world .free names) (data [gen, gen])
+    (data (Binding.Formula.nabla s (.head _) (.tensor body body))) (data twoNames)) :=
+  (checkTree_iff twoNames).mpr rfl
+
+-- An extra eigenvariable cannot serve as a witness in its parent.
+private def here : Logic.HigherOrder.Term S [s] s := .var .here
+example : Not (Formulas.Check S
+    (Specification.Indexed.Formulas.termTest (leaf 0) (data s) (data here))) := by
+  intro d
+  let .intro x e := Formulas.recoverTerm (S := S) (G := []) (t := s) d
+  cases x with
+  | var i => cases i
+  | _ => cases e
+
+-- A hidden fresh declaration cannot be reused in a different order.
+private abbrev ordered : History S [s] [] [s,s] := .fresh s (.head _) (.ordinary s .empty)
+private abbrev swapped : History S [s] [] [s,s] := .ordinary s (.fresh s (.head _) .empty)
+private def newest : Logic.HigherOrder.Term S [s,s] s := .var .here
+private def prior : Logic.HigherOrder.Term S [s,s] s := .var (.there .here)
+private def pairTest : Binding.Formula S [s] [] [s,s] :=
+  .fixed (.fresh s (.head _) newest prior)
+private def freshProof : Tree .free ordered [] pairTest :=
+  .factR (h := ordered) (f := .fresh (.head _) newest prior)
+    (.history (.newest (.head (a := s) []) (.ordinary s .empty) here)) .oneR
+example : asks (node (world .free ordered) (leaf 0) (data pairTest) (data freshProof)) :=
+  (checkTree_iff freshProof).mpr rfl
+example : Not (asks (node (world .free swapped) (leaf 0) (data pairTest) (data freshProof))) := by
+  intro p
+  have raw := Specification.Indexed.Sequents.check_iff.mp p
+  cases raw with
+  | factR _ _ _ _ _ _ _ _ _ _ _ erase _ fact _ =>
+    have eh := Freshness.eraseUnique erase (Freshness.eraseHistory swapped)
+    subst_vars
+    cases fact with
+    | history apart => cases apart
+
+private def falseEq : Binding.Formula S [s] [] [s,s] := .fixed (.equal newest prior)
+private def badConversion : Tree .free ordered [] falseEq := .factR (.convert newest prior) .oneR
+example : Not (asks (node (world .free ordered) (leaf 0) (data falseEq) (data badConversion))) := by
+  intro p
+  have bad := (checkTree_iff badConversion).mp p
+  change (checkBetaEta newest prior && true) = true at bad
+  rw [checkBetaEta, BetaEta.normalizeOfNormal ((BetaEta.reduceNone_iff _).mp rfl),
+    BetaEta.normalizeOfNormal ((BetaEta.reduceNone_iff _).mp rfl)] at bad
+  cases bad
+
+private def identityFn : Logic.HigherOrder.Term S [s] (.arrow s s) := .lam (.var .here)
+example : Specification.Indexed.Conversion.Query (Terms.signature S)
+    (Specification.Indexed.Conversion.equiv (data [s]) (data s)
+      (data (Logic.HigherOrder.Term.app identityFn here)) (data here)) :=
+  (Conversion.convert_iff _ _).mpr (.beta _ _)
+example : Specification.Indexed.Conversion.Query (Terms.signature S)
+    (Specification.Indexed.Conversion.equiv (data [s]) (data (.arrow s s : Ty S.arity))
+      (data (Logic.HigherOrder.Term.lam
+        (.app (Logic.HigherOrder.weaken s identityFn) (.var .here)))) (data identityFn)) :=
+  (Conversion.convert_iff _ _).mpr (.eta _)
+
+private def usePosition : Tree .free localH [body, body] body :=
+  .facts (fs := [.equal here here, .equal here here]) (.hyp (.tail .head))
+example : asks (node (world .free localH) (data [body, body]) (data body) (data usePosition)) :=
+  (checkTree_iff usePosition).mpr rfl
+
+private def impossible : Binding.Formula S [s] [] [s] := .fixed (.fresh s (.head _) here here)
+private def inconsistentProof : Tree .free localH [impossible, body] body :=
+  .absurdFacts (fs := [.fresh (.head _) here here]) (g := [body])
+    (.mk s (.head _) here (.hyp .head))
+example : asks (node (world .free localH) (data [impossible, body]) (data body)
+    (data inconsistentProof)) := (checkTree_iff inconsistentProof).mpr rfl
+
+-- Dropping the suffix invalidates this proof, even when the pure prefix conflicts.
+example : Not (asks (node (world .free localH) (data [impossible]) (data body)
+    (data inconsistentProof))) := by
+  intro p
+  have raw := Specification.Indexed.Sequents.check_iff.mp p
+  cases raw with
+  | absurdFacts _ _ _ _ _ _ _ _ _ _ _ _ _ _ split _ =>
+    cases split with
+    | cons _ _ _ _ rest => cases rest
+
+private def changed : Tree .free localH [body] body :=
+  .rewrite (fs := []) (g := [body])
+    (.substitute body Logic.HigherOrder.Term.var Logic.HigherOrder.Term.var
+      (fun i => nomatch i) (fun i => .convert (.var i) (.var i))) .id
+example : asks (node (world .free localH) (data [body]) (data body) (data changed)) :=
+  (checkTree_iff changed).mpr (by
+    change ((checkBetaEta here here && true) && true) = true
+    rw [(checkBetaEta_iff _ _).mpr (.refl _)]
+    rfl)
+
+-- A table of length one requires an equality certificate, even for reflexivity.
+example : Not (Specification.Indexed.Rewriting.Query (Terms.signature S)
+    (Specification.Indexed.Rewriting.table (data [s]) (data [s]) (data localH.terms)
+      (leaf 0) (data [s]) (data [here]) (data [here]) (leaf 0))) := by
+  intro p
+  cases Specification.Indexed.Rewriting.table_iff.mp p
+
+example : holds .free H [] ImpredicativeIdentity.poly :=
+  cutFree_iff.mp ((internal_iff .full H [] _).mpr (.intro selfUse ((included_iff _).mpr rfl)))
+example : holds .free H [U] U :=
+  splice (a := U) (g := [U]) (d := []) ((derives_iff _ _ _ _).mpr .id)
+    ((derives_iff _ _ _ _).mpr .id)
+
+open Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction
+open Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.CheckExamples
+
+example : holds .free H
+    [(fill quantifiedBody (least quantifiedBody)).openArguments Examples.noArgs]
+    (leastAt quantifiedBody Examples.noArgs) :=
+  (fixedPoint quantifiedBody quantifiedAccepted H Examples.noArgs).1
+
+example : Not (checkPositive (negativeQuantifiedBody (S := S) (N := []) (P := []) (G := [])) = true) := by
+  rw [negativeQuantifiedRejected]
+  intro h
+  cases h
+
+-- A witness referencing an eigenvariable cannot escape the nested scope.
+private def oneArg : Binding.Formula S [] [[s]] [s] :=
+  .pred .here Logic.HigherOrder.Term.var
+
+example : Not (Formulas.Check S (Specification.Indexed.Formulas.form
+    (leaf 0) (data [[s]]) (leaf 0) (data oneArg))) := by
+  intro p
+  let .intro a e := Formulas.recover (S := S) (N := []) (P := [[s]]) (G := []) p
+  cases a with
+  | pred slot args =>
+    cases slot with
+    | here =>
+      have z := Evidence.fork_inj (Evidence.fork_inj (Evidence.fork_inj e).2).2
+      have arg := (Evidence.fork_inj z.2).1
+      change data here = data (args .here) at arg
+      generalize args .here = q at arg
+      cases q with
+      | var v => cases v
+      | _ => cases arg
+    | there i => cases i
+  | _ => cases e
+
+-- A missing argument is different from an empty list of formal arguments.
+example : Not (Formulas.Check S (Specification.Indexed.Formulas.form
+    (leaf 0) (data [[s]]) (data [s]) (Specification.Indexed.Traversal.call
+      (data [s]) (leaf 0) (leaf 0)))) := by
+  intro p
+  let .intro a e := Formulas.recover (S := S) (N := []) (P := [[s]]) (G := [s]) p
+  cases a with
+  | pred i args =>
+    cases i with
+    | here => cases e
+    | there j => cases j
+  | _ => cases e
+
+-- This statement quantifies over R tokens alone once declarations
+-- have been selected. No serialized SL tree is supplied to checkR.
+example : exists ds proof, checkR ds .full H [] ImpredicativeIdentity.poly proof = true :=
+  (checkR_iff .full H [] _).mpr (selfUse.sound rfl)
+
+end Logic.Reasoning.Adequacy.Quantified.Sequents.Tests

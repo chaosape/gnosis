@@ -43,6 +43,14 @@ theorem encodeJoin (xs ys : List X) : Join (data xs) (data ys) (data (xs ++ ys))
   | nil => exact .nil _
   | cons x xs ih => exact .cons _ _ _ (data x) ih
 
+theorem join_unique {g d x y : Bits} (a : Specification.Indexed.Basics.Join g d x)
+    (b : Specification.Indexed.Basics.Join g d y) : x = y := by
+  induction a generalizing y with
+  | nil => cases b; rfl
+  | cons _ _ _ _ _ ih =>
+    cases b with
+    | cons _ _ _ _ t => rw [ih t]
+
 theorem splitJoin {g d k : Bits} (p : Join g d k) (zs : List X) (eq : k = data zs) :
     exists xs ys : List X, zs = xs ++ ys /\ g = data xs /\ d = data ys := by
   induction p generalizing zs with

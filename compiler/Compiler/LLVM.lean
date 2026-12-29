@@ -161,6 +161,19 @@ def genExpr (locals : List (Prod String Local)) : Expr -> Gen Operand
   | .builtin op args => do
       let arguments <- genExprList locals args
       genBuiltin op arguments
+  | .stream op args => do
+      let arguments <- genExprList locals args
+      let sig := op.signature
+      if arguments.map Operand.ty != sig.args then
+        throw s!"invalid arguments for {sig.name}"
+      let params := arguments.map (fun arg => s!"{llvmType arg.ty} {arg.value}")
+      let call := s!"call {llvmType sig.result} @{sig.symbol}({String.intercalate ", " params})"
+      if sig.result == .unit then
+        emit ("  " ++ call)
+        pure { ty := .unit, value := "" }
+      else
+        let result <- emitBinary call
+        pure { ty := sig.result, value := result }
 
 def genExprList (locals : List (Prod String Local)) : List Expr -> Gen (List Operand)
   | [] => pure []
@@ -268,6 +281,9 @@ def genBuiltin : Builtin -> List Operand -> Gen Operand
   | op, _ => throw s!"cannot lower builtin {repr op} with these operands"
 
 def genStmt (locals : List (Prod String Local)) : Stmt -> Gen Bool
+  | .discard value => do
+      discard <| genExpr locals value
+      pure false
   | .bind name value body => do
       let evaluated <- genExpr locals value
       let binding <- allocateLocal name evaluated.ty
@@ -426,10 +442,20 @@ def formatDecimalHelper : String := String.intercalate "\n" [
   ""]
 
 def compileProgram (program : Program) : Except String String := do
+  if program.entry == "gnosis_main" then
+    match lookupFunction program program.entry with
+    | some entry =>
+      if entry.params.map Prod.snd != [.i32] || entry.result != .i32 then
+        throw "Linux entry must have signature gnosis_main : i32 -> i32"
+    | none => throw "missing Linux entry"
+  let declarations := StreamOp.all.map fun op =>
+    let sig := op.signature
+    let args := String.intercalate ", " (sig.args.map llvmType)
+    s!"declare {llvmType sig.result} @{sig.symbol}({args})\n"
   let mut functions := ""
   for fn in program.functions do
     let generated <- genFunction fn
     functions := functions ++ generated.text
-  pure (prelude ++ formatDecimalHelper ++ functions)
+  pure (prelude ++ String.join declarations ++ formatDecimalHelper ++ functions)
 
 end Gnosis.Compiler
