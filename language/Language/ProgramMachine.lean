@@ -93,6 +93,7 @@ def resolveExprList (context : List String) : List SourceExpr -> Option (List RE
       pure (expression' :: rest')
 
 def resolveStmt (context : List String) : SourceStmt -> Option RStmt
+  | .invoke .. | .unresolved => none
   | .discard _ => none
   | .bind name value body => do
       let value' <- resolveExpr context value

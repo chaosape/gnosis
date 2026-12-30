@@ -59,9 +59,11 @@ test: all test-streams
 	$(CHECK_LEAN) language/Tests/Derivability.lean
 	$(CHECK_LEAN) verifier/Tests/Expressions.lean
 	$(CHECK_LEAN) verifier/Tests/Streams.lean
+	$(CHECK_LEAN) verifier/Tests/Imports.lean
 	$(CHECK_LEAN) logic/Tests/Regression.lean
 	sh logic/Tests/CLI.sh
 	sh tests/integration/explicit-input.sh
+	sh tests/integration/imported-writer.sh
 
 audit: logic tools
 	$(CHECK_LEAN) logic/Tests/Axioms.lean

@@ -1,6 +1,7 @@
 import Verifier.StreamCoverage
 import Verifier.StreamWindow
-import Verifier.JointCopy
+import Verifier.UniformCopy
+import Verifier.BufferedEntry
 
 /-! One source-level guarantee over the same program, calls and bytes.
 The byte contents come from the environmental session. The interpreter
@@ -18,7 +19,7 @@ def Authorized : Check := fun g h a =>
   (Sequent.mk .before (.tensor .action (.pack .before))).holds g h a /\
   (Sequent.mk .after (.tensor .action (.pack .after))).holds g h a
 
-private theorem authorize : Lifts Authorized := by
+theorem authorize : Lifts Authorized := by
   intro g h a act
   refine .intro ((derives_iff ..).mpr act) (.intro ?_ ?_)
   . apply (Sequent.holds_iff ..).mpr
@@ -29,6 +30,7 @@ private theorem authorize : Lifts Authorized := by
 /-- Observations of one finite execution. Output means acceptance by
 the modeled interface. No claim here concerns eventual delivery. -/
 structure Copied (p : Program) (cap n : Nat) (calls : Calls) (io : Result) : Prop where
+  uniform : UniformCopy.Checked Authorized p cap n calls io (Joint.expected p n calls io)
   joint : Joint.Combined Authorized p cap n calls io (Joint.expected p n calls io)
   protocol : Protocol.Admitted cap n calls io
   control : EntryPath p n calls (status io.failed)
@@ -49,7 +51,7 @@ private def accounting (r : Result) : Prop :=
   (r.stopped = false -> r.pending = []) /\
   (r.stopped = true -> r.failed = true)
 
-private theorem invariant : Closed accounting where
+private theorem balanceInvariant : Closed accounting where
   empty := by simp [accounting]
   blocked := by intro bs; simp [accounting]
   emit := by
@@ -67,9 +69,7 @@ private theorem invariant : Closed accounting where
     . intro stopped
       simp [Result.thenDo, Result.push, right.2.2 stopped]
 
-theorem Protocol.Admitted.accounted {cap n cs io} (h : Protocol.Admitted cap n cs io) :
-    Joint.Accounted io := by
-  have ok : accounting io := h.closed invariant
+private theorem accountOf {io} (ok : accounting io) : Joint.Accounted io := by
   refine .mk ok.1 ok.2.1 ok.2.2 ?_
   intro success
   have running : io.stopped = false := by
@@ -78,24 +78,94 @@ theorem Protocol.Admitted.accounted {cap n cs io} (h : Protocol.Admitted cap n c
     | true => rw [ok.2.2 h] at success; contradiction
   simpa only [ok.2.1 running, List.append_nil] using ok.1
 
+theorem Protocol.Admitted.accounted {cap n cs io} (h : Protocol.Admitted cap n cs io) :
+    Joint.Accounted io := accountOf (h.closed balanceInvariant)
+
 theorem Joint.Checked.combine {p : Program} {cap n cs io call} (h : Joint.Checked p cap n cs io call)
     (size : cap < 2^63) : Joint.Combined Authorized p cap n cs io call := by
   have protocol := h.project.1
-  exact Joint.combined_iff.mpr (.intro h (.intro protocol.safe
-    (.intro (protocol.memory authorize size) protocol.accounted)))
+  have run := ResourcePlan.travelFromSession authorize size protocol
+  let .intro safe mem := Resource.travel_iff.mp run
+  exact Joint.combined_iff.mpr (.intro h (.intro safe (.intro mem protocol.accounted)))
+
+theorem Copied.ofUniform {p : Program} {cap n cs io} (supported : SupportedEntry p)
+    (uniform : UniformCopy.Checked Authorized p cap n cs io (Joint.expected p n cs io)) :
+    Copied p cap n cs io := by
+  have joint := UniformCopy.combined_iff.mp uniform
+  let .intro entry (.intro safe (.intro mem ok)) := Joint.combined_iff.mp joint
+  let .intro admission (.intro _ (.intro path desc)) := entry.project
+  have windows (before after : Calls) (split : cs = before ++ after) : Safe cap .empty before := by
+    subst cs
+    exact Safe.prefix _ safe
+  exact .mk uniform joint admission path path.sound (entry.allReturns supported) desc windows mem
+    ok.balance ok.drained ok.failedOnStop ok.success
+
+/-- Discharging the generated obligations suffices without matching
+the reference implementation. This interface takes checked Lean
+evidence. The external file checker has a smaller proof vocabulary. -/
+theorem conditions.combine {p : Program} {body : Stmt} {cap limit I}
+    (entry : lookupFunction p p.entry = some (.mk p.entry [("count", .i32)] .i32 body))
+    (scope : Fragment true body)
+    (proof : conditions p body (requests cap limit) I) {n cs io}
+    (bound : n < limit) (protocol : Protocol.Admitted cap n cs io)
+    (resources : Resource.Travel cap Authorized (.live .empty cs [] [] []) (.done io.received io.accepted))
+    (desc : Descriptors cs) (ok : Joint.Accounted io) :
+    Copied p cap n cs io := by
+  have path := proof.path entry (n := n) (cs := cs) (code := status io.failed)
+    (.intro bound (.intro io (.intro protocol rfl)))
+  exact Copied.ofUniform (.intro body (.intro entry scope)) (UniformCopy.introduce protocol path
+    desc resources ok)
+
+theorem conditions.copy {p : Program} {body : Stmt} {cap limit I}
+    (entry : lookupFunction p p.entry = some (.mk p.entry [("count", .i32)] .i32 body))
+    (scope : Fragment true body) (size : cap < 2^63)
+    (proof : conditions p body (requests cap limit) I) {n cs io}
+    (bound : n < limit) (protocol : Protocol.Admitted cap n cs io) :
+    Copied p cap n cs io :=
+  proof.combine entry scope bound protocol (ResourcePlan.travelFromSession authorize size protocol)
+    protocol.descriptors protocol.accounted
+
+theorem conditions.copy_iff {p : Program} {body : Stmt} {cap limit : Nat}
+    (entry : lookupFunction p p.entry = some (.mk p.entry [("count", .i32)] .i32 body))
+    (scope : Fragment true body) (size : cap < 2^63) :
+    (exists I, conditions p body (requests cap limit) I) <->
+      forall n cs io, n < limit -> Protocol.Admitted cap n cs io -> Copied p cap n cs io := by
+  constructor
+  . intro h n cs io small session
+    let .intro _ checked := h
+    exact conditions.copy entry scope size checked small session
+  . intro h
+    apply (conditions.exact _ entry scope).mpr
+    intro n cs code ok
+    let .intro small (.intro io (.intro protocol eq)) := ok
+    subst code
+    exact (h n cs io small protocol).execution
+
+theorem annotated.copy_iff {p : Program} {body : Stmt} {cap limit : Nat}
+    (entry : lookupFunction p p.entry = some (.mk p.entry [("count", .i32)] .i32 body))
+    (scope : Fragment true body) (size : cap < 2^63) :
+    (exists t : Flow.Obligations.Table Annotation, annotated id t p body (requests cap limit)) <->
+      forall n cs io, n < limit -> Protocol.Admitted cap n cs io -> Copied p cap n cs io :=
+  conditions.finite.trans (conditions.copy_iff entry scope size)
 
 theorem VerifiedContract.copyFromProof {p : Program} {s : Specification} (v : VerifiedContract p s)
     {n cs io} (bound : n < s.limit) (protocol : Protocol.Admitted s.capacity n cs io) :
     Copied p s.capacity n cs io := by
-  have control := v.execution _ _ _ (Nat.lt_of_lt_of_le bound v.safeSizes.2.2.2) protocol
-  have joint := (Joint.introduce protocol control protocol.descriptors).combine v.safeSizes.2.1
-  let .intro entry (.intro safe (.intro mem ok)) := Joint.combined_iff.mp joint
-  let .intro admission (.intro _ (.intro path desc)) := entry.project
-  have windows (before after : Calls) (split : cs = before ++ after) : Safe s.capacity .empty before := by
-    subst cs
-    exact Safe.prefix _ safe
-  exact .mk joint admission path path.sound (entry.allReturns v.supported) desc windows mem
-    ok.balance ok.drained ok.failedOnStop ok.success
+  have small := Nat.lt_of_lt_of_le bound v.safeSizes.2.2.2
+  cases v.control with
+  | @buffered d body peel ok scope entry same =>
+    have checked : annotated (Guards.decode p d.watch) (Guards.table (script body)) p body
+        (requests s.capacity s.limit) := by
+      apply Guards.certify
+      intro count calls code request
+      let .intro limit (.intro r (.intro session eq)) := request
+      subst code
+      exact (SessionEntry.buffered ok same authorize balanceInvariant v.safeSizes.2.1
+        (Nat.lt_of_lt_of_le limit v.safeSizes.2.2.2) session).1
+    let .intro resources (.intro descriptors account) :=
+      (SessionEntry.buffered ok same authorize balanceInvariant v.safeSizes.2.1 small protocol).2
+    exact checked.2.combine entry (Peeling.supported ((fragmentWith _ scope).transport same))
+      bound protocol resources descriptors (accountOf account)
 
 /-- At the contract's capacity and count bound, the joint R statement
 accepts precisely the admitted sessions and the exact entry request. -/
@@ -110,6 +180,12 @@ theorem VerifiedContract.joint_iff {p : Program} {s : Specification} (v : Verifi
     rw [<- h.2]
     exact (v.copyFromProof bound h.1).joint
 
+theorem VerifiedContract.uniform_iff {p : Program} {s : Specification} (v : VerifiedContract p s)
+    {n cs io call} (bound : n < s.limit) :
+    UniformCopy.Checked Authorized p s.capacity n cs io call <->
+      Protocol.Admitted s.capacity n cs io /\ Joint.expected p n cs io = call :=
+  UniformCopy.combined_iff.trans (v.joint_iff bound)
+
 /-- Explicit witnesses for the same contract as the universal result.
 These schedules establish nonvacuity, not coverage of the operating system. -/
 structure Witnesses (p : Program) (s : Specification) : Prop where
@@ -123,19 +199,25 @@ structure Witnesses (p : Program) (s : Specification) : Prop where
       Copied p s.capacity 0 (allocate s.capacity 1 :: (xs ++ refused s.capacity pending reply))
         (interrupted before pending)
 
-theorem VerifiedContract.witnesses {p : Program} {s : Specification} (v : VerifiedContract p s) :
+theorem Witnesses.ofCopy {p : Program} {s : Specification} (cap : 0 < s.capacity) (limit : 0 < s.limit)
+    (copy : forall {n cs io}, n < s.limit -> Protocol.Admitted s.capacity n cs io ->
+      Copied p s.capacity n cs io) :
     Witnesses p s where
   stdin bytes := by
-    let .intro cs h := Protocol.stdin v.safeSizes.1 bytes
-    exact .intro cs (v.copyFromProof v.safeSizes.2.2.1 h)
+    let .intro cs h := Protocol.stdin cap bytes
+    exact .intro cs (copy limit h)
   files paths nonempty bound := by
-    let .intro cs h := Protocol.files v.safeSizes.1 paths nonempty
-    exact .intro cs (v.copyFromProof bound h)
-  noMemory n bound := v.copyFromProof bound
+    let .intro cs h := Protocol.files cap paths nonempty
+    exact .intro cs (copy bound h)
+  noMemory n bound := copy bound
     ((Protocol.Next.noMemory s.capacity n).proves (Protocol.Base.done 0 []).proves)
   refusal before pending nonempty fits reply bad := by
     let .intro xs h := Protocol.refusal before pending nonempty fits reply bad
-    exact .intro xs (v.copyFromProof v.safeSizes.2.2.1 h)
+    exact .intro xs (copy limit h)
+
+theorem VerifiedContract.witnesses {p : Program} {s : Specification} (v : VerifiedContract p s) :
+    Witnesses p s :=
+  Witnesses.ofCopy v.safeSizes.1 v.safeSizes.2.2.1 v.copyFromProof
 
 theorem VerifiedContract.copy {p : Program} {s : Specification} (v : VerifiedContract p s)
     {n cs io} (bound : n < s.limit) (path : Session s.capacity n cs io) :
@@ -212,8 +294,16 @@ theorem Emitted.combinedAgreement {v : Verified impl spec mapping proof deps} {l
   rw [<- a.jointAgreement cap n cs io call]
   exact .intro Joint.Combined.entry (fun h => h.combine size)
 
+theorem Emitted.uniformAgreement {v : Verified impl spec mapping proof deps} {lower}
+    (a : Emitted v lower) {cap : Nat} (size : cap < 2^63) (n : Nat) (cs : Calls)
+    (io : Result) (call : Joint.Request) :
+    UniformCopy.Checked Authorized v.source cap n cs io call <->
+      Session cap n cs io /\ Joint.expected v.source n cs io = call /\
+        Executes v.source n cs (status io.failed) :=
+  UniformCopy.combined_iff.trans (a.combinedAgreement size n cs io call)
+
 /-- The source guarantee for every supported R proof of a session.
-Each instance carries a single joint R proof. Universal quantification
+Each instance carries both equivalent joint R proofs. Universal quantification
 over submissions and the interpreter comparison remain in Lean. -/
 theorem Emitted.sourceGuaranteeR {v : Verified impl spec mapping proof deps} {lower}
     (a : Emitted v lower) :

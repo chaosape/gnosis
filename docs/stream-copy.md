@@ -31,10 +31,95 @@ covers every prefix of each admitted finite session.
 
 The input bytes are supplied by the session. The source interpreter
 checks call arguments and replies, including byte counts. The SL memory
-model connects those same calls to the byte contents. The theorem stops
-at source behavior and the identity of the compiler input. See the
-[proof boundary](#proof-boundary) before drawing conclusions about native
-execution.
+model connects those same calls to the byte contents. The
+[structured target](#structured-target) also makes these requests and
+returns the same status. See the [proof boundary](#proof-boundary)
+before drawing conclusions about native execution.
+
+## Which proofs belong in Gnosis
+
+Use SL to describe execution and consumption of resources. Use R to
+reason about those judgments and about properties of all inputs.
+The logic in which a proof is checked and the language used to write
+the proof are separate choices. For example, [SessionEntry.proof](../verifier/Verifier/SessionEntry.lean)
+constructs a derivation in higher-order R using Lean syntax. A theorem
+about what every accepted derivation guarantees is a Lean metatheorem.
+
+For an example written directly in Gnosis, see the two-module caller's
+[Copy.spec](../tests/integration/stream-client/Copy.spec) and
+[Copy.proof](../tests/integration/stream-client/Copy.proof). The client
+proves this claim before either writer implementation is available.
+
+```text
+ensures drained : not stopped io -> accepted io = received io
+```
+
+A read or close error can set the failure flag after bytes have been
+accepted. The claim still applies if writing did not stop. A failed
+write may leave a suffix, so failure alone cannot imply this claim.
+
+The client supplies a five-case induction for `accounted`. Its join
+case uses the running premise for the earlier input to remove that
+input's pending suffix. The last two lines of reasoning substitute the
+empty suffix into the balance equation and remove the trailing empty
+list. The checker checks the branches in the byte-sequence fragment
+of R. The generic induction bridge applies to every admitted session.
+Neither this invariant nor its proof needs a new Lean theorem.
+
+Today the four-file language exposes only part of R. The execution
+obligation still uses `copyWith` or a supported inline strategy.
+A new program with unrelated control flow needs more support. The
+next proof-language task is to expose general loop and call obligations
+so the client can supply the derivations, keeping the soundness of the
+translation and the checker in Lean.
+
+## Finite prefixes and progress
+
+[Emitted.environmentGuarantee](../verifier/Verifier/EnvironmentGuarantee.lean)
+covers the same bound source, compiler input and contract. Start the
+[environment](../verifier/Verifier/StreamEnvironment.lean) at the actual
+argument count. Each step picks just one call and reply. A read includes
+the supplied bytes. A positive write observes exactly the accepted bytes.
+The next request depends on the current state, including the outstanding
+suffix and the file still owed a close attempt. A prefix can end anywhere.
+
+[Environment.exact](../verifier/Verifier/EnvironmentCoverage.lean)
+proves both directions. Complete interactions give precisely the finite
+sessions, with the same calls, received and accepted bytes, pending suffix
+and flags. Neither the step relation nor its progress proof consults the
+session predicate or interpreter.
+
+For every permitted prefix within the argument bound, `Boundary` gives
+the following guarantees.
+
+- Concatenating accepted bytes, bytes left unsent on failure and the
+  live write suffix recovers all input so far, in order. These are
+  independent projections of the [events](../verifier/Verifier/EnvironmentPrefix.lean).
+  For example, after reading [65,0,66] and accepting [65], the live
+  suffix is [0,66]. A zero write moves it to the unsent history.
+- [Run.memory](../verifier/Verifier/EnvironmentMemory.lean) constructs an
+  authorized path for exactly those calls from empty storage. A buffer
+  can still be live. In a writing state its unread slice contains exactly
+  the pending bytes. This proof needs no completion. The write windows
+  also hold. That separate proof extends the prefix, then restricts safety.
+- Given any permitted next event, the interpreter on just the prefix
+  eventually consumes every supplied reply and reports missing evidence
+  for that next operation. [ReplyPrefix.truncate](../verifier/Verifier/ReplyPrefix.lean)
+  proves this at every fuel level where a chosen completion succeeds.
+  This diagnostic names the operation. Exact arguments are checked
+  when the next reply is supplied. It does not represent a native error.
+- A terminal prefix has the full `Copied` guarantee. For a nonterminal
+  prefix, at least one next reply is possible without more input.
+  [Run.finishes](../verifier/Verifier/EnvironmentProgress.lean) proves
+  termination for every choice if each call returns a permitted response
+  and the remaining number of input bytes has a finite bound. Starting
+  with n arguments and B bytes read, at most 6 * (n + 1) + 1 + 2 * B
+  completed calls are possible. No bound on elapsed time follows.
+
+This models the stated sequential interface. An OS or native adapter
+still needs to establish conformance. Blocking forever, unbounded input
+and delivery beyond the output interface have no termination or delivery
+guarantee here.
 
 ## Build
 
@@ -62,6 +147,54 @@ gnosis-workflow --prove cat/cat.impl cat/cat.spec cat/cat.bind cat/cat.proof \
   --import ../gnosis/libraries/streams/History.spec
 ```
 
+## Reviewed interfaces
+
+Resolve the reviewed texts independently, before choosing code or
+proof. From the utilities checkout, generate a candidate for review.
+
+```sh
+wf=../gnosis/.lake/build/bin/gnosis-workflow
+lib=../gnosis/libraries/streams/History.spec
+mkdir -p build
+"$wf" --interface cat/cat.spec cat/cat.bind --import "$lib" > build/candidate.json
+```
+
+[Interface.resolve](../verifier/Verifier/StreamInterface.lean) checks
+the dependency graph, contract and binding names, bounds, presence of
+an execution claim and both directions of the session policy. Binding
+syntax fixes the current representation to an i32 argument count and
+an i32 status. Resolving alone says nothing about an implementation.
+
+The generated JSON records the qualified targets, contract names,
+bounds and claim names alongside the full specification, binding and
+ordered dependency texts. Review those texts, including the definitions
+behind the labels. Keep the approved copy separately from candidate
+output. For example, given an approved copy at `review/cat.json`, run
+
+```sh
+"$wf" --prove cat/cat.impl cat/cat.spec cat/cat.bind cat/cat.proof \
+  --against review/cat.json --import "$lib"
+"$wf" --build cat/cat.impl cat/cat.spec cat/cat.bind cat/cat.proof build/cat.ll \
+  --against review/cat.json --import "$lib"
+```
+
+Pass `--against` before any imports. The [comparison](../verifier/Verifier/InterfaceReview.lean)
+checks both the decoded inputs and the regenerated text. Even a changed
+comment or reordered dependency invalidates this exact snapshot. The
+checker still resolves the real inputs, checks every submitted proof and
+compiles the actual checked program. Existing builds without this option
+verify their current inputs without comparing them to an earlier review.
+
+[Verified.replacement](../verifier/Verifier/StreamReplacement.lean)
+proves that two successful providers matching one snapshot have the
+same resolved exports. For each export, both meet its signature, full
+contract and prefix guarantees. The theorem compares checked sources
+in one version of the semantics. The snapshot is generated metadata.
+It cannot authenticate its own approval, freeze the toolchain, establish
+native conformance or justify skipping verification. The separate
+[reuse theorem](#reusing-a-checked-client) requires the actual proof
+of the client.
+
 ## Implementation language
 
 [ML](../language/Language/ML.lean) parses one or more typed functions with
@@ -70,8 +203,9 @@ conditionals, while loops, integer addition and subtraction, selected
 comparisons and nested comments. Applications use space-separated
 arguments and must supply all parameters. Place consecutive `fun`
 declarations in one file. The entry is `gnosis_main` if declared, otherwise
-the first function. This fragment supports calls to stream operations.
-Calls between ML functions remain open. The initial subset has no
+the first function. The stream operations are built in. A caller can
+also bind the i32 result of a [qualified writer call](#imported-writer)
+with two i64 arguments. The initial subset has no
 escaping references, higher-order closures, partial application, user
 defined modules or general type inference. It elaborates to the existing
 typed imperative AST. The older example syntax remains supported.
@@ -294,8 +428,9 @@ relates every ground tree and slot to the exact original protocol
 judgment. It excludes malformed trees and wrong slots. Reflection
 also handles arbitrary closed lambda witnesses through their observed
 trees. [SessionElimination](../verifier/Verifier/SessionElimination.lean)
-derives the induction and case rules used to build execution, descriptor,
-write-window and memory paths from the same R session. The
+derives the earlier layer-specific case rules. The combined entry
+uses closed R inductions for control, resources, descriptors and
+accounting. The
 [dependency audit](../verifier/Tests/Axioms.lean) checks that these
 proofs and the client invariant checker use R induction without
 falling back to the reference Lean induction or recovering the old
@@ -346,6 +481,522 @@ the exact request and successful interpretation with the specified status.
 Successful interpretation here includes returning an error status from
 the program. This comparison uses the source semantics. It does not
 assert that all external executions obey the protocol.
+
+## Uniform paths and induction
+
+[UniformCopy.statement](../verifier/Verifier/UniformCopy.lean) uses the
+same local relations across schedules at a fixed program, body, capacity
+and authorization check. `Copied.uniform` carries its proof. Its session,
+request, descriptor trace and accounting are shared with the table
+version. Symbols 0 through 10 are reserved for the protocol, including
+its protected invariant. Symbol 11 checks a single source instruction
+and 12 checks a single resource step. `Protocol.conservative` proves that
+even arbitrary extra relations cannot admit another session.
+
+[UniformPath](../verifier/Verifier/UniformPath.lean) defines a least
+fixed point over the script, starting state and ending state. A leaf
+requires a row. Sequence and loop extension use one shared middle
+state, including the full remaining call list. The zero-iteration rule
+preserves its input. `Flow.Uniform.composition` quantifies over these
+terms inside R. `row_iff` characterizes exactly the available leaf rows.
+[UniformAgreement](../verifier/Verifier/UniformAgreement.lean) proves
+equivalence with the two SL queries for scripts with separated labels
+and an injective state encoding. Reflection covers arbitrary lambda
+witnesses for intermediate points.
+
+`UniformCopy.combined_iff` proves both directions for the whole joint
+statement. `Emitted.uniformAgreement` recovers the interpreter comparison.
+A particular proof can cite finitely many local facts. The definitions
+of the relations and path predicate do not depend on that choice.
+
+### Resource and descriptor induction
+
+[ResourcePlan.entryProof](../verifier/Verifier/ResourceInduction.lean)
+is a closed R proof. In simplified notation its conclusion is
+
+```text
+localLaws ->
+  forall a x z, Session(a) -> boundary(a,x,z) -> travel(x,z)
+```
+
+`boundary` requires the initial state and a final marker step from
+every permitted final cursor to z. Each local plan can spend individual
+steps, branch and invoke immediate children. A child call must satisfy
+the child's precondition, and the rest must work for every state
+satisfying its postcondition. The induction preserves an arbitrary
+continuation to z. This lets two children share a state even when the
+final contents of the first child's buffer are unknown. The local laws
+contain no recursive session or path premise.
+
+[SessionMachine](../verifier/Verifier/SessionMachine.lean) applies the
+same proof to two cursor types. Symbols 12, 13 and 14 mean step,
+precondition and postcondition. Lean proves all five
+local laws for every edge, even without proofs of the child judgments.
+
+- [ResourceLaws](../verifier/Verifier/ResourceLaws.lean) tracks the
+  exact call suffix, heap, write window and byte histories. It requires
+  a capacity below 2^63 and a check that accepts the authorized SL
+  actions. The final marker checks release and both histories.
+- [DescriptorModel](../verifier/Verifier/DescriptorModel.lean) tracks
+  the call suffix and descriptor state. The final marker requires the
+  terminal state and no calls. `Descriptor.exact` relates this traversal
+  in both directions to the SL descriptor trace. Borrowed stdin and
+  an acquired descriptor numbered zero have different close obligations.
+
+### Write control induction
+
+[WriteInduction.inductionProof](../verifier/Verifier/WriteInduction.lean)
+derives the loop iterations for every drain index and starting point
+satisfying the precondition. An empty drain preserves its point. A
+refusal executes the reporting branch. A positive write advances the
+offset and passes the exact remaining calls to the child. The
+[instruction expansion](../verifier/Verifier/InstructionBlock.lean)
+uses symbol 11 for individual instructions and rejects nested loops.
+Symbols 16 and 17 check the start and finish data in this model.
+[WriteModel](../verifier/Verifier/WriteModel.lean) proves the local
+premises at arbitrary frames, descriptors and read results.
+
+[ReadComposition](../verifier/Verifier/ReadComposition.lean) places the
+write induction between the two straight-line blocks of the read body.
+One label assignment covers all three parts. The read and local
+initializations reach the exact starting point of the write. For every
+permitted final point, the suffix must check the false write guard and
+leave three scopes. `composeProof` supplies the nested proof for a
+positive read. `skipProof` joins the blocks at an unchanged point on
+EOF and error. `WriteInduction.grouping` proves the staged script
+agrees with the source up to sequence association. The earlier proof
+using layer-specific eliminators remains as `Protocol.Admitted.bodyByCases`.
+
+### Universal entry theorem
+
+[SessionEntry.proof](../verifier/Verifier/SessionEntry.lean) is the
+closed R derivation used by `Emitted.sourceGuarantee`. For fixed
+control plans its simplified statement is
+
+```text
+controlLaws and cursorLaws and observationLaws ->
+  forall a, Session(a) ->
+    (forall k x, pre(session,a,k,x) ->
+       exists y, post(session,a,k,y) and run(main,x,y))
+    and (forall u v w z,
+       boundary(a,u,v) and boundary(a,w,z) ->
+       travel(u,v) and travel(w,z))
+    and observe(a)
+```
+
+The one index a encodes capacity, the original argument count, the
+call list and the result. The laws are premises of the R theorem.
+[SessionEntry.localValidity](../verifier/Verifier/SessionEntryModel.lean)
+checks their interpretations together. The entry precondition checks
+capacity, integer bounds and the initial environment. The postcondition
+requires the exact status and an empty call suffix. The observation
+invariant at symbol 5 records byte balance, drainage when running and
+failure on stop. The ground protocol evidence cannot supply symbol 5.
+
+[ControlPlan](../verifier/Verifier/ControlPlan.lean) defines a route
+through one part of the source script. Blocks expand into individual
+instruction checks. A recursive call chooses the child's parameters
+and proves its precondition at the current point. Its continuation must
+work for every point satisfying the child's postcondition. The proof
+uses the child's induction hypothesis to obtain a path and such a
+point. The layout proof checks the branches, sequence and loop structure
+when it assembles the paths. Tests 20 through 24 check the five entry
+conditions and 30 through 34 check the exits.
+
+[CopyControl](../verifier/Verifier/CopyControl.lean) specifies routes
+for one protocol constructor at a time. The script agrees with the
+source up to sequence association. A key preserves the frame, input
+descriptor and original read result across partial writes. The next
+read can return a different size. The instructions check the true
+guards and the final false guards, preserve the exact remaining calls,
+close owned descriptors, advance the argument cursor, release an
+allocated buffer and return the accumulated status. Allocation failure
+reports an error and returns without a release. Lean discharges these
+cases in [CopyReadLaws](../verifier/Verifier/CopyReadLaws.lean),
+[CopyFileLaws](../verifier/Verifier/CopyFileLaws.lean) and
+[CopySessionLaws](../verifier/Verifier/CopySessionLaws.lean).
+
+[CursorSum](../verifier/Verifier/CursorSum.lean) embeds the two cursor
+machines with disjoint tags. Both use the same traversal rules. A step
+cannot turn a memory cursor into a descriptor cursor or vice versa.
+[SessionEntry.buffered](../verifier/Verifier/BufferedEntry.lean) uses the
+two pairs of endpoints for memory and descriptors. They share the
+session's calls. This does not assert a lockstep simulation between
+the two machines. The [audit](../verifier/Tests/Axioms.lean) rejects
+dependencies on separately established whole paths, the interpreter
+or the earlier proof by cases in this construction.
+
+### Generated obligations
+
+[Obligations](../verifier/Verifier/Obligations.lean) generates Lean
+goals from a typed control script. A leaf must justify its instruction.
+A sequence needs the same intermediate point on both sides. An
+alternative needs one branch with its guard. A loop annotation
+`I(address,body,n,x,y)` relates entry x to exit y at rank n. For every instance
+one must show either x equals y or a body step to an intermediate point
+and the same annotation at a strictly smaller rank. The final guard is
+a separate instruction in the source script. The rank need not bound
+the total number of steps in nested loops.
+
+[LoopAnnotations](../verifier/Verifier/LoopAnnotations.lean) assigns
+each loop a path in the original script. Start at the root with an
+empty address. Follow `left` or `right` in a sequence or choice and
+`body` to enter a loop. Two identical loops can have different
+invariants. The executable domain check requires exactly one entry
+per loop in any order. `sites_iff` proves the list covers precisely
+the loop addresses. `restrict` proves that recording an assignment
+at just those addresses preserves every generated goal and validity
+condition. A valid domain alone says nothing about the predicates.
+
+[conditions.exact](../verifier/Verifier/StreamObligations.lean) proves
+that one valid annotation covering all requested entries exists exactly
+when the supported interpreter satisfies those requests. Exact finite
+iteration counts witness completeness. The theorem does not compute
+useful invariants or decide termination. [conditions.copy_iff](../verifier/Verifier/StreamGuarantee.lean)
+specializes this result to the full `Copied` guarantee, including the
+resource and descriptor evidence. It needs a typed entry, the stream
+fragment and capacity bound. Its statement allows any implementation.
+`annotated.copy_iff` proves the same equivalence with a finite table of
+Lean predicates. The predicates themselves need not be computable.
+
+An author can separate the first iteration with the following proof.
+
+```text
+show execution by apply Gnosis.Stream.bufferedCopy peel
+```
+
+[LoopPeeling](../verifier/Verifier/LoopPeeling.lean) recognizes
+`if c then (body; while c do body) else ()` as an implementation of
+`while c do body`. Both tests and both bodies must match after
+recursively checking inner loops. The proof handles the zero-pass
+case and the first pass separately. A guard that consumes a call
+still consumes it exactly once per test. The compiler receives the
+submitted implementation. Omitting `peel` keeps the original comparison.
+
+### Write loop certificates
+
+For a different positive-write branch, change the two assignments in
+`cat.impl` to
+
+```text
+offset := !offset + k;
+pending := n - !offset
+```
+
+Replace the execution proof in `cat.proof` with
+
+```text
+show execution by apply Gnosis.Stream.writeLoop
+  invariant n = offset + pending
+  submit offset = offset length = pending
+  case positive => offset := offset + k
+                   pending := n - offset
+  case blocked => pending := 0
+end
+```
+
+A second algorithm computes the position from the read size and pending
+count. Use `streamWrite 1 buffer (n - !pending) (!pending)` and just
+`pending := !pending - k` on success. Keep the original read setup,
+including the unused zero offset slot. Here `sent` is the number of
+bytes of the current read already accepted, a proof-only index.
+
+```text
+show execution by apply Gnosis.Stream.writeLoop
+  invariant n = sent + pending
+  submit offset = n - pending length = pending
+  case positive => pending := pending - k
+  case blocked => pending := 0
+end
+```
+
+The [checker](../verifier/Verifier/WriteCertificate.lean) reconstructs
+the exact block and compares it with the typed code under the selected
+entry. Use `writeLoop peel` to combine either proof with loop peeling.
+In the invariant, `n` is the original read size. Its right side can use
+`sent`, `offset` and `pending`. Submission uses program locals only.
+The branches can also use the reply `k`. An optional offset update
+precedes the pending update, so the latter sees the new offset.
+Expressions support parentheses, addition, subtraction and nonnegative
+i64 literals. [Term.calculates](../verifier/Verifier/WriteArithmetic.lean)
+connects coefficient calculations to the actual wrapping i64 semantics.
+
+The proof checks initialization, both call arguments, cursor movement,
+the restored invariant for each positive result and a zero counter for
+every nonpositive result. The error branch must still report, set
+failure and stop further reads. The protocol retains the unsent bytes.
+A matching implementation and certificate can both be rejected when
+their arithmetic is wrong.
+
+[Strategy.Laws](../verifier/Verifier/DrainStrategy.lean) separates the
+local proof from session induction. The outer loops retain library
+assertions. [Guards.certify](../verifier/Verifier/GuardObligations.lean)
+attaches the assertions at the actual source addresses, including after
+peeling. Each positive rank checks the successful header in its entry
+state and leaves a strictly smaller obligation. The final false test
+remains a separate instruction. `conditions.combine` joins this path
+with the memory, descriptor and accounting results from the R theorem.
+
+The file language covers this family of write loops. Read initialization,
+file selection, allocation, diagnostics and cleanup still have fixed
+structure. Arbitrary user predicates and branch derivations at those
+sites remain open.
+
+## Borrowing writer
+
+The [caller proof](../verifier/Verifier/WriterCaller.lean) uses one
+[contract](../verifier/Verifier/WriterContract.lean) for every writer.
+A caller supplies a slice of length n at the start of live buffer 1.
+The current protocol uses this fixed identity. The slice must be
+initialized to use the memory result. Its size fits the allocation
+and the signed i64 count. The writer borrows the bytes for the call.
+
+For every permitted sequence of replies, including arbitrary short
+writes, the contract gives the following results.
+
+- The accepted prefix followed by the unsent suffix equals the slice.
+- Only writes occur before return, except for exactly one final
+  `reportError 0` if a write stops with data pending. The caller's
+  remaining replies are untouched.
+- The heap and input history are unchanged. The authorized SL path
+  appends just the accepted bytes to the existing stdout history.
+- The inline loop may use a private cursor. On success the caller
+  keeps its status and continues reading. On failure the caller
+  stops reading, records failure and proceeds to cleanup.
+
+For example, with [65,66] and replies 1 then 0, the writer appends
+[65], reports the output error and leaves [66] unsent. The caller
+still owns the whole buffer, including both bytes. The pending count
+inside the loop can be zero on exit even when a suffix is unsent.
+
+`Writer.Link.copy` and `Writer.Link.boundary` recover the full source
+guarantees for the inline caller using only this contract, syntactic
+scope and the link to the selected body. The [dependency audit](../verifier/Tests/Axioms.lean)
+checks that the caller uses the imported control and borrowing premises
+without consulting a writer implementation. The [export proof](../verifier/Verifier/WriterExports.lean)
+covers every strategy accepted by the current control checker.
+`Writer.Export.replace` preserves both guarantees when swapping in a
+different certified block. `Writer.rejectDiscard` proves a block that
+just clears the pending count violates the contract on a one-byte read.
+
+### Standalone function
+
+A second [provider proof](../verifier/Verifier/WriterFunction.lean)
+uses the curried signature `i64 -> i64 -> i32`. The arguments are the
+buffer handle and the valid byte count. It runs in a new frame with
+no access to the caller's status, descriptor or file count. Its result
+is 0 for a complete write and 1 for a stopped write. The function
+itself issues the diagnostic. Only the caller may close or free.
+
+[Standalone.check](../verifier/Verifier/WriterModule.lean) is a Lean
+function for checking one independent ML source and one proof against
+this fixed contract. It checks the qualified target, exact signature,
+typed body, loop certificate and absence of extra functions. The
+[tests](../verifier/Tests/Streams.lean) contain two complete examples.
+`Checked.guarantee` fixes the returned status and unused replies for
+every successful interpreter return. It also proves return for all
+sufficient fuel, byte accounting and preservation of the borrowed heap.
+
+[Checked.inline](../verifier/Verifier/WriterCall.lean) proves a local
+equivalence. After a positive read, executing the standalone writer
+and resuming according to its status gives exactly the same possible
+caller locals and remaining replies as executing the inline read body.
+This holds for each permitted drain, including a stop after a partial
+write. The relation uses the source interpreter with the supplied
+reply list. It does not model native stack frames or call overhead.
+
+The inline workflow remains available. The imported workflow below
+checks a caller with an actual call and a separate writer.
+
+### Reusing a checked client
+
+[Writer.client](../verifier/Verifier/WriterReuse.lean) extracts a proof
+from a previously verified submission. It is indexed by the resolved
+interface, including the exact reviewed inputs. For each binding the
+proof has one premise. The selected entry must execute the copy protocol
+for all supported counts and sessions. [Checked.reuse](../verifier/Verifier/StreamWorkflow.lean)
+uses the new path for execution claims. The descriptor, SL resource
+and assertion proofs refer only to the protocol, so they still apply.
+
+`Writer.relink` takes this proof, one certified inline writer and a new
+implementation text. It parses and type-checks that text, rejects
+unbound functions and matches every entry against the caller with the
+supplied writer at the specified capacity. Sequence regrouping and
+checked peeling are allowed. `Relinked.replacement` proves the full
+contracts, signatures and prefix guarantees for both versions at
+every export. The audit excludes the old proof parser, the whole-program
+verifier and the provider checker from the relinking step.
+
+The [tests](../verifier/Tests/Streams.lean) supply the block from each
+standalone certificate to a client with three bindings. A different
+writer at even one entry, a changed capacity or a missing cleanup fails.
+This is in-memory proof reuse in Lean. The production CLI still does a
+full check. There is no trusted cache or serialized caller proof.
+
+## Imported writer
+
+[Units.dispatch](../verifier/Verifier/StreamUnits.lean) applies to a
+successful two-module check. For every permitted finite prefix it gives
+the same balance, storage, reply and progress guarantees as the source.
+Execution of the symbol-based program reports missing evidence for the next
+operation at an unfinished boundary and the specified status on completion,
+for all sufficiently large fuel values. Its result and runtime state
+agree with source execution at every fuel, even outside the protocol.
+The program still uses the modeled stream operations. The emitted LLVM
+definitions agree with the whole-program generator. LLVM behavior,
+object identity, native linking and runtime refinement remain open.
+
+### Files and obligations
+
+Read the [spec](../libraries/streams/Writer.spec) and
+[binding](../libraries/streams/Writer.bind) together. They declare a
+borrow of allocation 1 and bind `Streams.Writer.drain` to
+`Streams.Writer.send : i64 -> i64 -> i32`. The second argument is the
+length of the initialized slice. The
+[implementation](../libraries/streams/Writer.impl) and
+[proof](../libraries/streams/Writer.proof) supply the loop and its
+invariant, both updates, byte accounting and two SL derivations.
+[Provider.correct](../verifier/Verifier/WriterInterface.lean) proves
+the parsed contract for the actual typed function.
+
+The writer parser accepts one quantified schema with fixed binders.
+It parses both endpoint formulas with the stream formula parser and
+checks the handle, result codes and exact goals. It rejects other
+schemas. The logical meaning is `Description.holds`.
+
+- `drains` is [Protocol.Drains](../verifier/Verifier/SessionElimination.lean),
+  the R proof of a write schedule starting at offset zero. Positive
+  replies advance the cursor. A nonpositive reply with bytes pending
+  stops the drain.
+- `runs` constrains the status and the unused suffix of the same calls.
+  Every return agrees, and enough fuel suffices for a return.
+- `onlyWrites` restricts the consumed prefix to writes, followed by
+  exactly one diagnostic on failure. [Accounting](../verifier/Verifier/WriterContract.lean)
+  proves that accepted bytes followed by pending bytes give the input.
+- `path` takes the caller's heap and histories through the SL-authorized
+  steps. The heap and received history are unchanged. Only the accepted
+  prefix extends stdout. The caller closes its input and frees the buffer.
+
+The [client](../tests/integration/stream-client/Copy.impl) imports
+`Streams.Writer`. Its positive-read branch contains
+
+```text
+val rc = Streams.Writer.send buffer n
+```
+
+The [client proof](../tests/integration/stream-client/Copy.proof)
+imports the same namespace and applies
+`Gnosis.Stream.copyWith Streams.Writer.drain`. It must prove each
+remaining claim separately. [checkCaller](../verifier/Verifier/WriterClient.lean)
+checks the actual open caller against the supported loop and cleanup
+shape. It admits an unresolved writer only as a conditional obligation.
+The client can have multiple bindings. Only one imported service is
+supported. The writer itself is closed and cannot import the caller.
+
+[Linking](../language/Language/Linking.lean) fills the call with the
+certified body and installs it under the same qualified name.
+[Resolution](../language/Language/Resolution.lean) proves that all
+invocations in a closed typed program agree with the function table.
+[StreamControl](../verifier/Verifier/StreamControl.lean) evaluates the
+arguments in order, saves the caller, executes the callee in a
+fresh frame and restores the caller with just the result bound.
+The resource and control proofs share the reply suffix.
+
+[Linked.replacement](../verifier/Verifier/WriterLink.lean) reuses the
+checked caller in memory. It recovers every exported contract, the
+nonvacuity witnesses, `Copied` and `Boundary` for both providers.
+`Linked.replay` proves equality of the linked programs for the same
+submitted texts. The [tests](../verifier/Tests/Imports.lean) compare
+replacement with fresh full verification and emission.
+
+### Separate builds
+
+From the Gnosis root, after `make linux-tools`, try the following.
+
+```sh
+wf=$PWD/.lake/build/bin/gnosis-workflow
+lib=$PWD/libraries/streams
+out=$PWD/build/example
+mkdir -p "$out"
+cd tests/integration/stream-client
+set -- "$lib/Writer.spec" "$lib/Writer.bind"
+"$wf" --interface Copy.spec Copy.bind --writer "$@" > "$out/candidate.json"
+"$wf" --check-caller Copy.impl Copy.spec Copy.bind Copy.proof --writer "$@"
+"$wf" --check-writer "$lib/Writer.impl" "$@" "$lib/Writer.proof"
+"$wf" --emit-caller Copy.impl "$@" "$out/client.ll"
+"$wf" --emit-writer "$lib/Writer.impl" "$@" "$out/writer.ll"
+"$wf" --check-link Copy.impl Copy.spec Copy.bind Copy.proof \
+  "$out/client.ll" "$out/writer.ll" \
+  --writer "$lib/Writer.impl" "$@" "$lib/Writer.proof"
+```
+
+For a combined module use `--build` with the caller's four paths and
+one output path, followed by the same four writer paths after
+`--writer`. Use `--prove` without the output for proof replay. For
+finite test schedules, append the same writer option to
+`--replay-streams IMPL INPUTS REPLIES`. Pass any `--against` and
+`--import` options after the writer arguments for the proof commands.
+The combined snapshot includes both reviewed interfaces and the
+ordered caller dependencies. Keep a separately reviewed copy for
+`--against`. Generating a candidate grants no approval.
+
+Each emit command type-checks its own source and reads the two writer
+interface files. Neither takes a proof. The
+[Makefile](../tests/integration/stream-client/Makefile) builds separate
+objects. Its `check` target verifies both proofs, closes the import and
+compares both IR files with fresh emission on every invocation.
+[Compiler.separate](../compiler/Compiler/Modules.lean) checks that the
+function definitions combine exactly, apart from the shared module
+preamble and caller's import declaration. A changed proof can be checked
+without rebuilding the code. An object file supplied independently of
+the checked IR remains unverified.
+
+[Dispatch.execution](../compiler/Compiler/Dispatch.lean) covers all
+programs passing the closed type checker. Its interpreter erases the
+callee body and formal names at each call and obtains both from the
+function table. Expressions, local values and primitive services still
+use the source model. This first pass has no LLVM memory or control-flow
+semantics. In particular it cannot rule out undefined behavior in LLVM.
+
+## Structured target
+
+[Lowering.execution](../verifier/Verifier/MachineAgreement.lean) applies to
+any closed type-checked program with a supported stream entry. If the
+source returns with the supplied calls consumed and the rest of the
+state initial, the target follows that exact list of symbols, argument
+words and replies and returns the encoded result at the same budget.
+This direction assumes successful interpreter evaluation. Returning an
+error status is a successful evaluation.
+
+[Machine](../compiler/Compiler/Machine.lean) resolves internal calls by
+symbol. Each call receives a fresh frame. The first formal of a
+two-argument function is at slot 1, the second at slot 0. A new local
+uses the next free index. A store changes one slot. After leaving a
+scope only the live prefix of the frame must agree. [Words](../compiler/Compiler/Words.lean)
+gives the selected instructions bit-vector semantics, including signed
+extension, unsigned comparison and modular arithmetic. Conditionals
+and loops use structured branches. External requests reveal the symbol
+and argument words before receiving an answer.
+
+[Emitted.targetGuarantee and Emission.targetGuarantee](../verifier/Verifier/MachineGuarantee.lean)
+cover ordinary and linked `--build`. [Units.targetGuarantee](../verifier/Verifier/StreamUnits.lean)
+covers `--check-link`. For every admitted finite session within bounds,
+the machine returns the specified status for all sufficiently large
+budgets. At any smaller budget it can only follow the same path or
+time out along it. For any permitted next event the machine requests
+its symbol and arguments after the preceding prefix. The proof uses
+a permitted completion as a witness. The execution consumes only the
+replies already supplied. No fairness or eventual reply is assumed.
+
+The build compares [rendering from numeric slots](../compiler/Compiler/Render.lean)
+with the compiler's actual LLVM text. For separate files this compares
+the combined definitions after checking the wrappers. The printers
+share scalar operations, branch layout and function formatting. A defect
+in shared code could affect both. Slot indices identify live logical
+locations, not LLVM temporary names or addresses. Target service replies
+come from the admitted schedule. Conformance of actual service replies,
+memory accesses, LLVM block execution, absence of undefined behavior,
+ABI correctness, native linking and delivery remain outside the result.
 
 ## Where the derivations are
 
@@ -480,17 +1131,16 @@ state labelings.
 [refinement proof](../verifier/Verifier/StreamRefinement.lean) allows
 regrouping sequences. An effect followed by a body has the same script
 as discarding the expression and then running the body. The operands,
-local names and operations still
-have to match. A different algorithm needs its own proof.
+local names and operations still have to match after the selected
+[loop proof](#generated-obligations).
 
-Lean selects the typed entry, validates the tables and local facts,
-and interprets the induction premises. For every admitted instance
-it constructs a joint R proof and recovers the paths and observations
-from that proof. The tables may differ across instances. The outer
-quantification over sessions and tables, the interpreter comparison
-and the proof for all returning fuel values remain in Lean. A single
-uniform R proof for arbitrary sessions and automatic generation of
-loop obligations remain open.
+The [universal R theorem](#universal-entry-theorem) binds the session
+and derives all three paths and the observation invariant. Lean selects
+the typed entry, checks the local premises and connects this result to
+the submitted implementation. Each admitted instance carries equivalent
+joint R proofs with and without path tables. The interpreter comparison,
+the proof for all returning fuel values and the quantification over
+source submissions remain in Lean.
 
 The abstract protocol permits nonnegative acquired descriptor numbers.
 The Linux launcher moves opened files above the standard descriptors.

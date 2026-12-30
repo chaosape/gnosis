@@ -314,6 +314,9 @@ def EvalResult.leaveScope : EvalResult -> EvalResult
   | .continued env => .continued { locals := env.locals.tail }
   | .returned value => .returned value
 
+def Target.frame (t : Target) (a b : Value) : EvalEnv :=
+  .mk [(t.first, a), (t.second, b)]
+
 def evalStmt (script : Script) (program : Program) (resultType : Ty)
     (env : EvalEnv) :
     Nat -> Stmt -> Eval EvalResult
@@ -370,6 +373,16 @@ def evalStmt (script : Script) (program : Program) (resultType : Ty)
           match result with
           | .returned value => pure (.returned value)
           | .continued updated => evalStmt script program resultType updated fuel second
+      | .invoke t a b x callee next => do
+          let left <- evalExpr script program env fuel a
+          let right <- evalExpr script program env fuel b
+          let result <- evalStmt script program .i32 (t.frame left right) fuel callee
+          match result with
+          | .continued _ => failEval s!"function {t.name} fell through"
+          | .returned v =>
+              let r <- evalStmt script program resultType (env.bind x v) fuel next
+              pure r.leaveScope
+      | .unresolved => failEval "unresolved import"
 
 def finishState (state : RuntimeState) (outcome : Outcome) : RunResult :=
   { outcome := outcome

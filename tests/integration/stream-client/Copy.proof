@@ -1,0 +1,35 @@
+namespace Example
+import Gnosis.Stream
+import Streams.Writer
+
+proof copy
+  lemma kept : accounted io by induction io
+    case empty =>
+      pair (rewrite [nilAppend]) (intro running refl)
+    case blocked =>
+      pair (rewrite [nilAppend])
+        (intro running (absurd (mp running (intro f f))))
+    case emit =>
+      pair (rewrite [assoc, first ih]) (second ih)
+    case fault =>
+      ih
+    case join =>
+      (* The previous input could only finish with an empty suffix. *)
+      pair
+        (rewrite [assoc, first later, rewriteIn (first prior)
+          [mp (second prior) running, appendNil]])
+        (second later)
+  end
+
+  show status by apply Gnosis.Stream.copyWith Streams.Writer.drain
+  show cleanup by apply Gnosis.Stream.descriptors
+  show buffers by apply Gnosis.Stream.memorySteps
+    split
+      tensorR [] (action) (collect G)
+      tensorR [] (action) (collect H)
+    end
+  show balance by first kept
+  show drained by
+    intro running
+      symm (rewrite [reverse balance, mp (second kept) running, appendNil])
+end

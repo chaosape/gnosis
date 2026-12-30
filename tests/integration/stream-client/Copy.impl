@@ -1,0 +1,51 @@
+namespace Example
+import Gnosis.Stream
+import Streams.Writer
+
+fun gnosis_main (count : i32) : i32 =
+  let
+    val capacity : i64 = 8
+    val buffer = bufferNew capacity
+    val index = ref 0
+    val left = ref count
+    val status = ref 0
+  in
+    if buffer < 0 then (reportError 0; 1)
+    else (
+      (* Index zero selects inherited stdin. File arguments start at one. *)
+      if count = 0 then left := 1 else index := 1;
+      while !left > 0 do
+        let
+          val input = ref 0
+          val reading = ref true
+        in
+          if !index > 0 then input := openInputArg (!index) else ();
+          if !input < 0 then (reportError (!index); status := 1)
+          else (
+            while !reading do
+              let
+                val n = streamRead (!input) buffer capacity
+              in
+                if n < 0 then (reportError (!index); status := 1) else ();
+                reading := n > 0;
+                if !reading then
+                  let
+                    val rc = Streams.Writer.send buffer n
+                  in
+                    if rc = 0 then ()
+                    else (status := 1; reading := false; left := 1)
+                  end
+                else ()
+              end;
+            if !index > 0 then (
+              if streamClose (!input) < 0 then (reportError (!index); status := 1)
+              else ()
+            ) else ()
+          );
+          index := !index + 1;
+          left := !left - 1
+        end;
+      bufferFree buffer;
+      !status
+    )
+  end

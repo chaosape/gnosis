@@ -8,14 +8,16 @@ does not close a theorem. At each checkpoint record the exact command,
 result, proof boundary and first unfinished item in HANDOFF.md.
 
 The reference program is [cat](stream-copy.md) in the sibling
-`gnosis-linux-utilities` repository. The first deliverable is a proof
-for a different implementation of the same contract without changing
-the verifier. The embedding covers all 37 SL rules. Use the existing
+`gnosis-linux-utilities` repository. Two different write algorithms
+now satisfy its unchanged contract. The [imported writer](stream-copy.md#imported-writer)
+and caller are also checked together. Start the compiler work at
+[G5](#g5-generate-the-executable-from-the-checked-input).
+The embedding covers all 37 SL rules. Use the existing
 proof and source guarantee as regression tests.
 
 ### Session order
 
-Read G0, then work on [G4](#g4-build-the-first-program-and-its-proof).
+Read G0 and [G4](#g4-build-the-first-program-and-its-proof), then work on G5.
 G1 and G2 document the foundation. G3 tracks independently checkable
 proof files and the prover. G5 connects the verified source to native
 execution. The [roadmap](roadmap.md) specifies the dependency order.
@@ -200,7 +202,7 @@ verified program. Read `Copied` to see what the source theorem covers.
    `Emitted.entryAgreement` applies to the actual bound program.
    Retain rejection tests for forged rows, swapped calls and disconnected
    states. The primitive evidence and table validity are checked in Lean.
-3. **Joint instances checked. Uniform entry theorem next.**
+3. **Joint instances, uniform resources and control checked.**
    - [SessionLogic](../verifier/Verifier/SessionLogic.lean) defines
      Drain, Reads, Input, Inputs and Session in one R block. Its closed
      induction theorem works for every unary R formula. The
@@ -218,28 +220,78 @@ verified program. Read `Copied` to see what the source theorem covers.
      theorems `VerifiedContract.joint_iff` and `Emitted.combinedAgreement`,
      including the original count before i32 conversion. Keep the
      [dependency audit](../verifier/Tests/Axioms.lean) on the tables.
-   - Next identify which local facts must hold for every input. Define
-     typed relations for individual instruction and resource steps.
-     Prove their agreement with the current validated rows in both
-     directions. A local relation must never assume a path, admission
-     of the session or the desired observation.
-   - Derive R rules for extending a path by one justified leaf and
-     joining paths at the same state, including exact call suffixes.
-     Start with a single write and the subsequent write loop. Extend
-     to reads, ordered inputs, allocation, cleanup and the exit status.
-     Apply `Protocol.inductionProof` to the resulting invariant for an
-     arbitrary index. Do not fix a finite table and silently exclude
-     sessions requiring other rows. Show how the resulting theorem
-     recovers every checked instance. Keep the interpreter comparison,
-     `Copied.allReturns` and the successful and failed witnesses.
-4. **Generate obligations.** Generate branch and loop goals from the
-   typed source with explicit invariants. Recheck proof evidence for
-   each goal. Reject a skipped close, a stale write and an incorrect
-   offset. Support a distinct copy algorithm with no verifier changes.
-5. **Cover the environment.** Relate admissible external calls to
-   sessions. Prove safety for all finite prefixes. Prove conditional
-   progress independently, recording the required assumptions on input
-   and blocking calls. Distinguish acceptance by stdout from delivery.
+   - [UniformAgreement](../verifier/Verifier/UniformAgreement.lean) and
+     [UniformCopy](../verifier/Verifier/UniformCopy.lean) remove path
+     tables from the new statement. Preserve row and whole-path
+     equivalence, arbitrary term reflection, protocol conservativity
+     and the comparisons with the original combined judgment.
+   - [ResourcePlan.entryProof](../verifier/Verifier/ResourceInduction.lean)
+     uses R induction to compose the five local plans. The same proof
+     works for [memory and write windows](../verifier/Verifier/ResourceModel.lean)
+     and [descriptors](../verifier/Verifier/DescriptorModel.lean). Each
+     model discharges the plans on arbitrary edges without using
+     session admission. Preserve the shared proof and dependency audit.
+   - [WriteInduction](../verifier/Verifier/WriteInduction.lean)
+     checks write-loop iteration. Its [model](../verifier/Verifier/WriteModel.lean)
+     verifies individual passes for arbitrary frames. The checker
+     stores the actual control match and derives the path from it.
+   - [ReadComposition](../verifier/Verifier/ReadComposition.lean)
+     proves the read-body composition. `composeProof` handles the
+     nested write loop. `skipProof` covers EOF and read errors.
+     `WriteInduction.grouping` and `separated` keep the staged
+     control and label assignment aligned with the actual read body.
+   - [ControlPlan](../verifier/Verifier/ControlPlan.lean) and
+     [ControlInduction](../verifier/Verifier/ControlInduction.lean)
+     now handle the whole body in R. Read `Control.plans` for the
+     concrete routes and `Control.laws` for the checked local cases.
+     `Protocol.Admitted.bodyByCases` retains the earlier proof for
+     comparison. Keep it out of the universal derivation.
+   - [SessionEntry.proof](../verifier/Verifier/SessionEntry.lean)
+     binds the session once. [SessionEntry.buffered](../verifier/Verifier/BufferedEntry.lean)
+     projects control, resource and descriptor paths and accounting
+     in one model. Keep the dependency audit, interpreter comparison,
+     `Copied.allReturns` and the success and failure witnesses.
+4. **Generate obligations.** [Obligations](../verifier/Verifier/Obligations.lean)
+   generates branch, join and loop goals from typed scripts. A loop
+   invariant relates the entry to the proposed exit at a natural rank.
+   `conditions.exact` covers supported stream entries and
+   `conditions.copy_iff` covers the whole copy guarantee. These are
+   Lean interfaces. [LoopPeeling](../verifier/Verifier/LoopPeeling.lean)
+   is the first executable proof rule using the generated goals.
+   - [LoopAnnotations](../verifier/Verifier/LoopAnnotations.lean)
+     assigns each loop an address. `check` validates table coverage
+     and uniqueness. `annotated.copy_iff` permits a finite table of
+     arbitrary Lean predicates.
+   - [Write certificates](stream-copy.md#write-loop-certificates)
+     check an i64 invariant, call arguments and both write outcomes.
+     Preserve `Proof.laws`, `Guards.certify`, `conditions.combine` and
+     the rejected pairs where the implementation and proof contain
+     the same mistake. The read, file and cleanup proofs are still
+     fixed. Extend the syntax for other sites as needed.
+5. **Environment checked for sequential streams.**
+   [Environment.exact](../verifier/Verifier/EnvironmentCoverage.lean)
+   covers both directions at terminal states. Preserve
+   [Boundary](../verifier/Verifier/EnvironmentGuarantee.lean),
+   `Run.memory`, `Run.balance`, `ReplyPrefix.truncate` and
+   `Run.finishes`. Finite input and responsive calls are required for
+   termination. Keep acceptance distinct from external delivery.
+6. **One imported writer checked.** Start with
+   [Units.dispatch](../verifier/Verifier/StreamUnits.lean) and the
+   [writer example](stream-copy.md#imported-writer). Preserve the
+   following results when changing the representation.
+   - `Provider.correct` interprets the actual parsed contract. The
+     domain is the R drain judgment and a readable slice at handle 1.
+     Keep the byte suffix, unused calls and both SL derivations.
+   - `Entry.copy` and `Entry.boundary` use the abstract writer service.
+     `checkCaller` has no writer source or evidence. Preserve the
+     dependency checks in `verifier/Tests/Axioms.lean`.
+   - `Linked.replacement` and `Linked.replay` allow in-memory reuse.
+     Recheck both implementations and reject stale evidence with
+     `verifier/Tests/Imports.lean`. Keep the existing inline path.
+   - `sh tests/integration/imported-writer.sh` builds the client before
+     the provider source is available. It reuses one object, reruns both
+     proofs and detects stale LLVM or changed reviewed inputs. Run it
+     after `make linux-tools`. Persistent proof reuse remains open.
 
 ### Four files for the first end-to-end test
 
@@ -252,8 +304,24 @@ tests too. Keep schedule replay separate from universal proofs.
 
 1. Retain `Emitted.sourceGuarantee`. A successful build identifies the
    verified AST, its bound entry, the source contract and the emitted IR.
-2. Define the executable LLVM subset, ABI, layouts and observations.
-   Record any undefined behavior and prove the lowering avoids it.
+2. Start with [Dispatch.execution](../compiler/Compiler/Dispatch.lean).
+   It preserves every interpreter outcome and runtime state at the first
+   pass from embedded calls to symbol lookup. The actual emitter gives
+   the same definition texts for either table. Continue in this order.
+   - **Checked for finite sessions.** [MachineGuarantee](../verifier/Verifier/MachineGuarantee.lean)
+     gives exact word requests and status. At any smaller budget, only
+     truncation is possible. Byte effects still use the session model.
+     No progress guarantee for an unresponsive environment follows.
+   - **Checked for structured execution.** [MachineAgreement](../verifier/Verifier/MachineAgreement.lean)
+     handles argument order, scalar operations, numeric locals, branches,
+     loops and fresh frames. Keep the nested calls in [Imports](../verifier/Tests/Imports.lean)
+     and the printer and evaluator dependency audit.
+   - **Next.** Specify blocks, labels, temporary definitions and branch
+     targets. Start with the straight-line scalar instructions selected
+     by [Words](../compiler/Compiler/Words.lean), then connect temporary
+     operands to slots and prove branch layout. Cover entry allocation,
+     uninitialized loads, invalid pointers and undefined behavior.
+     Textual definition equality alone cannot close this step.
 3. Prove simulation of the actual expression, control and call lowering.
    Preserve signed widths, wrapping arithmetic, errors and cleanup.
 4. Prove refinement of each runtime service or list its conformance as

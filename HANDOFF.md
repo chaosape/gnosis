@@ -13,7 +13,7 @@ binder proofs in `Indexed.Binders` are internal R theorems.
 `Sequents.checkR_iff` covers R proof tokens alone given a typed
 sequent and a legal selection of signature declarations.
 
-For `cat`, start with [Emitted.sourceGuarantee](verifier/Verifier/StreamGuarantee.lean)
+For `cat`, start with [Emitted.environmentGuarantee](verifier/Verifier/EnvironmentGuarantee.lean)
 and [the proof boundary](docs/stream-copy.md#proof-boundary). The utility
 imports the reviewed [stream history](libraries/streams/History.spec).
 Build with `make linux-tools`, then `make check` in the sibling
@@ -43,19 +43,71 @@ is checked in higher-order R. Read `Protocol.inductionProof`,
 `Protocol.ground_iff`, then `Emitted.sourceGuaranteeR`. Each instance
 now carries a [joint R proof](docs/stream-copy.md#joint-entry-proof-in-r).
 Read `Joint.copyGoal`, `Joint.combined_iff` and `Emitted.combinedAgreement`.
-R binds the path witnesses. Lean still validates finite local tables
-per input. Next make the evidence interface uniform and derive the
-entry theorem for arbitrary sessions inside R. Preserve the audit
-that prevents table rows from assuming a whole path.
-The current entry proof is specialized to buffered copy up to sequence
-association. A different algorithm under the same four-file interface
-must eventually work with the same verifier. Coverage for the external
-environment and native refinement remain open.
+[Uniform paths](docs/stream-copy.md#uniform-paths-and-induction) give
+the same guarantee without choosing path tables. Read
+`UniformCopy.combined_iff` and `Emitted.uniformAgreement`.
+[SessionEntry.proof](verifier/Verifier/SessionEntry.lean) now binds the
+session inside R. It connects the entire control path to memory,
+descriptors and byte accounting. Lean checks local premises and the
+link to the typed source. Read `SessionEntry.buffered` and preserve
+the dependency audit in `verifier/Tests/Axioms.lean`.
+
+[Write loop certificates](docs/stream-copy.md#write-loop-certificates)
+check both recomputing the pending length and deriving the offset.
+Read `WriteCertificate.Proof.laws` and `Guards.certify`. Outer loop
+structure still comes from the library. The [prefix proof](docs/stream-copy.md#finite-prefixes-and-progress)
+covers the sequential environment. A completed run is exactly a session.
+Termination requires bounded input and responsive calls.
+
+[Reviewed interfaces](docs/stream-copy.md#reviewed-interfaces) preserve
+all exported stream contracts across fully checked replacements.
+[Writer.Link.boundary](verifier/Verifier/WriterCaller.lean) checks the
+inline client with an abstract borrowing writer. The standalone
+[provider](verifier/Verifier/WriterModule.lean) and
+[call site](verifier/Verifier/WriterCall.lean) are checked separately.
+Handle 1 and the read loop's frame layout are specific to this model.
+See the [tests](verifier/Tests/Streams.lean) for both ML implementations.
+[Writer.relink](verifier/Verifier/WriterReuse.lean) reuses the checked
+client proof in memory for a replacement inline writer. The tests check
+all three bindings and reject changed cleanup and mismatched writers.
+
+G4 step 6 now covers [one imported service](docs/stream-copy.md#imported-writer).
+Start with [Units.dispatch](verifier/Verifier/StreamUnits.lean).
+The writer has [four files](libraries/streams/Writer.spec).
+`Provider.correct` proves the parsed contract. `Linked.replacement`
+checks every export after changing the provider, and `Linked.replay`
+agrees with fresh checking. The CLI reruns both proofs. The separate
+[Makefile test](tests/integration/imported-writer.sh) keeps the caller
+object unchanged and checks both IR files. The sibling utility defaults
+to the inline implementation.
+
+Next follow [G5](docs/deepseek-plan.md#g5-generate-the-executable-from-the-checked-input).
+[Dispatch.execution](compiler/Compiler/Dispatch.lean) covers the first
+pass from embedded bodies to symbol lookup for every closed typed program.
+[TargetContract](verifier/Verifier/MachineGuarantee.lean) now covers exact
+requests and exit status for the word and slot target. The checked build
+compares the printed LLVM definitions. Next prove the lowering to blocks,
+temporaries and concrete storage. LLVM behavior, native object identity,
+Linux runtime refinement and persistent proof reuse remain open.
+
+For application proofs use [Gnosis](docs/stream-copy.md#which-proofs-belong-in-gnosis).
+The two-module [Copy.proof](tests/integration/stream-client/Copy.proof)
+supplies byte accounting and drainage without an application-specific
+Lean proof. General user-supplied loop and call derivations still need
+a bridge from the four-file syntax to R and embedded SL.
 
 ```sh
 make check
 make -C ../gnosis-linux-utilities check
 ```
+
+Both checks passed, including the caller and provider dependency audit.
+A separate build directory also passed `lake build` and
+`lake build GnosisVerifier gnosis-workflow`. The new principal proofs
+use only the allowed subset of `propext`, `Classical.choice` and
+`Quot.sound`. Both imported writers passed all 14 recorded schedules,
+native utility cases and fault tests with a temporary version of the
+caller using the original utility spec and binding. Native testing does not establish trace refinement.
 
 ### Logical API checkpoint
 

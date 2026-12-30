@@ -3,7 +3,7 @@ import Verifier.CopyReads
 namespace Gnosis.Verifier.Stream.Copy
 open Gnosis.Language
 
-variable {p : Program} {z : Frame} {fd : Int32} {b : Bool}
+variable {p : Program} {block : Stmt} {z : Frame} {fd : Int32} {b : Bool}
   {cs tail : Calls} {r : Result} {cap i : Nat}
 
 theorem pos32 {n : Nat} (lo : 0 < n) (hi : n < 2^31) : 0 < Int32.ofNat n := by
@@ -39,22 +39,29 @@ theorem closeTest {code : Int32} :
       (closeFile fd code :: tail) (.bool (decide (code < 0))) tail := by
   exact .lt32 (y := code) (.call (.cons (.var rfl) .nil) rfl) rfl
 
-theorem handleReading {mid : Calls} {out : Frame} (bound : z.cap < 2^63)
+theorem handleReadingUsing (client : Reader p block) {mid : Calls} {out : Frame} (bound : z.cap < 2^63)
     (valid : 0 <= fd) (reads : Protocol.Reading z.cap (Int32.ofNat z.i) fd cs mid r)
     (done : Runs p finish ((z.update r).reading fd false) mid
       (.continued (out.reading fd false)) tail) :
-    Runs p handleInput (z.reading fd true) cs (.continued (out.reading fd false)) tail := by
+    Runs p (handleUsing block) (z.reading fd true) cs (.continued (out.reading fd false)) tail := by
   apply Runs.branch (b := false) (more := cs)
   case he =>
     exact .lt32 (y := fd) (.var rfl) (decide_eq_false (by
       rw [Int32.le_iff_toInt_le] at valid; rw [Int32.lt_iff_toInt_lt]; omega))
-  exact Runs.seq (reads.iterates rfl rfl bound).runs done
+  exact Runs.seq (client (z := z) reads bound).runs done
 
-theorem Protocol.Single.runs (h : Protocol.Single cap i cs tail r) (hc : z.cap = cap) (hi : z.i = i)
+theorem handleReading {mid : Calls} {out : Frame} (bound : z.cap < 2^63)
+    (valid : 0 <= fd) (reads : Protocol.Reading z.cap (Int32.ofNat z.i) fd cs mid r)
+    (done : Runs p finish ((z.update r).reading fd false) mid
+      (.continued (out.reading fd false)) tail) :
+    Runs p handleInput (z.reading fd true) cs (.continued (out.reading fd false)) tail :=
+  handleReadingUsing referenceRead.reader bound valid reads done
+
+theorem Protocol.Single.runsUsing (client : Reader p block) (h : Protocol.Single cap i cs tail r) (hc : z.cap = cap) (hi : z.i = i)
     (bound : cap < 2^63) (indexBound : i < 2^31) :
     exists fd active mid,
       Runs p acquire (z.reading 0 true) cs (.continued (z.reading fd true)) mid /\
-      Runs p handleInput (z.reading fd true) mid
+      Runs p (handleUsing block) (z.reading fd true) mid
         (.continued ((z.update r).reading fd active)) tail := by
   subst cap
   induction h using Protocol.inputCases with
@@ -66,7 +73,7 @@ theorem Protocol.Single.runs (h : Protocol.Single cap i cs tail r) (hc : z.cap =
         exact .gt32 (y := Int32.ofNat z.i) (.var rfl) (by rw [hi]; rfl)
       apply Runs.discard (v := .unit)
       exact .unit
-    apply handleReading bound (by decide) (by rw [hi]; exact reads)
+    apply handleReadingUsing client bound (by decide) (by rw [hi]; exact reads)
     apply Runs.branch (b := false) (more := tail)
     case he => apply pathTest; simp [Frame.update, hi]
     apply Runs.discard (v := .unit)
@@ -82,7 +89,7 @@ theorem Protocol.Single.runs (h : Protocol.Single cap i cs tail r) (hc : z.cap =
     subst i
     have hp := pos32 pos indexBound
     refine .intro fd (.intro false (.intro cs (.intro (openPath hp) ?_)))
-    apply handleReading bound valid reads
+    apply handleReadingUsing client bound valid reads
     apply Runs.branch (pathTest (z := z.update r) (decide_eq_true hp))
     apply Runs.branch (b := false) (more := tail)
     case he => exact closeTest
@@ -92,20 +99,28 @@ theorem Protocol.Single.runs (h : Protocol.Single cap i cs tail r) (hc : z.cap =
     subst i
     have hp := pos32 pos indexBound
     refine .intro fd (.intro false (.intro cs (.intro (openPath hp) ?_)))
-    apply handleReading bound valid reads
+    apply handleReadingUsing client bound valid reads
     apply Runs.branch (pathTest (z := z.update r) (decide_eq_true hp))
     apply Runs.branch (b := true) (more := report (Int32.ofNat z.i) :: tail)
     case he => exact closeTest
     simp only [Frame.update, Result.fault, Bool.or_true]
     exact reportInput (z := z.update r)
 
+theorem Protocol.Single.runs (h : Protocol.Single cap i cs tail r) (hc : z.cap = cap) (hi : z.i = i)
+    (bound : cap < 2^63) (indexBound : i < 2^31) :
+    exists fd active mid,
+      Runs p acquire (z.reading 0 true) cs (.continued (z.reading fd true)) mid /\
+      Runs p handleInput (z.reading fd true) mid
+        (.continued ((z.update r).reading fd active)) tail :=
+  Protocol.Single.runsUsing referenceRead.reader h hc hi bound indexBound
+
 def Frame.advance (z : Frame) : Frame :=
   {z with i := z.i+1, left := z.left-1}
 
-theorem Protocol.Single.body (h : Protocol.Single cap i cs tail r) (hc : z.cap = cap) (hi : z.i = i)
+theorem Protocol.Single.bodyUsing (client : Reader p block) (h : Protocol.Single cap i cs tail r) (hc : z.cap = cap) (hi : z.i = i)
     (bound : cap < 2^63) (indexBound : i < 2^31) (left : 0 < z.left) :
-    Runs p filesBody z.env cs (.continued (z.update r).advance.env) tail := by
-  let .intro fd (.intro b (.intro mid (.intro start run))) := h.runs (p := p) hc hi bound indexBound
+    Runs p (filesUsing block) z.env cs (.continued (z.update r).advance.env) tail := by
+  let .intro fd (.intro b (.intro mid (.intro start run))) := Protocol.Single.runsUsing client h hc hi bound indexBound
   let y := z.update r
   have active : 1 <= y.left := by
     simp only [y, Frame.update]
@@ -128,13 +143,18 @@ theorem Protocol.Single.body (h : Protocol.Single cap i cs tail r) (hc : z.cap =
   rw [Int32.ofNat_sub _ _ active]
   exact .sub32 (.var rfl) .i32
 
+theorem Protocol.Single.body (h : Protocol.Single cap i cs tail r) (hc : z.cap = cap) (hi : z.i = i)
+    (bound : cap < 2^63) (indexBound : i < 2^31) (left : 0 < z.left) :
+    Runs p filesBody z.env cs (.continued (z.update r).advance.env) tail :=
+  Protocol.Single.bodyUsing referenceRead.reader h hc hi bound indexBound left
+
 theorem fileTest {count n : Nat} {bad : Bool} (h : decide (0 < Int32.ofNat n) = b) :
     Calculates fileCond (Frame.mk cap count i n bad).env cs (.bool b) cs := by
   exact .gt32 (y := Int32.ofNat n) (.var rfl) h
 
-theorem Protocol.Sequence.iterates {n : Nat} (h : Protocol.Sequence cap i n cs tail r)
+theorem Protocol.Sequence.iteratesUsing (client : Reader p block) {n : Nat} (h : Protocol.Sequence cap i n cs tail r)
     (bound : cap < 2^63) (indices : i+n < 2^31) (count : Nat) (bad : Bool) :
-    exists j, Iterates p fileCond filesBody (Frame.mk cap count i n bad).env cs
+    exists j, Iterates p fileCond (filesUsing block) (Frame.mk cap count i n bad).env cs
       (Frame.mk cap count j 0 (bad || r.failed)).env tail := by
   induction h using Protocol.inputsInduction generalizing bad with
   | done i tail =>
@@ -142,18 +162,24 @@ theorem Protocol.Sequence.iterates {n : Nat} (h : Protocol.Sequence cap i n cs t
     exact .intro i (Iterates.done (fileTest rfl))
   | @stop i n cs tail a input stop =>
     refine .intro (i+1) (Iterates.step (fileTest (decide_eq_true
-      (pos32 (Nat.succ_pos n) (by omega)))) (input.body rfl rfl bound (by omega)
+      (pos32 (Nat.succ_pos n) (by omega)))) (Protocol.Single.bodyUsing client input rfl rfl bound (by omega)
         (Nat.succ_pos n)) ?_)
     simp only [Frame.advance, Frame.update, stop, ite_true]
     exact Iterates.done (fileTest rfl)
   | @next i n cs mid tail a b input keep _ ih =>
     let .intro j remaining := ih (by omega) (bad || a.failed)
     refine .intro j (Iterates.step (fileTest (decide_eq_true
-      (pos32 (Nat.succ_pos n) (by omega)))) (input.body rfl rfl bound (by omega)
+      (pos32 (Nat.succ_pos n) (by omega)))) (Protocol.Single.bodyUsing client input rfl rfl bound (by omega)
         (Nat.succ_pos n)) ?_)
     simp only [Frame.advance, Frame.update, keep, Bool.false_eq_true, ite_false,
       Result.thenDo, <- Bool.or_assoc]
     exact remaining
+
+theorem Protocol.Sequence.iterates {n : Nat} (h : Protocol.Sequence cap i n cs tail r)
+    (bound : cap < 2^63) (indices : i+n < 2^31) (count : Nat) (bad : Bool) :
+    exists j, Iterates p fileCond filesBody (Frame.mk cap count i n bad).env cs
+      (Frame.mk cap count j 0 (bad || r.failed)).env tail :=
+  Protocol.Sequence.iteratesUsing referenceRead.reader h bound indices count bad
 
 theorem handle {mid : Calls} {out : Frame} (bound : z.cap < 2^63)
     (valid : 0 <= fd) (reads : Reads z.cap (Int32.ofNat z.i) fd cs mid r)

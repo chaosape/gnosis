@@ -48,6 +48,21 @@ theorem runBind {A B : Type} (a : Eval A) (b : A -> Eval B) (st : RuntimeState) 
 theorem runPure {A : Type} (a : A) (st : RuntimeState) :
     (pure a : Eval A).run st = (.ok a, st) := rfl
 
+theorem Evaluates.invoke {fn : Target} {a b : Expr} {left right val : Value} {c1 c2 c3 : Calls}
+    (ha : Eventually p a env cs left c1) (hb : Eventually p b env c1 right c2)
+    (call : Evaluates p s (fn.frame left right) c2 (.returned val) c3)
+    (next : Evaluates p t (env.bind x val) c3 r rest) :
+    Evaluates p (.invoke fn a b x s t) env cs r.leaveScope rest := by
+  let .intro i hi := ha
+  let .intro j hj := hb
+  let .intro k hk := call
+  let .intro l hl := next
+  refine .intro (i+j+k+l+1) ?_
+  rintro (_|f) hf
+  case zero => omega
+  simp only [evalStmt.eq_11, runBind, hi f (by omega), hj f (by omega), hk f (by omega),
+    hl f (by omega), runPure]
+
 theorem Evaluates.seq (first : Evaluates p s env cs (.continued mid) more)
     (second : Evaluates p t mid more r rest) : Evaluates p (.seq s t) env cs r rest := by
   let .intro m h := first

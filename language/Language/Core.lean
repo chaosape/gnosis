@@ -112,6 +112,17 @@ inductive Expr where
   | stream (op : StreamOp) (args : List Expr)
   deriving Repr
 
+/-- Static imports currently use i64 -> i64 -> i32. The parameter
+names determine the provider's fresh environment. -/
+structure Target where
+  name : String
+  first : String
+  second : String
+  deriving DecidableEq, Repr
+
+def Target.params (t : Target) : List (Prod String Ty) :=
+  [(t.first, .i64), (t.second, .i64)]
+
 inductive Stmt where
   | bind (name : String) (value : Expr) (body : Stmt)
   | local (name : String) (ty : Ty) (initial : Expr) (body : Stmt)
@@ -122,6 +133,8 @@ inductive Stmt where
   | ite (condition : Expr) (thenBranch elseBranch : Stmt)
   | whileDo (condition : Expr) (body after : Stmt)
   | seq (first second : Stmt)
+  | invoke (t : Target) (a b : Expr) (x : String) (callee next : Stmt)
+  | unresolved
   deriving Repr
 
 structure Function where
@@ -137,6 +150,42 @@ structure Program where
   moduleName : String := ""
   deriving Repr
 
+mutual
+private def exprEq (x y : Expr) : Decidable (x = y) := by
+  cases x <;> cases y <;> try exact .isFalse (by intro eq; contradiction)
+  all_goals try exact .isTrue rfl
+  all_goals simp only [Expr.unary.injEq, Expr.binary.injEq, Expr.builtin.injEq,
+    Expr.stream.injEq, Expr.var.injEq, Expr.i32Lit.injEq, Expr.i64Lit.injEq,
+    Expr.u32Lit.injEq, Expr.boolLit.injEq]
+  all_goals try infer_instance
+  case unary.unary =>
+    rename_i _ a _ b
+    letI := exprEq a b
+    infer_instance
+  case binary.binary =>
+    rename_i _ a b _ c d
+    letI := exprEq a c
+    letI := exprEq b d
+    infer_instance
+  all_goals
+    rename_i _ xs _ ys
+    letI := exprsEq xs ys
+    infer_instance
+private def exprsEq : (xs ys : List Expr) -> Decidable (xs = ys)
+  | [], [] => .isTrue rfl
+  | [], _ :: _ | _ :: _, [] => .isFalse (by intro eq; contradiction)
+  | x :: xs, y :: ys => by
+    letI := exprEq x y
+    letI := exprsEq xs ys
+    simp only [List.cons.injEq]
+    infer_instance
+end
+
+instance : DecidableEq Expr := exprEq
+deriving instance DecidableEq for Stmt
+deriving instance DecidableEq for Function
+deriving instance DecidableEq for Program
+
 def Stmt.guaranteedReturn : Stmt -> Bool
   | .return _ => true
   | .assign _ _ => false
@@ -148,6 +197,8 @@ def Stmt.guaranteedReturn : Stmt -> Bool
       thenBranch.guaranteedReturn && elseBranch.guaranteedReturn
   | .whileDo _ _ after => after.guaranteedReturn
   | .seq first second => first.guaranteedReturn || second.guaranteedReturn
+  | .invoke _ _ _ _ _ next => next.guaranteedReturn
+  | .unresolved => false
 
 namespace Builtin
 
@@ -328,6 +379,14 @@ def checkStmt (program : Program) (result : Ty)
         .error s!"loop condition has type {checked.ty}, expected bool"
       checkStmt program result context body
       checkStmt program result context after
+  | .unresolved => .error "unresolved import"
+  | .invoke t a b x callee next => do
+      if context.any (fun entry => entry.1 == x) then
+        throw s!"name {x} is already declared"
+      if lookupFunction program t.name != some (.mk t.name t.params .i32 callee) then
+        throw s!"missing or inconsistent definition of {t.name}"
+      checkArguments program context [.i64, .i64] [a,b]
+      checkStmt program result ((x, .i32) :: context) next
   | .seq first second => do
       checkStmt program result context first
       checkStmt program result context second

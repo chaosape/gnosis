@@ -12,7 +12,7 @@ from the signature. The checked transfers cover cut, resource soundness,
 algebraic completeness and compiled induction rules. R itself has closed
 proofs for term, predicate and shared generic introduction.
 
-**Next integration.** Use [cat](stream-copy.md#what-a-checked-build-guarantees)
+**Reference integration.** Use [cat](stream-copy.md#what-a-checked-build-guarantees)
 as the reference application. The current Linux build proves the source
 contract over admitted finite sessions and compiles the same typed AST.
 [Emitted.entryAgreement](../verifier/Verifier/StreamGuarantee.lean)
@@ -48,19 +48,75 @@ guarantee as the acceptance test. Work in this order.
    accounting and status. `Emitted.combinedAgreement` compares the
    result in both directions with admitted source executions.
 
-   **Next.** Prove a uniform entry theorem in R. Today Lean selects
-   the body, validates finite tables for each instance and quantifies
-   over sessions. Start by making the local evidence interface uniform
-   across inputs. Derive path composition in R under that interface
-   and use session induction to build the paths for arbitrary indices.
-   Keep the interpreter comparison separate.
-3. Generate obligations for arbitrary supported programs and loops.
-   Check proofs against those obligations, including an alternative
-   implementation of `cat` that changes the algorithm. Keep the audited
-   contract, bindings, libraries and verifier unchanged for this test.
-4. Prove coverage of the permitted environment. Separate safety of
-   arbitrary prefixes from progress under explicit assumptions on calls
-   and inputs. Continue with module verification and native refinement.
+   **Universal R entry checked.** [SessionEntry.proof](../verifier/Verifier/SessionEntry.lean)
+   binds the session index inside R. The same conclusion covers the
+   control result, two cursor paths and the observation invariant.
+   [ControlPlan](../verifier/Verifier/ControlPlan.lean) handles all five
+   layers, including successive reads, file order and cleanup. Memory and
+   descriptors use disjoint cursor types in one model. Lean proves the
+   local laws and connects the result to the selected typed program.
+   [UniformCopy](stream-copy.md#uniform-paths-and-induction) and the
+   table version agree for every ground request. The source guarantee
+   uses the universal proof. The interpreter comparison stays separate.
+3. **Generated obligations checked in Lean.** [Loop obligations](stream-copy.md#generated-obligations)
+   relate entry and exit states at a decreasing natural rank.
+   `conditions.copy_iff` covers arbitrary supported stream bodies under
+   the same bounds, without matching the reference algorithm.
+   [LoopAnnotations](../verifier/Verifier/LoopAnnotations.lean) checks
+   the finite table domain. `annotated.copy_iff` preserves the full
+   guarantee with one Lean predicate per loop. The four-file checker
+   also accepts a separately executed first iteration
+   via `bufferedCopy peel`. This changes control flow within the same
+   algorithm.
+
+   **Checked for write loops.** [writeLoop](stream-copy.md#write-loop-certificates)
+   takes a read-size invariant, submission expressions and evidence for
+   positive and blocked writes. The same contract covers recomputing
+   the remaining length and deriving the offset from the pending count.
+   The decoder attaches assertions to the submitted loop sites.
+   The outer loops still use library proofs.
+4. **Checked for the sequential environment.** [Environment.exact](../verifier/Verifier/EnvironmentCoverage.lean)
+   connects completed local interactions to sessions in both directions.
+   [Emitted.environmentGuarantee](../verifier/Verifier/EnvironmentGuarantee.lean)
+   covers all finite prefixes, including interrupted writes. Each
+   permitted reply preserves byte accounting and authorized storage.
+   With responsive calls and bounded input, every branch finishes.
+   Conformance of the native environment remains open.
+5. **Interface checks for stream entries.** [Reviewed interfaces](stream-copy.md#reviewed-interfaces)
+   resolve independently of code and proof. Two providers checked
+   against the same snapshot satisfy all the same exported obligations
+   and prefix guarantees. The CLI checks both in full. The Lean
+   [reuse proof](stream-copy.md#reusing-a-checked-client) also supports
+   one certified replacement block across all entries.
+6. **Checked for the inline caller and one isolated call site.**
+   [Borrowing writer](stream-copy.md#borrowing-writer) proves the
+   caller's full guarantees using the writer contract. The standalone
+   ML writer returns a status in a fresh frame. Its effect at a positive
+   read agrees with the inline loop, including failures after short writes.
+7. **Checked for a named writer import.** The
+   [two-module build](stream-copy.md#imported-writer) preserves all
+   exports and prefix guarantees using a separately checked writer.
+   Both writer implementations work against one compiled caller.
+   [Dispatch.execution](../compiler/Compiler/Dispatch.lean) proves
+   preservation from embedded bodies to symbol lookup. The LLVM
+   definitions in both modules agree with whole-program generation.
+8. **Checked for the structured stream target.** [TargetContract](stream-copy.md#structured-target)
+   preserves exact calls, replies and status with numeric frames and
+   bit-vector operations. All three checked build paths compare the
+   rendered definitions. The [two-module client proof](../tests/integration/stream-client/Copy.proof)
+   also proves byte accounting by induction in Gnosis.
+9. **Next compiler step.** Continue [C01-C04](#9-connect-compiler-and-runtime)
+   from structured control to named basic blocks, temporary definitions,
+   branch targets and concrete loads and stores. Keep
+   [C08-C09](#separate-compilation-and-verified-linking) as tests.
+
+**Application proof boundary.** Write new client properties and
+derivations in [Gnosis](stream-copy.md#which-proofs-belong-in-gnosis).
+The next generalization of the verifier should let a client prove a
+loop invariant and a call obligation using the R and embedded SL
+interfaces without a new Lean theorem about the algorithm. Test this
+on a client outside the current control patterns. Keep proofs of checker
+soundness, semantic bridges and compiler passes shared across programs.
 
 [R proof tokens](indexed-replay.md#checking-r-evidence-for-the-sequent-alone)
 can certify a quoted SL sequent given a typed claim and validated
@@ -82,17 +138,17 @@ specialized verifier. One [binding file](stream-copy.md#multiple-bindings)
 can select several contracts for the same function or different functions.
 The [resolver](stream-copy.md#namespaces-and-imports) checks the explicit
 library graph. The Linux build generates LLVM text from the checked AST.
-Next generalize proof generation beyond the copy algorithm and prove
-coverage for the external environment. The emission theorem identifies
-the compiler input. Native refinement is still open.
+The [prefix theorem](stream-copy.md#finite-prefixes-and-progress)
+covers the logical environment. The emission theorem identifies the
+compiler input. General calls and native refinement remain open.
 
 **Program plan.** Use the same application
 to check [word sizes and stream calls](#word-sizes-and-function-signatures),
 then [verify modules independently](#separate-verification) and
 [compile and link them](#separate-compilation-and-verified-linking)
 from [ordinary Makefiles](#makefile-builds).
-The current compiler reads one complete program. Separate
-compilation of Gnosis modules and the linking theorem are open.
+The compiler also emits a caller and writer separately. General module
+linking and semantics preservation through LLVM remain open.
 
 | Stage | Checked now | Scope |
 | --- | --- | --- |
@@ -145,9 +201,9 @@ reading the historical proof archive or entire audit file to start.
 | 4b | [Q09-Q10](roadmap-quantified.md#q09-establish-correspondence-and-demonstrate-reuse) after Q08 | Q09, internal binder proofs and Q10 core transfers checked | Connect source elaboration and certificate export to R queries |
 | 5 | [L01-L07, M01-M05, I01-I05](#5-deliver-proof-checking-and-the-interactive-prover) | R19 replay, quantified SL token and file replay, initial Prover modules | Finish file audits, export concrete tensor files and build the interactive executable |
 | 6 | [E01-E07](#6-define-execution-and-prove-a-termination-example) | Open | Operational adequacy and termination for every permitted choice |
-| 7 | [V01-V08](#7-connect-language-libraries-and-verifier) | Typed AST, API trace adequacy and two-way stream execution agreement checked | Verify stream implementations with generated obligations |
-| 8 | [S01-S09](#8-deliver-the-audited-source-workflow) | Four-file stream proof with explicit imports and multiple bindings | Verify a client using audited interfaces and recheck a replacement provider independently |
-| 9 | [C01-C10](#9-connect-compiler-and-runtime) | Generated target passes tests. Preservation and separate compilation open | Compile separate objects, check their imports and prove preservation and linked trace refinement |
+| 7 | [V01-V08](#7-connect-language-libraries-and-verifier) | Stream write certificates, prefix safety and conditional progress checked | Check imported calls and generalize loop proofs |
+| 8 | [S01-S09](#8-deliver-the-audited-source-workflow) | Multiple bindings and a separately checked writer | Preserve the link guarantee across more imported signatures and persistent evidence |
+| 9 | [C01-C10](#9-connect-compiler-and-runtime) | Symbol dispatch preserved and writer IR checked separately | Prove instruction lowering and linked trace refinement |
 | Builds | [B01-B04](#makefile-builds) alongside 8-9 | GNU Make builds the single-program example | Build and check independent modules with parallel, incremental and clean builds |
 | APIs | [A0-A7](#future-logical-api-and-concurrency-program) alongside 6-9 | First synchronous fragment checked | One checked theory and refinement boundary per service |
 
@@ -650,26 +706,30 @@ and the [stream example](logical-apis.md#example-of-an-audited-stream-operation)
 
 #### Separate verification
 
-These steps are open. Start with two modules, a buffer writer and its
-caller. Split the stream loop from input selection and cleanup.
-Keep a single owner for every allocation across calls.
+The first [interface](../verifier/Verifier/StreamInterface.lean)
+covers whole stream entries. The [writer workflow](stream-copy.md#imported-writer)
+adds one imported service with a fixed borrowing contract.
 
-1. **S07. Export audited interfaces.** Resolve each public name to its
-   module, type signature, representation relation and contract. Generate
-   the interface from reviewed `.spec` and `.bind` inputs and their
-   resolved imports. Record the exact dependencies. Keep generated
-   metadata outside the four human-authored file types.
-2. **S08. Check a module in isolation.** Type-check a caller with only
-   imported signatures available. Prove its obligations against the
-   imported contracts without reading provider implementations or proofs.
-   Record those assumptions in the result. Independently prove each
-   provider meets its exports, including errors, effects and resource
-   transfers. Reject unresolved assumptions and circular justification
-   before accepting a closed program.
-3. **S09. Check replacement and reuse.** Swap in a correct provider,
-   then try one that leaks a buffer or emits an extra event. Compare
-   incremental results with a fresh build and proof replay. Reject
-   stale evidence even when an exported symbol keeps its name.
+1. **S07. Checked for these interfaces.** `--interface` records both
+   specifications, bindings, ordered caller imports and the resolved
+   exports. `--against` checks the exact inputs and metadata. A trusted
+   review must still identify the approved snapshot and tool version.
+2. **S08. Checked for the writer.** [Provider.correct](../verifier/Verifier/WriterInterface.lean)
+   checks the declared handle, status, writes, replies and SL path.
+   [checkCaller](../verifier/Verifier/WriterClient.lean) uses the
+   imported signature and contract without the writer source or proof.
+   [connect](../verifier/Verifier/WriterLink.lean) discharges the
+   assumption and recovers every export, nonvacuity witnesses,
+   `Copied` and `Boundary`. The call requires allocation 1 and the
+   supported read loop. General contracts, multiple imports and
+   recursive dependencies remain open.
+3. **S09. In-memory replacement checked.** `Linked.replacement`
+   covers both providers against the same checked caller.
+   `Linked.replay` proves agreement with a fresh full replay of the
+   same texts. The [regressions](../verifier/Tests/Imports.lean)
+   reject swapped arguments, premature frees, duplicate sends,
+   mismatched evidence and stale IR. The CLI replays proofs in full.
+   A persistent evidence format with checked identity remains open.
 
 | Changed input | Required work when other inputs stay fixed |
 | --- | --- |
@@ -688,9 +748,15 @@ source guarantee and the linked runtime implements the declared calls.
 1. **C01.** State source observations, failures, allowed external calls
    and initial state assumptions. Define a target LLVM IR subset and
    identify undefined behavior that must be ruled out.
-2. **C02.** Choose a first intermediate language and define its
-   execution. Relate control, values, storage, allocation identities
-   and events to the verified source AST. Use
+2. **C02. First pass checked.** [Dispatch](../compiler/Compiler/Dispatch.lean)
+   erases embedded callee code and formal names at call sites. Execution
+   agrees for all closed typed programs, scripts, arguments, fuel and
+   replies. [Units.dispatch](../verifier/Verifier/StreamUnits.lean)
+   carries the boundary to that evaluator. [MachineAgreement](../verifier/Verifier/MachineAgreement.lean)
+   preserves successful stream runs at the word and slot level.
+   [Units.targetGuarantee](../verifier/Verifier/StreamUnits.lean) connects
+   admitted runs to the exact printed definitions. Next justify basic
+   blocks and concrete storage independently of text comparison. Use
    [C02a](#c02a-coordinate-related-contexts) to test related environments.
 3. **C03.** Specify the ABI, foreign representations, ownership and
    lifetimes. Check layouts, marshalling, return values and errors.
@@ -717,13 +783,15 @@ targets and services only with corresponding evidence.
 
 #### Separate compilation and verified linking
 
-1. **C08. Compile independent units.** After S07 and C03, emit one LLVM
-   module and object per `.impl` from its checked typed AST and imported
-   signatures. Start with monomorphic calls. Use the B01-B04 Makefile
-   tests to build the caller with provider sources absent. Link it
-   against two providers without recompiling the caller. Run both
-   success and failure tests.
-2. **C09. Check the link.** Match each import to one export with the
+1. **C08. Tested for two stream modules.** The
+   [Makefile test](../tests/integration/imported-writer.sh) compiles the
+   caller before the writer is present. It reuses that object with two
+   writers. [Compiler.separate](../compiler/Compiler/Modules.lean)
+   proves the generated definitions agree exactly. Broaden this after
+   C03 to more signatures and modules.
+2. **C09. Checked through IR identity.** `--check-link` checks the
+   sources, proofs, exact imported body and both LLVM texts. It does
+   not inspect native object files. Next match each import to one export with the
    required type, ABI, contract and evidence for the actual implementation.
    Reject missing or duplicate symbols, incompatible layouts, stale
    objects and undisclosed foreign dependencies. Compose S08 with C04
@@ -745,7 +813,11 @@ An application developer should be able to write a small GNU Makefile
 using installed command-line tools. Keep the root Makefile as the
 toolkit entry point. Lake builds the tools themselves. The current
 [single-program client](stream-copy.md#build) already
-builds with an application Makefile. The following work is planned.
+builds with an application Makefile. The [two-unit test](../tests/integration/stream-client/Makefile)
+has explicit prerequisites, out-of-tree builds, separate code and proof
+targets, atomic IR publication and a no-work second build. It always
+checks IR contents at verification time. The remaining work includes
+generated dependencies, tool and flag tracking and release validation.
 
 1. **B01. Expose file inputs and outputs.** Provide noninteractive
    commands for interface generation, type checking, obligation

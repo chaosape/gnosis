@@ -15,7 +15,9 @@ private def exitsOnly : Script Instruction -> Bool
   | _ => false
 
 private def allowed (tail : Bool) : Instruction -> Prop
-  | .leave => True
+  | .leave | .inside _ | .resume _ => True
+  | .missing => False
+  | .enter _ a b f => StreamOnly a /\ StreamOnly b /\ Fragment true f
   | .ret e => StreamOnly e /\ tail = true
   | .exit c after => StreamOnly c /\ after = .discard .unit
   | .assign _ e | .discard e | .bind _ e | .slot _ _ e
@@ -26,6 +28,10 @@ private def permits (tail : Bool) : Script Instruction -> Prop
   | .seq s t => permits (exitsOnly t && tail) s /\ permits tail t
   | .alt s t => permits tail s /\ permits tail t
   | .loop s => permits false s
+
+@[simp] private theorem permitsNested (s : Script Instruction) (tail : Bool) :
+    permits tail (nested s) := by
+  induction s generalizing tail <;> simp only [nested, permits, allowed, *, and_self]
 
 private theorem starts (s : Stmt) : exitsOnly (script s) = false := by
   induction s <;> simp_all [script, exitsOnly]

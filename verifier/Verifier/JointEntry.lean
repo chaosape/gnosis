@@ -1,3 +1,4 @@
+import Verifier.ControlPoint
 import Verifier.PathWitness
 import Verifier.EntryAgreement
 import Verifier.StreamDescriptors
@@ -12,22 +13,6 @@ open Logic.Reasoning.BinderTrial Logic.Reasoning.Higher
 open Horn (encode read)
 open Execution.Evidence (Table)
 open Flow.PathWitness (number separates)
-
-def result : EvalResult -> Object.Data
-  | .continued env => Object.taggedCode 0 (envCode env.locals)
-  | .returned v => Object.taggedCode 1 (valueCode v)
-
-def point (x : Point) : Object.Data := .fork (result x.1) (Embedded.calls x.2)
-
-private theorem result_inj {a b} (h : result a = result b) : a = b := by
-  cases a <;> cases b <;> simp [result, Object.taggedCode, ProgramMachine.tagEq] at h
-  . exact congrArg _ (env_injective h)
-  . exact congrArg _ (value_injective h)
-
-theorem point_injective : _root_.Function.Injective point := by
-  intro x y eq
-  let .intro a b := Object.Data.fork.inj eq
-  exact Prod.ext (result_inj a) (ApiCode.list_injective Primitive.call_injective b)
 
 structure Request where
   entry : String

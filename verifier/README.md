@@ -3,7 +3,33 @@
 [StreamWorkflow](Verifier/StreamWorkflow.lean) checks ML-style stream
 programs against [multiple named contracts](../docs/stream-copy.md#multiple-bindings)
 in one submission. Each binding requires its own proof. Multiple contracts
-can share a function.
+can share a function. [StreamInterface](Verifier/StreamInterface.lean)
+resolves the reviewed inputs independently. The optional
+[interface comparison](../docs/stream-copy.md#reviewed-interfaces)
+pins all reviewed text and exports. `Verified.replacement` compares
+fully verified providers using that shared interface.
+
+[WriterCaller](Verifier/WriterCaller.lean) recovers the full inline
+guarantee with an abstract [borrowing writer](../docs/stream-copy.md#borrowing-writer).
+[WriterModule](Verifier/WriterModule.lean) checks a standalone ML
+provider with its own return status and [WriterCall](Verifier/WriterCall.lean)
+proves agreement with the inline read body. [WriterReuse](Verifier/WriterReuse.lean)
+recovers all exported claims for a new inline source using the
+previously checked client.
+
+For an [imported writer](../docs/stream-copy.md#imported-writer),
+[WriterInterface](Verifier/WriterInterface.lean) checks the four
+provider files and [WriterClient](Verifier/WriterClient.lean) checks
+the open caller against the signature alone. [WriterLink](Verifier/WriterLink.lean)
+recovers every exported guarantee after resolving the call.
+[StreamUnits](Verifier/StreamUnits.lean) checks independently emitted IR
+and transfers source behavior to the symbol-based interpreter.
+[MachineGuarantee](Verifier/MachineGuarantee.lean) connects those requests
+and exit words to a structured machine with numeric slots. See
+[which proofs belong in Gnosis](../docs/stream-copy.md#which-proofs-belong-in-gnosis)
+for an example of extending a contract directly in the client.
+Persistent proof reuse and execution of LLVM remain open.
+
 [Emitted.sourceGuarantee](Verifier/StreamGuarantee.lean) states the
 guarantee for a Linux build. The copy algorithm uses SL paths for control
 and descriptors and SL sequents for memory and output, quoted in
@@ -17,7 +43,22 @@ slot and ground tree.
 entry, control and resource paths, descriptor trace and byte accounting
 in one R formula per instance. R binds the paths. Lean checks local
 tables and proves [Emitted.combinedAgreement](Verifier/StreamGuarantee.lean)
-against the interpreter. The outer universal theorem is still in Lean.
+against the interpreter. [UniformCopy](Verifier/UniformCopy.lean)
+checks an equivalent statement using fixed relations for individual
+steps. [Uniform induction](../docs/stream-copy.md#uniform-paths-and-induction)
+covers all five control layers. [SessionEntry.proof](Verifier/SessionEntry.lean)
+binds the session in R and combines control, resources, descriptors and
+accounting. Lean supplies the local premises and typed entry lookup.
+[Generated obligations](../docs/stream-copy.md#generated-obligations)
+cover arbitrary supported stream bodies in Lean. The four-file checker
+checks `bufferedCopy peel` for a separated first iteration and
+[writeLoop](../docs/stream-copy.md#write-loop-certificates) for checked
+i64 update equations and both write outcomes. The outer loop proofs
+still come from the library.
+[Emitted.environmentGuarantee](Verifier/EnvironmentGuarantee.lean)
+adds memory and byte accounting at every permitted prefix, agreement
+with the interpreter on truncated replies, and progress for bounded
+input when every call returns. See the [assumptions](../docs/stream-copy.md#finite-prefixes-and-progress).
 `Copied.allReturns` fixes the status
 and final interpreter state for every return on an admitted session.
 `Emitted.entryAgreement` compares the

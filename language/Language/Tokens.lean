@@ -47,6 +47,11 @@ def expect (word : String) : Parser Unit := do
   let token <- nextToken
   if word != token then throw s!"expected '{word}', found '{token}'"
 
+/-- Match a fixed sequence of tokens with the source language lexer. -/
+def expectWords (pattern : String) : Parser Unit := do
+  let .ok tokens := lex pattern.toList | throw "invalid token pattern"
+  for token in tokens do expect token
+
 /-- Parse one or more top-level declarations. Each grammar supplies the
 body after the keyword. Always consume the keyword before repeating. -/
 def declarations {A : Type} (keyword : String) (body : Parser A) : Parser (List A) := do

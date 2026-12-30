@@ -1,0 +1,17 @@
+namespace Streams.Writer
+import Gnosis.Stream
+
+proof drain
+  show execution by apply Gnosis.Stream.writeLoop
+    invariant n = sent + pending
+    submit offset = n - pending length = pending
+    case positive => pending := pending - k
+    case blocked => pending := 0
+  end
+  show accounting by apply Gnosis.Stream.drainAccounting
+  show resources by apply Gnosis.Stream.memorySteps
+    split
+      tensorR [] (action) (collect G)
+      tensorR [] (action) (collect H)
+    end
+end

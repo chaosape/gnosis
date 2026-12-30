@@ -4,6 +4,8 @@ import Verifier.ExpressionDepth
 import Verifier.StreamWorkflow
 import Verifier.StreamCoverage
 import Verifier.StreamGuarantee
+import Verifier.StreamReplacement
+import Verifier.StreamUnits
 import Verifier.ProgramEmbedding
 import Verifier.StreamReplay
 import Verifier.ApiTrace

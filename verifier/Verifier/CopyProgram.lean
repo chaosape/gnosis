@@ -22,13 +22,15 @@ def loop (cond : Expr) (body : Stmt) := Stmt.whileDo cond body (.discard .unit)
 def failInput : Stmt :=
   .seq (.discard (.stream .report [.var "index"])) (.assign "status" (.i32Lit 1))
 
-def readBody : Stmt :=
+def readWith (block : Stmt) : Stmt :=
   .bind "n" (.stream .read [.var "input", .var "buffer", .var "capacity"])
     (.local "offset" .i64 (.i64Lit 0)
       (.local "pending" .i64 (.var "n")
         (.seq (.ite (.unary .i64SltZero (.var "n")) failInput (.discard .unit))
           (.seq (.assign "reading" (.unary .i64SgtZero (.var "n")))
-            (loop writeCond writeBody)))))
+            (loop writeCond block)))))
+
+def readBody := readWith writeBody
 
 def hasPath : Expr := .unary .i32SgtZero (.var "index")
 def acquire : Stmt :=
@@ -38,18 +40,26 @@ def finish : Stmt :=
   .ite hasPath (.ite (.unary .i32LtZero (.stream .close [.var "input"])) failInput
     (.discard .unit)) (.discard .unit)
 
-def handleInput : Stmt :=
+def handleUsing (reader : Stmt) : Stmt :=
   .ite (.unary .i32LtZero (.var "input")) failInput
-    (.seq (loop (.var "reading") readBody) finish)
+    (.seq (loop (.var "reading") reader) finish)
 
-def filesBody : Stmt :=
+def handleWith (block : Stmt) := handleUsing (readWith block)
+
+def handleInput := handleWith writeBody
+
+def filesUsing (reader : Stmt) : Stmt :=
   .local "input" .i32 (.i32Lit 0) (.local "reading" .bool (.boolLit true)
-    (.seq acquire (.seq handleInput
+    (.seq acquire (.seq (handleUsing reader)
       (.seq (.assign "index" (.binary .i32Add (.var "index") (.i32Lit 1)))
         (.assign "left" (.binary .i32Sub (.var "left") (.i32Lit 1)))))))
 
+def filesWith (block : Stmt) := filesUsing (readWith block)
+
+def filesBody := filesWith writeBody
+
 def fileCond : Expr := .unary .i32SgtZero (.var "left")
-def mainBody (cap : Nat) : Stmt :=
+def mainUsing (reader : Stmt) (cap : Nat) : Stmt :=
   .bind "capacity" (.i64Lit (Int64.ofNat cap))
     (.bind "buffer" (.stream .newBuffer [.var "capacity"])
       (.local "index" .i32 (.i32Lit 0)
@@ -59,14 +69,20 @@ def mainBody (cap : Nat) : Stmt :=
               (.seq (.discard (.stream .report [.i32Lit 0])) (.return (.i32Lit 1)))
               (.seq (.ite (.unary .i32EqZero (.var "count"))
                 (.assign "left" (.i32Lit 1)) (.assign "index" (.i32Lit 1)))
-                (.seq (loop fileCond filesBody)
+                (.seq (loop fileCond (filesUsing reader))
                   (.seq (.discard (.stream .freeBuffer [.var "buffer"]))
                     (.return (.var "status"))))))))))
+
+def mainWith (block : Stmt) := mainUsing (readWith block)
+
+def mainBody := mainWith writeBody
 
 def program (cap : Nat) : Program :=
   { entry := "gnosis_main", functions := [.mk "gnosis_main" [("count", .i32)] .i32 (mainBody cap)] }
 
 def status (b : Bool) : Int32 := if b then 1 else 0
+
+def initial (count : Nat) : EvalEnv := .mk [("count", .i32 (Int32.ofNat count))]
 
 structure Frame where
   cap : Nat

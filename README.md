@@ -12,7 +12,17 @@ The separate utilities checkout builds `cat` from ML-style Gnosis source.
 The default build checks the [source guarantee](docs/stream-copy.md#what-a-checked-build-guarantees)
 for every admitted finite session and passes the same program to LLVM
 generation. Run `make prove-cat` for the proof alone or `make replay-cat`
-for the separate test schedules. Native refinement remains open.
+for the separate test schedules. The [prefix theorem](docs/stream-copy.md#finite-prefixes-and-progress)
+covers interrupted interactions and conditional progress. The
+[write loop proof](docs/stream-copy.md#write-loop-certificates) permits
+different cursor algorithms. Lean can [reuse the checked client](docs/stream-copy.md#reusing-a-checked-client)
+when replacing an inline writer or a [separate ML function](docs/stream-copy.md#imported-writer).
+The [two-module example](tests/integration/stream-client/Makefile)
+checks both LLVM texts against the linked source. Its [Gnosis proof](tests/integration/stream-client/Copy.proof)
+proves byte accounting by induction. The [structured target](docs/stream-copy.md#structured-target)
+preserves stream requests and exit status through symbol lookup,
+machine words and numbered slots.
+LLVM execution and native refinement remain open.
 
 The [roadmap](docs/roadmap.md) plans two user-facing logical levels.
 The linear specification logic describes resources and operations.
@@ -77,7 +87,7 @@ sources and imports before emitting LLVM IR.
 | [prover](prover/) | Standalone replay and interactive proof construction | Logic provides replay. Initial Prover modules build. The interactive executable is planned |
 | [language](language/) | SML-inspired language with operational semantics defined in the logic | Typed ML subset, SL API traces, scoped locals and expression agreement |
 | [verifier](verifier/) | Deductive verifier connecting programs to the logic | Buffered copy proof for admitted sessions. General verification open |
-| [compiler](compiler/) | Verified compilation to LLVM IR | Initial lowering tested. Preservation open |
+| [compiler](compiler/) | Verified compilation to LLVM IR | Structured stream lowering checked. LLVM preservation open |
 | [runtime](runtime/) | Runtime implementations of logical APIs, including explicit memory management | Linux runtime archive, unverified |
 | [libraries](libraries/) | Reusable theories, data structures and logical APIs | Positive SL clause library, memory, RNG and stdout acceptance checked |
 

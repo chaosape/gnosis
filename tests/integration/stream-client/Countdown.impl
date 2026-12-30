@@ -1,0 +1,18 @@
+namespace Streams.Writer
+import Gnosis.Stream
+
+fun send (buffer : i64) (n : i64) : i32 =
+  let
+    val status = ref 0
+    val offset : i64 ref = ref 0
+    val pending = ref n
+  in
+    while !pending > 0 do
+      let
+        val k = streamWrite 1 buffer (n - !pending) (!pending)
+      in
+        if k > 0 then pending := !pending - k
+        else (reportError 0; status := 1; pending := 0)
+      end;
+    !status
+  end

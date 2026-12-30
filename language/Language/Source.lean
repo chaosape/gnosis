@@ -222,6 +222,10 @@ partial def elaborateStmtForm : List SExpr -> Except String Stmt
       let body <- elaborateStmt body
       let after <- elaborateStmt after
       pure (.whileDo condition body after)
+  | [.atom "unresolved"] => pure .unresolved
+  | [.atom "invoke", .atom name, .atom fst, .atom snd, a, b, .atom x, f, k] => do
+      return .invoke (.mk name fst snd) (<- elaborateExpr a) (<- elaborateExpr b) x
+        (<- elaborateStmt f) (<- elaborateStmt k)
   | [.atom "seq", first, second] => do
       let first <- elaborateStmt first
       let second <- elaborateStmt second
@@ -347,6 +351,10 @@ end
 mutual
 
 partial def formatStmt (indent : String) : Stmt -> String
+  | .unresolved => "(unresolved)"
+  | .invoke t a b x callee next =>
+      parenthesize ["invoke", t.name, t.first, t.second, formatExpr a, formatExpr b, x,
+        formatStmt (indent ++ "  ") callee, formatStmt (indent ++ "  ") next]
   | .bind name value body =>
       parenthesize ["bind", name, formatExpr value,
         formatStmt (indent ++ "  ") body]

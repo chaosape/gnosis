@@ -82,23 +82,23 @@ private partial def expression (env : Locals) (hint : Option Ty := none) : Parse
 end
 
 mutual
-private partial def statement (env : Locals) : Parser Stmt := do
-  if <- accept "let" then return <- declarations env
+private partial def statement (targets : List Target) (env : Locals) : Parser Stmt := do
+  if <- accept "let" then return <- declarations targets env
   if <- accept "(" then
     if <- accept ")" then return .discard .unit
-    let body <- sequence env
+    let body <- sequence targets env
     expect ")"
     return body
   if <- accept "if" then
     let (condition, _) <- expression env
     expect "then"
-    let yes <- statement env
+    let yes <- statement targets env
     expect "else"
-    return .ite condition yes (<- statement env)
+    return .ite condition yes (<- statement targets env)
   if <- accept "while" then
     let (condition, _) <- expression env
     expect "do"
-    return .whileDo condition (<- statement env) (.discard .unit)
+    return .whileDo condition (<- statement targets env) (.discard .unit)
   if let name :: ":=" :: rest := <- get then
     set rest
     let ty <- localType env name true
@@ -107,14 +107,14 @@ private partial def statement (env : Locals) : Parser Stmt := do
   let (value, _) <- expression env
   return .discard value
 
-private partial def sequence (env : Locals) : Parser Stmt := do
-  let head <- statement env
-  if <- accept ";" then return .seq head (<- sequence env)
+private partial def sequence (targets : List Target) (env : Locals) : Parser Stmt := do
+  let head <- statement targets env
+  if <- accept ";" then return .seq head (<- sequence targets env)
   return head
 
-private partial def declarations (env : Locals) : Parser Stmt := do
+private partial def declarations (targets : List Target) (env : Locals) : Parser Stmt := do
   if <- accept "in" then
-    let body <- sequence env
+    let body <- sequence targets env
     expect "end"
     return body
   expect "val"
@@ -125,10 +125,19 @@ private partial def declarations (env : Locals) : Parser Stmt := do
       pure (some (ty, isRef))
     else pure none
   expect "="
+  if let _ :: "." :: _ := <- get then
+    let key <- qualified
+    let some fn := targets.find? (fun t => t.name == key)
+      | throw s!"unknown imported function '{key}'"
+    let (a, left) <- atom env (some .i64)
+    let (b, right) <- atom env (some .i64)
+    if left != .i64 || right != .i64 then throw s!"expected two i64 arguments to '{key}'"
+    if hint.isSome && hint != some (.i32, false) then throw s!"expected i32 result for '{key}'"
+    return .invoke fn a b name .unresolved (<- declarations targets ((name, .i32, false) :: env))
   let isRef <- accept "ref"
   let (value, ty) <- expression env (hint.map Prod.fst)
   if hint.isSome && hint != some (ty, isRef) then throw s!"incorrect type annotation for '{name}'"
-  let body <- declarations ((name, ty, isRef) :: env)
+  let body <- declarations targets ((name, ty, isRef) :: env)
   if isRef then return .local name ty value body
   return .bind name value body
 end
@@ -136,6 +145,7 @@ end
 /-- Only tail positions return from the function. A sequence or loop
 inside a let uses the same scoped operational core as the original AST. -/
 private def tailResult : Stmt -> Stmt
+  | .invoke fn a b x f k => .invoke fn a b x f (tailResult k)
   | .discard e => .return e
   | .bind x e body => .bind x e (tailResult body)
   | .local x t e body => .local x t e (tailResult body)
@@ -143,7 +153,7 @@ private def tailResult : Stmt -> Stmt
   | .seq head tail => .seq head (tailResult tail)
   | stmt => .seq stmt (.return .unit)
 
-private def function : Parser Function := do
+private def function (targets : List Target) : Parser Function := do
   let name <- identifier
   let mut params := []
   let mut env : Locals := []
@@ -157,22 +167,37 @@ private def function : Parser Function := do
   expect ":"
   let result <- typeName
   expect "="
-  let body <- statement env
+  let body <- statement targets env
   return { name, params := params.reverse, result, body := tailResult body }
 
-private def program : Parser Program := do
+private def program (targets : List Target) : Parser Program := do
   let h <- header
-  h.checkUses [streamModule]
+  let modules := targets.map (fun t => namespaceOf t.name)
+  h.checkUses (streamModule :: modules)
+  for m in modules do
+    if m.isEmpty || m == streamModule || !h.imports.contains m then
+      throw s!"missing or invalid import '{m}'"
+  if duplicateName (targets.map Target.name) then throw "ambiguous imported function"
   if !h.ns.isEmpty && !h.imports.contains streamModule then
     for token in (<- get) do
       if StreamOp.all.any (fun op => op.signature.name == token) then
         throw s!"'{token}' requires import {streamModule}"
-  let functions <- Tokens.declarations "fun" function
+  let functions <- Tokens.declarations "fun" (function targets)
   let first :: _ := functions | throw "expected a function"
   let entry := if functions.any (fun f => f.name == "gnosis_main") then "gnosis_main"
                else first.name
   return { entry, functions, moduleName := h.ns }
 
-def parseProgram := parseAll program
+def parseProgram := parseAll (program [])
+
+/-- Check local bodies against imported signatures. The placeholders are
+not definitions. A closed program must pass checkProgram after linking. -/
+def parseOpen (targets : List Target) (text : String) : Except String Program := do
+  let p <- parseAll (program targets) text
+  let imports := targets.map fun t => Function.mk t.name t.params .i32 .unresolved
+  let table := { p with functions := p.functions ++ imports }
+  if duplicateName (table.functions.map Function.name) then throw "duplicate function name"
+  for f in p.functions do checkFunction table f
+  return p
 
 end Gnosis.Language.ML

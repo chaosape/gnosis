@@ -1,5 +1,5 @@
 import Verifier.SessionCode
-import Logic.Reasoning.Higher.Horn.Model
+import Verifier.LocalEvidence
 
 /-! Sound use of local premises. The invariant symbol is interpreted
 afresh for each property. No allowed premise can assert that property,
@@ -40,15 +40,33 @@ def Supported (A : Higher.Formula []) :=
 
 def Proves (a : Node) := Supported (query a.layer (encode a.code))
 
-private def testAt (P : Node -> Prop) (n : Nat) :
-    (a : Ty) -> SyntaxValue [] a -> Prop
-  | .arr (.arr .code (.arr .code .code)) (.arr .code .code), z => Test P n (Horn.observe z)
-  | _, _ => False
+/-- Reserve exactly 0 through 10 for the protocol. Extra symbols
+cannot supply any layer, constructor edge or observation invariant. -/
+def extend (P : Node -> Prop) (extra : LocalEvidence.Facts) : LocalEvidence.Facts :=
+  fun n => if n < 11 then Test P n else extra n
 
-private def model (P : Node -> Prop) : Higher.Model [] where
-  frame := trivialModel.frame
-  test := fun {a} n _ z => testAt P n a z
-  future := fun _ h => h
+def withFacts (extra : LocalEvidence.Facts) := extend (fun _ => False) extra
+
+theorem Allowed.extendTo {n t} (h : Allowed n t) (extra : LocalEvidence.Facts) :
+    withFacts extra n t := by
+  have bound : n < 11 := by
+    by_cases bad : n < 11
+    . exact bad
+    have eq : n = n - 6 + 6 := by omega
+    rw [eq] at h
+    let .intro a (.intro _ kind) := h
+    have small : a.layer.ctorIdx < 5 := by cases a.layer <;> decide
+    omega
+  simp only [withFacts, extend, ite_eq_left bound]
+  exact h
+
+theorem withFacts.test {extra n t} (h : withFacts extra n t) (P : Node -> Prop) :
+    extend P extra n t := by
+  unfold withFacts extend at h
+  unfold extend
+  split at h <;> split <;> first | assumption | contradiction | exact Allowed.test h P
+
+private def model (P : Node -> Prop) := LocalEvidence.model (Test P)
 
 private theorem satisfies {H} (h : Valid H) (P : Node -> Prop) :
     Higher.Satisfies (model P) () empty H := by
@@ -71,10 +89,10 @@ private theorem recover {P a} (h : Observes P a.code) : P a := by
   let .intro b (.intro eq ok) := h
   rwa [code_injective eq]
 
-private def invariant : Predicate := .rel 5 x
+def invariant : Predicate := .rel 5 x
 
-private theorem closedLaws {P : Node -> Prop} (c : Stable P) :
-    Higher.Forces (model P) () empty (laws invariant) := by
+theorem closedLaws {P : Node -> Prop} (c : Stable P) (extra : LocalEvidence.Facts) :
+    Higher.Forces (LocalEvidence.model (extend P extra)) () empty (laws invariant) := by
   intro _ _ t
   refine And.intro ?_ (.intro ?_ (.intro ?_ (.intro ?_ ?_)))
   . intro _ _ h
@@ -113,10 +131,10 @@ private theorem closedLaws {P : Node -> Prop} (c : Stable P) :
 
 /-- Specialize the induction theorem and apply the session proof in R.
 Only the closure conditions remain as an implication premise. -/
-theorem Supported.specialize {l : Layer} {t : Code []} (h : Supported (query l t)) (I : Predicate) :
-    Supported (.imp (laws I) (instanceAt I t)) := by
-  let .intro H (.intro valid proof) := h
-  refine .intro H (.intro valid (.introImp _ _ ?_))
+theorem specializeAt {l : Layer} {t : Code []} {H : Higher.Context []}
+    (proof : Higher.Derives .free H (query l t)) (I : Predicate) :
+    Higher.Derives .free H (.imp (laws I) (instanceAt I t)) := by
+  apply Higher.Derives.introImp
   have th : Higher.Derives .free (laws I :: H) (conclusion I l) :=
     .applyImp _ _ (Inclusion.transport (inductionProof I l) (fun m => nomatch m))
       (.hyp _ (.head _))
@@ -130,6 +148,30 @@ theorem Supported.specialize {l : Layer} {t : Code []} (h : Supported (query l t
   rw [same] at inst
   exact .applyImp (query l t) _ inst (Inclusion.transport proof (fun m => .tail _ m))
 
+theorem Supported.specialize {l : Layer} {t : Code []} (h : Supported (query l t)) (I : Predicate) :
+    Supported (.imp (laws I) (instanceAt I t)) := by
+  let .intro H (.intro valid proof) := h
+  exact .intro H (.intro valid (specializeAt proof I))
+
+theorem inductWith {extra : LocalEvidence.Facts} {l : Layer} {t : Code []}
+    (h : LocalEvidence.Supported (withFacts extra) (query l t))
+    {P : Node -> Prop} (c : Stable P) : Observes P (read t) := by
+  let .intro H (.intro valid proof) := h
+  have imp : LocalEvidence.Supported (withFacts extra) (.imp (laws invariant) (instanceAt invariant t)) :=
+    .intro H (.intro valid (specializeAt proof invariant))
+  have th := imp.sound (fun _ _ ok => withFacts.test ok P)
+  have obs : Observes P (read (image empty t)) := th () trivial (closedLaws c extra)
+  have eq : (empty : Higher.Subst [] []) = Assignment.identity [] := by funext _ i; cases i
+  rwa [eq, image_id] at obs
+
+theorem Supported.extendTo {A : Higher.Formula []} (h : Supported A) (extra : LocalEvidence.Facts) :
+    LocalEvidence.Supported (withFacts extra) A := by
+  let .intro H (.intro valid proof) := h
+  refine .intro H (.intro ?_ proof)
+  intro B mem
+  let .intro n (.intro d (.intro eq hit)) := valid B mem
+  exact .intro n (.intro d (.intro eq (hit.extendTo extra)))
+
 private theorem observeClosed {P n} {t : Code []}
     (h : Higher.Forces (model P) () empty (.rel n t)) : Test P n (read t) := by
   change Test P n (read (image empty t)) at h
@@ -138,10 +180,8 @@ private theorem observeClosed {P n} {t : Code []}
 
 /-- Apply the closed induction theorem in a model for this property. -/
 theorem Supported.induct {l : Layer} {t : Code []} (h : Supported (query l t))
-    {P : Node -> Prop} (c : Stable P) : Observes P (read t) := by
-  let .intro H (.intro valid proof) := h.specialize invariant
-  have th := proof.soundness (model P) () empty (satisfies valid P)
-  exact observeClosed (n := 5) (t := t) (th () trivial (closedLaws c))
+    {P : Node -> Prop} (c : Stable P) : Observes P (read t) :=
+  inductWith (h.extendTo Allowed) c
 
 /-- Even an arbitrary closed lambda term must denote a protocol node
 of the requested kind. The stage guard is essential for this conclusion. -/

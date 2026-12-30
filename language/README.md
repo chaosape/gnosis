@@ -7,7 +7,12 @@ logical API framework.
 
 The [ML front end](Language/ML.lean) supports multiple typed functions,
 local references, loops, branches and fully applied stream calls.
-Calls between ML functions remain open.
+[Qualified writer calls](../docs/stream-copy.md#imported-writer)
+use two i64 arguments and return i32 in a local binding.
+[Resolution](Language/Resolution.lean) proves that the closed type
+checker requires the exact callee at every call site. The verifier's
+stream control paths cover this extension. The separate legacy
+ProgramMachine fragment rejects imported calls.
 It shares the typed AST with the core S-expression syntax. See the
 [Linux stream workflow](../docs/stream-copy.md) for the supported
 fragment, source execution proof and native assumptions.

@@ -128,15 +128,29 @@ private def parsed {A : Type} (value : Except String A) :
   | .error msg => .error msg
   | .ok x => .ok (.mk x rfl)
 
-def verify (implementation contract replies : String) :
-    Except String (Result implementation contract replies) := do
-  let .mk program sourceMatches <- parsed (Source.parseProgram implementation)
+/-- The same finite tests can run on an already linked program. -/
+structure Batch (program : Program) (contract replies : String) where
+  spec : Specification
+  witnesses : List (List Chunk)
+  specMatches : parseAll specification contract = .ok spec
+  repliesMatch : parseAll (evidence spec) replies = .ok witnesses
+  typed : checkProgram program = .ok ()
+  checked : CheckedAll program spec.capacity spec.cases witnesses
+
+def checkBatch (program : Program) (contract replies : String) :
+    Except String (Batch program contract replies) := do
   let .mk spec specMatches <- parsed (parseAll specification contract)
   let .mk witnesses repliesMatch <- parsed (parseAll (evidence spec) replies)
   let .mk _ typed <- parsed (checkProgram program)
+  let checked <- checkAll program spec.capacity spec.cases witnesses
+  return .mk spec witnesses specMatches repliesMatch typed checked
+
+def verify (implementation contract replies : String) :
+    Except String (Result implementation contract replies) := do
+  let .mk program sourceMatches <- parsed (Source.parseProgram implementation)
   if entry : entryMatches program = true then
-    let checked <- checkAll program spec.capacity spec.cases witnesses
-    return .mk program spec witnesses sourceMatches specMatches repliesMatch typed entry checked
+    let b <- checkBatch program contract replies
+    return .mk program b.spec b.witnesses sourceMatches b.specMatches b.repliesMatch b.typed entry b.checked
   else throw "stream binding requires one gnosis_main : i32 -> i32"
 
 theorem CheckedAll.member {program cap cases witnesses} (all : CheckedAll program cap cases witnesses)

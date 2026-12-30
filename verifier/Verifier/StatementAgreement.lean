@@ -13,6 +13,9 @@ def Fragment (tail : Bool) : Stmt -> Prop
   | .ite c l r => StreamOnly c /\ Fragment tail l /\ Fragment tail r
   | .seq l r => Fragment false l /\ Fragment tail r
   | .whileDo c body after => StreamOnly c /\ Fragment false body /\ after = .discard .unit
+  | .invoke _ a b _ callee next =>
+    StreamOnly a /\ StreamOnly b /\ Fragment true callee /\ Fragment tail next
+  | .unresolved => False
 
 namespace Fragment
 
@@ -99,6 +102,26 @@ theorem complete {stmt : Stmt} {tail : Bool} (scope : Fragment tail stmt)
   | zero => rw [evalStmt.eq_1, fail_iff] at run; contradiction
   | succ f ih =>
     cases stmt <;> rw [Fragment] at scope
+    case unresolved => exact scope.elim
+    case invoke fn a b x callee next =>
+      rw [evalStmt.eq_11, bind_iff] at run
+      let .intro left (.intro u (.intro first more)) := run
+      rw [bind_iff] at more
+      let .intro right (.intro v (.intro second later)) := more
+      rw [bind_iff] at later
+      let .intro result (.intro w (.intro inner resume)) := later
+      cases result with
+      | continued => exact ((fail_iff ..).mp resume).elim
+      | returned value =>
+        let .intro called (.intro _ cframe) := ih scope.2.2.1 inner
+        rw [bind_iff] at resume
+        let .intro r (.intro last (.intro cont exit)) := resume
+        let .intro done (.intro valid dframe) := ih scope.2.2.2 cont
+        let .intro eq state := (pure_iff ..).mp exit
+        rw [eq, state]
+        exact .intro (Runs.invoke (derive scope.1 first) (derive scope.2.1 second) called done)
+          (.intro (leave valid) ((consume scope.1 first).trans
+            ((consume scope.2.1 second).trans (cframe.trans dframe))))
     case discard e =>
       let .intro (.intro v h) er := (discard_iff ..).mp run
       rw [er]; exact .intro (.discard (derive scope h)) (.intro trivial (consume scope h))

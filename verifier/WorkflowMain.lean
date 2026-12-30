@@ -1,20 +1,48 @@
+import Verifier.StreamUnits
 import Verifier.StreamGuarantee
 import Verifier.StreamReplay
 import Compiler
 
 open Gnosis.Verifier
 
+/-- Keep failed or interrupted generation away from the published IR. -/
+private def publish (file text : String) : IO Unit := do
+  let temp := file ++ s!".tmp.{<- IO.Process.getPID}.{<- IO.monoNanosNow}"
+  let handle <- IO.FS.Handle.mk temp .writeNew
+  try
+    handle.putStr text
+    handle.flush
+    IO.FS.rename temp file
+  catch e =>
+    IO.FS.removeFile temp
+    throw e
+
+private def separateOutput (output : String) (inputs : List String) : IO Bool := do
+  if output.startsWith "--" || inputs.contains output then return false
+  if <- (System.FilePath.mk output).pathExists then
+    let actual <- IO.FS.realPath output
+    for path in inputs do
+      if <- (System.FilePath.mk path).pathExists then
+        if actual == (<- IO.FS.realPath path) then return false
+  return true
+
 private def proveStreams (implementation specification binding proof : String)
-    (dependencies : List String := []) (output : Option String := none) : IO UInt32 := do
-  match Stream.Copy.verify implementation specification binding proof dependencies with
+    (dependencies : List String := []) (output : Option String := none)
+    (review : Option String := none) : IO UInt32 := do
+  let checked := do
+    let i <- Stream.Copy.Interface.resolve specification binding dependencies
+    if let some text := review then
+      discard (i.compareReview text)
+    i.verify implementation proof
+  match checked with
   | .error message =>
     IO.eprintln s!"gnosis-workflow: {message}"
     return 1
   | .ok result =>
     if let some file := output then
-      match result.emit Gnosis.Compiler.compileProgram with
+      match result.emit Gnosis.Compiler.Machine.checked with
       | .error message => IO.eprintln s!"gnosis-workflow: {message}"; return 1
-      | .ok artifact => IO.FS.writeFile file artifact.ir
+      | .ok artifact => publish file artifact.ir
     for b in result.bindings do
       let some contract := result.contracts.find? (fun s => s.name == b.contract)
         | throw (IO.userError s!"missing verified contract '{b.contract}'")
@@ -29,22 +57,142 @@ private def imports : List String -> Option (List String)
   | "--import" :: file :: more => (imports more).map (fun xs => file :: xs)
   | _ => none
 
+private def options (args : List String) : Option (Prod (Option String) (List String)) :=
+  match args with
+  | "--against" :: review :: more => (imports more).map (fun files => (some review, files))
+  | _ => (imports args).map (fun files => (none, files))
+
+private def reviewText : Option String -> IO (Option String)
+  | some file => return some (<- IO.FS.readFile file)
+  | none => return none
+
+private def failWith (message : String) (code : UInt32 := 1) : IO UInt32 := do
+  IO.eprintln s!"gnosis-workflow: {message}"
+  return code
+
+open Stream.Copy.Writer.Imported in
+private def withReview (spec bind ws wb : String) (args : List String)
+    (act : {a : Inputs} -> Review a -> IO UInt32) : IO UInt32 := do
+  let some (snapshot, files) := options args
+    | return <- failWith "expected optional --against FILE followed by --import FILE for each library" 2
+  let inputs : Inputs := .mk (.mk (<- IO.FS.readFile spec) (<- IO.FS.readFile bind)
+    (<- files.mapM (fun file : String => IO.FS.readFile file)))
+    (<- IO.FS.readFile ws) (<- IO.FS.readFile wb)
+  match review inputs with
+  | .error msg => failWith msg
+  | .ok resolved =>
+    if let some text <- reviewText snapshot then
+      if let .error msg := resolved.compare text then return <- failWith msg
+    act resolved
+
+private def linkedStreams (impl spec bind proof wi ws wb wp : String)
+    (args : List String) (output : Option String := none)
+    (units : Option (Prod String String) := none) : IO UInt32 := do
+  if let some dest := output then
+    if !(<- separateOutput dest ([impl,spec,bind,proof,wi,ws,wb,wp] ++ args)) then
+      return <- failWith "expected a separate output file" 2
+  withReview spec bind ws wb args fun r => do
+    match r.verify (<- IO.FS.readFile impl) (<- IO.FS.readFile proof)
+        (<- IO.FS.readFile wi) (<- IO.FS.readFile wp) with
+    | .error msg => failWith msg
+    | .ok checked =>
+      if let some (left, right) := units then
+        match Stream.Copy.Writer.Imported.checkUnits checked.closed
+            (<- IO.FS.readFile left) (<- IO.FS.readFile right) with
+        | .error msg => return <- failWith msg
+        | .ok _ => IO.println "checked both LLVM modules against the linked source definitions"
+      if let some file := output then
+        match checked.closed.emit Gnosis.Compiler.Machine.checked with
+        | .error msg => return <- failWith msg
+        | .ok emitted => publish file emitted.ir
+      IO.println s!"proved {r.writer.name} for {r.writer.symbol} and resolved its calls"
+      for (b,s) in r.caller.exports do
+        IO.println s!"proved {s.name} for {b.entry} over all admitted finite sessions within the declared bounds"
+        for claim in s.claims do IO.println s!"  checked {claim.name}"
+      return 0
+
+private def emitUnit (caller : Bool) (impl ws wb output : String) : IO UInt32 := do
+  if !(<- separateOutput output [impl,ws,wb]) then return <- failWith "expected a separate output file" 2
+  let spec <- IO.FS.readFile ws
+  let bind <- IO.FS.readFile wb
+  match Stream.Copy.Writer.Imported.resolve spec bind with
+  | .error msg => failWith msg
+  | .ok w =>
+    let build := if caller then Stream.Copy.Writer.Imported.emitCaller w
+                 else Stream.Copy.Writer.Imported.emitWriter w
+    match build (<- IO.FS.readFile impl) with
+    | .error msg => failWith msg
+    | .ok ir => publish output ir; return 0
+
+open Stream.Copy.Writer.Imported in
+private def replayLinked (src inputs replies wi ws wb wp : String) : Except String Nat := do
+  let w <- resolve ws wb
+  let provider <- provide w wi wp
+  let caller <- Gnosis.Language.ML.parseOpen [target w.symbol] src
+  let p := Gnosis.Language.Linking.link caller (target w.symbol) provider.checked.stmt
+  let some f := Gnosis.Language.lookupFunction p "gnosis_main" | throw "missing gnosis_main"
+  if p.entry != f.name || f.params.map Prod.snd != [.i32] || f.result != .i32 then
+    throw "expected gnosis_main : i32 -> i32"
+  let batch <- Stream.Replay.checkBatch p inputs replies
+  return batch.spec.cases.length
+
 def main (args : List String) : IO UInt32 := do
   match args with
-  | "--build" :: impl :: spec :: bind :: proof :: output :: rest =>
+  | ["--emit-caller", impl, ws, wb, output] => emitUnit true impl ws wb output
+  | ["--emit-writer", impl, ws, wb, output] => emitUnit false impl ws wb output
+  | "--check-link" :: impl :: spec :: bind :: proof :: left :: right :: "--writer" ::
+      wi :: ws :: wb :: wp :: rest =>
+    linkedStreams impl spec bind proof wi ws wb wp rest none (some (left,right))
+  | "--interface" :: spec :: bind :: "--writer" :: ws :: wb :: rest =>
+    withReview spec bind ws wb rest fun r => do IO.print r.render; return 0
+  | ["--check-writer", wi, ws, wb, wp] =>
+    let spec <- IO.FS.readFile ws
+    let bind <- IO.FS.readFile wb
+    match Stream.Copy.Writer.Imported.resolve spec bind with
+    | .error msg => failWith msg
+    | .ok w =>
+      match Stream.Copy.Writer.Imported.provide w (<- IO.FS.readFile wi) (<- IO.FS.readFile wp) with
+      | .error msg => failWith msg
+      | .ok _ => IO.println s!"proved {w.name} for {w.symbol}"; return 0
+  | "--check-caller" :: impl :: spec :: bind :: proof :: "--writer" :: ws :: wb :: rest =>
+    withReview spec bind ws wb rest fun r => do
+      match Stream.Copy.Writer.Imported.checkCaller r.caller r.writer
+          (<- IO.FS.readFile impl) (<- IO.FS.readFile proof) with
+      | .error msg => failWith msg
+      | .ok _ =>
+        IO.println s!"checked open caller, requires {r.writer.name} for {r.writer.symbol}"
+        return 0
+  | "--prove" :: impl :: spec :: bind :: proof :: "--writer" :: wi :: ws :: wb :: wp :: rest =>
+    linkedStreams impl spec bind proof wi ws wb wp rest
+  | "--build" :: impl :: spec :: bind :: proof :: out :: "--writer" :: wi :: ws :: wb :: wp :: rest =>
+    linkedStreams impl spec bind proof wi ws wb wp rest (some out)
+  | "--interface" :: spec :: bind :: rest =>
     let some files := imports rest
       | IO.eprintln "expected --import FILE for each library"; return 2
-    if ([impl,spec,bind,proof] ++ files).contains output || output == "--import" then
+    match Stream.Copy.Interface.resolve (<- IO.FS.readFile spec) (<- IO.FS.readFile bind)
+        (<- files.mapM (fun file : String => IO.FS.readFile file)) with
+    | .ok checked => IO.print checked.render; return 0
+    | .error message => IO.eprintln s!"gnosis-workflow: {message}"; return 1
+  | "--build" :: impl :: spec :: bind :: proof :: output :: rest =>
+    let some (review, files) := options rest
+      | IO.eprintln "expected optional --against FILE followed by --import FILE for each library"; return 2
+    if !(<- separateOutput output ([impl,spec,bind,proof] ++ review.toList ++ files)) then
       IO.eprintln "expected a separate output file"
       return 2
     proveStreams (<- IO.FS.readFile impl) (<- IO.FS.readFile spec)
       (<- IO.FS.readFile bind) (<- IO.FS.readFile proof)
-      (<- files.mapM (fun file : String => IO.FS.readFile file)) (some output)
+      (<- files.mapM (fun file : String => IO.FS.readFile file)) (some output) (<- reviewText review)
   | "--prove" :: impl :: spec :: bind :: proof :: rest =>
-    let some files := imports rest
-      | IO.eprintln "expected --import FILE for each library"; return 2
+    let some (review, files) := options rest
+      | IO.eprintln "expected optional --against FILE followed by --import FILE for each library"; return 2
     proveStreams (<- IO.FS.readFile impl) (<- IO.FS.readFile spec)
       (<- IO.FS.readFile bind) (<- IO.FS.readFile proof) (<- files.mapM (fun file : String => IO.FS.readFile file))
+      none (<- reviewText review)
+  | ["--replay-streams", impl, inputs, replies, "--writer", wi, ws, wb, wp] =>
+    match replayLinked (<- IO.FS.readFile impl) (<- IO.FS.readFile inputs) (<- IO.FS.readFile replies)
+        (<- IO.FS.readFile wi) (<- IO.FS.readFile ws) (<- IO.FS.readFile wb) (<- IO.FS.readFile wp) with
+    | .error msg => failWith msg
+    | .ok n => IO.println s!"PASS {n} linked stream replay tests"; return 0
   | ["--replay-streams", implementation, inputs, replies] =>
     match Stream.Replay.verify (<- IO.FS.readFile implementation)
         (<- IO.FS.readFile inputs) (<- IO.FS.readFile replies) with
@@ -58,8 +206,14 @@ def main (args : List String) : IO UInt32 := do
     proveStreams (<- IO.FS.readFile implementation) (<- IO.FS.readFile specification)
       (<- IO.FS.readFile binding) (<- IO.FS.readFile proof)
   | _ =>
-    IO.eprintln "usage: gnosis-workflow --prove IMPL SPEC BIND PROOF [--import FILE]..."
-    IO.eprintln "       gnosis-workflow --build IMPL SPEC BIND PROOF OUTPUT.ll [--import FILE]..."
+    IO.eprintln "usage: gnosis-workflow --interface SPEC BIND [--import FILE]..."
+    IO.eprintln "       gnosis-workflow --prove IMPL SPEC BIND PROOF [--against FILE] [--import FILE]..."
+    IO.eprintln "       gnosis-workflow --build IMPL SPEC BIND PROOF OUTPUT.ll [--against FILE] [--import FILE]..."
+    IO.eprintln "       --interface and --check-caller IMPL SPEC BIND PROOF accept --writer SPEC BIND"
+    IO.eprintln "       --prove and --build accept --writer IMPL SPEC BIND PROOF before --against and --import"
+    IO.eprintln "       gnosis-workflow --check-writer IMPL SPEC BIND PROOF"
+    IO.eprintln "       gnosis-workflow (--emit-caller | --emit-writer) IMPL WRITER.spec WRITER.bind OUTPUT.ll"
+    IO.eprintln "       gnosis-workflow --check-link IMPL SPEC BIND PROOF CLIENT.ll WRITER.ll --writer IMPL SPEC BIND PROOF [--against FILE] [--import FILE]..."
     IO.eprintln "       gnosis-workflow IMPL SPEC BIND PROOF"
-    IO.eprintln "       gnosis-workflow --replay-streams IMPL INPUTS REPLIES"
+    IO.eprintln "       gnosis-workflow --replay-streams IMPL INPUTS REPLIES [--writer IMPL SPEC BIND PROOF]"
     pure 2

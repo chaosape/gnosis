@@ -152,7 +152,7 @@ The four roles and their review policy are settled. The current
 multiple bindings. General file syntax and a mechanism for recording
 an audit remain open.
 
-### Planned module boundary
+### Module boundary
 
 A client should compile against exported type signatures and verify
 against audited contracts without access to the provider's `.impl` or
@@ -164,9 +164,17 @@ conditional until the selected providers discharge its assumptions.
 Start with explicit imports and exports. See the roadmap for
 [independent proof checking and rebuilds](roadmap.md#separate-verification)
 and [separate compilation and linking](roadmap.md#separate-compilation-and-verified-linking).
-The first test replaces a buffer writer without recompiling its caller.
-The linking theorem must cover resources, failures and observable
-behavior, including the actions of imported functions.
+The [first test](../tests/integration/imported-writer.sh) replaces a
+buffer writer without recompiling its caller. The
+[link theorem](../verifier/Verifier/WriterLink.lean) covers resources,
+failures and observations for one checked imported service. The separate
+[emission theorem](../verifier/Verifier/StreamUnits.lean) connects
+the two LLVM definition texts to the checked program. Erasing embedded
+callee bodies and looking up symbols preserves all interpreter outcomes.
+The [structured stream target](stream-copy.md#structured-target) preserves
+requests and exit status with bit-vector values and fresh numeric frames.
+Its rendering must match the compiled definitions. Preservation through
+LLVM block execution, memory and native calls remains open.
 
 ## Logical APIs and the execution boundary
 

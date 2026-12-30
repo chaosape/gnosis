@@ -1,4 +1,4 @@
-import Language.Core
+import Compiler.Words
 
 /-! Lowering from the typed first fragment to a textual LLVM IR subset.
 
@@ -73,64 +73,61 @@ def emitBinary (instruction : String) : Gen String := do
   pure result
 
 def genUnary (op : UnOp) (arg : Operand) : Gen Operand := do
-  match op with
-  | .i32LtZero =>
-      let result <- emitBinary s!"icmp slt i32 {arg.value}, 0"
-      pure { ty := .bool, value := result }
-  | .i32GeZero =>
-      let result <- emitBinary s!"icmp sge i32 {arg.value}, 0"
-      pure { ty := .bool, value := result }
-  | .i32EqZero =>
-      let result <- emitBinary s!"icmp eq i32 {arg.value}, 0"
-      pure { ty := .bool, value := result }
-  | .i32SgtZero =>
-      let result <- emitBinary s!"icmp sgt i32 {arg.value}, 0"
-      pure { ty := .bool, value := result }
-  | .i32ToI64 =>
-      let result <- emitBinary s!"sext i32 {arg.value} to i64"
-      pure { ty := .i64, value := result }
-  | .i64Neg =>
-      let result <- emitBinary s!"sub i64 0, {arg.value}"
-      pure { ty := .i64, value := result }
-  | .i64SltZero =>
-      let result <- emitBinary s!"icmp slt i64 {arg.value}, 0"
-      pure { ty := .bool, value := result }
-  | .i64SgtZero =>
-      let result <- emitBinary s!"icmp sgt i64 {arg.value}, 0"
-      pure { ty := .bool, value := result }
-  | .ptrIsNull =>
-      let result <- emitBinary s!"icmp eq ptr {arg.value}, null"
-      pure { ty := .bool, value := result }
-  | .boolNot =>
-      let result <- emitBinary s!"xor i1 {arg.value}, true"
-      pure { ty := .bool, value := result }
+  let instruction := Machine.unary op arg.value "0" "0" "null" "true"
+  let result <- emitBinary instruction.render
+  pure { ty := op.resultType, value := result }
 
 def genBinary (op : BinOp) (left right : Operand) : Gen Operand := do
-  match op with
-  | .u32Sub =>
-      let result <- emitBinary s!"sub i32 {left.value}, {right.value}"
-      pure { ty := .u32, value := result }
-  | .u32Eq =>
-      let result <- emitBinary s!"icmp eq i32 {left.value}, {right.value}"
-      pure { ty := .bool, value := result }
-  | .i32Add =>
-      let result <- emitBinary s!"add i32 {left.value}, {right.value}"
-      pure { ty := .i32, value := result }
-  | .i32Sub =>
-      let result <- emitBinary s!"sub i32 {left.value}, {right.value}"
-      pure { ty := .i32, value := result }
-  | .i64Add =>
-      let result <- emitBinary s!"add i64 {left.value}, {right.value}"
-      pure { ty := .i64, value := result }
-  | .i64Sub =>
-      let result <- emitBinary s!"sub i64 {left.value}, {right.value}"
-      pure { ty := .i64, value := result }
-  | .i64Ule =>
-      let result <- emitBinary s!"icmp ule i64 {left.value}, {right.value}"
-      pure { ty := .bool, value := result }
-  | .i64Eq =>
-      let result <- emitBinary s!"icmp eq i64 {left.value}, {right.value}"
-      pure { ty := .bool, value := result }
+  let result <- emitBinary (Machine.binary op left.value right.value).render
+  pure { ty := op.resultType, value := result }
+
+def emitStream (op : StreamOp) (arguments : List Operand) : Gen Operand := do
+    let sig := op.signature
+    if arguments.map Operand.ty != sig.args then
+      throw s!"invalid arguments for {sig.name}"
+    let params := arguments.map (fun arg => s!"{llvmType arg.ty} {arg.value}")
+    let call := s!"call {llvmType sig.result} @{sig.symbol}({String.intercalate ", " params})"
+    if sig.result == .unit then
+      emit ("  " ++ call)
+      pure { ty := .unit, value := "" }
+    else
+      let result <- emitBinary call
+      pure { ty := sig.result, value := result }
+
+def emitChoice (guard : Gen Operand) (yes no : Gen Bool) : Gen Bool := do
+    let conditionValue <- guard
+    let thenLabel <- freshLabel
+    let elseLabel <- freshLabel
+    let joinLabel <- freshLabel
+    emit s!"  br i1 {conditionValue.value}, label %{thenLabel}, label %{elseLabel}"
+    emit s!"{thenLabel}:"
+    let thenReturns <- yes
+    if !thenReturns then
+      emit s!"  br label %{joinLabel}"
+    emit s!"{elseLabel}:"
+    let elseReturns <- no
+    if !elseReturns then
+      emit s!"  br label %{joinLabel}"
+    if thenReturns && elseReturns then
+      pure true
+    else
+      emit s!"{joinLabel}:"
+      pure false
+
+def emitLoop (guard : Gen Operand) (body after : Gen Bool) : Gen Bool := do
+    let conditionLabel <- freshLabel
+    let bodyLabel <- freshLabel
+    let afterLabel <- freshLabel
+    emit s!"  br label %{conditionLabel}"
+    emit s!"{conditionLabel}:"
+    let conditionValue <- guard
+    emit s!"  br i1 {conditionValue.value}, label %{bodyLabel}, label %{afterLabel}"
+    emit s!"{bodyLabel}:"
+    let bodyReturns <- body
+    if !bodyReturns then
+      emit s!"  br label %{conditionLabel}"
+    emit s!"{afterLabel}:"
+    after
 
 mutual
 
@@ -162,18 +159,7 @@ def genExpr (locals : List (Prod String Local)) : Expr -> Gen Operand
       let arguments <- genExprList locals args
       genBuiltin op arguments
   | .stream op args => do
-      let arguments <- genExprList locals args
-      let sig := op.signature
-      if arguments.map Operand.ty != sig.args then
-        throw s!"invalid arguments for {sig.name}"
-      let params := arguments.map (fun arg => s!"{llvmType arg.ty} {arg.value}")
-      let call := s!"call {llvmType sig.result} @{sig.symbol}({String.intercalate ", " params})"
-      if sig.result == .unit then
-        emit ("  " ++ call)
-        pure { ty := .unit, value := "" }
-      else
-        let result <- emitBinary call
-        pure { ty := sig.result, value := result }
+      emitStream op (<- genExprList locals args)
 
 def genExprList (locals : List (Prod String Local)) : List Expr -> Gen (List Operand)
   | [] => pure []
@@ -281,6 +267,14 @@ def genBuiltin : Builtin -> List Operand -> Gen Operand
   | op, _ => throw s!"cannot lower builtin {repr op} with these operands"
 
 def genStmt (locals : List (Prod String Local)) : Stmt -> Gen Bool
+  | .unresolved => throw "unresolved import"
+  | .invoke t a b x _ next => do
+      let left <- genExpr locals a
+      let right <- genExpr locals b
+      let value <- emitBinary s!"call i32 @{t.name}(i64 {left.value}, i64 {right.value})"
+      let binding <- allocateLocal x .i32
+      storeOperand (.mk .i32 value) binding.pointer
+      genStmt ((x, binding) :: locals) next
   | .discard value => do
       discard <| genExpr locals value
       pure false
@@ -311,39 +305,10 @@ def genStmt (locals : List (Prod String Local)) : Stmt -> Gen Bool
       else
         emit s!"  ret {llvmType result.ty} {result.value}"
       pure true
-  | .ite condition thenBranch elseBranch => do
-      let conditionValue <- genExpr locals condition
-      let thenLabel <- freshLabel
-      let elseLabel <- freshLabel
-      let joinLabel <- freshLabel
-      emit s!"  br i1 {conditionValue.value}, label %{thenLabel}, label %{elseLabel}"
-      emit s!"{thenLabel}:"
-      let thenReturns <- genStmt locals thenBranch
-      if !thenReturns then
-        emit s!"  br label %{joinLabel}"
-      emit s!"{elseLabel}:"
-      let elseReturns <- genStmt locals elseBranch
-      if !elseReturns then
-        emit s!"  br label %{joinLabel}"
-      if thenReturns && elseReturns then
-        pure true
-      else
-        emit s!"{joinLabel}:"
-        pure false
-  | .whileDo condition body after => do
-      let conditionLabel <- freshLabel
-      let bodyLabel <- freshLabel
-      let afterLabel <- freshLabel
-      emit s!"  br label %{conditionLabel}"
-      emit s!"{conditionLabel}:"
-      let conditionValue <- genExpr locals condition
-      emit s!"  br i1 {conditionValue.value}, label %{bodyLabel}, label %{afterLabel}"
-      emit s!"{bodyLabel}:"
-      let bodyReturns <- genStmt locals body
-      if !bodyReturns then
-        emit s!"  br label %{conditionLabel}"
-      emit s!"{afterLabel}:"
-      genStmt locals after
+  | .ite condition thenBranch elseBranch =>
+      emitChoice (genExpr locals condition) (genStmt locals thenBranch) (genStmt locals elseBranch)
+  | .whileDo condition body after =>
+      emitLoop (genExpr locals condition) (genStmt locals body) (genStmt locals after)
   | .seq first second => do
       let firstReturns <- genStmt locals first
       if firstReturns then
@@ -357,37 +322,30 @@ structure FunctionOutput where
   text : String
   state : GenState
 
-def genFunction (fn : Function) : Except String FunctionOutput := do
+def emitFunction (name : String) (params : List (Prod String Ty)) (result : Ty)
+    (code : List (Prod String Local) -> Gen Bool) : Except String FunctionOutput := do
   let action : Gen Bool := do
     emitEntry "  %rng.scratch = alloca i32"
     emit "  store i32 0, ptr %rng.scratch"
     let mut locals : List (Prod String Local) := []
     let mut index := 0
-    for (name, ty) in fn.params do
+    for (name, ty) in params do
       let pointer := s!"%p{index}"
       emitEntry s!"  {pointer} = alloca {llvmType ty}"
       emit s!"  store {llvmType ty} %arg.{name}, ptr {pointer}"
       locals := (name, { ty := ty, pointer := pointer }) :: locals
       index := index + 1
-    genStmt locals fn.body
+    code locals
   let (terminates, state) <- action.run {}
-  if !terminates then
-    let body := state.bodyRev.reverse
-    let body := body ++ ["  unreachable"]
-    let params := fn.params.map (fun entry => s!"{llvmType entry.2} %arg.{entry.1}")
-    let paramsText := String.intercalate ", " params
-    let header := "define " ++ llvmType fn.result ++ " @" ++ fn.name ++
-      "(" ++ paramsText ++ ") {"
-    let lines := [header, "entry:"] ++ state.entryRev.reverse ++ body ++ ["}", ""]
-    pure { text := String.intercalate "\n" lines, state := state }
-  else
-    let params := fn.params.map (fun entry => s!"{llvmType entry.2} %arg.{entry.1}")
-    let paramsText := String.intercalate ", " params
-    let header := "define " ++ llvmType fn.result ++ " @" ++ fn.name ++
-      "(" ++ paramsText ++ ") {"
-    let lines := [header, "entry:"] ++ state.entryRev.reverse ++
-      state.bodyRev.reverse ++ ["}", ""]
-    pure { text := String.intercalate "\n" lines, state := state }
+  let args := params.map (fun entry => s!"{llvmType entry.2} %arg.{entry.1}")
+  let header := "define " ++ llvmType result ++ " @" ++ name ++
+    "(" ++ String.intercalate ", " args ++ ") {"
+  let body := state.bodyRev.reverse ++ (if terminates then [] else ["  unreachable"])
+  let lines := [header, "entry:"] ++ state.entryRev.reverse ++ body ++ ["}", ""]
+  pure { text := String.intercalate "\n" lines, state := state }
+
+def genFunction (fn : Function) : Except String FunctionOutput :=
+  emitFunction fn.name fn.params fn.result (fun locals => genStmt locals fn.body)
 
 def prelude : String := String.intercalate "\n" [
   "; Generated by the Gnosis typed AST compiler.",
@@ -441,21 +399,30 @@ def formatDecimalHelper : String := String.intercalate "\n" [
   "}",
   ""]
 
-def compileProgram (program : Program) : Except String String := do
+def validate (program : Program) : Except String Unit := do
+  checkProgram program
   if program.entry == "gnosis_main" then
     match lookupFunction program program.entry with
     | some entry =>
       if entry.params.map Prod.snd != [.i32] || entry.result != .i32 then
         throw "Linux entry must have signature gnosis_main : i32 -> i32"
     | none => throw "missing Linux entry"
+
+def moduleHeader : String :=
   let declarations := StreamOp.all.map fun op =>
     let sig := op.signature
     let args := String.intercalate ", " (sig.args.map llvmType)
     s!"declare {llvmType sig.result} @{sig.symbol}({args})\n"
-  let mut functions := ""
-  for fn in program.functions do
-    let generated <- genFunction fn
-    functions := functions ++ generated.text
-  pure (prelude ++ String.join declarations ++ formatDecimalHelper ++ functions)
+  prelude ++ String.join declarations ++ formatDecimalHelper
+
+def definitions : List Function -> Except String String
+  | [] => .ok ""
+  | f :: fs => do
+    let generated <- genFunction f
+    return generated.text ++ (<- definitions fs)
+
+def compileProgram (program : Program) : Except String String := do
+  validate program
+  return moduleHeader ++ (<- definitions program.functions)
 
 end Gnosis.Compiler

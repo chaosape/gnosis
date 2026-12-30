@@ -1,4 +1,4 @@
-import Verifier.CopyFiles
+import Verifier.CopySessionLaws
 import Verifier.StreamRefinement
 
 /-! Source execution for every finite stream session. The conclusion
@@ -6,17 +6,15 @@ mentions the executable interpreter and its supplied program. -/
 namespace Gnosis.Verifier.Stream.Copy
 open Gnosis.Language
 
-variable {cap count : Nat} {cs : Calls} {r : Result} {p : Program}
+variable {block : Stmt} {cap count : Nat} {cs : Calls} {r : Result} {p : Program}
 
-def initial (count : Nat) : EvalEnv := .mk [("count", .i32 (Int32.ofNat count))]
-
-private theorem allocated {index left : Nat} (path : Protocol.Sequence cap index left cs [release] r)
+private theorem allocated (client : Reader p block) {index left : Nat} (path : Protocol.Sequence cap index left cs [release] r)
     (bound : cap < 2^63) (indices : index + left < 2^31)
     (start : (count = 0 /\ index = 0 /\ left = 1) \/
       (0 < count /\ index = 1 /\ left = count)) :
-    Runs p (mainBody cap) (initial count) (allocate cap 1 :: cs)
+    Runs p (mainUsing block cap) (initial count) (allocate cap 1 :: cs)
       (.returned (.i32 (status r.failed))) [] := by
-  let .intro j iterations := path.iterates (p := p) bound indices count false
+  let .intro j iterations := Protocol.Sequence.iteratesUsing client path bound indices count false
   apply Runs.bind (v := .i64 (Int64.ofNat cap)) (more := allocate cap 1 :: cs)
     (r := .returned (.i32 (status r.failed)))
   case he => exact .i64
@@ -65,9 +63,11 @@ private theorem allocated {index left : Nat} (path : Protocol.Sequence cap index
   apply Runs.ret
   exact .var rfl
 
-theorem Protocol.Admitted.body (session : Protocol.Admitted cap count cs r)
+/-- Independent comparison proof using the five layer-specific eliminators. -/
+theorem Protocol.Admitted.bodyUsing (client : Reader p block)
+    (session : Protocol.Admitted cap count cs r)
     (bound : cap < 2^63) (indices : count < 2147483647) :
-    Runs p (mainBody cap) (initial count) cs (.returned (.i32 (status r.failed))) [] := by
+    Runs p (mainUsing block cap) (initial count) cs (.returned (.i32 (status r.failed))) [] := by
   induction session using Protocol.sessionCases with
   | noMemory =>
     apply Runs.bind (v := .i64 (Int64.ofNat cap)) (more := [allocate cap (-1), report 0])
@@ -93,9 +93,25 @@ theorem Protocol.Admitted.body (session : Protocol.Admitted cap count cs r)
     apply Runs.ret
     exact .i32
   | stdin zero inputs =>
-    exact allocated inputs bound (by decide) (.inl (.intro zero (.intro rfl rfl)))
+    exact allocated client inputs bound (by decide) (.inl (.intro zero (.intro rfl rfl)))
   | files pos inputs =>
-    exact allocated inputs bound (by omega) (.inr (.intro pos (.intro rfl rfl)))
+    exact allocated client inputs bound (by omega) (.inr (.intro pos (.intro rfl rfl)))
+
+theorem Protocol.Admitted.bodyWithClient (client : PositiveRead p block)
+    (session : Protocol.Admitted cap count cs r)
+    (bound : cap < 2^63) (indices : count < 2147483647) :
+    Runs p (mainWith block cap) (initial count) cs (.returned (.i32 (status r.failed))) [] :=
+  Protocol.Admitted.bodyUsing client.reader session bound indices
+
+theorem Protocol.Admitted.bodyByCases (session : Protocol.Admitted cap count cs r)
+    (bound : cap < 2^63) (indices : count < 2147483647) :
+    Runs p (mainBody cap) (initial count) cs (.returned (.i32 (status r.failed))) [] :=
+  Protocol.Admitted.bodyWithClient referenceRead session bound indices
+
+theorem Protocol.Admitted.body (session : Protocol.Admitted cap count cs r)
+    (bound : cap < 2^63) (indices : count < 2147483647) :
+    Runs p (mainBody cap) (initial count) cs (.returned (.i32 (status r.failed))) [] :=
+  Control.body session bound indices
 
 theorem Session.body (session : Session cap count cs r)
     (bound : cap < 2^63) (indices : count < 2147483647) :
