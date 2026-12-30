@@ -22,10 +22,14 @@ build/stream-faults.o: runtime/testing/stream_faults.c
 	mkdir -p build
 	$(CC) $(CPPFLAGS) $(RUNTIME_FLAGS) -c $< -o $@
 
+build/read-faults.o: runtime/testing/read_faults.c
+	mkdir -p build
+	$(CC) $(CPPFLAGS) $(RUNTIME_FLAGS) -c $< -o $@
+
 build/stream-bounds: runtime/testing/stream_bounds.c build/libgnosis-linux.a
 	$(CC) $(CPPFLAGS) $(RUNTIME_FLAGS) -UNDEBUG $^ $(LDFLAGS) -o $@
 
-test-streams: build/stream-bounds build/stream-faults.o
+test-streams: build/stream-bounds build/stream-faults.o build/read-faults.o
 	./build/stream-bounds
 
 build/libgnosis-linux.a: build/entry.o build/streams.o build/services.o
@@ -64,6 +68,7 @@ test: all test-streams
 	sh logic/Tests/CLI.sh
 	sh tests/integration/explicit-input.sh
 	sh tests/integration/imported-writer.sh
+	sh tests/integration/byte-scan.sh
 
 audit: logic tools
 	$(CHECK_LEAN) logic/Tests/Axioms.lean
@@ -74,4 +79,4 @@ audit: logic tools
 clean:
 	$(LAKE) clean
 	$(RM) build/entry.o build/streams.o build/services.o build/libgnosis-linux.a \
-		build/stream-faults.o build/stream-bounds
+		build/stream-faults.o build/read-faults.o build/stream-bounds

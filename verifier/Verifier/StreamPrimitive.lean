@@ -10,6 +10,7 @@ open Gnosis.Libraries.Object Gnosis.Libraries.Primitives
 def opCode : StreamOp -> Nat
   | .newBuffer => 0 | .freeBuffer => 1 | .openInput => 2 | .read => 3
   | .write => 4 | .close => 5 | .report => 6
+  | .bufferByte => 7 | .argByte => 8 | .putByte => 9 | .putInt => 10
 
 def request (op : StreamOp) (args : List Value) : Data :=
   taggedCode (opCode op) (ApiCode.list valueCode args)

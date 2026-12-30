@@ -34,6 +34,13 @@ continuations. The [audit](verifier/Tests/Axioms.lean) checks that
 `Session.entryPath` avoids interpreter evaluation and that expression
 steps still require the quoted SL queries.
 
+The sibling `wc` utility uses [buffered scans](docs/byte-scans.md).
+Run `make check-wc` there. Start at `Scan.Emitted.guarantee` in
+[ScanWorkflow](verifier/Verifier/ScanWorkflow.lean). This proves counts
+for the selected read loop using its four files. The outer file driver,
+entry conditions, totals and formatting need separate composition.
+Keep compiler correctness and embedding correctness in Lean.
+
 ### Resume at Phase 1
 
 Read the [roadmap](docs/roadmap.md) and

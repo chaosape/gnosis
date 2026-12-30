@@ -5,6 +5,7 @@ import Verifier.ExpressionDepth
 import Verifier.StreamWorkflow
 import Verifier.StreamReplacement
 import Verifier.StreamUnits
+import Verifier.ScanWorkflow
 import Verifier.ProgramEmbedding
 import Verifier.StreamReplay
 
@@ -319,6 +320,22 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Verifier.Stream.Copy.Writer.Imported.Units.guarantee
 #print axioms Gnosis.Language.Linking.resolvedStmt
 #print axioms Gnosis.Language.Linking.resolved
+#print axioms Gnosis.Verifier.Stream.Scan.Spec.meaning
+#print axioms Gnosis.Verifier.Stream.Scan.count_le
+#print axioms Gnosis.Verifier.Stream.Scan.Spec.append
+#print axioms Gnosis.Verifier.Stream.Scan.transition
+#print axioms Gnosis.Verifier.Stream.Scan.Action.runs
+#print axioms Gnosis.Verifier.Stream.Scan.iteration
+#print axioms Gnosis.Verifier.Stream.Scan.loop_runs
+#print axioms Gnosis.Verifier.Stream.Scan.Spec.noOverflow
+#print axioms Gnosis.Verifier.Stream.Scan.chunk
+#print axioms Gnosis.Verifier.Stream.Scan.reads
+#print axioms Gnosis.Verifier.Stream.Scan.scan_correct
+#print axioms Gnosis.Verifier.Stream.Scan.Reads.cover
+#print axioms Gnosis.Verifier.Stream.Scan.supported
+#print axioms Gnosis.Verifier.Stream.Scan.target
+#print axioms Gnosis.Verifier.Stream.Scan.Verified.guarantee
+#print axioms Gnosis.Verifier.Stream.Scan.Emitted.guarantee
 #print axioms Gnosis.Compiler.Machine.dispatch
 #print axioms Gnosis.Compiler.Machine.lookup
 #print axioms Gnosis.Compiler.Machine.Plays.full
@@ -722,6 +739,22 @@ open Lean in
       ``Gnosis.Verifier.Stream.Copy.Writer.Imported.Units.guarantee,
       ``Gnosis.Language.Linking.resolvedStmt,
       ``Gnosis.Language.Linking.resolved,
+      ``Gnosis.Verifier.Stream.Scan.Spec.meaning,
+      ``Gnosis.Verifier.Stream.Scan.count_le,
+      ``Gnosis.Verifier.Stream.Scan.Spec.append,
+      ``Gnosis.Verifier.Stream.Scan.transition,
+      ``Gnosis.Verifier.Stream.Scan.Action.runs,
+      ``Gnosis.Verifier.Stream.Scan.iteration,
+      ``Gnosis.Verifier.Stream.Scan.loop_runs,
+      ``Gnosis.Verifier.Stream.Scan.Spec.noOverflow,
+      ``Gnosis.Verifier.Stream.Scan.chunk,
+      ``Gnosis.Verifier.Stream.Scan.reads,
+      ``Gnosis.Verifier.Stream.Scan.scan_correct,
+      ``Gnosis.Verifier.Stream.Scan.Reads.cover,
+      ``Gnosis.Verifier.Stream.Scan.supported,
+      ``Gnosis.Verifier.Stream.Scan.target,
+      ``Gnosis.Verifier.Stream.Scan.Verified.guarantee,
+      ``Gnosis.Verifier.Stream.Scan.Emitted.guarantee,
       ``Gnosis.Compiler.Machine.dispatch,
       ``Gnosis.Compiler.Machine.lookup,
       ``Gnosis.Compiler.Machine.Plays.full,
@@ -1061,6 +1094,17 @@ open Lean Gnosis.Verifier.Stream.Copy in
       ``Gnosis.Language.Linking.fill, ``Gnosis.Compiler.Dispatch.lower] do
     if evaluation.contains name then throwError "target uses source execution via {name}"
   logInfo "Checked caller, writer and symbol dispatch dependency separation."
+  let scan <- collect ``Gnosis.Verifier.Stream.Scan.Emitted.guarantee
+  for name in [``Gnosis.Verifier.Stream.Scan.Verified.guarantee, ``Gnosis.Verifier.Stream.Scan.reads,
+      ``Gnosis.Verifier.Stream.Scan.transition, ``Gnosis.Verifier.Stream.Scan.Action.runs,
+      ``Gnosis.Verifier.Stream.Scan.Spec.noOverflow, ``Gnosis.Verifier.Stream.Scan.target,
+      ``Gnosis.Verifier.Stream.Lowering.statement, ``Gnosis.Verifier.Stream.Runs.sound] do
+    unless scan.contains name do throwError "scan build bypasses {name}"
+  let scanner <- collect ``Gnosis.Verifier.Stream.Scan.reads
+  for name in [``Gnosis.Language.evalStmt, ``Gnosis.Language.evalExpr, ``Gnosis.Compiler.Machine.execute,
+      ``Gnosis.Verifier.Stream.Copy.Copied] do
+    if scanner.contains name then throwError "scan path depends on {name}"
+  logInfo "Checked independent scan path, byte counts, evaluator and target transfer."
   let machine <- collect ``Gnosis.Compiler.Machine.execute
   for name in [``Gnosis.Language.evalStmt, ``Gnosis.Language.evalExpr, ``Gnosis.Language.evalUnary,
       ``Gnosis.Language.evalBinary, ``Gnosis.Language.executeWithFuel, ``Gnosis.Language.receive,

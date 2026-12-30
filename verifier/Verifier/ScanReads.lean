@@ -1,0 +1,205 @@
+import Verifier.ByteScan
+import Verifier.MachineAgreement
+
+/-! Compositional semantics for a buffered scan. The environment chooses
+arbitrary nonempty short reads and ends with EOF or a negative result.
+Only the latest read can supply indexed bytes. -/
+namespace Gnosis.Verifier.Stream.Scan
+open Gnosis.Language
+
+structure Input where
+  outer : EvalEnv
+  fd : Int32
+  handle : Int64
+  capacity : Nat
+  small : capacity < 2^63
+  positive : 0 < capacity
+  descriptor : outer.lookup? "input" = some (.i32 fd)
+  buffer : outer.lookup? "buffer" = some (.i64 handle)
+  size : outer.lookup? "capacity" = some (.i64 (Int64.ofNat capacity))
+
+def Input.base (i : Input) (active failed : Bool) : List (Prod String Value) :=
+  ("reading", .bool active) :: ("readError", .bool failed) :: i.outer.locals
+
+def Input.env (i : Input) (n : Names) (c : Counts) (active failed : Bool) : EvalEnv :=
+  .mk ((n.flag, .bool c.flag) :: (n.z, .i64 (Int64.ofNat c.z)) ::
+    (n.y, .i64 (Int64.ofNat c.y)) :: (n.x, .i64 (Int64.ofNat c.x)) :: i.base active failed)
+
+def Input.reply (i : Input) (v : Int64) : StreamCall :=
+  .mk .read [.i32 i.fd, .i64 i.handle, .i64 (Int64.ofNat i.capacity)] (.i64 v)
+
+/-- A finite sequence of reads. A failing read contributes no bytes. -/
+inductive Reads (i : Input) : Calls -> List UInt8 -> Bool -> Prop where
+  | eof : Reads i [i.reply 0] [] false
+  | error {v : Int64} : v < 0 -> Reads i [i.reply v] [] true
+  | more {bs : List UInt8} {cs xs err} : 0 < bs.length -> bs.length <= i.capacity ->
+    Reads i cs xs err ->
+    Reads i (i.reply (Int64.ofNat bs.length) :: (loads i.handle 0 bs ++ cs)) (bs ++ xs) err
+
+def Names.safe (n : Names) :=
+  (n.slots ++ ["reading","readError","input","buffer","capacity"]).Nodup
+
+def readExpr := Expr.stream .read [.var "input", .var "block", .var "capacity"]
+
+def readerBody (n : Names) (a : Action) : Stmt :=
+  .bind "block" (.var "buffer")
+    (.local "remaining" .i64 readExpr
+      (.local "offset" .i64 (.i64Lit 0)
+        (.seq (.assign "reading" guard)
+          (.seq (.assign "readError" (.unary .i64SltZero (.var "remaining"))) (loop n a)))))
+
+def reader (n : Names) (a : Action) : Stmt :=
+  .whileDo (.var "reading") (readerBody n a) (.discard .unit)
+
+variable {n : Names} {p : Program} {s : Spec} {a : Action} {rows : Table}
+  {cs rest : Calls} {i : Input}
+
+theorem Names.distinct (h : n.safe) : n.slots.Nodup :=
+  (List.nodup_append.mp h).1
+
+private theorem activeTest (h : n.safe) (c : Counts) (active failed : Bool) :
+    Calculates (.var "reading") (i.env n c active failed) cs (.bool active) cs := by
+  apply Calculates.var
+  simp [Names.safe, Names.slots] at h
+  simp [Input.env, Input.base, EvalEnv.lookup?, h]
+
+private theorem fetchBlock (h : n.safe) (c : Counts) :
+    Calculates (.var "buffer") (i.env n c true false) cs (.i64 i.handle) cs := by
+  apply Calculates.var
+  simp [Names.safe, Names.slots] at h
+  simpa [Input.env, Input.base, EvalEnv.lookup?, h] using i.buffer
+
+private theorem fetchChunk (h : n.safe) (c : Counts) (v : Int64) :
+    Calculates readExpr ((i.env n c true false).bind "block" (.i64 i.handle))
+      (i.reply v :: cs) (.i64 v) cs := by
+  apply Calculates.call (values := [.i32 i.fd, .i64 i.handle, .i64 (Int64.ofNat i.capacity)]) _ rfl
+  refine .cons (.var ?_) (.cons (.var rfl) (.cons (.var ?_) .nil))
+  all_goals simp [Names.safe, Names.slots] at h
+  . simpa [Input.env, Input.base, EvalEnv.bind, EvalEnv.lookup?, h] using i.descriptor
+  . simpa [Input.env, Input.base, EvalEnv.bind, EvalEnv.lookup?, h] using i.size
+
+def Input.window (i : Input) (n : Names) (c : Counts) (active failed : Bool) (v : Int64) : EvalEnv :=
+  (((i.env n c active failed).bind "block" (.i64 i.handle)).bind "remaining" (.i64 v)).bind
+    "offset" (.i64 0)
+
+private theorem readBody (h : n.safe) (c out : Counts) {v : Int64} {active failed : Bool}
+    (positive : decide (0 < v) = active) (negative : decide (v < 0) = failed) (last : EvalEnv)
+    (pop : last.locals.tail.tail.tail = (i.env n out active failed).locals)
+    (inner : Runs p (loop n a) (i.window n c active failed v) cs (.continued last) rest) :
+    Runs p (readerBody n a) (i.env n c true false) (i.reply v :: cs)
+      (.continued (i.env n out active failed)) rest := by
+  have setActive : Runs p (.assign "reading" guard) (i.window n c true false v) cs
+      (.continued (i.window n c active false v)) cs := by
+    apply Runs.assign (Calculates.gt64 (.var rfl) positive)
+    simp [Names.safe, Names.slots] at h
+    simp [Input.window, Input.env, Input.base, EvalEnv.bind, EvalEnv.assign, EvalEnv.assign.go, h]
+  have setError : Runs p (.assign "readError" (.unary .i64SltZero (.var "remaining")))
+      (i.window n c active false v) cs (.continued (i.window n c active failed v)) cs := by
+    apply Runs.assign (Calculates.lt64 (.var rfl) negative)
+    simp [Names.safe, Names.slots] at h
+    simp [Input.window, Input.env, Input.base, EvalEnv.bind, EvalEnv.assign, EvalEnv.assign.go, h]
+  have eq : (EvalResult.continued last).leaveScope.leaveScope.leaveScope =
+      .continued (i.env n out active failed) := by
+    simp only [EvalResult.leaveScope, pop]
+  rw [<- eq]
+  exact .bind "block" (fetchBlock h c)
+    (.slot "remaining" (fetchChunk h c v) rfl
+      (.slot "offset" .i64 rfl (.seq setActive (.seq setError inner))))
+
+private theorem finish (h : n.safe) (c : Counts) (v : Int64) (last : v <= 0) :
+    Runs p (reader n a) (i.env n c true false) (i.reply v :: rest)
+      (.continued (i.env n c false (decide (v < 0)))) rest := by
+  have stop : decide (0 < v) = false := by
+    rw [Int64.le_iff_toInt_le, Int64.toInt_zero] at last
+    simp [Int64.lt_iff_toInt_lt]; omega
+  let out := i.window n c false (decide (v < 0)) v
+  have inner : Runs p (loop n a) out rest (.continued out) rest :=
+    Iterates.done (.gt64 (.var rfl) stop)
+  exact Iterates.step (activeTest h c true false)
+    (readBody h c c stop rfl out rfl inner)
+    (Iterates.done (activeTest h c false _))
+
+/-- General prefix invariant. A new read extends the already counted
+prefix. Each iteration consumes just the loads for that read. -/
+theorem reads {xs : List UInt8} {err : Bool} (valid : s.names.safe)
+    (ok : accepts s a rows = true) (path : Reads i cs xs err) (before : List UInt8)
+    (small : (before ++ xs).length < 2^63) :
+    Runs p (reader s.names a) (i.env s.names (s.result before) true false) (cs ++ rest)
+      (.continued (i.env s.names (s.result (before ++ xs)) false err)) rest := by
+  induction path generalizing before with
+  | eof =>
+    rw [List.append_nil]
+    exact finish valid _ 0 (by decide)
+  | @error v bad =>
+    rw [List.append_nil]
+    have le : v <= 0 := by
+      rw [Int64.lt_iff_toInt_lt] at bad
+      rw [Int64.le_iff_toInt_le]; omega
+    have endAt := finish (i := i) (p := p) (a := a) (rest := rest) valid (s.result before) v le
+    rw [decide_eq_true bad] at endAt
+    exact endAt
+  | @more bs cs xs err pos fit _ ih =>
+    have hi := i.small
+    have positive : decide (0 < Int64.ofNat bs.length) = true := by
+      rw [decide_eq_true_eq, Int64.lt_iff_toInt_lt, Int64.toInt_zero,
+        Int64.toInt_ofNat_of_lt (by omega)]
+      omega
+    have negative : decide (Int64.ofNat bs.length < 0) = false := by
+      simp [Int64.lt_iff_toInt_lt, Int64.toInt_ofNat_of_lt (show bs.length < 2^63 by omega)]
+    rw [<- List.append_assoc] at small
+    have head : (before ++ bs).length < 2^63 := by
+      rw [List.length_append] at small; omega
+    have process := chunk (p := p) (cs := cs ++ rest) (Names.distinct valid) ok i.handle
+      (i.base true false) before bs head
+    rw [List.cons_append, List.append_assoc, <- List.append_assoc before]
+    exact Iterates.step (activeTest valid _ true false)
+      (readBody valid (s.result before) (s.result (before ++ bs)) positive negative _ rfl process)
+      (ih _ small)
+
+theorem scan_correct {xs : List UInt8} {err : Bool} (valid : s.names.safe)
+    (ok : accepts s a rows = true) (path : Reads i cs xs err) (small : xs.length < 2^63) :
+    Runs p (reader s.names a) (i.env s.names (.start s.initial) true false) (cs ++ rest)
+      (.continued (i.env s.names (s.result xs) false err)) rest /\
+    Evaluates p (reader s.names a) (i.env s.names (.start s.initial) true false) (cs ++ rest)
+      (.continued (i.env s.names (s.result xs) false err)) rest := by
+  have path' := reads (p := p) (rest := rest) valid ok path [] small
+  exact .intro path' path'.sound
+
+/-- Every byte string is possible, even with a one-byte buffer. -/
+theorem Reads.cover (i : Input) (xs : List UInt8) (err : Bool) :
+    exists cs, Reads i cs xs err := by
+  induction xs with
+  | nil =>
+    cases err
+    . exact .intro _ .eof
+    . exact .intro _ (.error (v := -1) (by decide))
+  | cons b bs ih =>
+    let .intro cs path := ih
+    exact .intro _ (.more (bs := [b]) (Nat.zero_lt_succ 0) i.positive path)
+
+theorem supported (p : Program) (n : Names) (a : Action) :
+    Fragment false (reader n a) /\ Linking.Resolved p (reader n a) := by
+  have inner : Fragment false (a.stmt n) /\ Linking.Resolved p (a.stmt n) := by
+    induction a <;> simp_all [Action.stmt, increment, Fragment, StreamOnly, Linking.Resolved]
+  simp [reader, readerBody, readExpr, loop, body, advance, increment, guard, fetch,
+    Fragment, StreamOnly, StreamArgs, Linking.Resolved, inner]
+
+def Simulated (p : Program) (s : Spec) (a : Action) (i : Input) (cs rest : Calls)
+    (xs : List UInt8) (err : Bool) :=
+    let start := i.env s.names (.start s.initial) true false
+    let stop := EvalResult.continued (i.env s.names (s.result xs) false err)
+    exists bound, forall f, bound <= f -> forall m, Lowering.Agree start.locals m ->
+      Lowering.Simulates start
+        (Compiler.Machine.run (Compiler.Machine.lower p) f m
+          (Compiler.Machine.cmd (Lowering.names start) (reader s.names a)))
+        {remainingCalls := cs ++ rest} stop {remainingCalls := rest}
+
+theorem target {xs : List UInt8} {err : Bool} (valid : s.names.safe)
+    (ok : accepts s a rows = true) (path : Reads i cs xs err) (small : xs.length < 2^63)
+    (typed : checkProgram p = .ok ()) (rest : Calls) : Simulated p s a i cs rest xs err := by
+  let .intro k enough := (scan_correct (p := p) (rest := rest) valid ok path small).2
+  have scope := supported p s.names a
+  exact .intro k (fun f big _ agree =>
+    Lowering.statement typed scope.1 scope.2 agree (enough f big))
+
+end Gnosis.Verifier.Stream.Scan

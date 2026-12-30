@@ -1,4 +1,5 @@
 import Verifier.StreamUnits
+import Verifier.ScanWorkflow
 import Verifier.StreamGuarantee
 import Verifier.StreamReplay
 import Compiler
@@ -29,6 +30,21 @@ private def separateOutput (output : String) (inputs : List String) : IO Bool :=
 private def proveStreams (implementation specification binding proof : String)
     (dependencies : List String := []) (output : Option String := none)
     (review : Option String := none) : IO UInt32 := do
+  if Stream.Scan.isScan specification then
+    if !dependencies.isEmpty || review.isSome then
+      IO.eprintln "gnosis-workflow: scans do not support external imports or review snapshots"
+      return 2
+    match Stream.Scan.verify implementation specification binding proof with
+    | .error msg => IO.eprintln s!"gnosis-workflow: {msg}"; return 1
+    | .ok v =>
+      if let some file := output then
+        match v.emit with
+        | .error msg => IO.eprintln s!"gnosis-workflow: {msg}"; return 1
+        | .ok artifact => publish file artifact.ir
+      IO.println s!"proved {v.contract.ns}.{v.contract.key} for the reading loop of gnosis_main"
+      IO.println "  all read partitions below 2^63 bytes, including EOF and read failure"
+      IO.println "  assumes the scan entry frame and byte service. Excludes driver and native code."
+      return 0
   let checked := do
     let i <- Stream.Copy.Interface.resolve specification binding dependencies
     if let some text := review then

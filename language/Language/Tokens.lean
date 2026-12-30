@@ -17,6 +17,17 @@ private partial def lex (input : List Char) (depth : Nat := 0) :
     lex rest (depth - 1)
   | c :: rest =>
     if depth > 0 || c.isWhitespace then return <- lex rest depth
+    if c == '"' then
+      let chars := rest.takeWhile (fun x => x != '"')
+      if chars.any (fun x => x.toNat < 32 || x.toNat > 126 || x == '\\') then
+        throw "expected printable ASCII without escapes"
+      let '"' :: tail := rest.drop chars.length | throw "unterminated string literal"
+      return ("\"" ++ String.ofList chars ++ "\"") :: (<- lex tail)
+    if c == '#' && rest.head? == some '"' then
+      let '"' :: x :: '"' :: tail := rest | throw "expected one character"
+      if x.toNat < 32 || x.toNat > 126 || x == '\\' || x == '"' then
+        throw "expected printable ASCII character"
+      return toString x.toNat :: (<- lex tail)
     if wordChar c then
       let word := input.takeWhile wordChar
       return String.ofList word :: (<- lex (input.drop word.length))
@@ -65,7 +76,7 @@ def identifier : Parser String := do
   let name <- nextToken
   if !(name.toList.head?.any (fun c => c.isAlpha || c == '_')) ||
       ["namespace","import","val","fun","ref","in","end","let","if","then","else","while","do",
-       "true","false"].contains name || StreamOp.all.any (fun op => op.signature.name == name) then
+       "true","false","argEquals","streamPutText"].contains name || StreamOp.all.any (fun op => op.signature.name == name) then
     throw s!"invalid or reserved name '{name}'"
   return name
 

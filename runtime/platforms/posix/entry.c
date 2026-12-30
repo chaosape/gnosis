@@ -45,3 +45,9 @@ void gnosis_report_error(int32_t index) {
     else
         fprintf(stderr, "%s: %s\n", arguments[0], message);
 }
+
+int64_t gnosis_arg_byte(int32_t index, int64_t offset) {
+    if (index < 1 || index >= argument_count || offset < 0 ||
+        (uint64_t)offset >= strlen(arguments[index])) return -1;
+    return (unsigned char)arguments[index][offset];
+}

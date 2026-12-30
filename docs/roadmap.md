@@ -110,6 +110,16 @@ guarantee as the acceptance test. Work in this order.
    branch targets and concrete loads and stores. Keep
    [C08-C09](#separate-compilation-and-verified-linking) as tests.
 
+**Second client.** [Byte scans](byte-scans.md) check the selected
+reader loop in `wc` for every admitted partition below the signed i64
+bound. The program supplies a byte class, three predicates and the
+case proof in Gnosis. Lean proves the shared induction rule, the SL
+execution connection and the lowering guarantee. The [binary scan](../tests/integration/byte-scan.sh)
+uses different predicates and a different initial bit. This rule
+still fixes the loop layout. Next compose the per-input theorem with
+a driver proof for arguments, entry conditions, descriptor and buffer
+lifetime, totals without overflow, formatting and output failures.
+
 **Application proof boundary.** Write new client properties and
 derivations in [Gnosis](stream-copy.md#which-proofs-belong-in-gnosis).
 The next generalization of the verifier should let a client prove a

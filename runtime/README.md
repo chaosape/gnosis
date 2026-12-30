@@ -4,8 +4,15 @@
 [Linux stream program](../docs/stream-copy.md). The single-threaded
 [stream ABI](streams.h) uses fresh buffer tokens and validates the
 readable range at each write. Run `make test-streams` to exercise
-allocation, bounds, stale tokens and partial reads. The write
-interceptor under `testing/` is linked only into fault tests.
+allocation, bounds, stale tokens and partial reads. The read and write
+interceptors under `testing/` are linked only into fault tests.
+
+`bufferByte` reads a single unsigned byte within the latest successful
+read. It returns -1 on a stale token or invalid index. `argByte` returns
+-1 past the end of an argument. `streamPutByte` and `streamPutInt`
+return 0 on success and -1 on error. Both retry EINTR and advance past
+accepted bytes on short writes. Integer output uses signed decimal.
+These services support [buffered scans](../docs/byte-scans.md).
 
 Runtime for logical APIs covering memory management,
 streams, files, sockets, threads, synchronization and heterogeneous devices.

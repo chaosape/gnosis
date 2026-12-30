@@ -78,6 +78,7 @@ inductive Builtin where
 from fixed signatures and cannot supply arbitrary foreign symbols. -/
 inductive StreamOp where
   | newBuffer | freeBuffer | openInput | read | write | close | report
+  | bufferByte | argByte | putByte | putInt
   deriving Repr, DecidableEq
 
 structure StreamSignature where
@@ -94,9 +95,13 @@ def StreamOp.signature : StreamOp -> StreamSignature
   | .write => .mk "streamWrite" "gnosis_stream_write" [.i32, .i64, .i64, .i64] .i64
   | .close => .mk "streamClose" "gnosis_stream_close" [.i32] .i32
   | .report => .mk "reportError" "gnosis_report_error" [.i32] .unit
+  | .bufferByte => .mk "bufferByte" "gnosis_buffer_byte" [.i64, .i64] .i64
+  | .argByte => .mk "argByte" "gnosis_arg_byte" [.i32, .i64] .i64
+  | .putByte => .mk "streamPutByte" "gnosis_stream_put_byte" [.i32, .i64] .i32
+  | .putInt => .mk "streamPutInt" "gnosis_stream_put_int" [.i32, .i64] .i32
 
 def StreamOp.all : List StreamOp :=
-  [.newBuffer, .freeBuffer, .openInput, .read, .write, .close, .report]
+  [.newBuffer, .freeBuffer, .openInput, .read, .write, .close, .report, .bufferByte, .argByte, .putByte, .putInt]
 
 inductive Expr where
   | var (name : String)

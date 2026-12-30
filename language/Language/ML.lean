@@ -34,6 +34,25 @@ private def number (n : Nat) (ty : Ty) : Parser Expr := do
 
 abbrev Typed := Prod Expr Ty
 
+private def asciiLiteral : Parser (List Char) := do
+  let '"' :: chars := (<- nextToken).toList | throw "expected a string literal"
+  return chars.dropLast
+
+/-- Only literals are supported. These forms expand to ordinary typed
+byte operations before checking. The index cannot have side effects. -/
+private def matchArg (key : String) (index : Expr) (chars : List Char) (yes no : Stmt) : Stmt :=
+  let atIndex := fun i => Expr.stream .argByte [index, .i64Lit (Int64.ofNat i)]
+  let checkByte := fun test => Stmt.ite test (.discard .unit) (.assign key (.boolLit false))
+  let endTest := checkByte (.unary .i64SltZero (atIndex chars.length))
+  let tests := chars.zipIdx.foldr (fun (c,i) tail =>
+    .seq (checkByte (.binary .i64Eq (atIndex i) (.i64Lit (Int64.ofNat c.toNat)))) tail) endTest
+  .local key .bool (.boolLit true) (.seq tests (.ite (.var key) yes no))
+
+private def putText (fd : Int32) (chars : List Char) : Expr :=
+  chars.foldl (fun status c =>
+    .binary .i32Add status (.stream .putByte [.i32Lit fd, .i64Lit (Int64.ofNat c.toNat)]))
+    (.i32Lit 0)
+
 mutual
 private partial def atom (env : Locals) (hint : Option Ty) : Parser Typed := do
   let t <- nextToken
@@ -42,6 +61,10 @@ private partial def atom (env : Locals) (hint : Option Ty) : Parser Typed := do
     let value <- expression env hint
     expect ")"
     return value
+  if t == "streamPutText" then
+    let some fd := (<- nextToken).toNat? | throw "expected a literal descriptor"
+    if fd >= 2^31 then throw "descriptor exceeds i32"
+    return (putText (Int32.ofNat fd) (<- asciiLiteral), .i32)
   if t == "!" then
     let name <- identifier
     return (.var name, <- localType env name true)
@@ -90,6 +113,20 @@ private partial def statement (targets : List Target) (env : Locals) : Parser St
     expect ")"
     return body
   if <- accept "if" then
+    if <- accept "argEquals" then
+      let (index, ty) <- atom env (some .i32)
+      if ty != .i32 then throw "expected i32 argument index"
+      match index with
+      | .var _ | .i32Lit _ => pure ()
+      | _ => throw "expected an argument index variable or literal"
+      let chars <- asciiLiteral
+      expect "then"
+      let key := ".match" ++ toString env.length
+      let matchEnv := (key, Ty.bool, true) :: env
+      let yes <- statement targets matchEnv
+      expect "else"
+      let no <- statement targets matchEnv
+      return matchArg key index chars yes no
     let (condition, _) <- expression env
     expect "then"
     let yes <- statement targets env
@@ -180,7 +217,7 @@ private def program (targets : List Target) : Parser Program := do
   if duplicateName (targets.map Target.name) then throw "ambiguous imported function"
   if !h.ns.isEmpty && !h.imports.contains streamModule then
     for token in (<- get) do
-      if StreamOp.all.any (fun op => op.signature.name == token) then
+      if ["argEquals","streamPutText"].contains token || StreamOp.all.any (fun op => op.signature.name == token) then
         throw s!"'{token}' requires import {streamModule}"
   let functions <- Tokens.declarations "fun" (function targets)
   let first :: _ := functions | throw "expected a function"

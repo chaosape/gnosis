@@ -24,6 +24,11 @@ preserves stream requests and exit status through symbol lookup,
 machine words and numbered slots.
 LLVM execution and native refinement remain open.
 
+The second utility, `wc`, uses the [buffered scan rule](docs/byte-scans.md)
+to prove newline, word and byte counts across arbitrary read boundaries.
+The binding covers the reader loop. Driver behavior and native output
+remain tested separately.
+
 The [roadmap](docs/roadmap.md) plans two user-facing logical levels.
 The linear specification logic describes resources and operations.
 A small intuitionistic reasoning logic will let authors prove theorems

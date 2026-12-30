@@ -1,5 +1,10 @@
 # Verifier
 
+[ScanWorkflow](Verifier/ScanWorkflow.lean) checks the
+[buffered scan contract](../docs/byte-scans.md) and case evidence
+against an ML reader loop. The checked theorem covers per-input
+counters under explicit entry and read-service assumptions.
+
 [StreamWorkflow](Verifier/StreamWorkflow.lean) checks ML-style stream
 programs against [multiple named contracts](../docs/stream-copy.md#multiple-bindings)
 in one submission. Each binding requires its own proof. Multiple contracts

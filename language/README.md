@@ -7,6 +7,12 @@ logical API framework.
 
 The [ML front end](Language/ML.lean) supports multiple typed functions,
 local references, loops, branches and fully applied stream calls.
+Use `#"x"` for a printable ASCII character code. The forms
+`if argEquals index "--name" then ... else ...` and
+`streamPutText 1 "literal"` expand to typed calls to `argByte` and
+`streamPutByte`. They require a variable or literal argument index
+and a literal descriptor, respectively. These literals are printable
+ASCII without escapes. They introduce no runtime string type.
 [Qualified writer calls](../docs/stream-copy.md#imported-writer)
 use two i64 arguments and return i32 in a local binding.
 [Resolution](Language/Resolution.lean) proves that the closed type

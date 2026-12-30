@@ -2,6 +2,8 @@
 #include "streams.h"
 #include <errno.h>
 #include <limits.h>
+#include <stdio.h>
+#include <inttypes.h>
 #include <stdlib.h>
 #include <unistd.h>
 
@@ -84,4 +86,45 @@ int32_t gnosis_stream_close(int32_t fd) {
         return -1;
     }
     return close(fd);
+}
+
+int64_t gnosis_buffer_byte(int64_t token, int64_t offset) {
+    struct buffer *b = lookup(token);
+    if (!b || offset < 0 || (uint64_t)offset >= b->valid) {
+        errno = EINVAL;
+        return -1;
+    }
+    return b->data[offset];
+}
+
+static int32_t put_all(int32_t fd, const void *data, size_t remaining) {
+    const unsigned char *p = data;
+    while (remaining) {
+        ssize_t n = write(fd, p, remaining);
+        if (n < 0 && errno == EINTR) continue;
+        if (n == 0) errno = EIO;
+        if (n <= 0) return -1;
+        p += n;
+        remaining -= (size_t)n;
+    }
+    return 0;
+}
+
+int32_t gnosis_stream_put_byte(int32_t fd, int64_t byte) {
+    if (byte < 0 || byte > UINT8_MAX) {
+        errno = EINVAL;
+        return -1;
+    }
+    unsigned char c = (unsigned char)byte;
+    return put_all(fd, &c, 1);
+}
+
+int32_t gnosis_stream_put_int(int32_t fd, int64_t value) {
+    char text[32];
+    int n = snprintf(text, sizeof(text), "%" PRId64, value);
+    if (n < 0 || (size_t)n >= sizeof(text)) {
+        errno = EIO;
+        return -1;
+    }
+    return put_all(fd, text, (size_t)n);
 }

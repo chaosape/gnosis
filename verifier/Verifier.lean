@@ -6,6 +6,7 @@ import Verifier.StreamCoverage
 import Verifier.StreamGuarantee
 import Verifier.StreamReplacement
 import Verifier.StreamUnits
+import Verifier.ScanWorkflow
 import Verifier.ProgramEmbedding
 import Verifier.StreamReplay
 import Verifier.ApiTrace
