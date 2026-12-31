@@ -3,7 +3,7 @@ import Compiler.Fuel
 import Verifier.MachineAgreement
 import Verifier.WriterWorkflow
 
-/-! Connect the checked source proof to the structured target. The LLVM
+/-! Connect the checked source proof to structured and block targets. The LLVM
 printer is checked for text agreement only. Neither native refinement
 nor conformance of foreign services follows from these statements. -/
 namespace Gnosis.Verifier.Stream.Copy
@@ -17,39 +17,65 @@ structure TargetRun (p : Program) (n : Nat) (cs : Calls) (io : Result) : Prop wh
   exactTrace : exists bound, forall fuel, bound <= fuel ->
     (start p n fuel).follow (events cs) = some (.done (Word.encode (.i32 (status io.failed))))
   safe : forall fuel, Fits (start p n fuel) (events cs) (Word.encode (.i32 (status io.failed)))
+  blockTrace : exists bound, forall fuel, bound <= fuel ->
+    (blockStart p n fuel).follow (events cs) = some (.done (Word.encode (.i32 (status io.failed))))
+  blockSafe : forall fuel, Fits (blockStart p n fuel) (events cs) (Word.encode (.i32 (status io.failed)))
 
 theorem Copied.target (h : Copied p cap n cs io) (typed : checkProgram p = .ok ())
     (supported : SupportedEntry p) : TargetRun p n cs io := by
   let .intro bound enough := h.execution
   have agree := fun f big => Lowering.execution typed supported (enough f big)
-  refine .mk (.intro bound agree) ?_
-  intro f
-  exact (execute_mono _ _ (Nat.le_max_left f bound)).fits (agree _ (Nat.le_max_right ..))
+  have blocks (g : Nat) (large : Blocks.cost bound <= g) :=
+    blockExecution typed supported (enough bound (Nat.le_refl _)) large
+  refine .mk (.intro bound agree) ?_ (.intro (Blocks.cost bound) blocks) ?_
+  . intro f
+    exact (execute_mono _ _ (Nat.le_max_left f bound)).fits (agree _ (Nat.le_max_right ..))
+  . intro f
+    have full := blocks _ (Nat.le_max_right f (Blocks.cost bound))
+    rw [blockStart, Blocks.Frames.execution] at full
+    rw [blockStart, Blocks.Frames.execution]
+    exact (Blocks.execute_mono _ _ (Nat.le_max_left f (Blocks.cost bound))).fits full
 
-structure TargetContract (p : Program) (s : Specification) : Prop where
-  session : forall n cs io, n < s.limit -> Protocol.Admitted s.capacity n cs io ->
-    Copied p s.capacity n cs io /\ TargetRun p n cs io
-  request : forall n es t, n < s.limit -> Environment.Run s.capacity (.start n) es t ->
+/-- All admitted prefixes predict the symbol and argument words before
+a response is supplied. This statement is shared by both evaluators. -/
+def Requests (beginRun : Nat -> Nat -> Trace Word) (s : Specification) :=
+  forall n es t, n < s.limit -> Environment.Run s.capacity (.start n) es t ->
     forall e z, Environment.Step s.capacity t e z ->
       exists bound, forall fuel, bound <= fuel ->
-        exists k, (start p n fuel).follow (events (Environment.calls es)) =
+        exists k, (beginRun n fuel).follow (events (Environment.calls es)) =
           some (.ask (event e.call).symbol (event e.call).args k)
 
-theorem TargetContract.ofSource {s : Specification} (typed : checkProgram p = .ok ())
-    (supported : SupportedEntry p)
+private theorem predictRequests {s : Specification} (beginRun : Nat -> Nat -> Trace Word)
     (all : forall n cs io, n < s.limit -> Protocol.Admitted s.capacity n cs io ->
-      Copied p s.capacity n cs io) : TargetContract p s := by
-  refine .mk (fun n cs io small h =>
-    .intro (all n cs io small h) ((all n cs io small h).target typed supported)) ?_
+      exists bound, forall fuel, bound <= fuel ->
+        (beginRun n fuel).follow (events cs) = some (.done (Word.encode (.i32 (status io.failed))))) :
+    Requests beginRun s := by
   intro n es t small path e z step
   let .intro rest (.intro finish _) := Environment.extend s.capacity z
   have complete := (path.append (.cons step finish)).session.proves
-  let .intro bound enough := ((all n _ _ small complete).target typed supported).exactTrace
+  let .intro bound enough := all n _ _ small complete
   refine .intro bound ?_
   intro fuel big
   have full := enough fuel big
   simp only [events, Environment.calls, List.map_append, List.map_cons] at full
   exact Trace.next full
+
+structure TargetContract (p : Program) (s : Specification) : Prop where
+  session : forall n cs io, n < s.limit -> Protocol.Admitted s.capacity n cs io ->
+    Copied p s.capacity n cs io /\ TargetRun p n cs io
+  request : Requests (start p) s
+  blockRequest : Requests (blockStart p) s
+  layout : Blocks.WellFormed (Blocks.lower (lower p))
+
+theorem TargetContract.ofSource {s : Specification} (typed : checkProgram p = .ok ())
+    (supported : SupportedEntry p)
+    (all : forall n cs io, n < s.limit -> Protocol.Admitted s.capacity n cs io ->
+      Copied p s.capacity n cs io) : TargetContract p s := by
+  have both := fun n cs io small h => (all n cs io small h).target typed supported
+  exact .mk (fun n cs io small h => .intro (all n cs io small h) (both n cs io small h))
+    (predictRequests _ (fun n cs io small h => (both n cs io small h).exactTrace))
+    (predictRequests _ (fun n cs io small h => (both n cs io small h).blockTrace))
+    (Blocks.wellFormed _)
 
 variable {impl spec mapping proof : String} {deps : List String}
 

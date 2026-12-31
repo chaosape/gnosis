@@ -1,5 +1,74 @@
 # Gnosis roadmap
 
+**Active task.** Finish the language semantics in SL before resuming
+LLVM verification. Continue V02c below. The checked embedding of SL
+in R and the embedding of programs in SL are separate results.
+
+## Language first
+
+1. **V02a. Checked for stream statements.** [Statement execution](statement-execution.md)
+   covers recursive control, lexical mutation, arbitrary early returns,
+   effectful guards, arbitrary loop continuations and every result tag.
+   The SL judgment chooses its own depth. Lean proves exact interpreter
+   correspondence at each depth and for eventual success. The executable
+   [coverage check](../verifier/Verifier/StatementCoverage.lean) covers
+   every function of the linked cat and wc sources. Keep application
+   correctness separate from agreement on what a program does.
+2. **V02b. Checked for all pure operators.** [SL clauses](../libraries/Libraries/Operators.lean)
+   derive all ten unary and eight binary operations. [Agreement](../verifier/Verifier/OperatorAgreement.lean)
+   covers arbitrary raw rows, including malformed values and forged
+   results. The bounded and unbounded statement queries take no external
+   operator facts. Keep the older standalone expression interface separate.
+3. **V02c. Connect services and ownership.** [Service composition](statement-execution.md#service-steps)
+   checks the consumed prefix in SL. [Buffered transfers](statement-execution.md#buffered-transfers)
+   cover allocation, refusal, release, reads, byte loads and partial
+   writes with linear ownership. The [copy entry](stream-copy.md)
+   replays after input selection with a descriptor check on the same
+   calls. Every compatible run leaves no live buffer and conserves
+   bytes up to its unsent suffix.
+   The [wc reader](byte-scans.md) replays from a live buffer. Its loads
+   identify the entire input. See the exact error-code conditions in
+   both client documents.
+   [Argument access](statement-execution.md#argument-access) checks
+   immutable argByte calls and the ML argEquals expansion in SL.
+   [Selector replay](../verifier/Verifier/Selector.lean) connects a
+   successful invocation to the copy proof through a modeled handoff.
+   [AllOperands](../verifier/Verifier/SelectorOperands.lean) covers
+   arbitrary filenames of the checked count after `--` when the
+   selector reads only argument one. Continue in this order.
+   - Connect the checked [option lookup](../verifier/Verifier/OptionLookup.lean)
+     to the statements emitted for each declaration. Prove the cursor
+     and slot invariants of the option loop, then prove selector
+     correspondence for arbitrary successful inputs. Keep the
+     per-invocation checker as a regression test.
+   - Add putByte, putInt and diagnostic contents. Specify decimal
+     formatting, short writes before failure and observable order.
+     Compose the full wc driver with the reader, including overflow,
+     cleanup and output failure. Keep acceptance distinct from delivery.
+   - Cover legacy builtins and cleanup obligations. Relate interpreter
+     prefixes, stuck states, effects preceding errors and successful
+     results separately. Retain the [API transition](api-adequacy.md)
+     and frame hypotheses.
+4. **V02d. Complete the language in stages.** Internalize entry lookup,
+   binding and typed calls with fresh frames. Generalize the fixed
+   two-argument convention, then handle recursive calls by symbol without
+   copying bodies. Add algebraic data, matching, functions and closures,
+   polymorphism and references with the source typing and executable
+   semantics. For each stage prove both directions of agreement and
+   extend the coverage check. Keep general recursion separate from
+   termination proofs.
+5. **V06-V08. Prove general rules in R.** Use the same embedded SL
+   judgment for arbitrary client invariants, calls and frames. Quantify
+   over all permitted replies for safety. State the extra hypotheses for
+   progress. Connect the four file roles to these reusable rules.
+6. **Acceptance test.** Verify a new program outside the copy and scan
+   patterns using only its Gnosis files and shared libraries. Require
+   replay after a clean build and rejection of an invalid proof and a
+   faulty implementation. Resume [C02](#9-connect-compiler-and-runtime)
+   after this test.
+
+## Checked foundations and application milestones
+
 **Milestone 3 is checked.** [Shared tensor](propositional-bridge.md)
 has bounded and unbounded proofs inside higher-order R. All 21
 propositional SL tags have two-way correspondence in each mode.
@@ -23,8 +92,8 @@ even to schedules outside the contract. It does not make them safe.
 For each admitted session, `Copied.allReturns` also fixes the result
 and final interpreter state of every return at any fuel value.
 
-**Phase 1. General program verification.** Keep the same observable
-guarantee as the acceptance test. Work in this order.
+**Phase 1. General program verification.** Keep these earlier
+guarantees as regression tests for the [active work](#language-first).
 
 1. **Checked for the stream fragment.** SL handles recursive
    [expressions and arguments](../libraries/Libraries/Evaluation.lean)
@@ -32,8 +101,9 @@ guarantee as the acceptance test. Work in this order.
    [Expression depth](../verifier/Verifier/ExpressionDepth.lean) separates
    insufficient fuel from failure at every depth. [Statement agreement](../verifier/Verifier/StatementAgreement.lean)
    covers tail returns and loops with a unit continuation, including
-   effectful guards. Lean checks each primitive step and the finite
-   table of pure results. Preserve the [dependency audit](../verifier/Tests/Axioms.lean).
+   effectful guards. That older path interface uses Lean-checked rows.
+   [Recursive statement execution](statement-execution.md) now checks
+   the rows in SL. Preserve the [dependency audit](../verifier/Tests/Axioms.lean).
 2. **Session induction checked.** [Five session predicates](stream-copy.md#session-induction-in-r)
    share a least fixed point in higher-order R. The closed induction proof
    drives control, descriptors, write bounds, memory and byte accounting.
@@ -105,10 +175,15 @@ guarantee as the acceptance test. Work in this order.
    bit-vector operations. All three checked build paths compare the
    rendered definitions. The [two-module client proof](../tests/integration/stream-client/Copy.proof)
    also proves byte accounting by induction in Gnosis.
-9. **Next compiler step.** Continue [C01-C04](#9-connect-compiler-and-runtime)
-   from structured control to named basic blocks, temporary definitions,
-   branch targets and concrete loads and stores. Keep
-   [C08-C09](#separate-compilation-and-verified-linking) as tests.
+9. **Checked for [numbered blocks and finite frames](stream-copy.md#numbered-blocks-and-finite-frames).**
+   Every local edge is in range and every temporary is defined before
+   use. The block evaluator preserves requests, argument words and
+   exit status through loops and internal calls. Scalar locals use
+   finite arrays of little-endian cells. Opaque pointer identities
+   and external buffer effects remain separate.
+10. **Deferred compiler step.** Connect the actual emitter to this model.
+    Start with the straight-line scalar subset in [C02](#9-connect-compiler-and-runtime).
+    Preserve the [C08-C09](#separate-compilation-and-verified-linking) tests.
 
 **Second client.** [Byte scans](byte-scans.md) check the selected
 reader loop in `wc` for every admitted partition below the signed i64
@@ -119,6 +194,50 @@ uses different predicates and a different initial bit. This rule
 still fixes the loop layout. Next compose the per-input theorem with
 a driver proof for arguments, entry conditions, descriptor and buffer
 lifetime, totals without overflow, formatting and output failures.
+
+**Argument parsing.** [Gnosis.Cli](../libraries/cli/README.md) supplies
+the option loop for `wc` and the startup selector for `cat`. Both
+declare commands with named operands. A shared formatter derives
+`--usage`, `--help` and error synopses from those declarations. The
+[nested example](../tests/integration/Commands.impl) exercises groups,
+leaf-local options and positional bounds.
+[CliCopy.Checked.guarantee](../verifier/Verifier/CliCopy.lean) covers
+copying in the linked program from the selected operands onward.
+The [controller](../verifier/Verifier/Cli.lean)
+has checked SL paths for every event and lookahead, interpreter agreement
+and [structured and block target theorems](../verifier/Verifier/CliScan.lean).
+The [reference parser](../verifier/Verifier/CliArguments.lean) agrees
+with its grammar. `Verified.invoke_iff` and `Invocation.accounting`
+cover calls to the selected leaf, including the exact command prefix,
+declared option kinds, value order and operand bounds.
+
+1. **Checked.** [Argv.exact](../verifier/Verifier/ArgumentEffects.lean)
+   covers signed indices, offsets, empty and missing arguments.
+   [Argv.compare](../verifier/Verifier/ArgumentMatch.lean) includes
+   the end probe. [Checked.operands](../verifier/Verifier/Selector.lean)
+   checks the declared command, selector result, operand range and
+   ordered opens on a certified invocation. Run `make test-utility-blocks`
+   to exercise the four-file proof and the extra-probe rejection.
+2. **Lookup checked.** Every successful table specialization passes
+   `Lookup.Ready`. The comparison and assignment functions agree with
+   `Cli.classify` on long names, the terminator and short clusters.
+   `Lookup.codes` recovers the event and key. `Lookup.longRun` checks
+   one generated long comparison in SL.
+3. **Next.** Prove that the generated ML tests and assignments realize
+   this lookup. Derive the event, key and lookahead in the actual
+   local store. Relate the cursor, remaining count, cluster position
+   and slots to the reference parser. Show progress, error handling,
+   signed offset bounds and last-value selection.
+4. Prove that generated command dispatch consumes the exact name prefix
+   and enters the right leaf. Relate named operand indices and counts to
+   the remaining suffix. Specify help, usage and error exits separately,
+   including argument quoting, output failure and cases where a reserved
+   spelling is supplied as a value. Exclude entry on display and error paths.
+5. [Handoff](../verifier/Verifier/CliHandoff.lean) proves suffix
+   selection and reindexing in the ABI model. Verify Linux startup
+   and duplication of stdin for `-`. Establish the full wc driver's
+   entry obligations, including implicit stdin. Preserve the independent
+   per-input scan and controller checks.
 
 **Application proof boundary.** Write new client properties and
 derivations in [Gnosis](stream-copy.md#which-proofs-belong-in-gnosis).
@@ -608,7 +727,7 @@ return path. State blocking and progress assumptions separately.
 | ID | Owner and work | Required check |
 | --- | --- | --- |
 | V01 | Language defines typed syntax for values, functions, calls, sequencing, results and errors | Reject an ill-typed invocation independently of any specification. Extend the prototype with V01a below |
-| V02 | Language defines evaluation over that AST inside SL | Prove the program encoding preserves binding and the interpretation of success and failure steps |
+| V02 | Define evaluation over the typed AST inside SL | [V02a and V02b](#language-first) cover stream statements and pure operators. V02c checks buffered transfers, argument reads and selected copy invocations. General CLI refinement, direct output, general failures and V02d remain open |
 | V03 | Libraries model bytes, explicit allocation, buffer contents, aliases, typed views and release | Prove ownership and freshness invariants. Test reuse of an address with a fresh allocation identity |
 | V04 | Libraries model named streams and accepted-byte events | Exercise two handles for one stream. Check the buffer and event cases in V04a below |
 | V05 | Bind logical values to typed representations | Check construction and observation. Use empty lists and cons cells as a structural example. Keep storage ownership separate |
@@ -758,16 +877,34 @@ source guarantee and the linked runtime implements the declared calls.
 1. **C01.** State source observations, failures, allowed external calls
    and initial state assumptions. Define a target LLVM IR subset and
    identify undefined behavior that must be ruled out.
-2. **C02. First pass checked.** [Dispatch](../compiler/Compiler/Dispatch.lean)
+2. **C02. Checked through the block model.** [Dispatch](../compiler/Compiler/Dispatch.lean)
    erases embedded callee code and formal names at call sites. Execution
    agrees for all closed typed programs, scripts, arguments, fuel and
    replies. [Units.dispatch](../verifier/Verifier/StreamUnits.lean)
    carries the boundary to that evaluator. [MachineAgreement](../verifier/Verifier/MachineAgreement.lean)
    preserves successful stream runs at the word and slot level.
    [Units.targetGuarantee](../verifier/Verifier/StreamUnits.lean) connects
-   admitted runs to the exact printed definitions. Next justify basic
-   blocks and concrete storage independently of text comparison. Use
-   [C02a](#c02a-coordinate-related-contexts) to test related environments.
+   the source and its checked renderings. [Blocks.execution](../compiler/Compiler/BlockAgreement.lean)
+   extends each structured trace through numbered control flow for all
+   replies. [Frames.execution](../compiler/Compiler/Frames.lean) gives
+   exact trace agreement for private finite frames at every budget.
+
+   The remaining relation to LLVM needs the following steps.
+
+   1. Give the scalar emitter a typed instruction output with explicit
+      operands, width, result names and frame locations. Check its text
+      against today's printer. Include constants that need no temporary.
+   2. Relate each block temporary to a constant or a defined SSA value.
+      Prove the correspondence for loads, arithmetic, comparisons,
+      extension and ordered stream calls, including error replies.
+   3. Map live logical slots to distinct allocated cells. Handle slot
+      reuse after scope exit, separate allocas, initialization, bounds,
+      alignment, lifetime and pointer validity. Use [C02a](#c02a-coordinate-related-contexts)
+      where the actual relation needs it.
+   4. Relate guard, join, back and return labels to the emitted blocks.
+      Account for fall-through, merged straight-line code and skipped
+      dead tails. Prove no new observable behavior or undefined behavior
+      under the supported entry assumptions.
 3. **C03.** Specify the ABI, foreign representations, ownership and
    lifetimes. Check layouts, marshalling, return values and errors.
    Reject an incompatible width, missing lifetime or stale pointer.

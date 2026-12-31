@@ -7,6 +7,18 @@ readable range at each write. Run `make test-streams` to exercise
 allocation, bounds, stale tokens and partial reads. The read and write
 interceptors under `testing/` are linked only into fault tests.
 
+Programs may define the optional Linux symbol `gnosis_inputs : i32 -> i32`
+to [select input operands](../libraries/cli/README.md). It receives
+the raw count before `gnosis_main`. A return in 1 through count + 1
+selects that suffix, with count + 1 selecting no operands. A return of
+-1 exits successfully after help or usage. All other values exit with failure.
+Neither terminal path calls `gnosis_main`. The runtime preserves the diagnostic program
+name and renumbers the selected operands from one. In this mode only,
+opening `-` duplicates stdin above descriptor 2. Closing the duplicate
+leaves stdin open. Without the symbol, all arguments pass through and
+`openInputArg` uses the literal path. The weak symbol, suffix selection
+and descriptor operation are trusted native behavior.
+
 `bufferByte` reads a single unsigned byte within the latest successful
 read. It returns -1 on a stale token or invalid index. `argByte` returns
 -1 past the end of an argument. `streamPutByte` and `streamPutInt`

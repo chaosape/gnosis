@@ -6,6 +6,17 @@ memory management while keeping the programming language independent of the proo
 
 ## Current direction
 
+The [active work](docs/roadmap.md#language-first) is embedding the
+programming language in SL. [Statement execution](docs/statement-execution.md)
+now covers the stream subset, including lexical mutation and early
+returns. SL derives all pure operator results. Lean proves agreement
+with the executable interpreter. Both utility builds check that every
+linked source function is in this subset. A separate [service query](docs/statement-execution.md#service-steps)
+also checks buffer lifetimes, reads, byte access and partial writes.
+It covers the cat entry after operand selection and the wc reader loop.
+[Argument reads](docs/statement-execution.md#argument-access) now use
+an immutable vector. Direct output and the full wc driver remain open.
+
 The first downstream utility is a [Linux stream-copy program](docs/stream-copy.md).
 Use `make linux-tools` for the compiler, verifier and Linux runtime.
 The separate utilities checkout builds `cat` from ML-style Gnosis source.
@@ -19,10 +30,22 @@ different cursor algorithms. Lean can [reuse the checked client](docs/stream-cop
 when replacing an inline writer or a [separate ML function](docs/stream-copy.md#imported-writer).
 The [two-module example](tests/integration/stream-client/Makefile)
 checks both LLVM texts against the linked source. Its [Gnosis proof](tests/integration/stream-client/Copy.proof)
-proves byte accounting by induction. The [structured target](docs/stream-copy.md#structured-target)
-preserves stream requests and exit status through symbol lookup,
-machine words and numbered slots.
-LLVM execution and native refinement remain open.
+proves byte accounting by induction. The [compiler proofs](docs/stream-copy.md#numbered-blocks-and-finite-frames)
+preserve stream requests and exit status through symbol lookup,
+machine words, numbered blocks and finite local frames. The LLVM
+printer still uses the structured model. LLVM execution and native
+refinement remain open.
+
+[Gnosis.Cli](libraries/cli/README.md) lets applications declare
+commands, options and named operands together. Both utilities generate
+`--usage`, `--help` and argument checks from their declarations. The
+[nested command example](tests/integration/Commands.impl) shows how
+to dispatch on a selected path. Lean checks the option controller
+and reference parser. [Invocation checks](libraries/cli/README.md#checking-a-selector)
+connect the generated selector to the copy proof for a given argument
+vector. They can also cover all filenames of the same count after
+`--`. General dispatch, the option loop and native Linux startup
+still need refinement proofs.
 
 The second utility, `wc`, uses the [buffered scan rule](docs/byte-scans.md)
 to prove newline, word and byte counts across arbitrary read boundaries.
@@ -90,7 +113,7 @@ sources and imports before emitting LLVM IR.
 | --- | --- | --- |
 | [logic](logic/) | Calculi, models and metatheory in Lean 4 | Specification reference, typed certificates and reasoning core checked. Internal specification proofs in progress |
 | [prover](prover/) | Standalone replay and interactive proof construction | Logic provides replay. Initial Prover modules build. The interactive executable is planned |
-| [language](language/) | SML-inspired language with operational semantics defined in the logic | Typed ML subset, SL API traces, scoped locals and expression agreement |
+| [language](language/) | SML-inspired language with operational semantics defined in the logic | Typed ML subset, SL API traces and stream statement agreement |
 | [verifier](verifier/) | Deductive verifier connecting programs to the logic | Buffered copy proof for admitted sessions. General verification open |
 | [compiler](compiler/) | Verified compilation to LLVM IR | Structured stream lowering checked. LLVM preservation open |
 | [runtime](runtime/) | Runtime implementations of logical APIs, including explicit memory management | Linux runtime archive, unverified |

@@ -1,5 +1,8 @@
 import Verifier.Execution
 import Verifier.EntryAgreement
+import Verifier.BufferEffects
+import Verifier.ScanObservation
+import Verifier.CopyCleanup
 import Verifier.ExpressionDepth
 import Verifier.StreamWorkflow
 import Verifier.StreamCoverage
@@ -7,6 +10,10 @@ import Verifier.StreamGuarantee
 import Verifier.StreamReplacement
 import Verifier.StreamUnits
 import Verifier.ScanWorkflow
+import Verifier.CliScan
+import Verifier.CliCopy
+import Verifier.OptionLookup
+import Verifier.SelectorTrace
 import Verifier.ProgramEmbedding
 import Verifier.StreamReplay
 import Verifier.ApiTrace

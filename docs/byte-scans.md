@@ -19,9 +19,24 @@ negative result ends a schedule. `Reads.cover` supplies a schedule for
 every byte string and both outcomes, even at capacity one. The proof
 does not assume that all actual reads return.
 
+[Verified.transfers](../verifier/Verifier/ScanTransfers.lean) starts
+with a live buffer of at least the requested capacity and a frame
+naming its representable handle. It constructs a single SL execution of
+the selected reader and the buffer API. On a failing schedule the final
+read must report -1. [Reads.possible](../verifier/Verifier/ScanObservation.lean)
+proves this restriction is exact. `Reads.coverCanonical` supplies a
+schedule for either outcome and every finite input. `Reads.reflect`
+recovers the exact received bytes in every compatible execution because
+the loop observes every offset. The final readable prefix is empty
+and the accepted output is unchanged. Initial allocation, printing the
+counts and releasing the buffer belong to the surrounding driver.
+
 [Emitted.guarantee](../verifier/Verifier/ScanWorkflow.lean) adds the
-structured word and slot model and checks the printed definitions
-against the compiler. The proof uses [Runs](../verifier/Verifier/StreamControl.lean)
+structured word and slot model and the [finite-frame block model](stream-copy.md#numbered-blocks-and-finite-frames).
+The block evaluator starts with a fresh frame populated from the given
+locals. It preserves the counts, error flag and unused call suffix.
+This is an isolated reader run. The build separately compares printed
+definitions against the compiler. The proof uses [Runs](../verifier/Verifier/StreamControl.lean)
 for SL control and the established evaluator and lowering theorems.
 The generic induction over reads is written in Lean. The submitted
 case evidence is checked against both source and specification. The

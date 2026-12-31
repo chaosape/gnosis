@@ -570,8 +570,16 @@ during a trace.
 For the stream fragment, [SL expression rules](../libraries/Libraries/Evaluation.lean)
 check the order of operands, reply consumption and the return type tag.
 The [execution rules](../libraries/Libraries/Execution.lean) check the
-control path and every state join. Lean supplies the primitive proofs
-and verifies all rows in the finite lookup and operator table.
+control path and every state join. The standalone expression interface
+requires a checked table. [Recursive statements](statement-execution.md)
+bind this table inside SL and derive each row from lexical and operator
+clauses. The service extension checks a transition for every consumed
+call. The [transfer instance](statement-execution.md#buffered-transfers)
+relates allocation, release, reads, byte access and writes to replacement
+of finite linear facts up to permutation. The history fact orders input
+and accepted output across handles. A read replaces the visible prefix
+even when it transfers no bytes. These positive
+definitions use the existing family rules and cut theorem.
 [Agreement](stream-copy.md#proof-boundary) covers successful finite
 runs in both directions, with a separate expression rejection theorem.
 The [joint R proof](stream-copy.md#joint-entry-proof-in-r) has two

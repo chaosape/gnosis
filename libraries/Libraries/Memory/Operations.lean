@@ -107,7 +107,7 @@ private theorem num_inj {i j} (eq : natCode i = natCode j) : i = j := by
     | zero => cases eq
     | succ j => exact congrArg Nat.succ (ih (Data.fork.inj eq).2)
 
-private theorem payload_inj {xs ys} (eq : payload xs = payload ys) : xs = ys := by
+theorem payload_inj {xs ys} (eq : payload xs = payload ys) : xs = ys := by
   induction xs generalizing ys with
   | nil => cases ys <;> first | rfl | cases eq
   | cons a xs ih =>

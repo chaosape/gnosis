@@ -1,6 +1,11 @@
 # Libraries
 
 This directory holds reusable theories and logical APIs.
+
+[Gnosis.Cli](cli/README.md) supports command trees, generated help,
+named operands and a shared ML option loop. Linux `cat` and `wc` use
+the library and check its decision function during their builds.
+
 [Libraries.Api](Libraries/Api/) defines positive recursive clauses,
 proves their agreement with SL, links independent families and checks
 resource framing. [Services](Libraries/Api/Services.lean) defines the
@@ -17,7 +22,20 @@ defines addition with carry and proves agreement with modular addition
 at every bit width.
 [Evaluation](Libraries/Evaluation.lean) threads stream replies through
 recursive operands and argument lists. Its pure results come from a
-table checked by the verifier. [Execution](Libraries/Execution.lean)
+table. [Statements](Libraries/Statements.lean) combines it with
+[lexical access](Libraries/Lexical.lean) and recursive statement rules.
+SL checks every row using local access and [operator clauses](Libraries/Operators.lean).
+[Effects](Libraries/Effects.lean) links a statement to an API. The
+[transfer instance](Libraries/Memory/Transfers.lean) links the byte
+allocator to a history of reads and accepted writes. The [copy
+extension](Libraries/Memory/Buffered.lean) checks open, close and
+report signatures while preserving the buffer state.
+[Arguments](Libraries/Arguments.lean) defines immutable argument
+access with signed indices. The SL rules check the returned byte or
+end marker and preserve the argument vector.
+[Completion](Libraries/Completion.lean) quantifies over evaluation
+depth. See [statement execution](../docs/statement-execution.md).
+[Execution](Libraries/Execution.lean)
 joins primitive steps in sequences, alternatives and finite loops.
 [ExecutionEvidence](Libraries/ExecutionEvidence.lean) checks the same
 path against tables of individual steps and states. The verifier binds

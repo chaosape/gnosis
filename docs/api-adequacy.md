@@ -264,6 +264,16 @@ over sessions remain in Lean.
 
 ## What the program proofs establish
 
+The [stream statement family](statement-execution.md) checks the whole
+statement, including reads, assignments and all pure operators.
+[Service composition](statement-execution.md#service-steps) now
+validates the same prefix of calls against a selected API. The buffer
+instance recovers linear transitions on allocation, release, reads,
+byte access and writes. The [transfer proof](statement-execution.md#buffered-transfers)
+checks both live storage and the prefix visible after the latest read.
+The earlier service machine covers other effects. A shared judgment
+for all of these services remains open.
+
 For [buffered stream copy](stream-copy.md), the source theorem combines
 a control path, descriptor protocol, byte memory and output order over
 one finite session. The program is the checked compiler input.

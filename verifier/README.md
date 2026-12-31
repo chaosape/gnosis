@@ -1,5 +1,24 @@
 # Verifier
 
+[StatementExecution](Verifier/StatementExecution.lean) connects a
+recursive SL execution query to the interpreter. Both the CLI copy
+and scan workflows [check coverage](Verifier/StatementCoverage.lean)
+of all linked source functions. Their [program correspondence](../docs/statement-execution.md)
+is separate from the application contracts described below.
+[OperatorAgreement](Verifier/OperatorAgreement.lean) checks all pure
+operators inside that query. [BufferEffects](Verifier/BufferEffects.lean)
+links consumed buffer lifetime calls to linear memory transitions.
+[TransferOwnership](Verifier/TransferOwnership.lean) adds reads, byte
+access and partial writes. [CopyConservation](Verifier/CopyConservation.lean)
+and [ScanObservation](Verifier/ScanObservation.lean) check every
+compatible history of the copy entry and reader loop respectively.
+[ArgumentEffects](Verifier/ArgumentEffects.lean) checks immutable
+argument reads. [Selector](Verifier/Selector.lean) connects successful
+source and target replay to the selected copy operands.
+[SelectorOperands](Verifier/SelectorOperands.lean) proves when one
+script covers arbitrary filenames of a fixed count after `--`.
+See [checking a selector](../libraries/cli/README.md#checking-a-selector).
+
 [ScanWorkflow](Verifier/ScanWorkflow.lean) checks the
 [buffered scan contract](../docs/byte-scans.md) and case evidence
 against an ML reader loop. The checked theorem covers per-input
@@ -72,7 +91,7 @@ supplied call lists. Only admitted sessions carry the copy guarantee.
 
 [Expression agreement](Verifier/ExpressionAgreement.lean) checks the
 recursive SL queries at each depth, including the exact order of replies.
-Lean validates the finite table of pure primitive results.
+This standalone interface takes a finite table checked in Lean.
 [Statement agreement](Verifier/StatementAgreement.lean) covers tail
 returns and ML loops, including guards that consume calls. SL checks
 each state join. The [audit](Tests/Axioms.lean) checks that `Session.entryPath` builds

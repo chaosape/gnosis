@@ -1,0 +1,7 @@
+namespace Gnosis.Cli
+
+bind Advance = advance : i64 -> i64 -> i32
+  event [operand, terminator, flag, value, unknown]
+  ahead [last, nextArg, nextChar]
+  action [leave, stop, takeOne, takeTwo, reject, continue]
+end

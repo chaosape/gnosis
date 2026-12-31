@@ -135,6 +135,13 @@ open Gnosis.Compiler.Machine
   | .timeout => true
   | _ => false
 
+#guard match Blocks.Frames.execute (Blocks.lower (lower nested)) [] 100 with
+  | .done (.w32 19) => true
+  | _ => false
+#guard match Blocks.Frames.execute (Blocks.lower (lower nested)) [] 1 with
+  | .timeout => true
+  | _ => false
+
 private def rejectChange : Except String Bool := do
   let text <- checked nested
   let mutated := text.replace "add i32" "sub i32"
@@ -144,16 +151,18 @@ private def rejectChange : Except String Bool := do
 
 -- Use the actual writer file. On a short write the next request starts
 -- exactly at the accepted offset. A failure must report before returning.
-private def replayWriter (src : String) (cs : List Gnosis.Compiler.Machine.Event) : Option (BitVec 32) := do
+private def replayWriter (blocks : Bool) (src : String) (cs : List Gnosis.Compiler.Machine.Event) : Option (BitVec 32) := do
   let p <- (Source.parseProgram src).toOption
-  let t := execute (lower p) [.w64 7, .w64 5] 100
+  let t := if blocks then Blocks.Frames.execute (Blocks.lower (lower p)) [.w64 7, .w64 5] 100
+    else execute (lower p) [.w64 7, .w64 5] 100
   let .done (.w32 result) <- t.follow cs | none
   some result
 
 private def write (offset count : BitVec 64) (answer : Int64) : Gnosis.Compiler.Machine.Event :=
   .mk "gnosis_stream_write" [.w32 1, .w64 7, .w64 offset, .w64 count] (.w64 answer.toBitVec)
 
-private def writerChecks (src : String) : Bool :=
+private def writerChecks (src : String) (blocks := false) : Bool :=
+  let replayWriter := replayWriter blocks
   let first := write 0 5 2
   let fail := write 2 3 (-1)
   let report := Gnosis.Compiler.Machine.Event.mk "gnosis_report_error" [.w32 0] .void
@@ -167,5 +176,7 @@ private def writerChecks (src : String) : Bool :=
 
 #guard writerChecks writer
 #guard writerChecks other
+#guard writerChecks writer true
+#guard writerChecks other true
 
 end ImportedWriterTests

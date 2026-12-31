@@ -1,0 +1,16 @@
+namespace Gnosis.Cli
+
+(* Each path gives the true and false branches of the actual ML body.
+   The returned integer must denote the action specified in Advance. *)
+proof Advance
+  by cases event ahead
+    case operand    any      => [true]
+    case terminator any      => [false, true]
+    case flag       last     => [false, false, true, false]
+    case flag       nextArg  => [false, false, true, false]
+    case flag       nextChar => [false, false, true, true]
+    case value      last     => [false, false, false, true, false]
+    case value      nextArg  => [false, false, false, true, true]
+    case value      nextChar => [false, false, false, true, false]
+    case unknown    any      => [false, false, false, false]
+end

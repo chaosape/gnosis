@@ -53,6 +53,14 @@ ascii:
 		-exec awk '/[^[:print:][:space:]]/ { print FILENAME ":" FNR ": expected ASCII"; bad=1 } \
 			END { exit bad }' {} +
 
+# This separate client checkout is optional for toolkit development.
+UTILITIES ?= ../gnosis-linux-utilities
+.PHONY: test-utility-blocks
+test-utility-blocks:
+	$(LAKE) build Compiler.Frames Language.Cli Verifier.StatementCoverage gnosis-workflow
+	$(CHECK_LEAN) --run tests/integration/StreamBlocks.lean "$(UTILITIES)"
+	sh tests/integration/copy-selector.sh "$(UTILITIES)"
+
 test: all test-streams
 	$(CHECK_LEAN) libraries/Tests/Regression.lean
 	$(CHECK_LEAN) libraries/Tests/Memory.lean
@@ -61,14 +69,20 @@ test: all test-streams
 	$(CHECK_LEAN) language/Tests/ProgramLogic.lean
 	$(CHECK_LEAN) language/Tests/ProgramMachine.lean
 	$(CHECK_LEAN) language/Tests/Derivability.lean
+	$(CHECK_LEAN) compiler/Tests/Blocks.lean
 	$(CHECK_LEAN) verifier/Tests/Expressions.lean
+	$(CHECK_LEAN) verifier/Tests/Statements.lean
+	$(CHECK_LEAN) verifier/Tests/Transfers.lean
+	$(CHECK_LEAN) verifier/Tests/Arguments.lean
 	$(CHECK_LEAN) verifier/Tests/Streams.lean
 	$(CHECK_LEAN) verifier/Tests/Imports.lean
+	$(CHECK_LEAN) verifier/Tests/Cli.lean
 	$(CHECK_LEAN) logic/Tests/Regression.lean
 	sh logic/Tests/CLI.sh
 	sh tests/integration/explicit-input.sh
 	sh tests/integration/imported-writer.sh
 	sh tests/integration/byte-scan.sh
+	sh tests/integration/cli.sh
 
 audit: logic tools
 	$(CHECK_LEAN) logic/Tests/Axioms.lean

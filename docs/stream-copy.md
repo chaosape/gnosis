@@ -2,7 +2,57 @@
 
 ## What a checked build guarantees
 
-Start with [Emitted.sourceGuarantee](../verifier/Verifier/StreamGuarantee.lean).
+For `cat`, start with [CliCopy.Checked.guarantee](../verifier/Verifier/CliCopy.lean).
+The [Gnosis.Cli](../libraries/cli/README.md) startup function selects
+file operands before the copy entry runs. The command declaration
+also generates help and usage. Display requests and rejected invocations exit
+before copying and are outside this theorem. The checker replays the
+copy proof with the selector and CLI controller in the same function
+table used to generate LLVM. The proof starts at `gnosis_main` with
+the selected operands.
+
+To include startup for a successful invocation, append `--` and the
+program arguments to [the CLI proof command](../libraries/cli/README.md#checking-a-selector).
+[CliCopy.Checked.operands](../verifier/Verifier/Selector.lean) checks
+the selector in SL against the declared command. The modeled handoff
+gives the same suffix and count to the copy entry. For every admitted
+session with the write restrictions below, attempted opens name an
+ordered prefix of the operands. Success visits every position. This
+counts failed opens and repeated names and permits an empty prefix
+on allocation failure. No operands means implicit stdin.
+
+[Invocation.allOperands](../verifier/Verifier/SelectorOperands.lean)
+covers all NUL-free filenames at one checked count when a leaf
+invocation starts with `--` and every probe reads that argument.
+General classification and refinement of native startup, descriptor
+duplication for `-` and file lookup remain open.
+
+[CliCopy.Checked.transfers](../verifier/Verifier/CliCopy.lean) identifies
+the same compiler input and bound entry. For each session in range it
+constructs a [linked SL execution](../verifier/Verifier/CopyTransfers.lean)
+starting with an empty private heap. The return status, descriptor
+protocol and buffer path agree on every call. Input and accepted output
+match the session. The final heap is empty or contains one retired slot.
+This includes allocation refusal, missing files and read and close errors.
+If a write stops the copy, its result must be zero or -1. The older
+session relation permits any negative write error. `Buffer.possible`
+proves the exact restriction for replay with positive capacity below 2^63.
+
+The count in a read reply does not identify its bytes. The existence
+proof above chooses the session's bytes. Independently,
+[Buffer.preserves](../verifier/Verifier/CopyConservation.lean) covers
+every linked execution with those calls. Its own accepted bytes followed
+by a suffix of the specified pending length equal its own received bytes.
+On success, the two histories have identical byte sequences. This concerns
+acceptance, with no guarantee of external delivery.
+[Buffer.guarantee](../verifier/Verifier/CopyCleanup.lean) also proves
+that every compatible execution from an empty heap ends with no live
+buffer. The calls determine allocation identities and capacities even
+when different byte contents are possible. `stdinTransfers` and
+`fileTransfers` construct successful examples for arbitrary finite stdin
+and every nonempty file list below the count limit.
+
+For a standalone copy see [Emitted.sourceGuarantee](../verifier/Verifier/StreamGuarantee.lean).
 For the bound Linux entry, every admitted finite session below the argument
 limit has a terminating source execution with exactly the required calls
 and exit status. Every run with enough interpreter fuel returns.
@@ -32,8 +82,9 @@ covers every prefix of each admitted finite session.
 The input bytes are supplied by the session. The source interpreter
 checks call arguments and replies, including byte counts. The SL memory
 model connects those same calls to the byte contents. The
-[structured target](#structured-target) also makes these requests and
-returns the same status. See the [proof boundary](#proof-boundary)
+[structured target](#structured-target) and
+[block target](#numbered-blocks-and-finite-frames) also make these
+requests and return the same status. See the [proof boundary](#proof-boundary)
 before drawing conclusions about native execution.
 
 ## Which proofs belong in Gnosis
@@ -139,11 +190,14 @@ make check
 `build/libgnosis-linux.a`. A client can also invoke these tools directly.
 
 ```sh
+cli=../gnosis/libraries/cli/Cli
 gnosis-workflow --build cat/cat.impl cat/cat.spec cat/cat.bind cat/cat.proof build/cat.ll \
+  --cli "$cli.impl" "$cli.spec" "$cli.bind" "$cli.proof" \
   --import ../gnosis/libraries/streams/History.spec
 clang -c build/cat.ll -o build/cat.o
 cc build/cat.o ../gnosis/build/libgnosis-linux.a -o build/cat
 gnosis-workflow --prove cat/cat.impl cat/cat.spec cat/cat.bind cat/cat.proof \
+  --cli "$cli.impl" "$cli.spec" "$cli.bind" "$cli.proof" \
   --import ../gnosis/libraries/streams/History.spec
 ```
 
@@ -155,6 +209,7 @@ proof. From the utilities checkout, generate a candidate for review.
 ```sh
 wf=../gnosis/.lake/build/bin/gnosis-workflow
 lib=../gnosis/libraries/streams/History.spec
+cli=../gnosis/libraries/cli/Cli
 mkdir -p build
 "$wf" --interface cat/cat.spec cat/cat.bind --import "$lib" > build/candidate.json
 ```
@@ -173,11 +228,14 @@ output. For example, given an approved copy at `review/cat.json`, run
 
 ```sh
 "$wf" --prove cat/cat.impl cat/cat.spec cat/cat.bind cat/cat.proof \
+  --cli "$cli.impl" "$cli.spec" "$cli.bind" "$cli.proof" \
   --against review/cat.json --import "$lib"
 "$wf" --build cat/cat.impl cat/cat.spec cat/cat.bind cat/cat.proof build/cat.ll \
+  --cli "$cli.impl" "$cli.spec" "$cli.bind" "$cli.proof" \
   --against review/cat.json --import "$lib"
 ```
 
+The snapshot covers the copy interface. Review the CLI files separately.
 Pass `--against` before any imports. The [comparison](../verifier/Verifier/InterfaceReview.lean)
 checks both the decoded inputs and the regenerated text. Even a changed
 comment or reordered dependency invalidates this exact snapshot. The
@@ -214,13 +272,14 @@ typed imperative AST. The older example syntax remains supported.
 signatures to the parser, type checker and LLVM generator. In the first
 Linux ABI, `gnosis_main : i32 -> i32` takes the number of file arguments
 and returns a process status. An application chooses how to use those
-arguments. The runtime does not implement the application's copy loop.
+arguments. For programs with `gnosis_inputs`, the [runtime](../runtime/README.md)
+renumbers the selected arguments and preserves the program name for errors.
 
 | Operation | Meaning |
 | --- | --- |
 | `bufferNew : i64 -> i64` | Allocate a positive capacity. Return a fresh positive token or a negative error |
 | `bufferFree : i64 -> unit` | Retire a live buffer token |
-| `openInputArg : i32 -> i32` | Open the file at a one-based argument index for reading |
+| `openInputArg : i32 -> i32` | Open the file at a one-based argument index. In the selected input view, `-` duplicates stdin |
 | `streamRead : i32 -> i64 -> i64 -> i64` | Read from a descriptor into a buffer up to a positive limit. Return a count, zero for EOF or a negative error |
 | `streamWrite : i32 -> i64 -> i64 -> i64 -> i64` | Borrow the latest read at a checked offset and count. Return the accepted count or a negative error |
 | `streamClose : i32 -> i32` | Close an opened descriptor once |
@@ -998,6 +1057,101 @@ come from the admitted schedule. Conformance of actual service replies,
 memory accesses, LLVM block execution, absence of undefined behavior,
 ABI correctness, native linking and delivery remain outside the result.
 
+## Numbered blocks and finite frames
+
+For each admitted copy session, start the [block evaluator](../compiler/Compiler/Frames.lean)
+at the selected entry with the count of file operands. Give it the
+session's replies in order. With sufficient fuel it requests those same
+operations, with exactly the same argument words, and returns the same
+status. An early timeout can truncate the session. It cannot introduce a
+fault, change a request or return a different status. This includes
+sessions that report a read error or a refused write.
+
+[TargetContract](../verifier/Verifier/MachineGuarantee.lean) carries
+this result to the ordinary, imported writer, separate module and CLI
+copy checks. The fields `blockTrace` and `blockSafe` are part of each
+session's `TargetRun`. The field `blockRequest` predicts the next
+request on every admitted prefix, before receiving its reply. The
+argument selector for `cat` has a [separate target theorem](statement-execution.md#selecting-a-suffix).
+For a checked
+[reader](byte-scans.md) or CLI controller, [Lowering.preserve](../verifier/Verifier/MachineAgreement.lean)
+instead starts an isolated statement with its supplied locals. It
+preserves live results and the unused call suffix. It makes no claim
+that the file driver establishes the initial state.
+
+### How the lowering works
+
+1. [Temporaries](../compiler/Compiler/Temporaries.lean) emits a straight
+   list of operations per block. Each position defines one temporary.
+   The proof tracks earlier values across right operands and later
+   arguments. It gives equality of expression interaction trees for
+   arbitrary replies, including faults.
+2. [Blocks](../compiler/Compiler/Blocks.lean) assigns a numeric label
+   to every block within its procedure. Each block ends in an explicit
+   transfer. Both arms of a conditional use the same continuation. A
+   live loop body jumps back to the guard. A return bypasses the
+   continuation. Internal calls resolve a symbol, run in a new frame
+   and write the returned word in the caller. The evaluator faults on
+   a missing label or symbol, an unavailable operand or a non-Boolean
+   guard. Falling off a procedure without a return also faults.
+3. [BlockValidation](../compiler/Compiler/BlockValidation.lean) proves
+   that each generated procedure has an entry, every local jump and
+   call continuation lands in that procedure, and temporary uses refer
+   to earlier definitions in the same block. This covers unreachable
+   code too. It does not resolve foreign symbols or check operand types.
+4. [BlockAgreement](../compiler/Compiler/BlockAgreement.lean) proves
+   simulation even for a fragment inside a larger table. The proof
+   accounts for both the fragment and its continuation. Given any
+   structured budget `f`, the block trace at any budget at least
+   `Blocks.cost f` extends the structured trace. It can only replace a
+   timeout. It preserves every earlier request, response branch, return
+   and fault. This bound is deliberately loose. It is neither a runtime
+   cost estimate nor a fuel value required by the executable.
+5. [Frames](../compiler/Compiler/Frames.lean) reserves a finite array
+   covering the parameters and every possible store destination in a
+   procedure, including call results. Cells start uninitialized. Loads
+   from an empty or out-of-range cell fail. The allocation bound covers
+   every write. A scalar occupies one, four or eight little-endian bytes.
+   Pointer identities are opaque. `Frames.execution` gives equality of
+   traces with the abstract block machine at the very same fuel, for
+   any block program, entry words and external answers.
+
+### Running the block evaluator
+
+Run `make test-utility-blocks` with the utilities in the sibling
+`gnosis-linux-utilities` directory or set `UTILITIES` to its path.
+[StreamBlocks.lean](../tests/integration/StreamBlocks.lean) lowers
+each utility with the shared CLI library. It checks exact request
+words, order and return status on empty argument lists. Cases include
+an allocation failure, a refused suffix after a short write, a word
+split across two reads, and a failed final output byte.
+[The invocation test](../tests/integration/copy-selector.sh) also
+checks the copy proof on the selected operands. Adding a probe of a
+filename must block generalization to all filenames of that count.
+
+The main `make check` needs no separate client checkout. It exercises
+[branch, register and memory cases](../compiler/Tests/Blocks.lean)
+and [both writer implementations](../verifier/Tests/Imports.lean).
+These examples supplement the theorems above.
+
+### Boundary with LLVM
+
+The block table and the LLVM text are two outputs from the structured
+model. The executable currently emits the text through the existing
+printers. There is no checked decoding of that text into this table.
+The block model uses logical slot numbers, one result per operation and
+an explicit jump for each live continuation. The printer can inline
+constants, reserve separate stack locations for disjoint scopes and
+omit a jump into a continuation that is already in the current block.
+A proof relating them must account for these differences.
+
+In particular, the finite array models private local storage only.
+It does not specify addressable stack objects, pointer provenance,
+alignment, stack exhaustion, cross-slot access or LLVM undefined
+behavior. The service model still supplies all external buffer effects.
+The result does not establish execution of the LLVM text, conformance
+of the OS or runtime, or delivery of accepted output.
+
 ## Where the derivations are
 
 For each projected operation, G is the finite context before the
@@ -1055,6 +1209,15 @@ running. The proof may introduce named lemmas and projections.
 
 ## Proof boundary
 
+[Copied.statement](../verifier/Verifier/StreamGuarantee.lean) supplies
+the recursive [SL execution judgment](statement-execution.md) at the
+selected entry. SL defines lexical access, control, scope exit and
+the order of expression calls. It derives all pure operator results.
+The CLI workflow also checks coverage of every linked function.
+`Emitted.statementAgreement` connects the copy entry path to this
+judgment. The proof below still constructs the path using the earlier
+instruction interface.
+
 [Execution](../libraries/Libraries/Execution.lean) checks a structured
 program against a finite tree of primitive steps. Each leaf has evidence
 for its own instruction and endpoints. SL checks the two endpoints of
@@ -1087,7 +1250,8 @@ values and states must decode to real results. Only a prefix of calls
 can be consumed. All other runtime state is preserved. The input table
 of pure results is finite. Lean checks every row against the same
 environment using `Embedded.Valid`. The SL evaluation query alone
-would accept a forged lookup in an unchecked table.
+would accept a forged lookup in an unchecked table. The recursive
+statement query discharges that check internally in SL.
 
 [ExpressionDepth](../verifier/Verifier/ExpressionDepth.lean) gives the
 exact depth needed for a successful derivation. At or above that depth,

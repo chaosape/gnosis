@@ -188,18 +188,17 @@ def Simulated (p : Program) (s : Spec) (a : Action) (i : Input) (cs rest : Calls
     (xs : List UInt8) (err : Bool) :=
     let start := i.env s.names (.start s.initial) true false
     let stop := EvalResult.continued (i.env s.names (s.result xs) false err)
-    exists bound, forall f, bound <= f -> forall m, Lowering.Agree start.locals m ->
-      Lowering.Simulates start
-        (Compiler.Machine.run (Compiler.Machine.lower p) f m
-          (Compiler.Machine.cmd (Lowering.names start) (reader s.names a)))
-        {remainingCalls := cs ++ rest} stop {remainingCalls := rest}
+    Statement.Finishes .i32 (reader s.names a) start (cs ++ rest) stop rest /\
+    Lowering.Preserved p (reader s.names a) start
+      {remainingCalls := cs ++ rest} stop {remainingCalls := rest}
 
 theorem target {xs : List UInt8} {err : Bool} (valid : s.names.safe)
     (ok : accepts s a rows = true) (path : Reads i cs xs err) (small : xs.length < 2^63)
     (typed : checkProgram p = .ok ()) (rest : Calls) : Simulated p s a i cs rest xs err := by
-  let .intro k enough := (scan_correct (p := p) (rest := rest) valid ok path small).2
+  have checked := scan_correct (p := p) (rest := rest) valid ok path small
+  let .intro k enough := checked.2
   have scope := supported p s.names a
-  exact .intro k (fun f big _ agree =>
-    Lowering.statement typed scope.1 scope.2 agree (enough f big))
+  exact .intro ((Runs.statement scope.1 p ..).mp checked.1)
+    (Lowering.preserve typed scope.1 scope.2 (.intro k enough))
 
 end Gnosis.Verifier.Stream.Scan

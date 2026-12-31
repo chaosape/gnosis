@@ -401,6 +401,9 @@ def formatDecimalHelper : String := String.intercalate "\n" [
 
 def validate (program : Program) : Except String Unit := do
   checkProgram program
+  if let some select := lookupFunction program "gnosis_inputs" then
+    if select.params.map Prod.snd != [.i32] || select.result != .i32 then
+      throw "Linux input selector must have signature gnosis_inputs : i32 -> i32"
   if program.entry == "gnosis_main" then
     match lookupFunction program program.entry with
     | some entry =>

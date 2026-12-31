@@ -49,7 +49,12 @@ are shared with the [stream expression rules](../libraries/Libraries/Evaluation.
 [Statement agreement](../verifier/Verifier/StatementAgreement.lean)
 relates the SL control proof to successful source execution in both
 directions for the i32 stream fragment.
-See the [proof map](../docs/api-adequacy.md#what-the-program-proofs-establish).
+The [recursive SL statement family](../docs/statement-execution.md)
+also covers early returns, nontrivial loop continuations and arbitrary
+result tags. SL checks shadowing, scope exit, call frames and reply
+order. SL derives all pure operator results internally. The
+[coverage check](../verifier/Verifier/StatementCoverage.lean) excludes
+legacy builtins and unresolved calls. See the [proof map](../docs/api-adequacy.md#what-the-program-proofs-establish).
 
 [MemoryLayout](Language/MemoryLayout.lean) translates indexed language
 values into [byte memory](../docs/memory.md). [MemoryNodes](Language/MemoryNodes.lean)

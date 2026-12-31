@@ -11,6 +11,65 @@ import Libraries
 #print axioms Gnosis.Libraries.Execution.Evidence.decode
 #print axioms Gnosis.Libraries.Execution.Evidence.encode
 #print axioms Gnosis.Libraries.Execution.Evidence.exact
+#print axioms Gnosis.Libraries.Lexical.different
+#print axioms Gnosis.Libraries.Lexical.readNil
+#print axioms Gnosis.Libraries.Lexical.readCons
+#print axioms Gnosis.Libraries.Lexical.writeNil
+#print axioms Gnosis.Libraries.Lexical.writeCons
+#print axioms Gnosis.Libraries.Lexical.rows_iff
+#print axioms Gnosis.Libraries.Statements.eval
+#print axioms Gnosis.Libraries.Statements.pop_iff
+#print axioms Gnosis.Libraries.Statements.zero
+#print axioms Gnosis.Libraries.Statements.missing
+#print axioms Gnosis.Libraries.Statements.bindAt
+#print axioms Gnosis.Libraries.Statements.localAt
+#print axioms Gnosis.Libraries.Statements.assignAt
+#print axioms Gnosis.Libraries.Statements.effectAt
+#print axioms Gnosis.Libraries.Statements.discardAt
+#print axioms Gnosis.Libraries.Statements.returnAt
+#print axioms Gnosis.Libraries.Statements.branchAt
+#print axioms Gnosis.Libraries.Statements.whileAt
+#print axioms Gnosis.Libraries.Statements.seqAt
+#print axioms Gnosis.Libraries.Statements.invokeAt
+#print axioms Gnosis.Libraries.Statements.loopZero
+#print axioms Gnosis.Libraries.Statements.loopStep
+#print axioms Gnosis.Libraries.Statements.Completion.natural_iff
+#print axioms Gnosis.Libraries.Statements.Completion.exact
+#print axioms Gnosis.Libraries.Scalar.natural
+#print axioms Gnosis.Libraries.Scalar.double
+#print axioms Gnosis.Libraries.Scalar.add
+#print axioms Gnosis.Libraries.Scalar.le
+#print axioms Gnosis.Libraries.Scalar.unsigned
+#print axioms Gnosis.Libraries.Scalar.signed
+#print axioms Gnosis.Libraries.Scalar.atWord
+#print axioms Gnosis.Libraries.Operators.accept
+#print axioms Gnosis.Libraries.Operators.invert_iff
+#print axioms Gnosis.Libraries.Operators.null_iff
+#print axioms Gnosis.Libraries.Operators.arith_iff
+#print axioms Gnosis.Libraries.Operators.neg_iff
+#print axioms Gnosis.Libraries.Operators.widen_iff
+#print axioms Gnosis.Libraries.Operators.sign_iff
+#print axioms Gnosis.Libraries.Operators.signCase
+#print axioms Gnosis.Libraries.Operators.compare_iff
+#print axioms Gnosis.Libraries.Operators.compareCase
+#print axioms Gnosis.Libraries.Effects.exact
+#print axioms Gnosis.Libraries.Effects.peel
+#print axioms Gnosis.Libraries.Memory.Buffer.peel
+#print axioms Gnosis.Libraries.Memory.Buffer.exact
+#print axioms Gnosis.Libraries.Memory.Channel.code_inj
+#print axioms Gnosis.Libraries.Memory.Channel.chunk
+#print axioms Gnosis.Libraries.Memory.Channel.span
+#print axioms Gnosis.Libraries.Memory.Channel.latest
+#print axioms Gnosis.Libraries.Memory.Channel.Access.room
+#print axioms Gnosis.Libraries.Memory.Channel.Access.window_iff
+#print axioms Gnosis.Libraries.Memory.Transfers.exact
+#print axioms Gnosis.Libraries.Memory.Buffered.exact
+#print axioms Gnosis.Libraries.Arguments.code_inj
+#print axioms Gnosis.Libraries.Arguments.lookup
+#print axioms Gnosis.Libraries.Arguments.peel
+#print axioms Gnosis.Libraries.Arguments.reply
+#print axioms Gnosis.Libraries.Arguments.exact
+#print axioms Gnosis.Libraries.Arguments.read_present
 #print axioms Gnosis.Libraries.Evaluation.member
 #print axioms Gnosis.Libraries.Evaluation.eval_zero
 #print axioms Gnosis.Libraries.Evaluation.args_zero
@@ -235,6 +294,65 @@ open Lean in
       ``Gnosis.Libraries.Execution.Evidence.decode,
       ``Gnosis.Libraries.Execution.Evidence.encode,
       ``Gnosis.Libraries.Execution.Evidence.exact,
+      ``Gnosis.Libraries.Lexical.different,
+      ``Gnosis.Libraries.Lexical.readNil,
+      ``Gnosis.Libraries.Lexical.readCons,
+      ``Gnosis.Libraries.Lexical.writeNil,
+      ``Gnosis.Libraries.Lexical.writeCons,
+      ``Gnosis.Libraries.Lexical.rows_iff,
+      ``Gnosis.Libraries.Statements.eval,
+      ``Gnosis.Libraries.Statements.pop_iff,
+      ``Gnosis.Libraries.Statements.zero,
+      ``Gnosis.Libraries.Statements.missing,
+      ``Gnosis.Libraries.Statements.bindAt,
+      ``Gnosis.Libraries.Statements.localAt,
+      ``Gnosis.Libraries.Statements.assignAt,
+      ``Gnosis.Libraries.Statements.effectAt,
+      ``Gnosis.Libraries.Statements.discardAt,
+      ``Gnosis.Libraries.Statements.returnAt,
+      ``Gnosis.Libraries.Statements.branchAt,
+      ``Gnosis.Libraries.Statements.whileAt,
+      ``Gnosis.Libraries.Statements.seqAt,
+      ``Gnosis.Libraries.Statements.invokeAt,
+      ``Gnosis.Libraries.Statements.loopZero,
+      ``Gnosis.Libraries.Statements.loopStep,
+      ``Gnosis.Libraries.Statements.Completion.natural_iff,
+      ``Gnosis.Libraries.Statements.Completion.exact,
+      ``Gnosis.Libraries.Scalar.natural,
+      ``Gnosis.Libraries.Scalar.double,
+      ``Gnosis.Libraries.Scalar.add,
+      ``Gnosis.Libraries.Scalar.le,
+      ``Gnosis.Libraries.Scalar.unsigned,
+      ``Gnosis.Libraries.Scalar.signed,
+      ``Gnosis.Libraries.Scalar.atWord,
+      ``Gnosis.Libraries.Operators.accept,
+      ``Gnosis.Libraries.Operators.invert_iff,
+      ``Gnosis.Libraries.Operators.null_iff,
+      ``Gnosis.Libraries.Operators.arith_iff,
+      ``Gnosis.Libraries.Operators.neg_iff,
+      ``Gnosis.Libraries.Operators.widen_iff,
+      ``Gnosis.Libraries.Operators.sign_iff,
+      ``Gnosis.Libraries.Operators.signCase,
+      ``Gnosis.Libraries.Operators.compare_iff,
+      ``Gnosis.Libraries.Operators.compareCase,
+      ``Gnosis.Libraries.Effects.exact,
+      ``Gnosis.Libraries.Effects.peel,
+      ``Gnosis.Libraries.Memory.Buffer.peel,
+      ``Gnosis.Libraries.Memory.Buffer.exact,
+      ``Gnosis.Libraries.Memory.Channel.code_inj,
+      ``Gnosis.Libraries.Memory.Channel.chunk,
+      ``Gnosis.Libraries.Memory.Channel.span,
+      ``Gnosis.Libraries.Memory.Channel.latest,
+      ``Gnosis.Libraries.Memory.Channel.Access.room,
+      ``Gnosis.Libraries.Memory.Channel.Access.window_iff,
+      ``Gnosis.Libraries.Memory.Transfers.exact,
+      ``Gnosis.Libraries.Memory.Buffered.exact,
+      ``Gnosis.Libraries.Arguments.code_inj,
+      ``Gnosis.Libraries.Arguments.lookup,
+      ``Gnosis.Libraries.Arguments.peel,
+      ``Gnosis.Libraries.Arguments.reply,
+      ``Gnosis.Libraries.Arguments.exact,
+      ``Gnosis.Libraries.Arguments.read_present,
       ``Gnosis.Libraries.Evaluation.member,
       ``Gnosis.Libraries.Evaluation.eval_zero,
       ``Gnosis.Libraries.Evaluation.args_zero,

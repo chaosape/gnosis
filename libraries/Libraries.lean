@@ -7,5 +7,8 @@ import Libraries.Control
 import Libraries.Execution
 import Libraries.ExecutionEvidence
 import Libraries.Evaluation
+import Libraries.Effects
+import Libraries.Arguments
+import Libraries.Memory.Buffered
 import Libraries.Primitives
 import Libraries.Word

@@ -1,0 +1,114 @@
+namespace Gnosis.Cli
+import Gnosis.Stream
+
+(* Events: operand, terminator, flag, required value, unknown.
+   Lookahead: end of argv, another argument, another short option.
+   Actions: leave, stop, take one, take two, reject, continue cluster. *)
+fun advance (event : i64) (ahead : i64) : i32 =
+  if event = 0 then 0
+  else if event = 1 then 1
+  else if event = 2 then
+    if ahead = 2 then 5 else 2
+  else if event = 3 then
+    if ahead = 1 then 3 else 4
+  else 4
+
+(* Keep the quoted word short and prevent control bytes from reaching
+   the terminal. Only the diagnostic is changed, never the argv bytes. *)
+fun quoteArgument (cli_word : i32) : unit =
+  let
+    val cli_offset : i64 ref = ref 0
+    val cli_byte = ref (argByte cli_word 0)
+  in
+    streamPutText 2 " '";
+    while !cli_byte > 0 do (
+      if !cli_offset = 48 then (streamPutText 2 "..."; cli_byte := 0)
+      else (
+        if (!cli_byte - 32) < 0 then streamPutByte 2 #"?"
+        else if (!cli_byte - 126) > 0 then streamPutByte 2 #"?"
+        else if !cli_byte = 39 then streamPutByte 2 #"?"
+        else streamPutByte 2 (!cli_byte);
+        cli_offset := !cli_offset + 1;
+        cli_byte := argByte cli_word (!cli_offset)
+      )
+    );
+    streamPutByte 2 39;
+    ()
+  end
+
+(* The option table is static. Each slot holds an argv index, or zero.
+   The caller owns argv throughout. No buffers or handles are acquired. *)
+fun parse options (cli_start : i32) (cli_count : i32) =
+  let
+    val cli_index = ref cli_start
+    val cli_left = ref cli_count
+    val cli_active = ref true
+    val cli_invalid = ref false
+    (* Save the option and lookahead for a precise usage diagnostic. *)
+    val cli_rejected : i64 ref = ref 0
+    val cli_attached = ref false
+    val cli_pos : i64 ref = ref 1
+    each options as opt
+      val opt.slot = ref 0
+    done
+  in
+    while !cli_active do
+      if !cli_left = 0 then cli_active := false
+      else
+        let
+          val cli_event : i64 ref = ref 0
+          val cli_ahead : i64 ref = ref 0
+          val cli_key : i64 ref = ref 0
+        in
+          if (!cli_left - 1) > 0 then cli_ahead := 1 else ();
+          if argByte (!cli_index) 0 = #"-" then
+            let val cli_second = argByte (!cli_index) 1 in
+              if cli_second < 0 then ()
+              else if cli_second = #"-" then
+                if argEquals (!cli_index) "--" then cli_event := 1
+                else (
+                  cli_event := 4;
+                  each options as opt
+                    if argEquals (!cli_index) opt.long then
+                      (cli_event := opt.kind; cli_key := opt.key) else ();
+                  done
+                  ()
+                )
+              else
+                let val cli_ch = argByte (!cli_index) (!cli_pos) in
+                  cli_event := 4;
+                  if argByte (!cli_index) (!cli_pos + 1) < 0 then () else cli_ahead := 2;
+                  each options as opt
+                    if cli_ch = opt.short then
+                      (cli_event := opt.kind; cli_key := opt.key) else ();
+                  done
+                  ()
+                end
+            end
+          else ();
+          let val cli_action = Gnosis.Cli.advance (!cli_event) (!cli_ahead) in
+            if cli_action = 0 then cli_active := false
+            else if (cli_action - 4) = 0 then
+              (cli_invalid := true;
+               cli_rejected := !cli_key;
+               cli_attached := !cli_ahead = 2;
+               cli_active := false)
+            else (
+              each options as opt
+                if !cli_key = opt.key then
+                  opt.slot := !cli_index + opt.offset else ();
+              done
+              if (cli_action - 5) = 0 then cli_pos := !cli_pos + 1
+              else (
+                if (cli_action - 1) = 0 then cli_active := false else ();
+                if (cli_action - 3) = 0 then
+                  (cli_index := !cli_index + 1; cli_left := !cli_left - 1) else ();
+                cli_index := !cli_index + 1;
+                cli_left := !cli_left - 1;
+                cli_pos := 1
+              )
+            )
+          end
+        end;
+    result
+  end

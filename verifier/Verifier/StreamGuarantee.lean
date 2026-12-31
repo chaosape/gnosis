@@ -34,6 +34,7 @@ structure Copied (p : Program) (cap n : Nat) (calls : Calls) (io : Result) : Pro
   joint : Joint.Combined Authorized p cap n calls io (Joint.expected p n calls io)
   protocol : Protocol.Admitted cap n calls io
   control : EntryPath p n calls (status io.failed)
+  statement : Statement.Returns p [.i32 (Int32.ofNat n)] calls (.i32 (status io.failed)) []
   execution : Executes p n calls (status io.failed)
   allReturns : forall fuel v t,
     executeWithFuel p [.i32 (Int32.ofNat n)] {} fuel calls = (.returned v,t) ->
@@ -97,7 +98,9 @@ theorem Copied.ofUniform {p : Program} {cap n cs io} (supported : SupportedEntry
   have windows (before after : Calls) (split : cs = before ++ after) : Safe cap .empty before := by
     subst cs
     exact Safe.prefix _ safe
-  exact .mk uniform joint admission path path.sound (entry.allReturns supported) desc windows mem
+  have execution := path.sound
+  exact .mk uniform joint admission path ((supported.returns ..).mpr execution)
+    execution (entry.allReturns supported) desc windows mem
     ok.balance ok.drained ok.failedOnStop ok.success
 
 /-- Discharging the generated obligations suffices without matching
@@ -268,6 +271,18 @@ theorem Emitted.entryAgreement {v : Verified impl spec mapping proof deps} {lowe
   have same : b.target v.source = v.source := by simp [Binding.target, eq]
   rw [same] at ok
   exact ok.supported.exact count cs code
+
+/-- The selected source entry also has a single recursive SL query.
+No protocol assumption is needed for this equivalence. -/
+theorem Emitted.statementAgreement {v : Verified impl spec mapping proof deps} {lower}
+    (a : Emitted v lower) (count : Nat) (cs : Calls) (code : Int32) :
+    EntryPath v.source count cs code <->
+      Statement.Returns v.source [.i32 (Int32.ofNat count)] cs (.i32 code) [] := by
+  let .intro b (.intro hit eq) := List.mem_map.mp a.bound
+  let .intro _ _ _ _ _ _ _ ok := v.checked b hit
+  have same : b.target v.source = v.source := by simp [Binding.target, eq]
+  rw [same] at ok
+  exact (a.entryAgreement count cs code).trans (ok.supported.returns ..).symm
 
 /-- Even outside the chosen contract bounds, the joint statement has
 an exact interpretation for the actual emitted source entry. -/

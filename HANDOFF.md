@@ -2,6 +2,38 @@
 
 ## Current plan
 
+**Continue [V02c](docs/roadmap.md#language-first).** Keep LLVM work
+deferred through the new four-file client test. Read
+[statement execution](docs/statement-execution.md) and the
+[regressions](verifier/Tests/Statements.lean).
+
+[Statement.coveredEntry](verifier/Verifier/StatementCoverage.lean)
+covers all linked cat and wc functions. The recursive SL statement query
+checks lexical mutation, early returns, loops, call frames and all 18
+pure operators. [Operator agreement](verifier/Verifier/OperatorAgreement.lean)
+excludes malformed rows. No external operator table is needed.
+
+[Statement.WithEffects](verifier/Verifier/StatementEffects.lean)
+links the consumed calls to an SL transition family. The
+[transfer instance](verifier/Verifier/TransferEffects.lean) checks
+buffer allocation, release, reads, byte loads and writes. It recovers
+[linear ownership](verifier/Verifier/TransferOwnership.lean). The
+[copy proof](verifier/Verifier/CopyCleanup.lean) covers every
+compatible history after operand selection. The [scan proof](verifier/Verifier/ScanObservation.lean)
+covers the reader loop given a live buffer. Both distinguish the
+older protocols' negative errors from the adapter's -1. Run the
+[transfer regressions](verifier/Tests/Transfers.lean) with `make check`.
+
+[Argument access](docs/statement-execution.md#argument-access) now
+checks argByte and argEquals. [Option lookup](verifier/Verifier/OptionLookup.lean)
+agrees with [Cli.classify](verifier/Verifier/CliArguments.lean) on
+checked tables. Next prove the [generated ML statements](language/Language/Cli.lean)
+implement this lookup. Start from `Argv.matchRuns`, `Lookup.codes`
+and the assignments to cli_event and cli_key in the [loop](libraries/cli/Cli.impl).
+Then connect the cursor and slots to the parser invariant.
+The general option loop, full wc driver, direct output and runtime
+refinement remain open.
+
 [Full quantified correspondence](docs/indexed-replay.md#full-correspondence)
 is checked. Start at `Sequents.correspondence` in
 [Sequents.lean](logic/Logic/Reasoning/Adequacy/Quantified/Sequents.lean).
@@ -13,7 +45,12 @@ binder proofs in `Indexed.Binders` are internal R theorems.
 `Sequents.checkR_iff` covers R proof tokens alone given a typed
 sequent and a legal selection of signature declarations.
 
-For `cat`, start with [Emitted.environmentGuarantee](verifier/Verifier/EnvironmentGuarantee.lean)
+For `cat`, start with [CliCopy.Checked.guarantee](verifier/Verifier/CliCopy.lean).
+It rechecks the copy contract on the combined program. The selected
+operand count enters `gnosis_main`. The optional [invocation proof](libraries/cli/README.md#checking-a-selector)
+checks one successful selection and its modeled handoff. It can cover
+all operand lists of that length after `--` if only the terminator
+was read. Run `make test-utility-blocks` for both cases. See [Emitted.environmentGuarantee](verifier/Verifier/EnvironmentGuarantee.lean)
 and [the proof boundary](docs/stream-copy.md#proof-boundary). The utility
 imports the reviewed [stream history](libraries/streams/History.spec).
 Build with `make linux-tools`, then `make check` in the sibling
@@ -39,9 +76,16 @@ Run `make check-wc` there. Start at `Scan.Emitted.guarantee` in
 [ScanWorkflow](verifier/Verifier/ScanWorkflow.lean). This proves counts
 for the selected read loop using its four files. The outer file driver,
 entry conditions, totals and formatting need separate composition.
+Both utilities declare commands in [Gnosis.Cli](libraries/cli/README.md).
+See [Commands.impl](tests/integration/Commands.impl) for nested dispatch.
+`Cli.Verified.emitted` ties the checked decision function and the scan
+to the same program. `Cli.Verified.invoke_iff` and
+`Cli.Invocation.accounting` cover the byte-string reference parser.
+Relate generated dispatch, help and usage exits, the ML argument loop
+and named operand slots to that model. See the argument steps in the roadmap.
 Keep compiler correctness and embedding correctness in Lean.
 
-### Resume at Phase 1
+### Phase 1 regression guarantees
 
 Read the [roadmap](docs/roadmap.md) and
 [G4](docs/deepseek-plan.md#g4-build-the-first-program-and-its-proof).
@@ -88,14 +132,22 @@ agrees with fresh checking. The CLI reruns both proofs. The separate
 object unchanged and checks both IR files. The sibling utility defaults
 to the inline implementation.
 
-Next follow [G5](docs/deepseek-plan.md#g5-generate-the-executable-from-the-checked-input).
+Deferred compiler work is in [G5](docs/deepseek-plan.md#g5-generate-the-executable-from-the-checked-input).
 [Dispatch.execution](compiler/Compiler/Dispatch.lean) covers the first
 pass from embedded bodies to symbol lookup for every closed typed program.
 [TargetContract](verifier/Verifier/MachineGuarantee.lean) now covers exact
-requests and exit status for the word and slot target. The checked build
-compares the printed LLVM definitions. Next prove the lowering to blocks,
-temporaries and concrete storage. LLVM behavior, native object identity,
-Linux runtime refinement and persistent proof reuse remain open.
+requests and exit status through numbered blocks and finite local
+frames. Read [Blocks.execution](compiler/Compiler/BlockAgreement.lean),
+[Frames.execution](compiler/Compiler/Frames.lean) and
+[the boundary with LLVM](docs/stream-copy.md#boundary-with-llvm).
+The `wc` reader and CLI controller also have isolated block proofs.
+Use `make test-utility-blocks` for exact call replay on the sibling
+utility implementations. The existing printer still uses the structured
+program. When resuming compiler work follow
+[C02](docs/roadmap.md#9-connect-compiler-and-runtime) to relate emitted
+scalar operands and temporary definitions to the block machine.
+LLVM behavior, native object identity, Linux runtime refinement and
+persistent proof reuse remain open.
 
 For application proofs use [Gnosis](docs/stream-copy.md#which-proofs-belong-in-gnosis).
 The two-module [Copy.proof](tests/integration/stream-client/Copy.proof)

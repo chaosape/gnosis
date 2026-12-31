@@ -1,2 +1,4 @@
 import Compiler.Render
-import Compiler.Fuel
+import Compiler.BlockAgreement
+import Compiler.BlockValidation
+import Compiler.Frames

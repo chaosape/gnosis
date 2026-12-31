@@ -26,7 +26,7 @@ calculus is to let authors state, prove and replay such claims in Gnosis.
 | --- | --- | --- |
 | Linear specification logic | Resource assertions, linear sequents and admissible definitions | Typed rules, semantics, metatheory and certificates checked in Lean |
 | Intuitionistic reasoning logic | Quantify over syntax, contexts, evidence, configurations and runs | Generated-data induction and finite recursive theories use explicit realizations. [Higher-order R](higher-reasoning.md) separately checks typed binders, generic names, mutual induction and coinduction. [Shared tensor](propositional-bridge.md) uses positive relations in higher-order R |
-| Operational theories | Define Language and API steps in the specification logic | [Initial API theory](api-adequacy.md), trace adequacy and passive framing checked. SL control paths and stream primitives are connected to source execution |
+| Operational theories | Define Language and API steps in the specification logic | [Initial API theory](api-adequacy.md), trace adequacy and passive framing checked. [SL statement evaluation](statement-execution.md) covers all pure operators and checks linked buffer transfers |
 | Lean | Check both calculi and the correspondence between them | Existing specification reference, proof heights and abstract transition experiments. Propositional and quantified correspondence are checked |
 | Prover | Construct proofs interactively and check submitted evidence independently | Logic checks propositional, first-order and [quantified SL files](indexed-replay.md#quantified-files) and higher-order R files. Interactive construction is in progress |
 
@@ -196,7 +196,21 @@ verification/compiler metatheorems. Concrete implementation and target-machine
 models remain necessary for refinement. Defining a language or device theory
 does not itself prove any implementation conforms to it.
 
-The intended dependency flow is:
+For the stream subset, [positive SL clauses](statement-execution.md)
+now define structured execution directly. The same linked source is
+checked against this domain in the CLI copy and scan workflows. Lean
+connects the SL query to the executable evaluator. SL checks every
+operator result. A [service link](statement-execution.md#service-steps)
+checks each consumed call against a selected transition theory. The
+[transfer instance](statement-execution.md#buffered-transfers) recovers
+linear ownership for buffer lifetimes and byte transfers. The copy
+entry also checks descriptor ownership on the same calls. The
+[argument instance](statement-execution.md#argument-access) checks
+immutable byte reads. Successful selector replay can connect the
+declared command to the selected copy operands. Universal CLI refinement,
+direct output and legacy services remain open.
+
+The intended dependency flow is as follows.
 
 ```text
 Specification calculus with Lean-checked semantics

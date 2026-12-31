@@ -1,8 +1,30 @@
 import Verifier.StatementShape
+import Verifier.StatementExecution
 import Verifier.CopyExecution
 
 /-! The converse for the stream entry convention. The lookup and
 fragment hypotheses are explicit. No session or copy theorem is required. -/
+namespace Gnosis.Verifier.Stream
+open Gnosis.Language
+
+theorem Fragment.supported {a : Stmt} {tail : Bool} (h : Fragment tail a) :
+    Statement.Supported a := by
+  induction a generalizing tail <;> simp only [Fragment, Statement.Supported] at *
+  case whileDo _ _ _ ih _ =>
+    rw [h.2.2]
+    exact .intro h.1 (.intro (ih h.2.1) trivial)
+  all_goals grind
+
+/-- Old paths and the new recursive SL judgment accept the same
+results on the former domain. The comparison uses interpreter agreement
+on both sides. The SL clauses themselves do not invoke the interpreter. -/
+theorem Runs.statement {a : Stmt} {tail : Bool} (scope : Fragment tail a)
+    (p : Program) (env : EvalEnv) (cs : Calls) (z : EvalResult) (rest : Calls) :
+    Runs p a env cs z rest <-> Statement.Finishes .i32 a env cs z rest :=
+  (Runs.exact scope p ..).trans (Statement.eventual scope.supported p).symm
+
+end Gnosis.Verifier.Stream
+
 namespace Gnosis.Verifier.Stream.Copy
 open Gnosis.Language
 
@@ -17,22 +39,7 @@ theorem application_iff {params : List (Prod String Ty)} {vs : List Value}
     executeWithFuel p vs {} fuel cs = (.returned value, final) <->
     Primitive.Success (evalStmt {} p .i32 (parametersEnv params vs) fuel body)
       {remainingCalls := cs} (.returned value) final := by
-  unfold executeWithFuel Primitive.Success parametersEnv
-  simp only [entry, arity, bne_self_eq_false, Bool.false_eq_true, ite_false, runBind]
-  generalize (evalStmt {} p .i32 {locals := (params.zip vs).map (fun e => (e.1.1, e.2))} fuel body).run
-    {remainingCalls := cs} = res
-  cases res with
-  | mk a s =>
-    cases a with
-    | error msg => constructor <;> intro eq <;> cases eq
-    | ok r =>
-      cases r with
-      | continued => constructor <;> intro eq <;> cases eq
-      | returned v =>
-        simp [runPure]
-        constructor
-        . intro h; rw [h.1, h.2]
-        . intro h; cases h; exact .intro rfl rfl
+  exact Statement.application entry arity value fuel cs final
 
 theorem entrySuccess (entry : lookupFunction p p.entry =
     some (.mk p.entry [("count", .i32)] .i32 body)) (fuel : Nat) (value : Value) (final : RuntimeState) :
@@ -72,6 +79,16 @@ theorem SupportedEntry.ofControl {cap : Nat} (entry : lookupFunction p p.entry =
     some (.mk p.entry [("count", .i32)] .i32 body)) (control : SameControl (mainBody cap) body) :
     SupportedEntry p :=
   .intro body (.intro entry ((mainFragment cap).transport control))
+
+theorem SupportedEntry.returns (supported : SupportedEntry p) (count : Nat) (cs : Calls)
+    (code : Int32) :
+    Statement.Returns p [.i32 (Int32.ofNat count)] cs (.i32 code) [] <-> Executes p count cs code := by
+  let .intro body (.intro entry scope) := supported
+  apply Statement.entry_iff
+  intro fn found
+  rw [entry] at found
+  rw [<- Option.some.inj found]
+  exact scope.supported
 
 theorem SupportedEntry.exact (supported : SupportedEntry p) (count : Nat) (cs : Calls) (code : Int32) :
     EntryPath p count cs code <-> Executes p count cs code := by

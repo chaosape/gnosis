@@ -166,4 +166,17 @@ theorem service_separate (h : Heap) {k : Nat} (service : k = 1 \/ k = 2) :
     | inl eq => omega
     | inr e => let .intro j eq := e; omega
 
+/-- Key 5 is the unused extent for identity zero. The stream service
+reserves it for the ordered history. All allocation identities start at one. -/
+theorem history_separate (h : Heap) :
+    Not (Membership.mem ((context h).map key) 5) := by
+  intro hit
+  cases List.mem_cons.mp hit with
+  | inl e => change 5 = 0 at e; omega
+  | inr rest =>
+    let .intro id (.intro pos bad) := blocks_key (h := h) (base := 0) rest
+    cases bad with
+    | inl eq => omega
+    | inr e => let .intro j eq := e; omega
+
 end Gnosis.Language.Memory

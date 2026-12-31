@@ -1,5 +1,6 @@
 import Verifier.ScanReads
-import Language.Source
+import Verifier.StatementCoverage
+import Language.Cli
 import Compiler.Render
 
 /-! A four-file interface for verified buffered scans. The binding selects
@@ -192,13 +193,14 @@ def selected (p : Program) : List (Prod Scope Stmt) :=
   | some (.mk _ [(_, .i32)] .i32 body) => sites [] body
   | _ => []
 
-structure Verified (impl spec binding proof : String) where
+structure Verified (impl spec binding proof : String) (provider : Option Cli.Library := none) where
   source : Program
   contract : Contract
   action : Action
   table : Table
-  parsed : Source.parseProgram impl = .ok source
+  parsed : Cli.parseProgram provider impl = .ok source
   typed : checkProgram source = .ok ()
+  coverage : Statement.covers source = true
   audited : parseSpec spec = .ok contract
   bound : parseBinding contract binding = .ok ()
   named : source.moduleName = contract.ns /\ source.entry = "gnosis_main"
@@ -215,12 +217,13 @@ private def checked {A : Type} (name : String) (x : Except String A) :
 
 instance (n : Names) : Decidable n.safe := by unfold Names.safe; infer_instance
 
-def verify (impl spec binding proof : String) : Except String (Verified impl spec binding proof) := do
+def verify (impl spec binding proof : String) (provider : Option Cli.Library := none) : Except String (Verified impl spec binding proof provider) := do
   let .mk c audit <- checked "spec" (parseSpec spec)
   let .mk () bound <- checked "bind" (parseBinding c binding)
   let .mk rows evidence <- checked "proof" (parseProof c proof)
-  let .mk p parsed <- checked "impl" (Source.parseProgram impl)
+  let .mk p parsed <- checked "impl" (Cli.parseProgram provider impl)
   let .mk () typed <- checked "types" (checkProgram p)
+  let .up coverage <- Statement.checkCoverage p
   if named : p.moduleName = c.ns /\ p.entry = "gnosis_main" then
     let n := c.spec.names
     if safe : n.safe then
@@ -228,13 +231,19 @@ def verify (impl spec binding proof : String) : Except String (Verified impl spe
       let some a := recover n code | throw "cannot decode byte scan"
       if attached : selected p = [(seeds c.spec, reader n a)] then
         if ok : accepts c.spec a rows = true then
-          return .mk p c a rows parsed typed audit bound named evidence safe attached ok
+          return .mk p c a rows parsed typed coverage audit bound named evidence safe attached ok
         else throw "step case missing or differs from the counter predicates or implementation"
       else throw "reader, initial values or counter updates differ from proof"
     else throw "duplicate or reserved scan register"
   else throw "entry or namespace differs from binding"
 
-variable {impl spec binding proof : String}
+variable {impl spec binding proof : String} {provider : Option Cli.Library}
+
+/-- This covers the driver as well as the selected loop. Only the
+reader has a separate specification of what it computes. -/
+theorem Verified.correspondence (v : Verified impl spec binding proof provider) :
+    Statement.Corresponds v.source :=
+  Statement.coveredEntry v.coverage
 
 /-- The three signed output registers match the independent counts
 of positions. This is a claim about the reader selected by the binding,
@@ -252,8 +261,8 @@ def Correct (p : Program) (s : Spec) :=
     (Int64.ofNat out.y).toInt = count s.classOf s.second s.initial xs /\
     (Int64.ofNat out.z).toInt = count s.classOf s.third s.initial xs
 
-theorem Verified.guarantee (v : Verified impl spec binding proof) :
-    Source.parseProgram impl = .ok v.source /\ checkProgram v.source = .ok () /\
+theorem Verified.guarantee (v : Verified impl spec binding proof provider) :
+    Cli.parseProgram provider impl = .ok v.source /\ checkProgram v.source = .ok () /\
     parseSpec spec = .ok v.contract /\ parseBinding v.contract binding = .ok () /\
     parseProof v.contract proof = .ok v.table /\ Correct v.source v.contract.spec := by
   refine .intro v.parsed (.intro v.typed (.intro v.audited (.intro v.bound
@@ -269,15 +278,15 @@ theorem Verified.guarantee (v : Verified impl spec binding proof) :
     (.intro (bounded.2.1.trans (congrArg Int.ofNat eq.2.1))
       (bounded.2.2.trans (congrArg Int.ofNat eq.2.2)))
 
-structure Emitted (v : Verified impl spec binding proof) where
+structure Emitted (v : Verified impl spec binding proof provider) where
   ir : String
   emitted : Compiler.Machine.checked v.source = .ok ir
 
-def Verified.emit (v : Verified impl spec binding proof) : Except String (Emitted v) := do
+def Verified.emit (v : Verified impl spec binding proof provider) : Except String (Emitted v) := do
   let .mk ir h <- checked "compiler" (Compiler.Machine.checked v.source)
   return .mk ir h
 
-theorem Emitted.guarantee {v : Verified impl spec binding proof} (e : Emitted v) :
+theorem Emitted.guarantee {v : Verified impl spec binding proof provider} (e : Emitted v) :
     Compiler.compileProgram v.source = .ok e.ir /\
     Compiler.Machine.render (Compiler.Machine.lower v.source) = .ok e.ir /\
     Correct v.source v.contract.spec /\

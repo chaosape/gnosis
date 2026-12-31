@@ -252,7 +252,7 @@ private def checkBinding (src : Program) (specs : List Specification)
     return .up (.intro s d hs.1 hd.1 hs.2 hd.2 sig correct)
   else throw "expected a declared function of type i32 -> i32"
 
-private def checkBindings (src : Program) (specs : List Specification)
+def checkBindings (src : Program) (specs : List Specification)
     (eligible : forall s, List.Mem s specs -> Eligible s) (proofs : List Proof) :
     (bs : List Binding) ->
     Except String (PLift (forall b, List.Mem b bs -> Discharged src specs proofs b))

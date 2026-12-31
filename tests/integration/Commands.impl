@@ -1,0 +1,48 @@
+namespace Test.Commands
+import Gnosis.Stream
+import Gnosis.Cli
+
+(* Print a summary of the selected command and arguments. *)
+fun gnosis_main (argc : i32) : i32 =
+  let
+    val cmd = Cli.command "tool" "Manage files and remotes." [
+      command "show" "Show files. List them in the order given." [
+        flag "v" "verbose" "Show details.",
+        value "o" "output" "PATH" "Write output to PATH.",
+        some "FILE" "Files to show.",
+        example "-vo result.txt a b"
+      ],
+      command "remote" "Manage remotes." [
+        command "add" "Add a remote." [
+          argument "NAME" "Name of the remote.",
+          optional "URL" "Location of the remote.",
+          example "origin https://example.org",
+          epilog "URL is optional for local names."
+        ],
+        command "list" "List remotes." [
+          flag "v" "verbose" "Show locations."
+        ]
+      ]
+    ]
+    val args = Cli.parse cmd argc
+    val files = ref (Cli.count args "FILE")
+    val first = ref (Cli.operand args "FILE")
+    val name = Cli.operand args "NAME"
+    val url = Cli.operand args "URL"
+    val output = Cli.value args "output"
+  in
+    if Cli.selected args "show" then (
+      streamPutText 1 "show";
+      if output > 0 then streamPutByte 1 (argByte output 0) else ();
+      while !files > 0 do (
+        streamPutByte 1 (argByte (!first) 0);
+        files := !files - 1;
+        first := !first + 1
+      )
+    ) else if Cli.selected args "remote add" then (
+      streamPutText 1 "add";
+      streamPutByte 1 (argByte name 0);
+      if url > 0 then streamPutByte 1 (argByte url 0) else ()
+    ) else streamPutText 1 "list";
+    if Cli.present args "verbose" then streamPutText 1 "!" else 0
+  end

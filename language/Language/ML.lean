@@ -38,15 +38,23 @@ private def asciiLiteral : Parser (List Char) := do
   let '"' :: chars := (<- nextToken).toList | throw "expected a string literal"
   return chars.dropLast
 
+def argTest (key : String) (test : Expr) :=
+  Stmt.ite test (.discard .unit) (.assign key (.boolLit false))
+
+def argAt (index : Expr) (i : Nat) :=
+  Expr.stream .argByte [index, .i64Lit (Int64.ofNat i)]
+
+/-- Expose the exact tests emitted by argEquals. The last test checks
+the end of the argument, even when the literal is empty. -/
+def argTests (key : String) (index : Expr) (chars : List Char) (start : Nat) : Stmt :=
+  let endTest := argTest key (.unary .i64SltZero (argAt index (start + chars.length)))
+  (chars.zipIdx start).foldr (fun (c,i) tail =>
+    .seq (argTest key (.binary .i64Eq (argAt index i) (.i64Lit (Int64.ofNat c.toNat)))) tail) endTest
+
 /-- Only literals are supported. These forms expand to ordinary typed
 byte operations before checking. The index cannot have side effects. -/
-private def matchArg (key : String) (index : Expr) (chars : List Char) (yes no : Stmt) : Stmt :=
-  let atIndex := fun i => Expr.stream .argByte [index, .i64Lit (Int64.ofNat i)]
-  let checkByte := fun test => Stmt.ite test (.discard .unit) (.assign key (.boolLit false))
-  let endTest := checkByte (.unary .i64SltZero (atIndex chars.length))
-  let tests := chars.zipIdx.foldr (fun (c,i) tail =>
-    .seq (checkByte (.binary .i64Eq (atIndex i) (.i64Lit (Int64.ofNat c.toNat)))) tail) endTest
-  .local key .bool (.boolLit true) (.seq tests (.ite (.var key) yes no))
+def matchArg (key : String) (index : Expr) (chars : List Char) (yes no : Stmt) : Stmt :=
+  .local key .bool (.boolLit true) (.seq (argTests key index chars 0) (.ite (.var key) yes no))
 
 private def putText (fd : Int32) (chars : List Char) : Expr :=
   chars.foldl (fun status c =>
@@ -190,7 +198,7 @@ private def tailResult : Stmt -> Stmt
   | .seq head tail => .seq head (tailResult tail)
   | stmt => .seq stmt (.return .unit)
 
-private def function (targets : List Target) : Parser Function := do
+def function (targets : List Target) : Parser Function := do
   let name <- identifier
   let mut params := []
   let mut env : Locals := []
@@ -207,8 +215,7 @@ private def function (targets : List Target) : Parser Function := do
   let body <- statement targets env
   return { name, params := params.reverse, result, body := tailResult body }
 
-private def program (targets : List Target) : Parser Program := do
-  let h <- header
+private def moduleBody (targets : List Target) (h : Header) : Parser Program := do
   let modules := targets.map (fun t => namespaceOf t.name)
   h.checkUses (streamModule :: modules)
   for m in modules do
@@ -225,16 +232,29 @@ private def program (targets : List Target) : Parser Program := do
                else first.name
   return { entry, functions, moduleName := h.ns }
 
+private def program (targets : List Target) : Parser Program := do
+  moduleBody targets (<- header)
+
 def parseProgram := parseAll (program [])
 
 /-- Check local bodies against imported signatures. The placeholders are
 not definitions. A closed program must pass checkProgram after linking. -/
-def parseOpen (targets : List Target) (text : String) : Except String Program := do
-  let p <- parseAll (program targets) text
+private def checkOpen (targets : List Target) (p : Program) : Except String Program := do
   let imports := targets.map fun t => Function.mk t.name t.params .i32 .unresolved
   let table := { p with functions := p.functions ++ imports }
   if duplicateName (table.functions.map Function.name) then throw "duplicate function name"
   for f in p.functions do checkFunction table f
   return p
+
+def parseOpen (targets : List Target) (text : String) : Except String Program := do
+  checkOpen targets (<- parseAll (program targets) text)
+
+/-- Elaborate an already tokenized module, preserving string literals
+and import checks across static specialization. -/
+def parseOpenBody (targets : List Target) (h : Header) (ts : List String) :
+    Except String Program := do
+  let (p, rest) <- (moduleBody targets h).run ts
+  if !rest.isEmpty then throw s!"trailing input at '{rest.headD ""}'"
+  checkOpen targets p
 
 end Gnosis.Language.ML

@@ -1,3 +1,6 @@
+import Compiler.BlockAgreement
+import Compiler.BlockValidation
+import Compiler.Frames
 import Verifier.MachineExpression
 import Verifier.EntryAgreement
 
@@ -242,5 +245,56 @@ theorem execution {n : Nat} {cs : Calls} {v : Value} (typed : checkProgram p = .
     rw [Compiler.Machine.lookup, entry]
     apply Plays.full
     exact path.bind .done
+
+def blockStart (p : Program) (n fuel : Nat) :=
+  Blocks.Frames.execute (Blocks.lower (lower p)) [.w32 (Int32.ofNat n).toBitVec] fuel
+
+theorem blockExecution {n : Nat} {cs : Calls} {v : Value} {g : Nat}
+    (typed : checkProgram p = .ok ()) (supported : Copy.SupportedEntry p)
+    (h : executeWithFuel p [.i32 (Int32.ofNat n)] {} f cs = (.returned v, {}))
+    (budget : Blocks.cost f <= g) :
+    (blockStart p n g).follow (events cs) = some (.done (Word.encode v)) := by
+  rw [blockStart, Blocks.Frames.execution]
+  exact (Blocks.execution _ _ budget).complete (execution typed supported h)
+
+def initialWords (xs : Locals) := xs.map (fun pair => Word.encode pair.2)
+
+theorem agree_frame (xs : Locals) : Agree xs (frame (initialWords xs)) := by
+  induction xs with
+  | nil => trivial
+  | cons row xs ih =>
+    simp only [initialWords, List.map, frame, List.length_map]
+    exact .intro (by simp [store]) (ih.above (Nat.le_refl _))
+
+def blockFragment (p : Program) (env : EvalEnv) (code : Stmt) (fuel : Nat) :=
+  let bs := Blocks.layout 0 none (cmd (names env) code)
+  let bank := Blocks.Frames.fresh bs (initialWords env.locals)
+  Blocks.Frames.run (Blocks.lower (lower p)) fuel bs 0 bank
+
+/-- Isolated statements used by partial-program bindings have a normal
+continuation exit. Both machines leave the same unconsumed call suffix. -/
+def Preserved (p : Program) (code : Stmt) (env : EvalEnv) (s : RuntimeState)
+    (r : EvalResult) (t : RuntimeState) :=
+  let body := cmd (names env) code
+  exists bound, forall f, bound <= f ->
+    (forall m, Agree env.locals m -> Simulates env (run (lower p) f m body) s r t) /\
+    forall g, Blocks.cost f <= g -> Simulates env (blockFragment p env code g) s r t
+
+theorem preserve {code : Stmt} {tail : Bool} (typed : checkProgram p = .ok ())
+    (scope : Fragment tail code) (linked : Resolved p code)
+    (success : exists bound, forall f, bound <= f ->
+      Success (evalStmt {} p .i32 env f code) s r t) : Preserved p code env s r t := by
+  let .intro bound enough := success
+  refine .intro bound ?_
+  intro f big
+  have structured := fun m (agree : Agree env.locals m) =>
+    statement typed scope linked agree (enough f big)
+  refine .intro structured ?_
+  intro g large
+  let .intro out (.intro path ok) := structured _ (agree_frame env.locals)
+  unfold blockFragment
+  dsimp only
+  rw [Blocks.Frames.run_eq _ _ _ _ _ (Blocks.Frames.fresh_enough ..), Blocks.Frames.view_fresh]
+  exact .intro out (.intro ((Blocks.statement _ _ _ large).plays path) ok)
 
 end Gnosis.Verifier.Stream.Lowering

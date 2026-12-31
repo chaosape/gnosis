@@ -10,14 +10,14 @@ result, proof boundary and first unfinished item in HANDOFF.md.
 The reference program is [cat](stream-copy.md) in the sibling
 `gnosis-linux-utilities` repository. Two different write algorithms
 now satisfy its unchanged contract. The [imported writer](stream-copy.md#imported-writer)
-and caller are also checked together. Start the compiler work at
-[G5](#g5-generate-the-executable-from-the-checked-input).
+and caller are also checked together. Follow the
+[language-first order](roadmap.md#language-first) before G5.
 The embedding covers all 37 SL rules. Use the existing
 proof and source guarantee as regression tests.
 
 ### Session order
 
-Read G0 and [G4](#g4-build-the-first-program-and-its-proof), then work on G5.
+Read G0 and [G4](#g4-build-the-first-program-and-its-proof), then continue V02c.
 G1 and G2 document the foundation. G3 tracks independently checkable
 proof files and the prover. G5 connects the verified source to native
 execution. The [roadmap](roadmap.md) specifies the dependency order.
@@ -202,6 +202,21 @@ verified program. Read `Copied` to see what the source theorem covers.
    `Emitted.entryAgreement` applies to the actual bound program.
    Retain rejection tests for forged rows, swapped calls and disconnected
    states. The primitive evidence and table validity are checked in Lean.
+   **V02a.** [Statement execution](statement-execution.md) now removes
+   the old return and loop restrictions from the SL statement theory.
+   Preserve `Statement.exact`, `Statement.eventual`, `Statement.coveredEntry`
+   and the negative cases in [Statements](../verifier/Tests/Statements.lean).
+   The full expression evaluator is imported into the statement family.
+   Lexical reads and writes use internal structural inequality.
+   **V02b.** SL derives all unary and binary results. Preserve the exact
+   comparison for arbitrary operator rows.
+   **V02c.** [Service composition](statement-execution.md#service-steps)
+   covers buffer lifetimes, reads, byte access and partial writes.
+   Keep the [copy](stream-copy.md) and [reader](byte-scans.md)
+   guarantees. [Argument reads and selector replay](statement-execution.md#argument-access)
+   are checked. Next connect the generated statements to [option
+   lookup](../verifier/Verifier/OptionLookup.lean) and prove the
+   loop invariant. Follow the [roadmap](roadmap.md#language-first).
 3. **Joint instances, uniform resources and control checked.**
    - [SessionLogic](../verifier/Verifier/SessionLogic.lean) defines
      Drain, Reads, Input, Inputs and Session in one R block. Its closed
@@ -316,12 +331,17 @@ tests too. Keep schedule replay separate from universal proofs.
      handles argument order, scalar operations, numeric locals, branches,
      loops and fresh frames. Keep the nested calls in [Imports](../verifier/Tests/Imports.lean)
      and the printer and evaluator dependency audit.
-   - **Next.** Specify blocks, labels, temporary definitions and branch
-     targets. Start with the straight-line scalar instructions selected
-     by [Words](../compiler/Compiler/Words.lean), then connect temporary
-     operands to slots and prove branch layout. Cover entry allocation,
-     uninitialized loads, invalid pointers and undefined behavior.
-     Textual definition equality alone cannot close this step.
+   - **Checked for [blocks and finite frames](stream-copy.md#numbered-blocks-and-finite-frames).**
+     `Blocks.wellFormed` covers labels and temporary references.
+     `Blocks.execution` preserves the interaction tree up to fuel.
+     `Blocks.Frames.execution` checks finite private cells with the
+     same fuel. Keep [block tests](../compiler/Tests/Blocks.lean)
+     and both imported writers exercising the new evaluator.
+   - **After the language milestones.** Follow [C02](roadmap.md#9-connect-compiler-and-runtime)
+     from the block model to the actual LLVM emitter. First handle
+     literal operands, fresh SSA results and straight-line scalar
+     instructions. Preserve the current text comparison. It does not
+     prove LLVM instruction semantics or absence of undefined behavior.
 3. Prove simulation of the actual expression, control and call lowering.
    Preserve signed widths, wrapping arithmetic, errors and cleanup.
 4. Prove refinement of each runtime service or list its conformance as

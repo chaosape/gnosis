@@ -16,4 +16,5 @@ import Language.ProgramCalls
 import Language.ProgramLinear
 import Language.ProgramCells
 import Language.Source
+import Language.Cli
 import Language.Resolution

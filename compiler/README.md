@@ -24,6 +24,30 @@ smaller budget can truncate a trace. [Render](Compiler/Render.lean) prints
 the target directly. Checked builds require agreement with the source
 printer. See the [guarantees and assumptions](../docs/stream-copy.md#structured-target).
 
+[Numbered blocks and finite frames](../docs/stream-copy.md#numbered-blocks-and-finite-frames)
+preserve each admitted session and its next request through a second
+executable lowering. The following modules implement and prove the pass.
+
+- [Temporaries](Compiler/Temporaries.lean) stages expressions in order.
+- [Blocks](Compiler/Blocks.lean) lays out procedure tables and executes
+  explicit transfers, including calls and loop back edges.
+- [BlockValidation](Compiler/BlockValidation.lean) checks local branch
+  bounds and definition before use, including unreachable blocks.
+- [BlockAgreement](Compiler/BlockAgreement.lean) proves simulation for
+  arbitrary answers to external requests with a larger fuel budget.
+- [Frames](Compiler/Frames.lean) replaces logical local slots by finite
+  arrays with little-endian scalar cells. It proves equal traces at
+  every budget. Pointer identities remain abstract.
+
+Run `make check` for the compiler regressions. With the separate
+utilities checkout, run `make test-utility-blocks` to replay the real
+`cat` and `wc` implementations on the finite-frame evaluator. Set
+`UTILITIES=/path/to/gnosis-linux-utilities` to change the directory.
+
+The LLVM printer currently works from the structured model. The new
+block evaluator is independent of printed text. Connecting LLVM loads,
+stores, temporaries and branch targets to it remains open.
+
 [Modules](Compiler/Modules.lean) proves that independently generated
 caller and writer definitions agree with whole-program generation.
 The [workflow](../docs/stream-copy.md#separate-builds) checks both IR
