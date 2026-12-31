@@ -25,7 +25,8 @@ fragment, source execution proof and native assumptions.
 
 The typed core has a type checker and a scripted interpreter.
 `gnosis-run --impl FILE COUNT [DRAW ...]` is a test harness for programs
-taking a single u32. Use `gnosis-workflow --replay-streams` for stream tests.
+taking a single u32. Both scripted tools check argument types even
+for unused formals. The raw execution relation still checks only arity. Use `gnosis-workflow --replay-streams` for stream tests.
 `Language.Operational` models external API transitions and constructs `ApiTrace`
 proofs for recorded runs. [API adequacy](../docs/api-adequacy.md) proves
 that these steps and traces agree with the SL library from good states.

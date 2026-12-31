@@ -3,22 +3,9 @@ import Language.Source
 
 open Gnosis.Language
 
-def parseNat (text : String) : Option Nat := text.toNat?
-
-def parseSigned (text : String) : Option Int32 := do
-  let value <- text.toInt?
-  if value < -2147483648 || value > 2147483647 then
-    none
-  else
-    some (Int32.ofInt value)
-
-def parseArgs (args : List String) : Option (Prod UInt32 (List Int32)) := do
-  match args with
-  | countText :: drawTexts =>
-      let count <- parseNat countText
-      if count > 4294967295 then none else
-      let draws <- drawTexts.mapM parseSigned
-      some (UInt32.ofNat count, draws)
+def parseArgs : List String -> Option (Prod UInt32 (List Int32))
+  | count :: draws => do
+      return (<- (Source.parseUInt32 count).toOption, <- draws.mapM fun d => (Source.parseInt32 d).toOption)
   | [] => none
 
 def selectProgram (args : List String) : IO (Prod Program (List String)) := do
@@ -46,13 +33,10 @@ def main (args : List String) : IO UInt32 := do
           IO.eprintln s!"gnosis-run: {message}"
           pure 1
       | .ok result =>
-          let code := match result.outcome with
-            | .returned (.i32 value) => value.toInt
+          let code : UInt32 := match result.outcome with
+            | .returned (.i32 value) => value.toUInt32
             | .failed _ => 99
             | _ => 98
-          let mut bytes : List UInt8 := []
-          for byte in result.stdout do
-            bytes := bytes ++ [byte]
           if result.heap.isEmpty && result.openRng.isNone then
-            IO.print (String.ofList (bytes.map (fun byte => Char.ofNat byte.toNat)))
-          pure (UInt32.ofNat code.toNat)
+            (<- IO.getStdout).write result.stdout.toByteArray
+          pure code

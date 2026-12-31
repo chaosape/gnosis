@@ -37,6 +37,7 @@ structure VerifiedExecution (claim : ExecutionClaim) (evidence : TraceEvidence) 
   executionMatches : execution =
     runWithFuelHistory claim.program claim.entryArgs claim.script claim.fuel
   typed : checkProgram claim.program = .ok ()
+  arguments : entryMatches claim.program claim.entryArgs = true
   exitMatches : matchesExit claim.expectedExit run.outcome = true
   stdoutMatches : run.stdout = claim.expectedStdout
   traceMatches : run.trace = evidence.trace
@@ -49,6 +50,7 @@ def checkEvidence (claim : ExecutionClaim) (evidence : TraceEvidence) :
   match typed : checkProgram claim.program with
   | .error _ => none
   | .ok _ =>
+    if arguments : entryMatches claim.program claim.entryArgs = true then
       let execution :=
         runWithFuelHistory claim.program claim.entryArgs claim.script claim.fuel
       let run := execution.run
@@ -63,6 +65,7 @@ def checkEvidence (claim : ExecutionClaim) (evidence : TraceEvidence) :
                   runMatches := rfl
                   executionMatches := rfl
                   typed := typed
+                  arguments := arguments
                   exitMatches := hExit
                   stdoutMatches := hStdout
                   traceMatches := hTrace
@@ -74,6 +77,7 @@ def checkEvidence (claim : ExecutionClaim) (evidence : TraceEvidence) :
           else none
         else none
       else none
+    else none
 
 theorem VerifiedExecution.apiTrace {claim evidence}
     (verified : VerifiedExecution claim evidence) :
@@ -90,6 +94,7 @@ theorem VerifiedExecution.historyAgrees
 theorem checkEvidence_sound {claim evidence verified}
     (_accepted : checkEvidence claim evidence = some verified) :
     checkProgram claim.program = .ok () /\
+    entryMatches claim.program claim.entryArgs = true /\
     matchesExit claim.expectedExit verified.run.outcome = true /\
     verified.run.stdout = claim.expectedStdout /\
     verified.run.trace = evidence.trace /\
@@ -101,6 +106,7 @@ theorem checkEvidence_sound {claim evidence verified}
       runWithFuelHistory claim.program claim.entryArgs claim.script claim.fuel /\
     verified.run = runWithFuel claim.program claim.entryArgs claim.script claim.fuel := by
   refine And.intro verified.typed ?_
+  refine And.intro verified.arguments ?_
   refine And.intro verified.exitMatches ?_
   refine And.intro verified.stdoutMatches ?_
   refine And.intro ?_ ?_

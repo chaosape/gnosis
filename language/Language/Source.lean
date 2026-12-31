@@ -107,7 +107,7 @@ private def parseBuiltin : String -> Except String Builtin
   | "stdoutWrite" => .ok .stdoutWrite
   | name => .error s!"unknown builtin {name}"
 
-private def parseInt32 (text : String) : Except String Int32 :=
+def parseInt32 (text : String) : Except String Int32 :=
   match text.toInt? with
   | none => .error s!"invalid i32 literal {text}"
   | some value =>
@@ -125,7 +125,7 @@ private def parseInt64 (text : String) : Except String Int64 :=
       else
         .ok (Int64.ofInt value)
 
-private def parseUInt32 (text : String) : Except String UInt32 :=
+def parseUInt32 (text : String) : Except String UInt32 :=
   match text.toNat? with
   | none => .error s!"invalid u32 literal {text}"
   | some value =>

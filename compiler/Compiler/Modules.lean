@@ -37,7 +37,7 @@ theorem definitions_append {xs ys : List Function} {a b : String}
         subst a
         simp [definitions, eq, ih more, bind, Except.bind, pure, Except.pure, String.append_assoc]
 
-def declaration (t : Target) : String := "declare i32 @" ++ t.name ++ "(i64, i64)\n"
+def declaration (t : Target) : String := "declare i32 @" ++ symbol t.name ++ "(i64, i64)\n"
 
 def callerIR (t : Target) (text : String) := moduleHeader ++ declaration t ++ text
 def writerIR (text : String) := moduleHeader ++ text

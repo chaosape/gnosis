@@ -9,6 +9,17 @@ calls for the stream operations declared in Language.
 It checks types and emits textual LLVM IR. Use `gnosis-workflow --build`
 to require checked contract evidence before emission.
 
+Both commands compile the temporary IR with Clang before publishing it.
+Set CLANG to the compiler executable or use the Clang bundled with Lean.
+An error leaves the previous artifact in place. Parameters use numeric
+slots and primed function names use LLVM quoting. This catches malformed
+modules without establishing preservation of source behavior.
+
+Legacy bytesDrop uses the smaller of the requested count and the byte
+length before advancing the pointer. A negative count is a source fault
+and triggers a native trap. Exact failure behavior across these layers
+remains unproved.
+
 [Dispatch.execution](Compiler/Dispatch.lean) proves the first lowering pass.
 For every program passing the source checker, erase callee bodies and
 formal names from call sites and look up each function by symbol.

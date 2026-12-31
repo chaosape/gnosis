@@ -53,10 +53,18 @@ def llvmType : Ty -> String
   | .draw => "%Draw"
   | .bytes => "%Bytes"
 
+/-- Keep ABI names intact. ML primes are legal in quoted LLVM names.
+The printer rejects any exported spelling outside this alphabet. -/
+def symbol (name : String) : String :=
+  if name.contains '\'' || name.toList.head?.any Char.isDigit then
+    "\"" ++ name ++ "\""
+  else name
+
 def lookupLocal? (locals : List (Prod String Local)) (name : String) : Option Local :=
   (locals.find? (fun entry => entry.1 == name)).map (fun entry => entry.2)
 
 def allocateLocal (_name : String) (ty : Ty) : Gen Local := do
+  if ty == .unit then return { ty, pointer := "" }
   let pointer <- freshTemp
   emitEntry s!"  {pointer} = alloca {llvmType ty}"
   pure { ty := ty, pointer := pointer }
@@ -247,10 +255,19 @@ def genBuiltin : Builtin -> List Operand -> Gen Operand
       emit s!"  {pointer} = extractvalue %Bytes {bytes}, 0"
       let length <- freshTemp
       emit s!"  {length} = extractvalue %Bytes {bytes}, 1"
-      let nextPointer <- freshTemp
-      emit s!"  {nextPointer} = getelementptr i8, ptr {pointer}, i64 {count}"
-      let nextLength <- freshTemp
-      emit s!"  {nextLength} = sub i64 {length}, {count}"
+      -- List.drop saturates. Reject a negative count before any pointer arithmetic.
+      let negative <- emitBinary s!"icmp slt i64 {count}, 0"
+      let bad <- freshLabel
+      let good <- freshLabel
+      emit s!"  br i1 {negative}, label %{bad}, label %{good}"
+      emit s!"{bad}:"
+      emit "  call void @llvm.trap()"
+      emit "  unreachable"
+      emit s!"{good}:"
+      let fits <- emitBinary s!"icmp ule i64 {count}, {length}"
+      let drop <- emitBinary s!"select i1 {fits}, i64 {count}, i64 {length}"
+      let nextPointer <- emitBinary s!"getelementptr i8, ptr {pointer}, i64 {drop}"
+      let nextLength <- emitBinary s!"sub i64 {length}, {drop}"
       let first <- freshTemp
       emit s!"  {first} = insertvalue %Bytes undef, ptr {nextPointer}, 0"
       let packed <- freshTemp
@@ -271,7 +288,7 @@ def genStmt (locals : List (Prod String Local)) : Stmt -> Gen Bool
   | .invoke t a b x _ next => do
       let left <- genExpr locals a
       let right <- genExpr locals b
-      let value <- emitBinary s!"call i32 @{t.name}(i64 {left.value}, i64 {right.value})"
+      let value <- emitBinary s!"call i32 @{symbol t.name}(i64 {left.value}, i64 {right.value})"
       let binding <- allocateLocal x .i32
       storeOperand (.mk .i32 value) binding.pointer
       genStmt ((x, binding) :: locals) next
@@ -324,6 +341,10 @@ structure FunctionOutput where
 
 def emitFunction (name : String) (params : List (Prod String Ty)) (result : Ty)
     (code : List (Prod String Local) -> Gen Bool) : Except String FunctionOutput := do
+  if name.isEmpty || !name.toList.all (fun c => c.isAlphanum || "_.$-'".toList.contains c) then
+    throw "invalid LLVM function name"
+  if params.any (fun entry => entry.2 == .unit) then
+    throw "unit parameters have no LLVM ABI representation"
   let action : Gen Bool := do
     emitEntry "  %rng.scratch = alloca i32"
     emit "  store i32 0, ptr %rng.scratch"
@@ -332,13 +353,13 @@ def emitFunction (name : String) (params : List (Prod String Ty)) (result : Ty)
     for (name, ty) in params do
       let pointer := s!"%p{index}"
       emitEntry s!"  {pointer} = alloca {llvmType ty}"
-      emit s!"  store {llvmType ty} %arg.{name}, ptr {pointer}"
+      emit s!"  store {llvmType ty} %arg.{index}, ptr {pointer}"
       locals := (name, { ty := ty, pointer := pointer }) :: locals
       index := index + 1
     code locals
   let (terminates, state) <- action.run {}
-  let args := params.map (fun entry => s!"{llvmType entry.2} %arg.{entry.1}")
-  let header := "define " ++ llvmType result ++ " @" ++ name ++
+  let args := params.zipIdx.map (fun (entry, i) => s!"{llvmType entry.2} %arg.{i}")
+  let header := "define " ++ llvmType result ++ " @" ++ symbol name ++
     "(" ++ String.intercalate ", " args ++ ") {"
   let body := state.bodyRev.reverse ++ (if terminates then [] else ["  unreachable"])
   let lines := [header, "entry:"] ++ state.entryRev.reverse ++ body ++ ["}", ""]
@@ -355,6 +376,7 @@ def prelude : String := String.intercalate "\n" [
   "%Bytes = type { ptr, i64 }",
   "%Draw = type { i1, i32 }",
   "",
+  "declare void @llvm.trap()",
   "declare ptr @gnosis_alloc(i64)",
   "declare void @gnosis_release(ptr)",
   "declare i32 @gnosis_rng_open()",

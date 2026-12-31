@@ -1,4 +1,5 @@
 import Compiler
+import Compiler.Publish
 import Language.Cli
 
 open Gnosis.Compiler
@@ -31,5 +32,5 @@ def main (args : List String) : IO UInt32 := do
           IO.eprintln s!"gnosis-compile: {message}"
           pure 1
       | .ok text =>
-          IO.FS.writeFile output text
+          publish output text
           pure 0

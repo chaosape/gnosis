@@ -461,11 +461,23 @@ theorem runWithFuel_allocatorSound (program : Program) (entryArgs : List Value)
   (runWithFuelHistory program entryArgs script fuel).history.trace.preservesAllocatorSound
     ApiState.initial_allocatorSound
 
+/-- The low-level execution relation can be queried on arbitrary values.
+Checked callers also have to supply the declared types, even for unused
+parameters. Check length before zipping so extra inputs cannot disappear. -/
+def entryMatches (program : Program) (args : List Value) : Bool :=
+  match lookupFunction program program.entry with
+  | none => false
+  | some fn =>
+      fn.params.length == args.length &&
+        (fn.params.zip args).all (fun pair => valueOfType pair.1.2 pair.2)
+
 def runChecked (program : Program) (entryArgs : List Value) (script : Script)
     (fuel : Nat) : Except String RunResult :=
   match checkProgram program with
   | .error message => .error message
-  | .ok () => .ok (runWithFuel program entryArgs script fuel)
+  | .ok () =>
+      if entryMatches program entryArgs then .ok (runWithFuel program entryArgs script fuel)
+      else .error "entry arguments disagree with the declared signature"
 
 def defaultFuel : Nat := 100000
 

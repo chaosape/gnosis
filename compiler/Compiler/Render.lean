@@ -74,7 +74,7 @@ def renderCmd (slots : List Local) : Cmd -> Gen Bool
     let x <- renderTerm slots a
     let y <- renderTerm slots b
     if x.ty != .i64 || y.ty != .i64 then throw "invalid call widths"
-    let v <- emitBinary s!"call i32 @{sym}(i64 {x.value}, i64 {y.value})"
+    let v <- emitBinary s!"call i32 @{symbol sym}(i64 {x.value}, i64 {y.value})"
     let more <- extend slots i (.mk .i32 v)
     renderCmd more k
   | .trap => throw "unsupported statement"
