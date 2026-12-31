@@ -60,6 +60,7 @@ test-utility-blocks:
 	$(LAKE) build Compiler.Frames Language.Cli Verifier.StatementCoverage gnosis-workflow
 	$(CHECK_LEAN) --run tests/integration/StreamBlocks.lean "$(UTILITIES)"
 	sh tests/integration/copy-selector.sh "$(UTILITIES)"
+	LAKE="$(LAKE)" sh tests/integration/utility-mutants.sh "$(UTILITIES)"
 
 test: all test-streams
 	$(CHECK_LEAN) libraries/Tests/Regression.lean
@@ -72,6 +73,7 @@ test: all test-streams
 	$(CHECK_LEAN) compiler/Tests/Blocks.lean
 	$(CHECK_LEAN) verifier/Tests/Expressions.lean
 	$(CHECK_LEAN) verifier/Tests/Statements.lean
+	$(CHECK_LEAN) verifier/Tests/Safety.lean
 	$(CHECK_LEAN) verifier/Tests/Transfers.lean
 	$(CHECK_LEAN) verifier/Tests/Arguments.lean
 	$(CHECK_LEAN) verifier/Tests/Streams.lean

@@ -6,6 +6,11 @@ memory management while keeping the programming language independent of the proo
 
 ## Current direction
 
+[Entry safety](docs/entry-safety.md) now covers every evaluation depth
+and every legal reply to a service request in the stream subset. The
+first whole-entry example checks allocation refusal and cleanup. Its
+safety proof is in Lean. General four-file replay is still open.
+
 The [active work](docs/roadmap.md#language-first) is embedding the
 programming language in SL. [Statement execution](docs/statement-execution.md)
 now covers the stream subset, including lexical mutation and early

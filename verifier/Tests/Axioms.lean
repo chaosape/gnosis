@@ -4,6 +4,7 @@ import Verifier.BufferEffects
 import Verifier.ScanObservation
 import Verifier.CopyCleanup
 import Verifier.EntryAgreement
+import Verifier.EntrySafety
 import Verifier.ExpressionDepth
 import Verifier.StreamWorkflow
 import Verifier.StreamReplacement
@@ -597,6 +598,42 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Verifier.Stream.Copy.VerifiedContract.stdin
 #print axioms Gnosis.Verifier.Stream.Copy.VerifiedContract.files
 
+#print axioms Gnosis.Verifier.Stream.Scripted.statements
+#print axioms Gnosis.Verifier.Stream.Scripted.replay
+#print axioms Gnosis.Verifier.Stream.Scripted.trim
+#print axioms Gnosis.Verifier.Stream.Statement.Safe.invariant
+#print axioms Gnosis.Verifier.Stream.Statement.Safe.bind
+#print axioms Gnosis.Verifier.Stream.Statement.Safe.consequence
+#print axioms Gnosis.Verifier.Stream.Statement.Safe.service
+#print axioms Gnosis.Verifier.Stream.Statement.Safe.observe
+#print axioms Gnosis.Verifier.Stream.Statement.Safe.realize
+#print axioms Gnosis.Verifier.Stream.Statement.SafeArgs.nil
+#print axioms Gnosis.Verifier.Stream.Statement.SafeArgs.cons
+#print axioms Gnosis.Verifier.Stream.Statement.SafeExpr.value
+#print axioms Gnosis.Verifier.Stream.Statement.SafeExpr.stream
+#print axioms Gnosis.Verifier.Stream.Statement.SafeExpr.unary
+#print axioms Gnosis.Verifier.Stream.Statement.SafeExpr.binary
+#print axioms Gnosis.Verifier.Stream.Statement.SafeStmt.consequence
+#print axioms Gnosis.Verifier.Stream.Statement.SafeStmt.seq
+#print axioms Gnosis.Verifier.Stream.Statement.SafeStmt.ret
+#print axioms Gnosis.Verifier.Stream.Statement.SafeStmt.effect
+#print axioms Gnosis.Verifier.Stream.Statement.SafeStmt.discard
+#print axioms Gnosis.Verifier.Stream.Statement.SafeStmt.assign
+#print axioms Gnosis.Verifier.Stream.Statement.SafeStmt.branch
+#print axioms Gnosis.Verifier.Stream.Statement.SafeStmt.binding
+#print axioms Gnosis.Verifier.Stream.Statement.SafeStmt.localSlot
+#print axioms Gnosis.Verifier.Stream.Statement.SafeStmt.invoke
+#print axioms Gnosis.Verifier.Stream.Statement.SafeStmt.loop
+#print axioms Gnosis.Verifier.Stream.Statement.SafeStmt.finishes
+#print axioms Gnosis.Verifier.Stream.Statement.SafeStmt.withEffects
+#print axioms Gnosis.Verifier.Stream.Statement.EntrySafe.arity
+#print axioms Gnosis.Verifier.Stream.Statement.EntrySafe.replay
+#print axioms Gnosis.Verifier.Stream.Statement.EntrySafe.returned
+#print axioms Gnosis.Verifier.Stream.Scripted.receiveFailure
+#print axioms Gnosis.Verifier.Stream.Scripted.stopped
+#print axioms Gnosis.Verifier.Stream.Statement.EntrySafe.possible
+#print axioms Gnosis.Verifier.Stream.Statement.EntrySafe.execution
+#print axioms Gnosis.Verifier.Stream.Statement.EntrySafe.prefixSafety
 #print axioms Gnosis.Verifier.checkEvidence_sound
 #print axioms Gnosis.Verifier.VerifiedExecution.slTrace
 #print axioms Gnosis.Verifier.VerifiedExecution.slTrace_iff
@@ -605,7 +642,43 @@ import Verifier.StreamReplay
 open Lean in
 #eval show Lean.CoreM Unit from do
   let allowed : List Name := [``propext, ``Classical.choice, ``Quot.sound]
-  for name in [``Gnosis.Verifier.ApiEmbedding.invariantClosed,
+  for name in [``Gnosis.Verifier.Stream.Scripted.statements,
+      ``Gnosis.Verifier.Stream.Scripted.replay,
+      ``Gnosis.Verifier.Stream.Scripted.trim,
+      ``Gnosis.Verifier.Stream.Statement.Safe.invariant,
+      ``Gnosis.Verifier.Stream.Statement.Safe.bind,
+      ``Gnosis.Verifier.Stream.Statement.Safe.consequence,
+      ``Gnosis.Verifier.Stream.Statement.Safe.service,
+      ``Gnosis.Verifier.Stream.Statement.Safe.observe,
+      ``Gnosis.Verifier.Stream.Statement.Safe.realize,
+      ``Gnosis.Verifier.Stream.Statement.SafeArgs.nil,
+      ``Gnosis.Verifier.Stream.Statement.SafeArgs.cons,
+      ``Gnosis.Verifier.Stream.Statement.SafeExpr.value,
+      ``Gnosis.Verifier.Stream.Statement.SafeExpr.stream,
+      ``Gnosis.Verifier.Stream.Statement.SafeExpr.unary,
+      ``Gnosis.Verifier.Stream.Statement.SafeExpr.binary,
+      ``Gnosis.Verifier.Stream.Statement.SafeStmt.consequence,
+      ``Gnosis.Verifier.Stream.Statement.SafeStmt.seq,
+      ``Gnosis.Verifier.Stream.Statement.SafeStmt.ret,
+      ``Gnosis.Verifier.Stream.Statement.SafeStmt.effect,
+      ``Gnosis.Verifier.Stream.Statement.SafeStmt.discard,
+      ``Gnosis.Verifier.Stream.Statement.SafeStmt.assign,
+      ``Gnosis.Verifier.Stream.Statement.SafeStmt.branch,
+      ``Gnosis.Verifier.Stream.Statement.SafeStmt.binding,
+      ``Gnosis.Verifier.Stream.Statement.SafeStmt.localSlot,
+      ``Gnosis.Verifier.Stream.Statement.SafeStmt.invoke,
+      ``Gnosis.Verifier.Stream.Statement.SafeStmt.loop,
+      ``Gnosis.Verifier.Stream.Statement.SafeStmt.finishes,
+      ``Gnosis.Verifier.Stream.Statement.SafeStmt.withEffects,
+      ``Gnosis.Verifier.Stream.Statement.EntrySafe.arity,
+      ``Gnosis.Verifier.Stream.Statement.EntrySafe.replay,
+      ``Gnosis.Verifier.Stream.Statement.EntrySafe.returned,
+      ``Gnosis.Verifier.Stream.Scripted.receiveFailure,
+      ``Gnosis.Verifier.Stream.Scripted.stopped,
+      ``Gnosis.Verifier.Stream.Statement.EntrySafe.possible,
+      ``Gnosis.Verifier.Stream.Statement.EntrySafe.execution,
+      ``Gnosis.Verifier.Stream.Statement.EntrySafe.prefixSafety,
+      ``Gnosis.Verifier.ApiEmbedding.invariantClosed,
       ``Gnosis.Verifier.ApiEmbedding.sequent_iff,
       ``Gnosis.Verifier.ProgramEmbedding.run_iff,
       ``Gnosis.Verifier.ApiEmbedding.quoted_iff,

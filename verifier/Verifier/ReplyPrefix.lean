@@ -1,4 +1,5 @@
 import Verifier.EntryAgreement
+import Verifier.Scripted
 
 /-! Truncating the stream of replies of a successful interpreter run
 either leaves the cut in the unconsumed suffix or stops at the first
@@ -41,10 +42,6 @@ private theorem bind {m : Eval A} {f : A -> Eval B}
       exact .inr (by rw [runBind, step]; exact stopped)
   . exact .inr (by rw [runBind, stopped])
 
-private theorem require (ty : Ty) (v : Value) : Stable (requireValue ty v) := by
-  unfold requireValue
-  split <;> first | apply pureValue | apply fail
-
 private theorem response (op : StreamOp) (args : List Value) : Stable (Language.receive op args) := by
   intro cs c tail v t run
   let .intro ty (.intro rest (.intro input eq)) := (receive_iff ..).mp run
@@ -60,108 +57,23 @@ private theorem response (op : StreamOp) (args : List Value) : Stable (Language.
     exact .inl (.intro cs (.intro eq ((receive_iff ..).mpr
       (.intro ty (.intro cs (.intro ((take_iff ..).mpr (by rw [same.1])) rfl))))))
 
-private theorem unary (op : UnOp) (a : Value) : Stable (evalUnary op a) := by
-  cases op <;> cases a <;> first | apply pureValue | apply fail
-
-private theorem binary (op : BinOp) (a b : Value) : Stable (evalBinary op a b) := by
-  cases op <;> cases a <;> cases b <;> first | apply pureValue | apply fail
+theorem stable {m : Eval A} (h : Scripted m) : Stable m := by
+  induction h with
+  | pureValue x => exact pureValue x
+  | fail msg => exact fail msg
+  | response op args => exact response op args
+  | bind _ _ left right => exact bind left right
 
 theorem expressions (p : Program) (env : EvalEnv) (fuel : Nat) :
     (forall e, StreamOnly e -> Stable (evalExpr {} p env fuel e)) /\
-    (forall es, StreamArgs es -> Stable (evalExprList {} p env fuel es)) := by
-  induction fuel with
-  | zero =>
-    constructor
-    . intro e _; rw [evalExpr]; apply fail
-    . intro es _; cases es <;> rw [evalExprList] <;> first | apply pureValue | apply fail
-  | succ n ih =>
-    constructor
-    . intro e scope
-      cases e <;> rw [evalExpr]
-      case var x => split <;> first | apply pureValue | apply fail
-      case unary => exact bind (ih.1 _ scope) (unary _)
-      case binary => exact bind (ih.1 _ scope.1) (fun a => bind (ih.1 _ scope.2) (binary _ a))
-      case stream => exact bind (ih.2 _ scope) (response _)
-      case builtin => contradiction
-      all_goals apply pureValue
-    . intro es scope
-      cases es with
-      | nil => rw [evalExprList]; apply pureValue
-      | cons =>
-        rw [evalExprList]
-        exact bind (ih.1 _ scope.1) (fun _ => bind (ih.2 _ scope.2) (fun _ => pureValue _))
+    (forall es, StreamArgs es -> Stable (evalExprList {} p env fuel es)) :=
+  .intro (fun e scope => stable ((Scripted.expressions p env fuel).1 e scope))
+    (fun es scope => stable ((Scripted.expressions p env fuel).2 es scope))
 
 theorem statements (p : Program) (fuel : Nat) :
     forall {tail : Bool} (s : Stmt) (env : EvalEnv), Fragment tail s ->
-      Stable (evalStmt {} p .i32 env fuel s) := by
-  induction fuel with
-  | zero => intro _ s env _; rw [evalStmt]; apply fail
-  | succ fuel ih =>
-    intro tail s env scope
-    have term := (expressions p env fuel).1
-    cases s <;> rw [evalStmt]
-    case unresolved => contradiction
-    case invoke =>
-      refine bind (term _ scope.1) (fun _ => bind (term _ scope.2.1) (fun _ =>
-        bind (ih _ _ scope.2.2.1) ?_))
-      intro result
-      cases result with
-      | continued => apply fail
-      | returned => exact bind (ih _ _ scope.2.2.2) (fun _ => pureValue _)
-    case discard e =>
-      change Stable ((evalExpr {} p env fuel e >>= fun _ => pure ()) >>= fun _ =>
-        (pure (.continued env) : Eval EvalResult))
-      exact bind (bind (term _ scope) (fun _ => pureValue _)) (fun _ => pureValue _)
-    case bind =>
-      exact bind (term _ scope.1) (fun _ => bind (ih _ _ scope.2) (fun _ => pureValue _))
-    case assign =>
-      refine bind (term _ scope) ?_
-      intro v
-      split <;> first | apply pureValue | apply fail
-    case effect => exact bind (term _ scope.1) (fun _ => ih _ _ scope.2)
-    case ite =>
-      refine bind (term _ scope.1) ?_
-      intro v
-      cases v <;> try apply fail
-      rename_i b
-      cases b
-      . exact ih _ _ scope.2.2
-      . exact ih _ _ scope.2.1
-    case seq =>
-      refine bind (ih _ _ scope.1) ?_
-      intro v
-      cases v with
-      | continued => exact ih _ _ scope.2
-      | returned => apply pureValue
-    case whileDo c body after =>
-      let .intro guard (.intro inside eq) := scope
-      subst after
-      suffices forall n env,
-          Stable (evalStmt.loop {} p .i32 fuel c body (.discard .unit) n env) from this fuel env
-      intro n
-      induction n with
-      | zero => intro env; rw [evalStmt.loop.eq_1]; apply fail
-      | succ n again =>
-        intro current
-        rw [evalStmt.loop.eq_2]
-        refine bind ((expressions p current fuel).1 _ guard) ?_
-        intro v
-        cases v <;> try apply fail
-        rename_i b
-        cases b with
-        | false => exact ih (tail := tail) _ _ trivial
-        | true =>
-          refine bind (ih _ _ inside) ?_
-          intro r
-          cases r with
-          | continued => exact again _
-          | returned => apply pureValue
-
-    next => -- local slot
-      exact bind (term _ scope.1) (fun a => bind (require _ a)
-        (fun _ => bind (ih _ _ scope.2) (fun _ => pureValue _)))
-    next => -- return
-      exact bind (term _ scope.1) (fun a => bind (require _ a) (fun _ => pureValue _))
+      Stable (evalStmt {} p .i32 env fuel s) :=
+  fun s env scope => stable (Scripted.statements p fuel s env scope.supported)
 
 open Copy
 

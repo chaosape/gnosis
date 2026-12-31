@@ -2,10 +2,13 @@
 
 ## Current plan
 
-**Continue [V02c](docs/roadmap.md#language-first).** Keep LLVM work
-deferred through the new four-file client test. Read
-[statement execution](docs/statement-execution.md) and the
-[regressions](verifier/Tests/Statements.lean).
+**Continue [V02c and V06-V07](docs/roadmap.md#language-first).**
+Read [entry safety](docs/entry-safety.md) and the
+[allocation example](verifier/Tests/Safety.lean). The generic rules
+are Lean metatheorems. Make the same obligations expressible in R
+using the existing SL embedding. Start with the service requests and
+prefix outcomes of EntrySafe.execution. Use the audited binding to
+fix the goal. Do not add another utility-specific proof rule.
 
 [Statement.coveredEntry](verifier/Verifier/StatementCoverage.lean)
 covers all linked cat and wc functions. The recursive SL statement query
@@ -27,7 +30,7 @@ older protocols' negative errors from the adapter's -1. Run the
 [Argument access](docs/statement-execution.md#argument-access) now
 checks argByte and argEquals. [Option lookup](verifier/Verifier/OptionLookup.lean)
 agrees with [Cli.classify](verifier/Verifier/CliArguments.lean) on
-checked tables. Next prove the [generated ML statements](language/Language/Cli.lean)
+checked tables. For CLI refinement, prove the [generated ML statements](language/Language/Cli.lean)
 implement this lookup. Start from `Argv.matchRuns`, `Lookup.codes`
 and the assignments to cli_event and cli_key in the [loop](libraries/cli/Cli.impl).
 Then connect the cursor and slots to the parser invariant.

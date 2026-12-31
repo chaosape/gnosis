@@ -35,3 +35,14 @@ if prove "$catdir/cat.impl" -- a b >"$tmp/narrow" 2>&1; then exit 1; fi
 grep -F 'selected operand count outside the copy contract' "$tmp/narrow"
 prove "$catdir/cat.impl" -- --help >"$tmp/one"
 grep -F 'PASS selector first=2 count=1 ' "$tmp/one"
+
+# The copy theorem starts after selection. Check the review counterexample
+# against the actual invocation obligation as well.
+spec="$catdir/cat.spec"
+sed 's/Cli.first args/1/' "$catdir/cat.impl" >"$tmp/first.impl"
+if cmp -s "$catdir/cat.impl" "$tmp/first.impl"; then exit 1; fi
+if prove "$tmp/first.impl" -- -notes >"$tmp/first" 2>&1; then
+    echo 'accepted wrong operand selection' >&2
+    exit 1
+fi
+grep -F 'selector disagrees with the first operand' "$tmp/first"

@@ -1,5 +1,10 @@
 # Verifier
 
+[EntrySafety](Verifier/EntrySafety.lean) proves the [whole-entry
+guarantee](../docs/entry-safety.md) from compositional safety evidence
+at every depth. [Safety tests](Tests/Safety.lean) cover both outcomes
+of allocation and refute implementations that skip work or leak memory.
+
 [StatementExecution](Verifier/StatementExecution.lean) connects a
 recursive SL execution query to the interpreter. Both the CLI copy
 and scan workflows [check coverage](Verifier/StatementCoverage.lean)
@@ -112,6 +117,9 @@ agreement theorem.
 scripted executions. [ApiTrace](Verifier/ApiTrace.lean) proves the
 [SL API theory](../docs/api-adequacy.md) determines a unique final state
 for each accepted event list and supports compatible passive frames.
-`gnosis-verify --impl FILE COUNT EXIT [DRAW ...]` tests one u32 invocation.
-It obtains stdout from the run itself. Use the stream contract checker
-for independent output obligations.
+`gnosis-verify --impl FILE COUNT EXIT [--stdout FILE] [DRAW ...]`
+checks one scripted u32 invocation. EXIT and each DRAW must fit i32.
+Expected stdout defaults to empty. Supply a binary file for an exact
+byte comparison, including newlines and embedded zero bytes. The tool
+replays its own trace and checks exit, stdout and cleanup. It makes
+no claim about other input scripts.

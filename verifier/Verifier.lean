@@ -1,5 +1,6 @@
 import Verifier.Execution
 import Verifier.EntryAgreement
+import Verifier.EntrySafety
 import Verifier.BufferEffects
 import Verifier.ScanObservation
 import Verifier.CopyCleanup

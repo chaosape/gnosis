@@ -1,5 +1,8 @@
 # Statement execution in SL
 
+See [entry safety](entry-safety.md) for universal service obligations,
+effects before errors, cutoffs and rejected evidence.
+
 ## What the theorem says
 
 Fix the program, initial locals and a list of stream requests with their
@@ -12,8 +15,8 @@ unique.
 
 [Statement.entry_iff](../verifier/Verifier/StatementExecution.lean)
 lifts this to a selected function with its actual arguments. The entry
-wrapper looks up the function and checks arity in Lean. As in the
-interpreter, argument types are a caller responsibility. A missing entry,
+wrapper looks up the function and checks arity in Lean. The raw relation
+assumes typed actuals. The checked runner and EntrySafe require them. A missing entry,
 wrong arity or fall-through yields no successful return. The theorem
 works for arbitrary supplied call lists. It does not say that a device
 could produce those replies or that the program owns the resources

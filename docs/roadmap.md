@@ -1,10 +1,43 @@
 # Gnosis roadmap
 
-**Active task.** Finish the language semantics in SL before resuming
-LLVM verification. Continue V02c below. The checked embedding of SL
-in R and the embedding of programs in SL are separate results.
+**Active task.** Connect the existing SL stream semantics to a general
+proof of a bound entry. Work on V02c and V06-V07 together for the
+current language subset. Defer wider language features and LLVM
+verification until a third program passes the four-file test below.
 
 ## Language first
+
+**Checked in Lean.** [Entry safety](entry-safety.md) gives compositional
+rules for the stream subset and a theorem for every interpreter depth
+and script. The joint SL derivation and postcondition use the same
+service path. The [allocation test](../verifier/Tests/Safety.lean)
+covers refusal and successful release. It refutes skipping the work,
+leaking the buffer and issuing a disabled request. A separate example
+shows why safety alone allows nontermination.
+
+**Next acceptance test.** Use the allocation example as a small client
+of the general rules. No new application-specific proof instructions.
+
+1. Give R a reusable representation of a pending request, cutoff,
+   return and failed prefix over the existing SL code and service
+   queries. Prove agreement with the observable cases in
+   [EntrySafe.execution](../verifier/Verifier/EntrySafety.lean).
+   Keep the actual request arguments, owned state and remaining calls.
+2. Check service evidence for an enabled request and every allowed
+   successor. Prove the sequencing, branching, call and loop rules,
+   including frame conditions and early returns. Use the kernel's
+   existing induction facilities. Require explicit progress hypotheses
+   for total correctness.
+3. Generate the goal from the exact typed entry, reviewed contract,
+   binding and service declarations. Check externally supplied R
+   evidence against that goal. Changing the proof cannot change the
+   goal. Keep compiler correctness and embedding adequacy in Lean.
+4. Verify a new client with a loop and failure cleanup using only
+   .spec, .bind, .impl and .proof files. Reject skipped work,
+   wrong results, missing cleanup and altered evidence. Rebuild from
+   clean checkouts. Then use the same mechanism for both utilities.
+
+### Coverage and remaining language work
 
 1. **V02a. Checked for stream statements.** [Statement execution](statement-execution.md)
    covers recursive control, lexical mutation, arbitrary early returns,
@@ -35,7 +68,10 @@ in R and the embedding of programs in SL are separate results.
    successful invocation to the copy proof through a modeled handoff.
    [AllOperands](../verifier/Verifier/SelectorOperands.lean) covers
    arbitrary filenames of the checked count after `--` when the
-   selector reads only argument one. Continue in this order.
+   selector reads only argument one. CLI builds check the
+   [command declaration](../libraries/cli/README.md#reviewed-commands)
+   against the binding. Both utilities support exact review snapshots.
+   Remaining service obligations follow.
    - Connect the checked [option lookup](../verifier/Verifier/OptionLookup.lean)
      to the statements emitted for each declaration. Prove the cursor
      and slot invariants of the option loop, then prove selector
@@ -45,10 +81,8 @@ in R and the embedding of programs in SL are separate results.
      formatting, short writes before failure and observable order.
      Compose the full wc driver with the reader, including overflow,
      cleanup and output failure. Keep acceptance distinct from delivery.
-   - Cover legacy builtins and cleanup obligations. Relate interpreter
-     prefixes, stuck states, effects preceding errors and successful
-     results separately. Retain the [API transition](api-adequacy.md)
-     and frame hypotheses.
+   - Extend the stream prefix result to legacy builtins. Retain the
+     [API transition](api-adequacy.md) and frame hypotheses.
 4. **V02d. Complete the language in stages.** Internalize entry lookup,
    binding and typed calls with fresh frames. Generalize the fixed
    two-argument convention, then handle recursive calls by symbol without
@@ -57,15 +91,11 @@ in R and the embedding of programs in SL are separate results.
    semantics. For each stage prove both directions of agreement and
    extend the coverage check. Keep general recursion separate from
    termination proofs.
-5. **V06-V08. Prove general rules in R.** Use the same embedded SL
-   judgment for arbitrary client invariants, calls and frames. Quantify
-   over all permitted replies for safety. State the extra hypotheses for
-   progress. Connect the four file roles to these reusable rules.
-6. **Acceptance test.** Verify a new program outside the copy and scan
-   patterns using only its Gnosis files and shared libraries. Require
-   replay after a clean build and rejection of an invalid proof and a
-   faulty implementation. Resume [C02](#9-connect-compiler-and-runtime)
-   after this test.
+5. **V08. Recheck whole utilities.** A reader theorem can still accept
+   an unreachable loop, a wrong print expression or a leaking driver.
+   The selected-input copy theorem can still accept a wrong selector.
+   Require all these changes to fail the whole-entry contract. Resume
+   [C02](#9-connect-compiler-and-runtime) after the four-file test.
 
 ## Checked foundations and application milestones
 
@@ -223,7 +253,7 @@ declared option kinds, value order and operand bounds.
    `Cli.classify` on long names, the terminator and short clusters.
    `Lookup.codes` recovers the event and key. `Lookup.longRun` checks
    one generated long comparison in SL.
-3. **Next.** Prove that the generated ML tests and assignments realize
+3. **Next for CLI.** Prove that the generated ML tests and assignments realize
    this lookup. Derive the event, key and lookahead in the actual
    local store. Relate the cursor, remaining count, cluster position
    and slots to the reference parser. Show progress, error handling,
@@ -727,11 +757,11 @@ return path. State blocking and progress assumptions separately.
 | ID | Owner and work | Required check |
 | --- | --- | --- |
 | V01 | Language defines typed syntax for values, functions, calls, sequencing, results and errors | Reject an ill-typed invocation independently of any specification. Extend the prototype with V01a below |
-| V02 | Define evaluation over the typed AST inside SL | [V02a and V02b](#language-first) cover stream statements and pure operators. V02c checks buffered transfers, argument reads and selected copy invocations. General CLI refinement, direct output, general failures and V02d remain open |
+| V02 | Define evaluation over the typed AST inside SL | [V02a and V02b](#language-first) cover stream statements and pure operators. V02c checks buffered transfers, argument reads and selected copy invocations. General CLI refinement, direct output, internal R prefix reasoning and V02d remain open |
 | V03 | Libraries model bytes, explicit allocation, buffer contents, aliases, typed views and release | Prove ownership and freshness invariants. Test reuse of an address with a fresh allocation identity |
 | V04 | Libraries model named streams and accepted-byte events | Exercise two handles for one stream. Check the buffer and event cases in V04a below |
 | V05 | Bind logical values to typed representations | Check construction and observation. Use empty lists and cons cells as a structural example. Keep storage ownership separate |
-| V06 | Verifier defines the program judgment and proves rules against all allowed steps | Check resource framing and every outcome of sequence, call and failure. Record progress hypotheses separately |
+| V06 | Verifier defines the program judgment and proves rules against all allowed steps | [Entry safety](entry-safety.md) checked in Lean for stream statements. Internal R rules, framing and progress remain open |
 | V07 | Verifier generates conditions from the exact typed program and audited bindings | Prove discharging every generated claim entails the program judgment. Run replay on the actual generated claims |
 | V08 | Check the complete stream function | Separate safety, partial correctness, termination and leak freedom. Test stale views, conflicting writes, missed cleanup and an extra write to stderr |
 
