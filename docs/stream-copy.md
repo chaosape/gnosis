@@ -4,7 +4,8 @@
 
 For `cat`, start with [CliCopy.Checked.guarantee](../verifier/Verifier/CliCopy.lean).
 The [Gnosis.Cli](../libraries/cli/README.md) startup function selects
-file operands before the copy entry runs. The command declaration
+file operands before the copy entry runs. The [reviewed declaration](../libraries/cli/README.md#reviewed-commands)
+must match the command in the implementation. The command declaration
 also generates help and usage. Display requests and rejected invocations exit
 before copying and are outside this theorem. The checker replays the
 copy proof with the selector and CLI controller in the same function

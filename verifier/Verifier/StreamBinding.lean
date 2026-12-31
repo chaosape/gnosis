@@ -1,4 +1,4 @@
-import Language.Tokens
+import Language.CliCommand
 
 /-! Each binding names a contract and a stream function taking a path
 count and returning a process status. Contracts may share a function. -/
@@ -24,6 +24,7 @@ private def binding (h : Header) : Parser Binding := do
 
 def parseBindings := parseAll (do
   let h <- header
+  discard Cli.bindingCommand
   let bs <- declarations "bind" (binding h)
   h.checkUses (bs.flatMap (fun b => [namespaceOf b.contract, b.moduleName]))
   return bs)

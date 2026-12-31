@@ -78,5 +78,10 @@ establishes the state, prints those counters, sums files safely or cleans
 up resources. The modeled calls assume a valid buffer and replies that
 agree with the input relation. Runtime bounds checks and fault injection
 are tests. LLVM execution, native runtime conformance and OS behavior
-remain outside the theorem. There is no scan interface snapshot or
-external scan library import support yet.
+remain outside the theorem. External scan library imports remain open.
+
+Use `gnosis-workflow --interface wc.spec wc.bind` to export a candidate
+review. A subsequent `--prove` or `--build` accepts `--against FILE`
+after the four CLI inputs. The snapshot pins the exact specification,
+binding and reader-only scope. [Reviewed commands](../libraries/cli/README.md#reviewed-commands)
+are checked for both inline and separate selectors.

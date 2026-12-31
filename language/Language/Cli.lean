@@ -311,10 +311,6 @@ private def expand (lib : Library) (entry : String) (h : Header) (ts : List Stri
   checkProgram result
   return (result, cmd)
 
-private def assemble (lib : Library) (text : String) : Except String Program := do
-  let (h, ts) <- splitHeader text
-  return (<- expand lib "gnosis_main" h ts).1
-
 def Installed (lib : Library) (p : Program) :=
   lookupFunction p target.name = some (.mk target.name target.params .i32 lib.body)
 
@@ -322,25 +318,32 @@ instance (lib : Library) (p : Program) : Decidable (Installed lib p) := by
   unfold Installed
   infer_instance
 
+/-- Keep the command alongside the exact program specialized from it. -/
+def detailed (provider : Option Library) (text : String) :
+    Except String (Prod Program (Option Command)) := do
+  let some lib := provider | return (<- Source.parseProgram text, none)
+  let (h, ts) <- splitHeader text
+  let (p, cmd) <- expand lib "gnosis_main" h ts
+  if Installed lib p then return (p, cmd)
+  else throw "unresolved CLI controller"
+
 def link (lib : Library) (text : String) : Except String Program :=
-  match assemble lib text with
-  | .error e => .error e
-  | .ok p => if Installed lib p then .ok p else .error "unresolved CLI controller"
+  (detailed (some lib) text).map Prod.fst
 
 theorem installed {lib : Library} {text : String} {p : Program}
     (ok : link lib text = .ok p) : Installed lib p := by
-  unfold link at ok
-  split at ok
-  . contradiction
-  split at ok
-  . cases ok
-    assumption
-  . contradiction
+  simp only [link, detailed, bind, Except.bind, pure, Except.pure] at ok
+  split at ok <;> try contradiction
+  split at ok <;> try contradiction
+  split at ok <;> try contradiction
+  all_goals cases ok; assumption
 
 def parseProgram (provider : Option Library) (text : String) : Except String Program :=
-  match provider with
-  | none => Source.parseProgram text
-  | some lib => link lib text
+  (detailed provider text).map Prod.fst
+
+theorem projected {provider : Option Library} {text : String} {p : Program} {cmd : Option Command}
+    (ok : detailed provider text = .ok (p, cmd)) : parseProgram provider text = .ok p := by
+  rw [parseProgram, ok]; rfl
 
 /-- A selector runs on raw argv. The remaining declarations form a
 separate stream program whose one-based arguments are the selected

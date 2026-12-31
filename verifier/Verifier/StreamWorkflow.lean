@@ -280,7 +280,7 @@ structure Verified (impl spec mapping proof : String) (dependencies : List Strin
   exports : (source.functions.map Function.name).Subset (bindings.map Binding.entry)
   checked : forall b, List.Mem b bindings -> Discharged source contracts certificates b
 
-def Interface.verify {spec mapping : String} {deps : List String} (i : Interface spec mapping deps)
+def Interface.verifyBody {spec mapping : String} {deps : List String} (i : Interface spec mapping deps)
     (impl proof : String) : Except String (Verified impl spec mapping proof deps) := do
   let .mk src srcEq <- Interface.parse "impl" (Source.parseProgram impl)
   let .mk ds proofEq <- Interface.parse "proof" (parseProofs proof)
@@ -295,6 +295,11 @@ def Interface.verify {spec mapping : String} {deps : List String} (i : Interface
         exact List.contains_iff_mem.mp (List.all_eq_true.mp exports f hit)) checked
     else throw "binding and implementation names disagree: unbound function"
   else throw "binding and proof names disagree: missing, duplicate or extra proof"
+
+def Interface.verify {spec mapping : String} {deps : List String} (i : Interface spec mapping deps)
+    (impl proof : String) : Except String (Verified impl spec mapping proof deps) := do
+  discard (Gnosis.Language.Cli.checkCommand mapping none)
+  i.verifyBody impl proof
 
 def verify (impl spec mapping proof : String) (dependencies : List String := []) :
     Except String (Verified impl spec mapping proof dependencies) := do

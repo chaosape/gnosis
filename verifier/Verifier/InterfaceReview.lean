@@ -38,14 +38,21 @@ structure Matches (i : Interface spec mapping deps) (text : String) : Prop where
   inputs : readInputs text = .ok (.mk spec mapping deps)
   canonical : text = render i
 
-def compareReview (i : Interface spec mapping deps) (text : String) :
-    Except String (PLift (Matches i text)) := do
+/-- Keep the exact submitted texts and the human-readable summary in
+sync. A changed declaration cannot pass by changing its provider too. -/
+def compareSnapshot (expected : Inputs) (canonical text : String) :
+    Except String (PLift (readInputs text = .ok expected /\ text = canonical)) := do
   let .mk inputs eq <- parse "interface" (readInputs text)
-  if same : inputs = Inputs.mk spec mapping deps then
-    if exactText : text = render i then
-      return .up (.mk (by rw [eq, same]) exactText)
+  if same : inputs = expected then
+    if exactText : text = canonical then
+      return .up (.intro (by rw [eq, same]) exactText)
     else throw "interface metadata differs from the resolved exports"
   else throw "reviewed specification, binding or dependency text has changed"
+
+def compareReview (i : Interface spec mapping deps) (text : String) :
+    Except String (PLift (Matches i text)) := do
+  let .up ok <- compareSnapshot (.mk spec mapping deps) (render i) text
+  return .up (.mk ok.1 ok.2)
 
 theorem Matches.same {other bind : String} {libs : List String} {text : String}
     {i : Interface spec mapping deps} {j : Interface other bind libs}

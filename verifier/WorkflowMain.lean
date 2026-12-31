@@ -4,20 +4,11 @@ import Verifier.SelectorTrace
 import Verifier.StreamGuarantee
 import Verifier.StreamReplay
 import Compiler
+import Compiler.Publish
 
 open Gnosis.Verifier
 
-/-- Keep failed or interrupted generation away from the published IR. -/
-private def publish (file text : String) : IO Unit := do
-  let temp := file ++ s!".tmp.{<- IO.Process.getPID}.{<- IO.monoNanosNow}"
-  let handle <- IO.FS.Handle.mk temp .writeNew
-  try
-    handle.putStr text
-    handle.flush
-    IO.FS.rename temp file
-  catch e =>
-    IO.FS.removeFile temp
-    throw e
+open Gnosis.Compiler (publish)
 
 private def separateOutput (output : String) (inputs : List String) : IO Bool := do
   if output.startsWith "--" || inputs.contains output then return false
@@ -39,16 +30,28 @@ private def reportContracts {impl spec mapping proof : String} {deps : List Stri
       IO.println s!"  checked {claim.name}"
   return 0
 
+private def scanSnapshot (spec binding : String) (c : Stream.Scan.Contract) : String :=
+  let inputs := Stream.Copy.Interface.Inputs.mk spec binding []
+  (Lean.Json.mkObj [("format", Lean.toJson "gnosis-scan-interface-1"),
+    ("contract", Lean.toJson (c.ns ++ "." ++ c.key)),
+    ("scope", Lean.toJson "reading loop of gnosis_main only"),
+    ("inputs", Lean.toJson inputs)]).pretty ++ "\n"
+
 private def proveStreams (implementation specification binding proof : String)
     (dependencies : List String := []) (output : Option String := none)
     (review : Option String := none) (provider : Option Gnosis.Language.Cli.Library := none) : IO UInt32 := do
   if Stream.Scan.isScan specification then
-    if !dependencies.isEmpty || review.isSome then
-      IO.eprintln "gnosis-workflow: scans do not support external imports or review snapshots"
+    if !dependencies.isEmpty then
+      IO.eprintln "gnosis-workflow: scans do not support external imports"
       return 2
     match Stream.Scan.verify implementation specification binding proof provider with
     | .error msg => IO.eprintln s!"gnosis-workflow: {msg}"; return 1
     | .ok v =>
+      if let some text := review then
+        if let .error msg := Stream.Copy.Interface.compareSnapshot (.mk specification binding [])
+            (scanSnapshot specification binding v.contract) text then
+          IO.eprintln s!"gnosis-workflow: {msg}"
+          return 1
       if let some file := output then
         match v.emit with
         | .error msg => IO.eprintln s!"gnosis-workflow: {msg}"; return 1
@@ -267,7 +270,17 @@ def main (args : List String) : IO UInt32 := do
   | "--interface" :: spec :: bind :: rest =>
     let some files := imports rest
       | IO.eprintln "expected --import FILE for each library"; return 2
-    match Stream.Copy.Interface.resolve (<- IO.FS.readFile spec) (<- IO.FS.readFile bind)
+    let specification <- IO.FS.readFile spec
+    let mapping <- IO.FS.readFile bind
+    if Stream.Scan.isScan specification then
+      if !files.isEmpty then return <- failWith "scans do not support external imports" 2
+      match Stream.Scan.parseSpec specification with
+      | .error msg => return <- failWith msg
+      | .ok c =>
+        if let .error msg := Stream.Scan.parseBinding c mapping then return <- failWith msg
+        IO.print (scanSnapshot specification mapping c)
+        return 0
+    match Stream.Copy.Interface.resolve specification mapping
         (<- files.mapM (fun file : String => IO.FS.readFile file)) with
     | .ok checked => IO.print checked.render; return 0
     | .error message => IO.eprintln s!"gnosis-workflow: {message}"; return 1

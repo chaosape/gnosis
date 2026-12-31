@@ -45,6 +45,8 @@ structure Checked (v : Cli.Verified li ls lb lp) (impl spec mapping proof : Stri
     (deps : List String) where
   inputs : Inputs
   split : splitInputs v.lib impl = .ok inputs
+  reviewed : Gnosis.Language.Cli.declared mapping = .ok inputs.command
+  declared : inputs.command.isSome = true
   core : Copy.Verified inputs.implementation spec mapping proof deps
   typed : checkProgram (inputs.attach core.source) = .ok ()
   coverage : Statement.covers (inputs.attach core.source) = true
@@ -56,14 +58,16 @@ structure Checked (v : Cli.Verified li ls lb lp) (impl spec mapping proof : Stri
 def verify (v : Cli.Verified li ls lb lp) (i : Copy.Interface spec mapping deps)
     (impl proof : String) : Except String (Checked v impl spec mapping proof deps) := do
   let .mk inputs split <- Copy.Interface.parse "impl" (splitInputs v.lib impl)
-  let core <- i.verify inputs.implementation proof
+  let .up reviewed <- Gnosis.Language.Cli.checkCommand mapping inputs.command
+  let .up declared <- Gnosis.Language.Cli.checkMode true inputs.command
+  let core <- i.verifyBody inputs.implementation proof
   let p := inputs.attach core.source
   let .mk () typed <- Copy.Interface.parse "impl" (checkProgram p)
   let .up coverage <- Statement.checkCoverage p
   if restricted : inputs.selector.functions.all (fun f => allowed f.body) then
     if installed : Installed v.lib p then
       let .up checked <- Copy.checkBindings p core.contracts core.eligible core.certificates core.bindings
-      return .mk inputs split core typed coverage installed restricted checked
+      return .mk inputs split reviewed declared core typed coverage installed restricted checked
     else throw "impl: missing CLI controller"
   else throw "impl: input selector may only read argv, report to stderr or print terminal help"
 

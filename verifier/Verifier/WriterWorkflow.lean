@@ -17,6 +17,7 @@ structure Review (a : Inputs) where
   writer : Signature a.writerSpec a.writerBind
 
 def review (a : Inputs) : Except String (Review a) := do
+  discard (Gnosis.Language.Cli.checkCommand a.caller.binding none)
   return .mk (<- Interface.resolve a.caller.specification a.caller.binding a.caller.dependencies)
     (<- resolve a.writerSpec a.writerBind)
 

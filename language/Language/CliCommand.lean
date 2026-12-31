@@ -10,7 +10,7 @@ structure OptionDecl where
   long : String
   required : Bool
   number : Nat
-  deriving Inhabited
+  deriving Inhabited, DecidableEq
 
 def OptionDecl.slot (d : OptionDecl) := "cli_slot" ++ toString d.number
 
@@ -48,13 +48,13 @@ structure Operand where
   name : String
   arity : Arity
   description : String
-  deriving Inhabited
+  deriving Inhabited, DecidableEq
 
 structure Switch where
   option : OptionDecl
   metaVar : String
   description : String
-  deriving Inhabited
+  deriving Inhabited, DecidableEq
 
 structure Command where
   name : String
@@ -65,6 +65,27 @@ structure Command where
   examples : List String
   epilog : Option String
   deriving Inhabited
+
+-- Compare the parsed declarations recursively, including help and examples.
+mutual
+private def commandEq (x y : Command) : Decidable (x = y) := by
+  cases x; cases y
+  rename_i _ _ _ _ a _ _ _ _ _ _ b _ _
+  letI := childrenEq a b
+  simp only [Command.mk.injEq]
+  infer_instance
+private def childrenEq : (xs ys : List Command) -> Decidable (xs = ys)
+  | [], [] => .isTrue rfl
+  | [], _ :: _ | _ :: _, [] => .isFalse (by intro eq; contradiction)
+  | x :: xs, y :: ys => by
+    letI := commandEq x y
+    letI := childrenEq xs ys
+    simp only [List.cons.injEq]
+    infer_instance
+end
+
+instance : DecidableEq Command := commandEq
+
 
 namespace Command
 
@@ -220,4 +241,27 @@ partial def leaves (c : Command) (path : List String) : List Leaf :=
   else c.children.flatMap fun child => child.leaves (path ++ [child.name])
 
 end Command
+/-- A binding owns one optional command, immediately after its header.
+The application and binding grammars share the declaration parser. -/
+def bindingCommand : Parser (Option Command) := do
+  if <- accept "command" then return some (<- Command.parse)
+  return none
+
+def declared (mapping : String) : Except String (Option Command) := do
+  let (_, ts) <- splitHeader mapping
+  return (<- bindingCommand.run ts).1
+
+def checkCommand (mapping : String) (actual : Option Command) :
+    Except String (PLift (declared mapping = .ok actual)) := do
+  match hit : declared mapping with
+  | .error err => throw s!"bind: {err}"
+  | .ok expected =>
+    if same : expected = actual then return .up (by rw [hit, same])
+    else throw "Cli.command differs from the reviewed binding"
+
+def checkMode (usesCli : Bool) (cmd : Option Command) :
+    Except String (PLift (cmd.isSome = usesCli)) :=
+  if ok : cmd.isSome = usesCli then .ok (.up ok)
+  else .error "checked CLI builds require a command in both .bind and .impl"
+
 end Gnosis.Language.Cli

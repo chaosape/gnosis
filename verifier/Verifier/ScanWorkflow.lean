@@ -102,6 +102,7 @@ def parseSpec := parseAll (do
 def parseBinding (c : Contract) := parseAll (do
   expect "namespace"
   if (<- qualified) != c.ns then throw "binding namespace differs"
+  discard Cli.bindingCommand
   expect "bind"
   expect c.key
   expectWords "= gnosis_main : i32 -> i32 loop reading")
@@ -198,6 +199,10 @@ structure Verified (impl spec binding proof : String) (provider : Option Cli.Lib
   contract : Contract
   action : Action
   table : Table
+  command : Option Cli.Command
+  expanded : Cli.detailed provider impl = .ok (source, command)
+  reviewed : Cli.declared binding = .ok command
+  declared : command.isSome = provider.isSome
   parsed : Cli.parseProgram provider impl = .ok source
   typed : checkProgram source = .ok ()
   coverage : Statement.covers source = true
@@ -221,7 +226,9 @@ def verify (impl spec binding proof : String) (provider : Option Cli.Library := 
   let .mk c audit <- checked "spec" (parseSpec spec)
   let .mk () bound <- checked "bind" (parseBinding c binding)
   let .mk rows evidence <- checked "proof" (parseProof c proof)
-  let .mk p parsed <- checked "impl" (Cli.parseProgram provider impl)
+  let .mk (p, command) expanded <- checked "impl" (Cli.detailed provider impl)
+  let .up reviewed <- Cli.checkCommand binding command
+  let .up declared <- Cli.checkMode provider.isSome command
   let .mk () typed <- checked "types" (checkProgram p)
   let .up coverage <- Statement.checkCoverage p
   if named : p.moduleName = c.ns /\ p.entry = "gnosis_main" then
@@ -231,7 +238,8 @@ def verify (impl spec binding proof : String) (provider : Option Cli.Library := 
       let some a := recover n code | throw "cannot decode byte scan"
       if attached : selected p = [(seeds c.spec, reader n a)] then
         if ok : accepts c.spec a rows = true then
-          return .mk p c a rows parsed typed coverage audit bound named evidence safe attached ok
+          return .mk p c a rows command expanded reviewed declared (Cli.projected expanded)
+            typed coverage audit bound named evidence safe attached ok
         else throw "step case missing or differs from the counter predicates or implementation"
       else throw "reader, initial values or counter updates differ from proof"
     else throw "duplicate or reserved scan register"

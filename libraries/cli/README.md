@@ -200,6 +200,34 @@ The workflow checks the controller and the scan before publishing IR.
 The standalone compiler accepts only the implementation and performs
 no proof replay.
 
+## Reviewed commands
+
+For `--prove` and `--build` with `--cli`, put a reviewed copy of the
+command in the application binding after its namespace and imports,
+before the first bind. For example, the selector below requires
+
+```
+import Linux.Cat
+
+command "cat" "Copy files to standard output." [
+  many "FILE" "Read files in order. Use - or no files for standard input."
+]
+
+bind Linux.Cat.cat = Linux.Cat.gnosis_main : i32 -> i32
+```
+
+Both parsers use the same command grammar. The checked result records
+equality of the parsed command trees, including nested commands, switch
+names, operand rules, generated defaults, help text and examples. Raw
+option tables are still available to the standalone compiler. They
+cannot replace a reviewed command on this path.
+
+The binding pins the declaration. A proof that the selector always
+implements it remains open. Use `--interface` to generate a candidate
+snapshot for review. Keep the approved snapshot outside editable
+implementation inputs. Pass `--against FILE` after the CLI files to
+also detect coordinated changes to the implementation and binding.
+
 ## File input selection
 
 A stream program can put the parser in a separate function before
