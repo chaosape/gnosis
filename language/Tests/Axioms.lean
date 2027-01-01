@@ -21,6 +21,7 @@ import Language.ProgramCalls
 #print axioms Gnosis.Language.Memory.Source.cleanup
 #print axioms Gnosis.Language.Memory.Source.execution
 #print axioms Gnosis.Language.Memory.Source.agreement
+#print axioms Gnosis.Language.Effects.arguments
 #print axioms Gnosis.Language.Effects.unique
 #print axioms Gnosis.Language.Effects.Returns.trace
 #print axioms Gnosis.Language.Effects.Returns.eventually
@@ -482,6 +483,7 @@ open Lean in
      ``Gnosis.Language.Memory.Source.cleanup,
      ``Gnosis.Language.Memory.Source.execution,
      ``Gnosis.Language.Memory.Source.agreement,
+     ``Gnosis.Language.Effects.arguments,
      ``Gnosis.Language.Effects.unique,
      ``Gnosis.Language.Effects.Returns.trace,
      ``Gnosis.Language.Effects.Returns.eventually,

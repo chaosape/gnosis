@@ -154,8 +154,11 @@ def parseEvidence (c : Contract) (text : String) (symbols : List String := []) :
   discard (EntryCase.proofSection symbols)
   expect "proof"
   expect c.key
-  expectWords "show counts by induction input case empty =>"
   let n := c.spec.names
+  let assertion <- if <- accept "invariant" then
+    ReasoningProof.formula [n.active, "readError"]
+    else pure standard
+  expectWords "show counts by induction input case empty =>"
   let base <- delta n
   if base != Counts.start c.spec.initial then throw "base case does not establish initial state"
   expectWords "case step =>"
@@ -171,10 +174,10 @@ def parseEvidence (c : Contract) (text : String) (symbols : List String := []) :
     if bs.isEmpty then throw "unreachable default case"
     rows := (<- row n bs) :: rows
   expectWords "end end"
-  return (rows, <- Paths.outline c.paths, <- Fold.parseProof n c.fold, <- Exits.parseProof c.exits)) text
+  return (assertion, rows, <- Paths.outline c.paths, <- Fold.parseProof n c.fold, <- Exits.parseProof c.exits)) text
 
 def parseProof (c : Contract) (text : String) (symbols : List String := []) :=
-  (parseEvidence c text symbols).map Prod.fst
+  (parseEvidence c text symbols).map (fun e => e.2.1)
 
 private def decode (n : Names) : Stmt -> Option Action
   | .discard .unit => some .skip
@@ -212,17 +215,19 @@ private def splitDispatch (n : Names) : Stmt -> Option (Prod Dispatch Action)
 
 /-- Check the loop invariant for all possible signed read outcomes.
 The outer check still requires exact reconstruction of every statement. -/
-private def recover (n : Names) (code : Stmt) : Except String Strategy := do
+private def recover (n : Names) (code : Stmt) (q : Gnosis.Prover.Reasoning.Form) :
+    Except String { a : Strategy // a.assertion = q } := do
   let .whileDo _ (.bind _ _ (.local _ _ _ (.local _ _ _ dispatch))) _ := code
     | throw "cannot decode the reader frame"
   let some (xs,a) := splitDispatch n dispatch | throw "cannot decode byte scan"
-  if pos : outcome xs true false = (true,false) then
-    if eof : outcome xs false false = (false,false) then
-      if err : outcome xs false true = (false,true) then
-        return .mk a xs pos eof err
-      throw "reader invariant failed on a negative read"
-    throw "reader invariant failed at EOF"
-  throw "reader invariant failed on a positive read"
+  if init : allowed q false = true then
+    if pos : forall old, allowed q old = true -> preserves q xs old = true then
+      if stop : forall old, allowed q old = true ->
+          forall neg, outcome xs old false neg = (false,neg) then
+        return .mk (.mk a xs q init pos stop) rfl
+      throw "reader invariant failed at EOF or on a negative read"
+    throw "reader invariant failed on a positive read"
+  throw "reader invariant failed at entry"
 
 abbrev Scope := List (Prod String Expr)
 
@@ -275,7 +280,8 @@ structure Verified (impl spec binding proof : String) (provider : Option Cli.Lib
   inductionProof : Option Fold.Outline
   exitProof : Option Gnosis.Prover.Reasoning.Ground.Outline
   exits : Exits.Checked source spec provider command contract.exits exitProof
-  evidence : parseEvidence contract proof (Gnosis.Verifier.Cli.Grammar.executionNames spec) = .ok (table, outline, inductionProof, exitProof)
+  evidence : parseEvidence contract proof (Gnosis.Verifier.Cli.Grammar.executionNames spec) =
+    .ok (action.assertion, table, outline, inductionProof, exitProof)
   fold : Fold.Checked source contract.spec spec provider command contract.fold inductionProof
   paths : Paths.Checked source contract.spec spec outline provider command contract.paths
   safe : contract.spec.names.safe
@@ -311,7 +317,7 @@ def verify (impl spec binding proof : String) (provider : Option Cli.Library := 
       . rename_i base key eq
         cases audit
         exact eq
-  let .mk (rows, outline, inductionProof, exitProof) evidence <- checked "proof" (parseEvidence c proof (Gnosis.Verifier.Cli.Grammar.executionNames spec))
+  let .mk (assertion, rows, outline, inductionProof, exitProof) evidence <- checked "proof" (parseEvidence c proof (Gnosis.Verifier.Cli.Grammar.executionNames spec))
   let .mk (p, command) expanded <- checked "impl" (Cli.detailed provider impl)
   let .up reviewed <- Gnosis.Verifier.Cli.Grammar.check spec command
   let .up declared <- Cli.checkMode provider.isSome command
@@ -323,7 +329,7 @@ def verify (impl spec binding proof : String) (provider : Option Cli.Library := 
     let n := c.spec.names
     if safe : n.safe then
       let [(scope, code)] := selected n.active p | throw s!"bind: expected one loop guarded by {n.active} in gnosis_main"
-      let a <- recover n code
+      let .mk a claim <- recover n code assertion
       let layout := Exchange.plan (seeds c.spec) scope
       if attached : Exchange.allowed layout (seeds c.spec) = true /\
           selected n.active p = [(Exchange.reorder layout (seeds c.spec), reader n a)] then
@@ -334,7 +340,8 @@ def verify (impl spec binding proof : String) (provider : Option Cli.Library := 
           let fold <- Fold.check typed coverage safe ok lib inductionProof c.fold provider command reviewed proofs
           let exits <- Exits.check typed coverage lib exitProof c.exits provider command reviewed
           return .mk p c a rows command expanded reviewed declared (Cli.projected expanded)
-            typed coverage audit linkedGuard named outline inductionProof exitProof exits evidence fold paths safe layout attached.1 attached.2 ok examples proofs linked
+            typed coverage audit linkedGuard named outline inductionProof exitProof exits
+            (by rw [claim]; exact evidence) fold paths safe layout attached.1 attached.2 ok examples proofs linked
         else throw "step case missing or differs from the counter predicates or implementation"
       else throw "reader, initial values or counter updates differ from proof"
     else throw "duplicate or reserved scan register"

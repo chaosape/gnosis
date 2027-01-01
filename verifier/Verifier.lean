@@ -1,5 +1,6 @@
 import Verifier.SharedContext
 import Verifier.RegistryBytes
+import Verifier.RegistryLifetime
 import Verifier.PhysicalWitness
 import Verifier.Effects
 import Verifier.Physical

@@ -1,4 +1,4 @@
-import Verifier.RegistryBytes
+import Verifier.RegistryLifetime
 import Verifier.FileInclusion
 
 /-! Executable registry regressions. The driver supplies bytes and
@@ -178,6 +178,18 @@ private def reuseTest : Bool := Id.run do
     Bytes.inspect image3 (some 64) == some (2,0)
 
 #guard reuseTest
+
+-- A null head can hide an orphan. Reachability accepts this empty
+-- chain, while the lifetime invariant excludes the additional header.
+private def orphan : Bytes.Image := fun j =>
+  if j = some 256 then some (Bytes.pack j (1,0)) else Bytes.initial layout [] j
+
+example : Models layout (Bytes.inspect orphan) none 0 [] := by rfl
+
+example : Not (Bytes.Owned layout {} orphan) := by
+  intro owned
+  let .intro _ (.intro _ (.intro hit _)) := owned.live 256 (by simp [orphan])
+  cases hit
 
 open Gnosis.Runtime.Registry.Unlink
 

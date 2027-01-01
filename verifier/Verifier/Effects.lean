@@ -1,3 +1,4 @@
+import Language.Resolution
 import Language.Effects
 import Verifier.MemoryWorkflow
 import Verifier.ServiceContext
@@ -88,30 +89,33 @@ def checkCase (p : Program) (body : Stmt) (x : String) (limit : Nat) :
 
 structure Verified (impl spec binding proof : String) where
   source : Program
+  name : String
   parameter : String
   body : Stmt
   contract : Contract
   outline : Ground.Outline
   parsed : ML.parseProgram impl = .ok source
   typed : checkProgram source = .ok ()
-  entry : source.functions = [.mk source.entry [(parameter,.i64)] .i64 body]
+  entry : lookupFunction source name = some (.mk name [(parameter,.i64)] .i64 body)
   reviewed : parseSpec spec = .ok contract
-  linked : parseBinding contract binding = .ok (qualify source.moduleName source.entry)
+  linked : parseBinding contract binding = .ok (qualify source.moduleName name)
   submitted : parseProof contract proof = .ok outline
   positive : contract.theory.positiveClaim = true
   certificate : Ground.Certified contract.theory (Holds source body parameter contract.limit) outline
 
 theorem Verified.program {impl spec binding proof : String} (v : Verified impl spec binding proof) :
     ML.parseProgram impl = .ok v.source /\ checkProgram v.source = .ok () /\
-    v.source.functions = [.mk v.source.entry [(v.parameter,.i64)] .i64 v.body] /\
+    lookupFunction v.source v.name = some (.mk v.name [(v.parameter,.i64)] .i64 v.body) /\
+    Linking.Resolved v.source v.body /\
     parseSpec spec = .ok v.contract /\
-    parseBinding v.contract binding = .ok (qualify v.source.moduleName v.source.entry) /\
+    parseBinding v.contract binding = .ok (qualify v.source.moduleName v.name) /\
     parseProof v.contract proof = .ok v.outline /\
     let facts := Holds v.source v.body v.parameter v.contract.limit
     Ground.Supported (v.contract.theory.meaning facts) v.contract.theory.claims /\
     exists e, List.Mem e v.contract.theory.atoms /\ facts e.2 :=
-  .intro v.parsed (.intro v.typed (.intro v.entry (.intro v.reviewed (.intro v.linked
-    (.intro v.submitted (.intro v.certificate.sound (v.certificate.witness v.positive)))))))
+  .intro v.parsed (.intro v.typed (.intro v.entry
+    (.intro (Linking.resolved v.typed v.entry) (.intro v.reviewed (.intro v.linked
+    (.intro v.submitted (.intro v.certificate.sound (v.certificate.witness v.positive))))))))
 
 def verify (impl spec binding proof : String) (c : Contract) (h : parseSpec spec = .ok c) :
     Except String (Verified impl spec binding proof) := do
@@ -121,21 +125,22 @@ def verify (impl spec binding proof : String) (c : Contract) (h : parseSpec spec
     match typed : checkProgram p with
     | .error msg => throw msg
     | .ok () =>
-      match entry : p.functions with
-      | [.mk fn [(x,.i64)] .i64 body] =>
-        if x == "_" || p.moduleName.isEmpty then throw "expected a namespace and named parameter"
-        if named : fn = p.entry then
-          match link : parseBinding c binding, sub : parseProof c proof with
-          | .error msg,_ | _,.error msg => throw msg
-          | .ok name,.ok o =>
-            if eq : name = qualify p.moduleName p.entry then
+      match link : parseBinding c binding, sub : parseProof c proof with
+      | .error msg,_ | _,.error msg => throw msg
+      | .ok name,.ok o =>
+        let some fn := p.functions.find? (fun f => qualify p.moduleName f.name == name)
+          | throw "wrong implementation entry"
+        match found : lookupFunction p fn.name with
+        | some (.mk key [(x,.i64)] .i64 body) =>
+          if x == "_" || p.moduleName.isEmpty then throw "expected a namespace and named parameter"
+          if named : key = fn.name then
+            if eq : name = qualify p.moduleName fn.name then
               if pos : c.theory.positiveClaim then
                 let cert <- Ground.check c.theory (checkCase p body x c.limit) o
-                return .mk p x body c o parsed typed (by rw [named] at entry; exact entry)
+                return .mk p fn.name x body c o parsed typed (by rw [named] at found; exact found)
                   h (by rw [eq] at link; exact link) sub pos cert
               throw "expected a positive memory claim"
-            throw "wrong implementation entry"
-        throw "expected the declared entry"
-      | _ => throw "expected one function of type i64 -> i64"
+          throw "wrong implementation entry"
+        | _ => throw "expected a bound function of type i64 -> i64"
 
 end Gnosis.Verifier.MemoryWorkflow.Mixed

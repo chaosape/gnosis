@@ -17,7 +17,8 @@ operations and local `ptr` and `bytes` annotations. The
 [memory workflow](../docs/memory.md#checking-source-memory-functions)
 checks one straight-line i64 function using the SL allocator, aliasing
 and overlapping views. A [scheduled case](../docs/memory.md#mixing-memory-and-streams)
-can also mix stream operations and heap accesses in branches and loops.
+can also mix stream operations and heap accesses in branches, loops
+and nested local helper calls. The binding selects a function by name.
 The native compiler still rejects heap calls.
 
 Use `#"x"` for a printable ASCII character code. The forms

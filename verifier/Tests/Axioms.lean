@@ -1,5 +1,6 @@
 import Verifier.SharedContext
 import Verifier.RegistryBytes
+import Verifier.RegistryLifetime
 import Verifier.PhysicalWitness
 import Compiler.IntegerModel
 import Verifier.Effects
@@ -1125,6 +1126,15 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Verifier.ApiTheory.loopFile
 #print axioms Gnosis.Verifier.ApiTheory.certifyLoops
 #print axioms Gnosis.Verifier.ApiTheory.checkProgramLink
+#print axioms Gnosis.Verifier.Stream.Schedule.checkedLifetime
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.Owned.start
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.Owned.vacant
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.Owned.domain
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.Owned.empty
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.Owned.advance
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.Run.owned
+#print axioms Gnosis.Verifier.Stream.Decision.reflects
+#print axioms Gnosis.Verifier.Stream.Decision.forces
 #print axioms Gnosis.Verifier.MemoryWorkflow.Mixed.joint
 #print axioms Gnosis.Verifier.MemoryWorkflow.Mixed.sound
 #print axioms Gnosis.Verifier.MemoryWorkflow.Mixed.Verified.program
@@ -2562,6 +2572,15 @@ open Lean in
       ``Gnosis.Verifier.ApiTheory.loopFile,
       ``Gnosis.Verifier.ApiTheory.certifyLoops,
       ``Gnosis.Verifier.ApiTheory.checkProgramLink,
+      ``Gnosis.Verifier.Stream.Schedule.checkedLifetime,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.Owned.start,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.Owned.vacant,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.Owned.domain,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.Owned.empty,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.Owned.advance,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.Run.owned,
+      ``Gnosis.Verifier.Stream.Decision.reflects,
+      ``Gnosis.Verifier.Stream.Decision.forces,
       ``Gnosis.Verifier.MemoryWorkflow.Mixed.joint,
       ``Gnosis.Verifier.MemoryWorkflow.Mixed.sound,
       ``Gnosis.Verifier.MemoryWorkflow.Mixed.Verified.program,

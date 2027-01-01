@@ -43,7 +43,7 @@ awk '
   END { if (record || n != 6) exit 1 }
 ' "$p.impl" >"$work/layout.impl"
 build_layout() {
-    "$bin/gnosis-workflow" --build "$1" "$p.spec" "$p.bind" "$p.proof" "$work/layout.ll" \
+    "$bin/gnosis-workflow" --build "$1" "$p.spec" "$p.bind" "${2:-$p.proof}" "$work/layout.ll" \
         --cli libraries/cli/Cli.impl libraries/cli/Cli.spec libraries/cli/Cli.bind libraries/cli/Cli.proof \
         --lemmas libraries/reasoning/Flow.spec libraries/reasoning/Flow.proof --against "$client/review/wc.json"
 }
@@ -71,3 +71,22 @@ for variant in 's/reading := false/reading := true/' 's/readError := true/readEr
     grep -q 'reader invariant failed' "$work/log"
 done
 echo 'PASS same wc proof under branching control and rejection of wrong data, EOF and failure states'
+
+# The incoming error bit can hold either value when the body always
+# overwrites it before exit. Keep the reviewed spec and binding fixed.
+sed 's/readError := !remaining < 0;/if !remaining > 0 then readError := true else readError := !remaining < 0;/' \
+    "$p.impl" >"$work/overwrite.impl"
+sed '/^proof tally$/a\
+  invariant reading' "$p.proof" >"$work/guard.proof"
+build_layout "$work/overwrite.impl" "$work/guard.proof" >"$work/log"
+replay "$client/review/wc.json" "$work/overwrite.impl" "$work/guard.proof" "$work/layout.ll"
+if build_layout "$work/overwrite.impl" >"$work/log" 2>&1; then exit 1; fi
+grep -q 'reader invariant failed on a positive read' "$work/log"
+sed 's/invariant reading/invariant (reading and readError)/' "$work/guard.proof" >"$work/unreachable.proof"
+if build_layout "$work/overwrite.impl" "$work/unreachable.proof" >"$work/log" 2>&1; then exit 1; fi
+grep -q 'reader invariant failed at entry' "$work/log"
+sed 's/else readError := !remaining < 0/else if !remaining < 0 then readError := true else ()/' \
+    "$work/overwrite.impl" >"$work/stale.impl"
+if build_layout "$work/stale.impl" "$work/guard.proof" >"$work/log" 2>&1; then exit 1; fi
+grep -q 'reader invariant failed at EOF' "$work/log"
+echo 'PASS supplied R invariant, entry, preservation and rejection of stale errors at EOF'

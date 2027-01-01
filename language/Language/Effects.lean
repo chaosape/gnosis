@@ -25,12 +25,20 @@ inductive Task where
   | enter (stmt : Stmt)
   | leave
 
+/-- A suspended caller retains its locals and continuation. The heap,
+service suffix and remaining allocation budget are shared across calls. -/
+structure Caller where
+  env : Env
+  result : String
+  todo : List Task
+
 structure State where
   todo : List Task
   env : Env
   heap : Heap
   pending : List StreamCall
   budget : Nat
+  stack : List Caller
 
 def Tracks (limit : Nat) (s : State) (es : List Event) (h : Heap) (pending : List StreamCall) :=
   services es ++ pending = s.pending /\ replay limit s.heap (allocations es) = some h
@@ -106,7 +114,29 @@ structure Change (limit : Nat) (s : State) where
   valid : Tracks limit s log next.heap next.pending
 
 def ValueStep.next {limit s} (r : ValueStep limit s) (env : Env) (todo : List Task) : Change limit s :=
-  .mk r.log (.next (.mk todo env r.heap r.pending r.budget)) r.valid
+  .mk r.log (.next (.mk todo env r.heap r.pending r.budget s.stack)) r.valid
+
+private theorem append {limit h t u xs ys} (left : replay limit h xs = some t)
+    (right : replay limit t ys = some u) : replay limit h (xs ++ ys) = some u := by
+  induction xs generalizing h with
+  | nil => cases left; exact right
+  | cons x xs ih =>
+    cases x
+    let .intro mid (.intro action rest) := (replay_cons ..).mp left
+    exact (replay_cons ..).mpr (.intro mid (.intro action (ih rest)))
+
+def ValueStep.after {limit s} (r : ValueStep limit s) : State :=
+  {s with heap := r.heap, pending := r.pending, budget := r.budget}
+
+theorem arguments {limit s} (l : ValueStep limit s) (r : ValueStep limit l.after) :
+    Tracks limit s (l.log ++ r.log) r.heap r.pending := by
+  have eq : services (l.log ++ r.log) = services l.log ++ services r.log :=
+    List.filterMap_append
+  have mem : allocations (l.log ++ r.log) = allocations l.log ++ allocations r.log :=
+    List.filterMap_append
+  unfold Tracks
+  rw [eq, mem, List.append_assoc, r.valid.1]
+  exact .intro l.valid.1 (append l.valid.2 r.valid.2)
 
 def step (p : Program) (limit : Nat) (s : State) : Except String (Change limit s) := do
   match s.todo with
@@ -137,9 +167,25 @@ def step (p : Program) (limit : Nat) (s : State) : Except String (Change limit s
       return r.next s.env (if test then .enter b :: .enter stmt :: rest else .enter k :: rest)
     | .return e =>
       let r <- eval p limit s e
-      let .scalar (.i64 v) := r.value | throw "expected i64 result"
-      return .mk r.log (.returned v r.heap r.pending) r.valid
-    | .invoke .. | .unresolved => throw "unsupported helper invocation"
+      match s.stack with
+      | [] =>
+        let .scalar (.i64 v) := r.value | throw "expected i64 result"
+        return .mk r.log (.returned v r.heap r.pending) r.valid
+      | caller :: stack =>
+        let .scalar (.i32 _) := r.value | throw "expected i32 helper result"
+        let env := (caller.result,r.value) :: caller.env
+        return .mk r.log (.next {r.after with env, todo := caller.todo, stack}) r.valid
+    | .invoke t a b x callee k =>
+      let l <- eval p limit s a
+      let r <- eval p limit l.after b
+      let .scalar left := l.value | throw "invalid first argument"
+      let .scalar right := r.value | throw "invalid second argument"
+      let env := (t.frame left right).locals.map fun (key,v) => (key,Datum.scalar v)
+      let saved := Caller.mk s.env x (.enter k :: .leave :: rest)
+      return .mk (l.log ++ r.log)
+        (.next {r.after with env, todo := [.enter callee], stack := saved :: s.stack})
+        (arguments l r)
+    | .unresolved => throw "unresolved helper"
 
 /-- The semantic judgment has no statement step bound. A complete
 execution must consume exactly the supplied replies. -/
@@ -177,15 +223,6 @@ theorem unique {p limit x es v h fs w k} (a : Returns p limit x es v h)
       cases step.symm.trans other
       let .intro eq tail := ih rest
       exact .intro (by rw [eq]) tail
-
-private theorem append {limit h t u xs ys} (left : replay limit h xs = some t)
-    (right : replay limit t ys = some u) : replay limit h (xs ++ ys) = some u := by
-  induction xs generalizing h with
-  | nil => cases left; exact right
-  | cons x xs ih =>
-    cases x
-    let .intro mid (.intro action rest) := (replay_cons ..).mp left
-    exact (replay_cons ..).mpr (.intro mid (.intro action (ih rest)))
 
 /-- The same log accounts for every consumed reply and every allocator
 effect, even when a loop executes an operation many times. -/
@@ -225,6 +262,6 @@ theorem Returns.eventually {p limit x es v h} (r : Returns p limit x es v h) :
         simp [eq,bind,Except.bind,pure,Except.pure]
 
 def initial (budget : Nat) (body : Stmt) (name : String) (input : Int64) (cs : List StreamCall) : Control :=
-  .next (.mk [.enter body] [(name,.scalar (.i64 input))] [] cs budget)
+  .next (.mk [.enter body] [(name,.scalar (.i64 input))] [] cs budget [])
 
 end Gnosis.Language.Effects

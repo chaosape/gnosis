@@ -78,6 +78,32 @@ this interface for `wc`. No new SL or R inference rule is needed.
   two assignments by nested branches under the same reviewed wc
   interface and proof. It also rejects a wrong update for each sign.
 
+## Supplying a reader invariant
+
+Inside a scan proof the optional `invariant` line precedes `show counts`.
+Its R formula can mention the bound loop guard and `readError`. For
+example, these two lines allow either value of the error bit at the
+start of a read.
+
+    proof tally
+      invariant reading
+
+Without the line, the checker uses the stronger invariant
+`(reading and (readError -> bottom))`, with the actual guard name
+from the binding. Use the stronger form when an EOF branch leaves
+the bit unchanged. Use the weaker form when both exits always set the
+bit correctly, even if a positive read temporarily sets it to true.
+
+The [decision checker](../verifier/Verifier/Decision.lean) evaluates
+the formula in the concrete two-flag R model. It checks the initial
+state and all admitted incoming states with the guard true. A positive
+read must preserve the invariant and continue. EOF and error must
+stop and set the bit to false and true respectively. Failure at entry
+rejects vacuous invariants. The byte induction still determines the
+exact counters and previous byte class. This is a finite invariant
+check with a sound interpretation in R. It gives no procedure for
+deciding general R theorems.
+
 ## Composing the driver
 
 The loop theorem assumes the required entry state and a valid buffer.

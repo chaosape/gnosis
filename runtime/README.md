@@ -167,7 +167,10 @@ each accepted schedule. The same instruction list generates
 [unlink interpreter](../verifier/Verifier/Unlink.lean). It follows
 the incoming link, checks for null before reading the id, updates
 the link and retires the header. A missing token aborts on a valid
-chain with sufficient search fuel. Payloads have a separate model.
+chain with sufficient search fuel. [RegistryLifetime](../verifier/Verifier/RegistryLifetime.lean)
+proves that an image created from the empty registry only has headers
+at live addresses. Each accepted schedule finishes with the exact
+initial header image. Payloads have a separate model.
 C rendering, pointer lifetimes, compilation and the native allocator
 still need conformance proofs.
 

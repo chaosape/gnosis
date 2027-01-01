@@ -1,11 +1,37 @@
 import Verifier.StatementAgreement
 import Language.Resolution
+import Prover.Reasoning
 
 /-! A finite-state proof rule for branch and assignment blocks. The
 state representation can contain arbitrary framed program data. The
 rules for reading and writing its observable part are explicit premises. -/
 namespace Gnosis.Verifier.Stream.Decision
-open Gnosis.Language
+open Gnosis.Language Gnosis.Prover.Reasoning
+
+/-- Evaluate a propositional invariant in the concrete state model of R.
+This decides satisfaction in that model only. -/
+def satisfies (facts : Nat -> Bool) : Form -> Bool
+  | .atom k => facts k
+  | .bottom => false
+  | .both l r => satisfies facts l && satisfies facts r
+  | .either l r => satisfies facts l || satisfies facts r
+  | .arrow l r => !satisfies facts l || satisfies facts r
+
+theorem reflects (facts : Nat -> Bool) (q : Form) :
+    satisfies facts q = true <-> q.holds (fun k => facts k = true) := by
+  induction q with
+  | atom | bottom => simp [satisfies, Form.holds]
+  | both _ _ l r | either _ _ l r => simp only [satisfies, Form.holds,
+      Bool.and_eq_true, Bool.or_eq_true, l, r]
+  | arrow a b l r =>
+    rw [satisfies, Form.holds, <- l, <- r]
+    cases satisfies facts a <;> simp
+
+theorem forces (facts : Nat -> Bool) (q : Form) :
+    satisfies facts q = true <->
+      Logic.Reasoning.Higher.Forces (model fun k => facts k = true) ()
+        Logic.Reasoning.Higher.Subst.empty q.formula :=
+  (reflects facts q).trans (interpretation _ q).symm
 
 inductive Code (K T : Type) where
   | skip

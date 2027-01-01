@@ -275,3 +275,32 @@ sed '/while !running/i\    while true do ();' "$p.impl" >"$work/stuck.impl"
 expect 3 effects "$work/stuck.impl" "$p.spec"
 grep -q 'statement fuel exhausted' "$work/log"
 echo 'PASS mixed ML control, scoped locals, allocator steps, service order, refusal and cleanup'
+
+# The helper shadows the caller's p and current in a fresh frame.
+# Its heap events, replies and ownership obligations stay in the run.
+sed '/^fun countdown/,$d' "$p.impl" >"$work/frames.impl"
+cat >>"$work/frames.impl" <<'END'
+fun forward (result : i32) : i32 = result
+
+fun send (n : i64) (extra : i64) : i32 =
+  let
+    val p = malloc 8
+    val value = n + extra
+    val _ = store64 p value
+    val current = load64 p
+    val result = streamPutInt 1 current
+    val _ = free p
+  in forward result end
+END
+sed -n '/^fun countdown/,$p' "$p.impl" | sed 's/streamPutInt 1 current/send current 0/' >>"$work/frames.impl"
+effects "$work/frames.impl" "$p.spec" >"$work/log"
+grep -q 'Examples.Emit.countdown' "$work/log"
+sed '/^fun countdown/,$! { /val _ = free p/d; }' "$work/frames.impl" >"$work/leaked.impl"
+expect 1 effects "$work/leaked.impl" "$p.spec"
+grep -q 'live allocation' "$work/log"
+sed 's/send current 0/send current 1/' "$work/frames.impl" >"$work/changed.impl"
+expect 1 effects "$work/changed.impl" "$p.spec"
+sed 's/= countdown :/= send :/' "$p.bind" >"$work/helper.bind"
+expect 1 "$wf" --memory "$work/frames.impl" "$p.spec" "$work/helper.bind" "$p.proof"
+grep -q 'type i64' "$work/log"
+echo 'PASS binding selection across nested ML helpers, call frames, shared heap and stream replies'

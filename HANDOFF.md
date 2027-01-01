@@ -17,6 +17,8 @@ execution with modeled buffer and byte services. [PhysicalWitness](verifier/Veri
 now supplies a disjoint layout for accepted schedules. Free preserves
 other readable ranges. [Schedule.checkedRegistry](verifier/Verifier/RegistryBytes.lean)
 tracks the link and token bytes from a null head back to a null head.
+[Schedule.checkedLifetime](verifier/Verifier/RegistryLifetime.lean)
+also rules out orphan registry headers in the model.
 [Unlink](verifier/Verifier/Unlink.lean) executes the same instruction list
 used to emit the runtime free function. Next connect the emitted C and
 its pointer lifetimes to this model.
@@ -27,8 +29,9 @@ checks scalar arithmetic. LLVM and native conformance remain open.
 Use `gnosis-replay` for release checks and `gnosis-prove` for direct
 R or SL certificates. [Retry and countdown](docs/protocol-loops.md#two-programs-under-one-contract)
 share one contract. The same wc proof now accepts reordered reader
-declarations and nested branches in the read dispatch. Next generalize
-the reader invariant and the surrounding loop check. For
+declarations and nested branches in the read dispatch. An optional
+[R invariant](docs/byte-scans.md#supplying-a-reader-invariant) covers
+the reader flags. Next generalize the surrounding loop check. For
 [device bindings](docs/logical-apis.md#finite-api-bindings), distinguish
 finite provider simulation from external conformance. The
 [program link](docs/logical-apis.md#check-a-program-against-a-device)
@@ -37,7 +40,8 @@ against one device or [several independent devices](docs/logical-apis.md#compose
 Use [views](examples/views/) for straight-line memory calls in common ML.
 [Emit](examples/emit/) checks a loop under a [mixed schedule](docs/memory.md#mixing-memory-and-streams)
 with a heap counter and stream replies. The source theorem covers the
-declared cases. Helper calls and LLVM heap lowering remain open.
+declared cases, including nested helpers with shared effects. LLVM
+heap lowering remains open.
 
 **Related work in [V02c and V06-V08](docs/roadmap.md#language-first).**
 Run `make buffers`. Read [the four-file client](docs/buffer-workflow.md)

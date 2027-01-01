@@ -278,6 +278,16 @@ and heap, and the checker reproduces them with sufficient statement
 fuel. The workflow uses 10000 steps and scalar expression depth 1024.
 The specification limits individual allocations. A separate 1048576
 byte budget charges allocations and memory transfers. Exhausting a
-budget fails checking and gives no evidence of divergence. This workflow
-checks a single i64 function without helper calls. It does not establish
-behavior on unlisted cases or compile heap operations to LLVM.
+budget fails checking and gives no evidence of divergence.
+
+The binding selects an `i64 -> i64` function by qualified name.
+It can call earlier ML helpers of type `i32 -> i32` or
+`i64 -> i64 -> i32`. Arguments evaluate left to right. Each callee
+gets a fresh frame. Return restores the caller's locals and continues
+with the i32 result. The heap, memory budget and stream suffix pass
+through every call. The [regression](../tests/integration/release.sh)
+runs the same proof with a helper allocating its own cell and calling
+a second helper. Removing the inner free fails cleanup. Function
+lookup, statement type checking and resolution are part of the program
+theorem. General recursion, pointer arguments, unlisted cases and
+LLVM execution of heap operations are outside this result.

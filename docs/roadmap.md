@@ -25,8 +25,9 @@ trace inclusion. The [program link](logical-apis.md#check-a-program-against-a-de
 checks established schedules and [finite loop paths](logical-apis.md#check-every-finite-path-through-a-loop)
 against [independent devices](logical-apis.md#compose-independent-devices)
 and the emitted IR. Changing the read dispatch from two assignments to
-nested branches also preserves the wc proof. Next generalize reader
-invariants over SL steps and export the application premises.
+nested branches also preserves the wc proof. A [supplied invariant](byte-scans.md#supplying-a-reader-invariant)
+can now express which control flags are allowed before each read.
+Next generalize this to SL contexts and export application premises.
 
 **D.** Close the native execution gap. [C02](#9-connect-compiler-and-runtime)
 now reaches an independent interpreter of the emitted LLVM subset.
@@ -38,7 +39,8 @@ and [prefixes between calls](byte-windows.md#prefixes-between-calls)
 with modeled buffer and single-byte services for eligible protocols.
 [Registry execution](../verifier/Verifier/RegistryBytes.lean) now tracks
 the head, links and token bytes across each accepted finite schedule,
-ending with an empty list. The [unlink interpreter](../verifier/Verifier/Unlink.lean)
+ending with the [exact empty image](../verifier/Verifier/RegistryLifetime.lean).
+The [unlink interpreter](../verifier/Verifier/Unlink.lean)
 checks the instructions used to generate the runtime free function.
 The [integer model](../compiler/Compiler/IntegerModel.lean) checks
 decoded scalar operations. Next relate those instructions to C pointer
@@ -49,8 +51,8 @@ The [memory workflow](memory.md#checking-source-memory-functions)
 checks one straight-line ML function against SL allocator paths and
 cleanup at declared inputs. Its interpreter agrees with the projected
 operations even on rejection. [Scheduled functions](memory.md#mixing-memory-and-streams)
-interleave heap operations and stream calls under branches and loops.
-Next extend this to helper calls and prove preservation through lowering.
+interleave heap operations and stream calls under branches, loops and
+nested helper calls. Next prove preservation through lowering.
 
 ## Language first
 
@@ -1260,7 +1262,9 @@ source guarantee and the linked runtime implements the declared calls.
    [Schedule.checkedRegistry](../verifier/Verifier/RegistryBytes.lean)
    carries the byte image through all memory calls. Each release executes
    the [generated unlink instructions](../verifier/Verifier/Unlink.lean).
-   Next relate their rendering and pointer lifetimes to C. Reproduce the native
+   [Schedule.checkedLifetime](../verifier/Verifier/RegistryLifetime.lean)
+   rules out orphan headers in the model. Next relate the rendering
+   and pointer lifetimes to C. Reproduce the native
    case with `make test-streams`. Check actual read and write calls against the attempt model,
    including errno, partial results and failures. C execution, the OS
    and delivery remain trusted.

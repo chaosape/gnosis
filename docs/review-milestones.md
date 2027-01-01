@@ -213,7 +213,10 @@ commands. The important distinction is what each checker can confirm.
   the [read dispatch](byte-scans.md) correct by its effect for all signed
   read results. The regression replaces straight-line assignments by
   nested branches and rejects incorrect transitions on all three signs.
-  The copy driver still uses a specialized control check.
+  A [supplied R formula](byte-scans.md#supplying-a-reader-invariant)
+  may change the allowed states of the control flags. The verifier
+  checks entry, preservation and both exits. The copy driver still
+  uses a specialized control check.
 - [Finite API bindings](logical-apis.md#finite-api-bindings) check a
   complete signature mapping. Each provider transition needs a matching
   contract step under the state and operation maps. The provider may
@@ -293,6 +296,15 @@ The checked schedule carries this instruction run at each release.
 The native build compares the generated header with the included file.
 The proof does not validate the C renderer or C pointer provenance.
 
+[Schedule.checkedLifetime](../verifier/Verifier/RegistryLifetime.lean)
+strengthens the final null head to equality of the entire header image
+with its initial value. A null head alone would allow orphaned headers.
+For every modeled step from an owned image, every stored header remains
+accounted for by a live allocation or is removed. Every live node has
+a header, and a granted address has no old header. This holds under
+the placement conditions even when an allocator reuses a retired base.
+The schedule proof supplies one such execution from an empty image.
+
 There are two different placement results.
 
 - `Legal.physical` works for any layout satisfying the allocation grants
@@ -338,7 +350,9 @@ source tree. Each established case has one ordered sequence of heap and
 service events through branches and loops. At return the heap, buffer
 and acquired input lookups are empty. The checked example covers
 successful output, refusal after one acceptance and the empty schedule.
-Next support helper calls and prove preservation through native lowering.
-ADTs, general pattern
+The binding selects the checked function by name. Nested calls to
+earlier ML helpers have private locals and share one heap, service
+schedule and budget. A helper leak fails the entry cleanup check.
+Next prove preservation through native lowering. ADTs, general pattern
 matching, inference, polymorphism, recursion, higher-order functions,
 first-class references and modules still need implementation.

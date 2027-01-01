@@ -483,7 +483,7 @@ private def runWorkflow (args : List String) : IO UInt32 := do
         | .error msg => failWith msg
         | .ok v =>
           reportTheory "memory claim" v.contract.theory
-          IO.println s!"  {v.source.moduleName}.{v.source.entry}, checked ML control, ordered heap and service paths, cleanup"
+          IO.println s!"  {v.source.moduleName}.{v.name}, checked ML control, ordered heap and service paths, cleanup"
           IO.println "  declared inputs and replies only. Excludes native execution."
           return 0
       else
