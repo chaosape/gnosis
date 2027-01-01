@@ -176,7 +176,7 @@ are separate from the older roadmap task IDs such as C05.
 | B | 2, 4, 7, 16, 17, 18, 20, 29 | Implemented for declared schedules, compatible frames, success criteria and conditional file behavior. General interference and arbitrary environment behavior remain open. |
 | C | 11-15, 21, 22, 24 | In progress. General proof sessions, application replay and finite device theories work. Several program rules still inspect implementation structure. |
 | D | 8-10, 19 | In progress. Integer and allocation models have checked results. Native binaries have reproducibility tests. The native refinement theorem remains open. |
-| E | 26, 27 | In progress. The common ML front end supports scalar patterns and typed memory calls. General ML and native heap operations remain open. |
+| E | 26, 27 | In progress. The common ML front end supports scalar patterns and typed memory calls. Heap cases reach decoded IR. General ML and native refinement remain open. |
 
 ## C. Application reasoning and replay
 
@@ -361,6 +361,11 @@ successful output, refusal after one acceptance and the empty schedule.
 The binding selects the checked function by name. Nested calls to
 earlier ML helpers have private locals and share one heap, service
 schedule and budget. A helper leak fails the entry cleanup check.
-Next prove preservation through native lowering. ADTs, general pattern
+
+[Checked heap lowering](memory.md#checked-heap-lowering) replays the
+same R claims on a shared source and decoded IR history. The ABI
+machine justifies SL paths for arbitrary accepted prefixes. Both
+examples build and run on Linux. The per-case proof leaves translation
+at unlisted inputs and native conformance open. ADTs, general pattern
 matching, inference, polymorphism, recursion, higher-order functions,
 first-class references and modules still need implementation.

@@ -12,6 +12,7 @@ open Gnosis.Language.Memory.Source (Env Datum)
 inductive Event where
   | service (c : StreamCall)
   | memory (r : Record)
+  deriving DecidableEq
 
 def services (es : List Event) := es.filterMap fun e => match e with
   | .service c => some c

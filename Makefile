@@ -27,6 +27,23 @@ buffers: linux-tools $(addprefix $(BUFFER_CLIENT).,impl spec bind proof)
 	CLANG="$(CLANG)" sh compiler/linux-entry.sh build/buffers.ll build/buffers.o
 	$(CC) $(LDFLAGS) build/buffers.o build/libgnosis-linux.a $(LDLIBS) -o build/buffers
 
+# Unary heap functions have their own launcher and a closed service table.
+HEAP_CLIENTS := views emit
+.PHONY: $(HEAP_CLIENTS) test-heap
+$(foreach client,$(HEAP_CLIENTS),$(eval $(client): $(addprefix examples/$(client)/$(client).,impl spec bind proof)))
+$(HEAP_CLIENTS): linux-tools build/heap.o build/heap-main.o
+	CLANG="$(CLANG)" .lake/build/bin/gnosis-workflow --memory $(filter examples/%,$^) --emit build/$@.ll
+	.lake/build/bin/gnosis-workflow --memory $(filter examples/%,$^) --check build/$@.ll
+	CLANG="$(CLANG)" sh compiler/linux-entry.sh --heap build/$@.ll build/$@.o
+	$(CC) $(LDFLAGS) build/$@.o build/heap-main.o build/heap.o build/libgnosis-linux.a $(LDLIBS) -o build/$@
+
+build/heap.o build/heap-main.o: runtime/heap.h
+build/heap-test: runtime/testing/heap.c build/heap.o
+	$(CC) $(CPPFLAGS) $(RUNTIME_FLAGS) -UNDEBUG $^ $(LDFLAGS) -o $@
+
+test-heap: $(HEAP_CLIENTS) build/heap-test
+	CC="$(CC)" sh tests/integration/heap.sh
+
 # Small independent clients share the same four-role proof workflow.
 PROTOCOL_CLIENTS := retry refusals tallies frames relay drain copy
 .PHONY: $(PROTOCOL_CLIENTS)
@@ -122,7 +139,7 @@ test-utility-blocks:
 	sh tests/integration/copy-selector.sh "$(UTILITIES)"
 	LAKE="$(LAKE)" sh tests/integration/utility-mutants.sh "$(UTILITIES)"
 
-test: all test-streams buffers pairs $(PROTOCOL_CLIENTS)
+test: all test-streams test-heap buffers pairs $(PROTOCOL_CLIENTS)
 	$(CHECK_LEAN) libraries/Tests/Regression.lean
 	$(CHECK_LEAN) libraries/Tests/Memory.lean
 	$(CHECK_LEAN) language/Tests/Memory.lean
@@ -176,12 +193,16 @@ audit: logic tools
 	cmp build/registry.h runtime/platforms/posix/registry.h
 	$(CHECK_LEAN) --run runtime/PrintTransfer.lean > build/transfer.h
 	cmp build/transfer.h runtime/platforms/posix/transfer.h
+	$(CHECK_LEAN) --run runtime/PrintHeap.lean > build/heap.h
+	cmp build/heap.h runtime/heap.h
 	$(CHECK_LEAN) --run runtime/PrintStreams.lean > build/streams.h
 	cmp build/streams.h runtime/streams.h
 	$(CHECK_LEAN) verifier/Tests/Axioms.lean
 
 clean:
 	$(LAKE) clean
+	$(RM) build/heap.h build/heap.o build/heap-main.o build/heap-test \
+		$(foreach client,$(HEAP_CLIENTS),build/$(client).ll build/$(client).o build/$(client))
 	$(RM) build/interrupts build/transfer.h build/registry.h build/streams.h build/argument_view.h build/window.h build/entry.o build/streams.o build/services.o build/libgnosis-linux.a \
 		build/stream-faults.o build/read-faults.o build/close-faults.o build/stream-bounds build/argument-view \
 		build/buffers.ll build/buffers.o build/buffers \

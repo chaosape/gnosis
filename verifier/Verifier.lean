@@ -40,3 +40,4 @@ import Verifier.ProgramEmbedding
 import Verifier.StreamReplay
 import Verifier.ApiTrace
 import Verifier.ExecutionWorkflow
+import Verifier.HeapBuild

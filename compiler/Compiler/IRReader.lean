@@ -93,12 +93,12 @@ def args : List String -> Option Args
     return (w, <- atom w x) :: (<- args (u :: rest))
   | _ => none
 
-def call (dst : Option Nat) (t name : String) (xs : List String) : Option Line := do
+def callWith (api : List Signature) (dst : Option Nat) (t name : String) (xs : List String) : Option Line := do
   let sym <- global name
   let ret <- result t
   guard (dst.isNone == (ret == .unit))
   let actual <- args xs
-  if let some sig := services.find? (fun sig => sig.name == sym) then
+  if let some sig := api.find? (fun sig => sig.name == sym) then
     guard (sig.inputs == actual.map Prod.fst && sig.result == ret)
     return .assign dst (.service sym ret actual)
   let some n := dst | none
@@ -114,15 +114,15 @@ def binary (dst : Nat) (op t a b : String) (cmp : Bool) : Option Line := do
   let ty <- width t
   return .assign (some dst) (.op code (<- atom ty a) (<- atom ty b))
 
-def rhs (dst : Nat) : List String -> Option Line
+def rhsWith (api : List Signature) (dst : Nat) : List String -> Option Line
   | ["load",t,",","ptr",p] => do return .assign (some dst) (.load (<- pointer p, <- width t))
   | ["sext","i32",a,"to","i64"] => do return .assign (some dst) (.op .sext (<- atom .i32 a) (.imm .void))
   | ["icmp",op,t,a,",",b] => binary dst op t a b true
-  | "call" :: t :: name :: "(" :: xs => call (some dst) t name xs
+  | "call" :: t :: name :: "(" :: xs => callWith api (some dst) t name xs
   | [op,t,a,",",b] => binary dst op t a b false
   | _ => none
 
-def line : List String -> Option Line
+def lineWith (api : List Signature) : List String -> Option Line
   | [name,":"] => do return .label (<- numbered "L" name)
   | ["br","label",l] => do return .jump (<- numbered "%L" l)
   | ["br","i1",a,",","label",yes,",","label",no] => do
@@ -136,8 +136,8 @@ def line : List String -> Option Line
     let slot := (<- pointer p,ty)
     if let some i := numbered "%arg." v then return .parameter slot i
     return .store slot (<- atom ty v)
-  | "call" :: t :: name :: "(" :: xs => call none t name xs
-  | dest :: "=" :: rest => do rhs (<- numbered "%t" dest) rest
+  | "call" :: t :: name :: "(" :: xs => callWith api none t name xs
+  | dest :: "=" :: rest => do rhsWith api (<- numbered "%t" dest) rest
   | _ => none
 
 def types : List String -> Option (List Ty)
@@ -160,7 +160,7 @@ def formals (n : Nat) : List String -> Option (List Ty)
     return (<- width t) :: (<- formals (n+1) (y :: rest))
   | _ => none
 
-def layout (rows : List (List String)) : Option Layout := do
+def layoutWith (api : List Signature) (rows : List (List String)) : Option Layout := do
   let mut slots := []
   let mut code := []
   for row in rows do
@@ -168,15 +168,15 @@ def layout (rows : List (List String)) : Option Layout := do
     | [p,"=","alloca",ty] =>
       guard code.isEmpty
       slots := ((<- pointer p),(<- width ty)) :: slots
-    | _ => code := (<- line row) :: code
+    | _ => code := (<- lineWith api row) :: code
   return .mk slots.reverse code.reverse
 
-def procedure (s : String) : Option Proc := do
+def procedureWith (api : List Signature) (s : String) : Option Proc := do
   let hdr :: "entry:" :: rows := s.splitOn "\n" | none
   let "define" :: t :: raw :: "(" :: xs := tokens hdr | none
   let name <- global raw
   guard (!nativeReserved name)
-  return .mk name (<- result t) (<- formals 0 xs) (<- layout (rows.map tokens))
+  return .mk name (<- result t) (<- formals 0 xs) (<- layoutWith api (rows.map tokens))
 
 def strip (s hdr : String) : Option String := do
   guard (s.startsWith hdr)
@@ -184,17 +184,24 @@ def strip (s hdr : String) : Option String := do
 
 /-- Parse the declared interface before using it to classify calls.
 The final newline and closing brace are part of the grammar. -/
-def read (s : String) : Option Module := do
+def readWith (api : List Signature) (s : String) : Option Module := do
   let text <- strip s prelude
   let lines := text.splitOn "\n"
-  let ds <- (lines.take services.length).mapM (fun l => decl (tokens l))
-  guard (decide (ds = services))
-  let rest <- strip (String.intercalate "\n" (lines.drop services.length)) formatDecimalHelper
+  let ds <- (lines.take api.length).mapM (fun l => decl (tokens l))
+  guard (decide (ds = api))
+  let rest <- strip (String.intercalate "\n" (lines.drop api.length)) formatDecimalHelper
   let defs := rest.splitOn "\n}\n"
   guard (defs.getLast? == some "")
-  let fs <- defs.dropLast.mapM procedure
+  let fs <- defs.dropLast.mapM (procedureWith api)
   guard (!fs.isEmpty && decide (fs.map Proc.name).Nodup)
   return fs
+
+def call := callWith services
+def rhs := rhsWith services
+def line := lineWith services
+def layout := layoutWith services
+def procedure := procedureWith services
+def read := readWith services
 
 end Reader
 end Gnosis.Compiler.Machine.IR

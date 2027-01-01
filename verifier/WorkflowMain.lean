@@ -1,3 +1,4 @@
+import Verifier.HeapBuild
 import Verifier.Effects
 import Verifier.ApiProduct
 import Verifier.Review
@@ -470,6 +471,20 @@ private def runWorkflow (args : List String) : IO UInt32 := do
   match args with
   | ["--loop-claim"] => loopEvidence []
   | "--loop-proof" :: impl :: rest => loopEvidence (impl :: rest)
+  | ["--memory",impl,spec,binding,proof,mode,file] =>
+    if mode != "--check" && mode != "--emit" then return <- failWith "expected --check or --emit" 2
+    if mode == "--emit" && !(<- separateOutput file [impl,spec,binding,proof]) then
+      return <- failWith "expected a separate output file" 2
+    let existing <- if mode == "--check" then some <$> Limits.read file else pure none
+    match MemoryWorkflow.Build.build (<- Limits.read impl) (<- Limits.read spec)
+        (<- Limits.read binding) (<- Limits.read proof) existing with
+    | .error msg => failWith msg
+    | .ok (.mk ir a) =>
+      if mode == "--emit" then publish file ir
+      reportTheory "memory claim" a.input.contract.theory
+      IO.println s!"  {a.input.source.moduleName}.{a.input.name}, checked ML and decoded heap IR"
+      IO.println "  Same ordered effects, result and cleanup for proved cases. Excludes native execution."
+      return 0
   | ["--memory",impl,spec,binding,proof] =>
     let source <- Limits.read impl
     let text <- Limits.read spec
@@ -659,7 +674,7 @@ private def runWorkflow (args : List String) : IO UInt32 := do
     IO.eprintln "       gnosis-workflow --api SPEC PROOF"
     IO.eprintln "       gnosis-workflow --api SPEC BIND PROOF [--api SPEC BIND PROOF]... --program IMPL SPEC BIND PROOF FILE.ll"
     IO.eprintln "       gnosis-workflow --api SPEC BIND PROOF [--provider SPEC PROOF]"
-    IO.eprintln "       gnosis-workflow --memory IMPL SPEC BIND PROOF"
+    IO.eprintln "       gnosis-workflow --memory IMPL SPEC BIND PROOF [--emit FILE.ll | --check FILE.ll]"
     IO.eprintln "       gnosis-workflow --pages IMPL --cli CLI.impl"
     IO.eprintln "       gnosis-workflow --r-proof SPEC PROOF NAME [--lemmas SPEC PROOF]..."
     IO.eprintln "       --prove and --build accept --lemmas SPEC PROOF after --cli and before --against"

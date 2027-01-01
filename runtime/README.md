@@ -7,6 +7,16 @@ readable range at each write. Run `make test-streams` to exercise
 allocation, bounds, stale tokens, partial reads and interruptions. The read and write
 interceptors under `testing/` are linked only into fault tests.
 
+## Heap interface
+
+The separate [heap ABI](heap.h) serves unary i64 functions and uses
+[checked heap lowering](../docs/memory.md#checked-heap-lowering).
+Run `make test-heap` for the launcher, allocator, initialization,
+failure and stream tests. The implementation keeps retired identities
+until return and uses temporary vector handles for byte snapshots.
+The Lean proof covers the abstract machine. The native checks are
+tests of the C implementation.
+
 ## Stream interface
 
 [Runtime.StreamABI](Runtime/StreamABI.lean) defines the public entry

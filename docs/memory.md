@@ -295,3 +295,91 @@ a second helper. Removing the inner free fails cleanup. Function
 lookup, statement type checking and resolution are part of the program
 theorem. General recursion, pointer arguments, unlisted cases and
 LLVM execution of heap operations are outside this result.
+
+## Checked heap lowering
+
+    make views emit
+    build/views 4294967299
+    build/emit 2
+    make test-heap
+
+The launcher takes one signed decimal i64. It prints the function
+result on stderr. For the first input that is 4294967809. With both
+writes accepted, the second invocation writes 21 to stdout without a
+newline and returns 0. The launcher exits 0 after a normal return,
+2 for invalid input and 125 for a detected heap failure. The result
+line is a launcher diagnostic outside the modeled stream history.
+The launcher accepts inputs beyond the proof cases.
+
+For a four-file program, generate a module or check an existing one.
+
+    p=examples/emit/emit
+    set -- "$p.impl" "$p.spec" "$p.bind" "$p.proof"
+    wf=.lake/build/bin/gnosis-workflow
+    "$wf" --memory "$@" --emit build/emit.ll
+    "$wf" --memory "$@" --check build/emit.ll
+
+Both commands apply the source acceptance policy above. The emitter
+also asks Clang to compile a temporary file before publication.
+The read-only check requires exact text equality and needs no Clang.
+The usual stream entry still rejects allocator operations.
+
+### What the proof establishes
+
+[Artifact.guarantee](../verifier/Verifier/HeapBuild.lean) connects
+the parsed and typed ML, bound entry, specification, submitted proof,
+generated text and decoded module. The checker discharges each selected
+fact against both machines and checks the R proof under this stronger
+interpretation, including claims with implications. A positive claim
+ensures at least one actual case. An unused definition need not hold.
+
+For each proved execution fact, both machines start with an empty heap
+and the same listed stream replies. The independent [file interpreter](../compiler/Compiler/IRExecution.lean)
+asks for each service by name and argument words. The [heap machine](../compiler/Compiler/HeapMachine.lean)
+computes allocator replies and consumes the matching stream schedule.
+It never reads the source trace to choose a reply. The checker compares
+the full interleaving of allocator requests and replies with stream
+calls, the returned i64 and the final heap including retired slots.
+Address arithmetic and temporary byte vectors are local ABI operations.
+The run closes the heap, releases its vectors and exhausts the schedule.
+
+- [Holds.agreement](../verifier/Verifier/HeapBuild.lean) compares
+  arbitrary completed runs at a proved case. [Runs.unique and
+  Executes.stable](../compiler/Compiler/HeapReplay.lean) give one
+  transcript across completing fuel choices and preserve its result
+  with more fuel. The checker uses 10000 units each for IR execution
+  and ABI replay. A failed check supplies no termination result.
+- [Prefix.resources](../compiler/Compiler/HeapSafety.lean) works for
+  every accepted prefix from the initial ABI state, even without a
+  source proof. Its heap events have an SL path for every permutation
+  of the endpoint contexts. Reaching the closed phase implies cleanup.
+  [Executes.prefixes](../compiler/Compiler/HeapSafety.lean) places
+  every accepted prefix at any fuel within the completed transcript.
+  This does not require that arbitrary IR will close or even make a
+  valid next request.
+
+### Native interface and limits
+
+[HeapABI](../runtime/Runtime/HeapABI.lean) generates [heap.h](../runtime/heap.h).
+The exported entry is gnosis_heap_main. The stream services that
+depend on process arguments are excluded. The [reader](../compiler/Compiler/HeapIR.lean)
+checks the declaration table, call signatures, control flow and local
+operands. The [Linux build](../compiler/linux-entry.sh) localizes helpers.
+Heap tokens pack a positive 31-bit allocation identity above a 32-bit
+offset. [roundTrip](../compiler/Compiler/HeapMachine.lean) proves that
+successful packing recovers both fields. Each invocation has its own
+table. Reallocation retires the original identity. The byte-vector
+table is separate. Reads snapshot bytes and writes require a complete
+vector. Typed accesses allow unaligned little-endian views.
+
+The lowering accepts per-block limits up to 1048576 bytes and charges
+a separate 1048576-byte total for new block sizes, reads and writes.
+This budget does not account for metadata, execution time or the
+entire host memory footprint. The model assumes successful host
+allocation for admitted requests. The [C implementation](../runtime/platforms/posix/heap.c)
+checks bounds, byte initialization, lifetime and release at runtime.
+[Native tests](../tests/integration/heap.sh) exercise these checks and
+inject a refused write. Conformance of the C code, Clang, LLVM, linker,
+launcher, stream services and operating system remains unproved.
+The proof concerns the Gnosis interpretation of the emitted subset.
+It gives no general translation theorem for arbitrary source inputs.

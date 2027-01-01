@@ -27,7 +27,10 @@ overlapping views. Its [proof](docs/memory.md#checking-source-memory-functions)
 covers results and cleanup in the memory interpreter at two inputs.
 [Emit](examples/emit/) checks a loop that writes to stdout and updates
 a heap counter. Its [three cases](docs/memory.md#mixing-memory-and-streams)
-include a refusal on the second write. Both heap examples run at source level.
+include a refusal on the second write. Run `make views emit` for
+[checked LLVM emission](docs/memory.md#checked-heap-lowering) and
+Linux binaries. The proof ends at the decoded IR for the proved cases.
+Use `make test-heap` for separate native tests.
 
 Write [R theories and program proofs](docs/reasoning-programs.md) in
 Gnosis. [Initial](examples/initial/) checks the output request and

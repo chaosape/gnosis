@@ -1,3 +1,4 @@
+import Verifier.HeapBuild
 import Verifier.SharedContext
 import Verifier.RegistryBytes
 import Verifier.RegistryLifetime
@@ -896,6 +897,24 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Compiler.Machine.Named.Flat.checked
 #print axioms Gnosis.Compiler.Machine.Named.Flat.safeEntry
 #print axioms Gnosis.Compiler.Machine.IR.validated
+#print axioms Gnosis.Compiler.HeapIR.Prefix.tracks
+#print axioms Gnosis.Compiler.HeapIR.Prefix.resources
+#print axioms Gnosis.Compiler.HeapIR.Prefix.before
+#print axioms Gnosis.Compiler.HeapIR.Drives.prefix
+#print axioms Gnosis.Compiler.HeapIR.Executes.prefixes
+#print axioms Gnosis.Compiler.Machine.IR.validatedWith
+#print axioms Gnosis.Compiler.Machine.IR.validityWith
+#print axioms Gnosis.Compiler.Machine.IR.executeLater
+#print axioms Gnosis.Compiler.HeapIR.roundTrip
+#print axioms Gnosis.Compiler.HeapIR.interface
+#print axioms Gnosis.Compiler.HeapIR.linkage
+#print axioms Gnosis.Compiler.HeapIR.Drives.follows
+#print axioms Gnosis.Compiler.HeapIR.Drives.unique
+#print axioms Gnosis.Compiler.HeapIR.Runs.unique
+#print axioms Gnosis.Compiler.HeapIR.Executes.stable
+#print axioms Gnosis.Compiler.HeapIR.Executes.all
+#print axioms Gnosis.Compiler.HeapIR.play
+#print axioms Gnosis.Compiler.HeapIR.validate
 #print axioms Gnosis.Compiler.Machine.IR.IntegerModel.signedValue
 #print axioms Gnosis.Compiler.Machine.IR.IntegerModel.agreement
 #print axioms Gnosis.Compiler.Machine.IR.IntegerModel.operation
@@ -1129,6 +1148,10 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Verifier.ApiTheory.loopFile
 #print axioms Gnosis.Verifier.ApiTheory.certifyLoops
 #print axioms Gnosis.Verifier.ApiTheory.checkProgramLink
+#print axioms Gnosis.Verifier.MemoryWorkflow.Build.Holds.agreement
+#print axioms Gnosis.Verifier.MemoryWorkflow.Build.checkCase
+#print axioms Gnosis.Verifier.MemoryWorkflow.Build.Artifact.guarantee
+#print axioms Gnosis.Verifier.MemoryWorkflow.Build.build
 #print axioms Gnosis.Verifier.Stream.Schedule.restored
 #print axioms Gnosis.Verifier.Stream.Schedule.checkRestored
 #print axioms Gnosis.Verifier.MemoryWorkflow.Mixed.Verified.resources
@@ -2351,6 +2374,24 @@ open Lean in
       ``Gnosis.Compiler.Machine.Named.Flat.checked,
       ``Gnosis.Compiler.Machine.Named.Flat.safeEntry,
       ``Gnosis.Compiler.Machine.IR.validated,
+      ``Gnosis.Compiler.HeapIR.Prefix.tracks,
+      ``Gnosis.Compiler.HeapIR.Prefix.resources,
+      ``Gnosis.Compiler.HeapIR.Prefix.before,
+      ``Gnosis.Compiler.HeapIR.Drives.prefix,
+      ``Gnosis.Compiler.HeapIR.Executes.prefixes,
+      ``Gnosis.Compiler.Machine.IR.validatedWith,
+      ``Gnosis.Compiler.Machine.IR.validityWith,
+      ``Gnosis.Compiler.Machine.IR.executeLater,
+      ``Gnosis.Compiler.HeapIR.roundTrip,
+      ``Gnosis.Compiler.HeapIR.interface,
+      ``Gnosis.Compiler.HeapIR.linkage,
+      ``Gnosis.Compiler.HeapIR.Drives.follows,
+      ``Gnosis.Compiler.HeapIR.Drives.unique,
+      ``Gnosis.Compiler.HeapIR.Runs.unique,
+      ``Gnosis.Compiler.HeapIR.Executes.stable,
+      ``Gnosis.Compiler.HeapIR.Executes.all,
+      ``Gnosis.Compiler.HeapIR.play,
+      ``Gnosis.Compiler.HeapIR.validate,
       ``Gnosis.Compiler.Machine.IR.IntegerModel.signedValue,
       ``Gnosis.Compiler.Machine.IR.IntegerModel.agreement,
       ``Gnosis.Compiler.Machine.IR.IntegerModel.operation,
@@ -2584,6 +2625,10 @@ open Lean in
       ``Gnosis.Verifier.ApiTheory.loopFile,
       ``Gnosis.Verifier.ApiTheory.certifyLoops,
       ``Gnosis.Verifier.ApiTheory.checkProgramLink,
+      ``Gnosis.Verifier.MemoryWorkflow.Build.Holds.agreement,
+      ``Gnosis.Verifier.MemoryWorkflow.Build.checkCase,
+      ``Gnosis.Verifier.MemoryWorkflow.Build.Artifact.guarantee,
+      ``Gnosis.Verifier.MemoryWorkflow.Build.build,
       ``Gnosis.Verifier.Stream.Schedule.restored,
       ``Gnosis.Verifier.Stream.Schedule.checkRestored,
       ``Gnosis.Verifier.MemoryWorkflow.Mixed.Verified.resources,
@@ -3425,9 +3470,17 @@ open Lean Gnosis.Verifier.Stream.Copy in
       ``Gnosis.Compiler.Machine.Named.sound, ``Gnosis.Compiler.Machine.Named.arguments_fit,
       ``Gnosis.Compiler.Machine.Named.text_valid, ``Gnosis.Compiler.Machine.Named.Image.execution] do
     unless safe.contains name do throwError "target safety bypasses {name}"
+  let heap <- collect ``Gnosis.Compiler.HeapIR.validate
+  for name in [``Gnosis.Compiler.Machine.IR.execute, ``Gnosis.Compiler.HeapIR.respond,
+      ``Gnosis.Compiler.HeapIR.operation, ``Gnosis.Libraries.Memory.Allocator.perform] do
+    unless heap.contains name do throwError "heap execution bypasses {name}"
+  for name in [``Gnosis.Compiler.HeapIR.compile, ``Gnosis.Compiler.genStmt,
+      ``Gnosis.Compiler.Machine.IR.image, ``Gnosis.Language.Effects.run,
+      ``Gnosis.Language.Effects.step, ``Gnosis.Language.evalExpr] do
+    if heap.contains name then throwError "heap replay depends on {name}"
   let file <- collect ``Gnosis.Compiler.Machine.IR.run
-  for name in [``Gnosis.Compiler.Machine.IR.Reader.line, ``Gnosis.Compiler.Machine.IR.Reader.decl,
-      ``Gnosis.Compiler.Machine.IR.scope, ``Gnosis.Compiler.Machine.IR.seek,
+  for name in [``Gnosis.Compiler.Machine.IR.Reader.lineWith, ``Gnosis.Compiler.Machine.IR.Reader.decl,
+      ``Gnosis.Compiler.Machine.IR.scopeWith, ``Gnosis.Compiler.Machine.IR.seek,
       ``Gnosis.Compiler.Machine.IR.enter, ``Gnosis.Compiler.Machine.IR.Op.eval,
       ``Gnosis.Compiler.Machine.IR.segment, ``Gnosis.Compiler.Machine.IR.dispatch] do
     unless file.contains name do throwError "decoded runner bypasses {name}"

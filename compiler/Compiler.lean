@@ -7,3 +7,4 @@ import Compiler.BlockAgreement
 import Compiler.BlockValidation
 import Compiler.Frames
 import Compiler.ScalarFrame
+import Compiler.HeapSafety

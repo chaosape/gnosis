@@ -55,7 +55,12 @@ checks one straight-line ML function against SL allocator paths and
 cleanup at declared inputs. Its interpreter agrees with the projected
 operations even on rejection. [Scheduled functions](memory.md#mixing-memory-and-streams)
 interleave heap operations and stream calls under branches, loops and
-nested helper calls. Next prove preservation through lowering.
+nested helper calls. [Checked lowering](memory.md#checked-heap-lowering)
+now connects R claims to the decoded LLVM subset, with agreement on
+ordered effects, results and cleanup for proved cases. Every accepted
+ABI prefix has a linear heap path. Next prove translation for unlisted
+inputs and relate the Linux implementation to the heap machine. General
+ML features remain open in [E](review-milestones.md#e-source-language-and-heap).
 
 ## Language first
 

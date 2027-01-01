@@ -38,7 +38,7 @@ theorem linkage {s : String} {m : Module} (ok : decode s = some m) :
   intro f inside dst name t args hit
   let .intro pre (.intro tail eq) := List.append_of_mem hit
   have legal := (validity ok inside eq).1
-  simp only [compatible,Bool.and_eq_true,decide_eq_true_eq,beq_iff_eq,<- signatures] at legal
+  simp only [compatible,compatibleWith,Bool.and_eq_true,decide_eq_true_eq,beq_iff_eq,<- signatures] at legal
   let .intro decl (.intro found same) := List.mem_map.mp legal.2
   refine .intro decl (.intro found (.intro same ?_))
   rw [<- Option.isNone_iff_eq_none,legal.1,beq_iff_eq]

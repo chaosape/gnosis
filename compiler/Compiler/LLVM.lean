@@ -1,3 +1,4 @@
+import Runtime.HeapABI
 import Compiler.Words
 import Language.NativeNames
 
@@ -24,6 +25,8 @@ structure GenState where
   entryRev : List String := []
   nextTemp : Nat := 0
   nextLabel : Nat := 0
+  heap : Bool := false
+  root : Bool := false
 
 abbrev Gen (alpha : Type) := StateT GenState (Except String) alpha
 
@@ -102,6 +105,15 @@ def emitStream (op : StreamOp) (arguments : List Operand) : Gen Operand := do
     else
       let result <- emitBinary call
       pure { ty := sig.result, value := result }
+
+def emitHeap (op : Runtime.HeapABI.Service) (args : List Operand) : Gen Operand := do
+  if args.map Operand.ty != op.args then throw s!"invalid operands for {op.name}"
+  let params := args.map (fun arg => s!"{llvmType arg.ty} {arg.value}")
+  let call := s!"call {llvmType op.result} @{op.name}({String.intercalate ", " params})"
+  if op.result == .unit then
+    emit ("  " ++ call)
+    return .mk .unit ""
+  return .mk op.result (<- emitBinary call)
 
 def emitChoice (guard : Gen Operand) (yes no : Gen Bool) : Gen Bool := do
     let conditionValue <- guard
@@ -282,7 +294,15 @@ def genBuiltin : Builtin -> List Operand -> Gen Operand
       let result <- freshTemp
       emit s!"  {result} = call i64 @gnosis_stdout_write(ptr {pointer}, i64 {length})"
       pure { ty := .i64, value := result }
-  | .memory _, _ => throw "byte allocator operations have no native lowering"
+  | .memory op, args => do
+      if !(<- get).heap then throw "byte allocator operations require checked memory lowering"
+      match op with
+      | .octets n =>
+        if n != args.length then throw "wrong literal length"
+        let mut bytes <- emitHeap .literal [.mk .i64 (toString n)]
+        for arg in args do bytes <- emitHeap .appendByte [bytes,arg]
+        return bytes
+      | _ => emitHeap (.memory op) args
   | op, _ => throw s!"cannot lower builtin {repr op} with these operands"
 
 def genStmt (locals : List (Prod String Local)) : Stmt -> Gen Bool
@@ -290,9 +310,10 @@ def genStmt (locals : List (Prod String Local)) : Stmt -> Gen Bool
   | .invoke t a b x _ next => do
       let left <- genExpr locals a
       let right <- genExpr locals b
+      let target := if (<- get).heap then "gnosis_local_" ++ t.name else t.name
       let value <- match t.second with
-        | none => emitBinary s!"call i32 @{symbol t.name}(i32 {left.value})"
-        | some _ => emitBinary s!"call i32 @{symbol t.name}(i64 {left.value}, i64 {right.value})"
+        | none => emitBinary s!"call i32 @{symbol target}(i32 {left.value})"
+        | some _ => emitBinary s!"call i32 @{symbol target}(i64 {left.value}, i64 {right.value})"
       let binding <- allocateLocal x .i32
       storeOperand (.mk .i32 value) binding.pointer
       genStmt ((x, binding) :: locals) next
@@ -306,6 +327,7 @@ def genStmt (locals : List (Prod String Local)) : Stmt -> Gen Bool
       genStmt ((name, binding) :: locals) body
   | .local name ty initial body => do
       let evaluated <- genExpr locals initial
+      let ty := if (<- get).heap then Runtime.HeapABI.lower ty else ty
       let binding <- allocateLocal name ty
       storeOperand { evaluated with ty := ty } binding.pointer
       genStmt ((name, binding) :: locals) body
@@ -320,7 +342,8 @@ def genStmt (locals : List (Prod String Local)) : Stmt -> Gen Bool
       let _ <- genExpr locals value
       genStmt locals body
   | .return value => do
-      let result <- genExpr locals value
+      let v <- genExpr locals value
+      let result <- if (<- get).root then emitHeap .leave [v] else pure v
       if result.ty == .unit then
         emit "  ret void"
       else

@@ -52,11 +52,11 @@ def accepts (ds : Defs) (t : Ty) : Atom -> Bool
     | _, _ => false
   | .reg i => ds.contains (i,t)
 
-def compatible (m : Module) (f : Proc) (l : Line) : Bool :=
+def compatibleWith (api : List Signature) (m : Module) (f : Proc) (l : Line) : Bool :=
   match l with
   | .assign dst (.service name result args) =>
     dst.isNone == (result == .unit) &&
-      decide (Membership.mem services (Signature.mk name result (args.map Prod.fst)))
+      decide (Membership.mem api (Signature.mk name result (args.map Prod.fst)))
   | .assign dst c => dst.isNone == (c.result == .unit)
   | .call name binary _ _ _ => m.any (fun g =>
     g.name == name && g.result == .i32 && g.args == (if binary then [.i64,.i64] else [.i32]))
@@ -64,42 +64,53 @@ def compatible (m : Module) (f : Proc) (l : Line) : Bool :=
   | .ret t _ => f.result == t
   | _ => true
 
-def scope (m : Module) (f : Proc) (ds : Defs) (closed : Bool) : List Line -> Bool
+def scopeWith (api : List Signature) (m : Module) (f : Proc) (ds : Defs) (closed : Bool) : List Line -> Bool
   | [] => closed
   | l :: ls =>
-    closed == l.labelId.isSome && compatible m f l &&
+    closed == l.labelId.isSome && compatibleWith api m f l &&
       (l.access.all fun s => f.layout.slots.contains s) &&
       (l.operands.all fun a => accepts ds a.1 a.2) &&
-      scope m f (binding ds l) l.closes ls
+      scopeWith api m f (binding ds l) l.closes ls
 
 def registerName (i : Nat) := "%t" ++ toString i
 def names (f : Proc) :=
   (f.layout.slots.map Prod.fst) ++
   ((f.layout.code.filterMap Line.defines).map fun d => registerName d.1)
 
-def valid (m : Module) (f : Proc) :=
+def validWith (api : List Signature) (m : Module) (f : Proc) :=
   let labels := f.layout.code.filterMap Line.labelId
   decide (names f).Nodup && decide labels.Nodup &&
     (f.layout.code.flatMap Line.targets).all labels.contains &&
-    scope m f [] false f.layout.code
+    scopeWith api m f [] false f.layout.code
 
-def decode (text : String) : Option Module :=
-  match Reader.read text with
+abbrev compatible := compatibleWith services
+abbrev scope := scopeWith services
+abbrev valid := validWith services
+
+def decodeWith (api : List Signature) (text : String) : Option Module :=
+  match Reader.readWith api text with
   | none => none
-  | some m => if m.all (valid m) then some m else none
+  | some m => if m.all (validWith api m) then some m else none
 
-theorem validated {text : String} {m : Module} (h : decode text = some m) :
-    Reader.read text = some m /\ forall f, List.Mem f m -> valid m f := by
-  unfold decode at h
-  generalize Reader.read text = opt at *
+abbrev decode := decodeWith services
+
+theorem validatedWith {api : List Signature} {text : String} {m : Module}
+    (h : decodeWith api text = some m) :
+    Reader.readWith api text = some m /\ forall f, List.Mem f m -> validWith api m f := by
+  unfold decodeWith at h
+  generalize Reader.readWith api text = opt at *
   cases opt with
   | none => contradiction
   | some fs =>
-    change (if fs.all (valid fs) then some fs else none) = some m at h
+    change (if fs.all (validWith api fs) then some fs else none) = some m at h
     split at h
     . rename_i ok
       cases h
       exact .intro rfl (List.all_eq_true.mp ok)
     contradiction
+
+theorem validated {text : String} {m : Module} (h : decode text = some m) :
+    Reader.read text = some m /\ forall f, List.Mem f m -> valid m f :=
+  validatedWith h
 
 end Gnosis.Compiler.Machine.IR

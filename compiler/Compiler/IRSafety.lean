@@ -43,31 +43,31 @@ theorem Tracks.step (old : Tracks pre ds) (l : Line) : Tracks (pre ++ [l]) (bind
     | tail _ h => cases h
   | _ => cases hit
 
-theorem scopeAt {closed : Bool} (ok : scope m fn ds closed (pre ++ l :: tail))
+theorem scopeAt {api : List Signature} {closed : Bool} (ok : scopeWith api m fn ds closed (pre ++ l :: tail))
     {seen : List Line} (tracked : Tracks seen ds) :
-    exists now, Tracks (seen ++ pre) now /\ compatible m fn l /\
+    exists now, Tracks (seen ++ pre) now /\ compatibleWith api m fn l /\
       (l.access.all fun s => fn.layout.slots.contains s) /\
       (l.operands.all fun a => accepts now a.1 a.2) := by
   induction pre generalizing seen ds closed with
   | nil =>
-    simp only [List.nil_append,scope,Bool.and_eq_true] at ok
+    simp only [List.nil_append,scopeWith,Bool.and_eq_true] at ok
     rw [List.append_nil]
     exact .intro ds (.intro tracked (.intro ok.1.1.1.2 (.intro ok.1.1.2 ok.1.2)))
   | cons a as ih =>
-    rw [List.cons_append,scope] at ok
+    rw [List.cons_append,scopeWith] at ok
     have h := ih (Bool.and_eq_true_iff.mp ok).2 (tracked.step a)
     rw [List.append_assoc,List.singleton_append] at h
     exact h
 
-theorem validity {text : String} (decoded : decode text = some m) (inside : List.Mem fn m)
+theorem validityWith {api : List Signature} {text : String} (decoded : decodeWith api text = some m) (inside : List.Mem fn m)
     (site : fn.layout.code = pre ++ l :: tail) :
-    compatible m fn l /\
+    compatibleWith api m fn l /\
     (forall s, l.access = some s -> List.Mem s fn.layout.slots) /\
     (forall n, List.Mem n l.targets -> (fn.layout.code.filterMap Line.labelId).count n = 1) /\
     forall i ty, List.Mem (ty,Atom.reg i) l.operands ->
       (names fn).count (registerName i) = 1 /\ Earlier pre i ty := by
-  have good := (validated decoded).2 _ inside
-  simp only [valid,Bool.and_eq_true,decide_eq_true_eq] at good
+  have good := (validatedWith decoded).2 _ inside
+  simp only [validWith,Bool.and_eq_true,decide_eq_true_eq] at good
   have ordered := good.2
   rw [site] at ordered
   let .intro now (.intro seen (.intro linked (.intro slots refs))) :=
@@ -95,6 +95,15 @@ theorem validity {text : String} (decoded : decode text = some m) (inside : List
   have present : Membership.mem (names fn) (registerName i) :=
     List.mem_append_right _ (List.mem_map_of_mem value)
   rw [good.1.1.1.count,ite_eq_left present]
+
+theorem validity {text : String} (decoded : decode text = some m) (inside : List.Mem fn m)
+    (site : fn.layout.code = pre ++ l :: tail) :
+    compatible m fn l /\
+    (forall s, l.access = some s -> List.Mem s fn.layout.slots) /\
+    (forall n, List.Mem n l.targets -> (fn.layout.code.filterMap Line.labelId).count n = 1) /\
+    forall i ty, List.Mem (ty,Atom.reg i) l.operands ->
+      (names fn).count (registerName i) = 1 /\ Earlier pre i ty :=
+  validityWith decoded inside site
 
 /-- No arithmetic instruction can fault on ordinary operands of its
 declared widths. Values are bitvectors or abstract pointer identities.

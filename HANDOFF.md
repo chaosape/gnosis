@@ -42,9 +42,10 @@ checks selected schedules and all finite paths of established loops
 against one device or [several independent devices](docs/logical-apis.md#compose-independent-devices).
 Use [views](examples/views/) for straight-line memory calls in common ML.
 [Emit](examples/emit/) checks a loop under a [mixed schedule](docs/memory.md#mixing-memory-and-streams)
-with a heap counter and stream replies. The source theorem covers the
-declared cases, including nested helpers with shared effects. LLVM
-heap lowering remains open.
+with a heap counter and stream replies. Run `make test-heap` to build
+both and check the [heap ABI](docs/memory.md#checked-heap-lowering).
+The proof covers ordered effects, cleanup and results through decoded
+IR at proved cases. Unlisted inputs and native refinement remain open.
 
 **Related work in [V02c and V06-V08](docs/roadmap.md#language-first).**
 Run `make buffers`. Read [the four-file client](docs/buffer-workflow.md)

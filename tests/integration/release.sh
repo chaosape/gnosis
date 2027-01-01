@@ -215,6 +215,7 @@ grep -Fq 'checked ML' "$work/log"
 # Read the two bytes back and store them through the bytes-typed operand.
 sed '/val answer =/i\    val pair : bytes = readBytes r 2\n    val _ = writeBytes r pair' "$p.impl" >"$work/pair.impl"
 mem "$work/pair.impl"
+"$wf" --memory "$work/pair.impl" "$p.spec" "$p.bind" "$p.proof" --emit "$work/pair.ll"
 sed 's/val answer =/val answer : i32 =/' "$p.impl" >"$work/wrong.impl"
 expect 1 mem "$work/wrong.impl"
 grep -Fq 'incorrect type annotation' "$work/log"
@@ -227,7 +228,7 @@ sed '/val answer =/i\    val unused = 1' "$p.impl" >"$work/wrong.impl"
 expect 1 mem "$work/wrong.impl"
 grep -Fq 'straight-line memory calls' "$work/log"
 expect 1 "$bin/gnosis-compile" "$p.impl" "$work/heap.ll"
-grep -Fq 'no native lowering' "$work/log"
+grep -Fq 'require checked memory lowering' "$work/log"
 test ! -e "$work/heap.ll"
 for rule in 's/offset p 4/offset p 5/' '/store64 p/d' 's/writeBytes r/writeBytes q/' \
   's/free r/free alias/' 's/free r/free high/' 's/store32 alias/store64 alias/' \
@@ -294,6 +295,7 @@ fun send (n : i64) (extra : i64) : i32 =
 END
 sed -n '/^fun countdown/,$p' "$p.impl" | sed 's/streamPutInt 1 current/send current 0/' >>"$work/frames.impl"
 effects "$work/frames.impl" "$p.spec" >"$work/log"
+"$wf" --memory "$work/frames.impl" "$p.spec" "$p.bind" "$p.proof" --emit "$work/frames.ll"
 grep -q 'Examples.Emit.countdown' "$work/log"
 sed '/^fun countdown/,$! { /val _ = free p/d; }' "$work/frames.impl" >"$work/leaked.impl"
 expect 1 effects "$work/leaked.impl" "$p.spec"
