@@ -269,7 +269,11 @@ allocator and service transitions. Each step preserves the other state.
 The heap projection is also an SL allocator path for every permutation
 of the endpoint contexts. The service schedule has zero arguments.
 The two stores have distinct identities. Stream buffers do not alias
-explicit heap allocations.
+explicit heap allocations. `Mixed.Verified.resources` also discharges
+the same R conclusions with the [registry restoration guarantee](reasoning-programs.md#what-release-replay-proves-about-cleanup)
+on each schedule. An integration test holds both kinds of allocation
+at once. Omitting either release fails even after adjusting the
+schedule to match the changed implementation.
 
 [Effects.Returns](../language/Language/Effects.lean) gives the source
 execution judgment for scoped locals, updates, branches and loops.

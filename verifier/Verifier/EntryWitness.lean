@@ -1,4 +1,5 @@
-import Verifier.ServiceSchedule
+import Verifier.RegistryLifetime
+import Prover.GroundPair
 import Compiler.Replay
 import Verifier.CliPolicy
 import Verifier.ArgumentEffects
@@ -164,25 +165,35 @@ def Family.Covers (p : Program) (f : Family) (a : Inputs) :=
 def Family.Holds (p : Program) (f : Family) :=
   forall v, List.Mem v f.inputs -> f.Covers p v
 
+def recovered (f : Family) := Schedule.Restored f.calls
+
 private def verifyInputs (typed : checkProgram p = .ok ()) (depth : Nat) (f : Family) :
-    (vs : List Inputs) -> Except String (PLift (forall v, List.Mem v vs -> f.Covers p v))
+    (vs : List Inputs) -> Except String (PLift (forall v, List.Mem v vs -> f.Covers p v /\ recovered f))
   | [] => .ok (.up (fun _ h => nomatch h))
   | v :: vs => do
     let .up valid <- verifyPattern typed (f.atInput v.sample) depth v.extensible
-    let .up legal <- Schedule.check v.sample.words.length f.calls
+    let .up legal <- Schedule.checkRestored v.sample.words.length f.calls
     let .up rest <- verifyInputs typed depth f vs
     return .up (by
       intro u member
       cases member with
       | head =>
+        refine .intro ?_ legal.2
         intro a matchesInput
         refine .intro (valid a matchesInput) ?_
         rw [matchesInput.1]
-        exact legal
+        exact legal.1
       | tail _ h => exact rest _ h)
 
-def validate (typed : checkProgram p = .ok ()) (depth : Nat) : Ground.Oracle (Family.Holds p) :=
-  fun f => verifyInputs typed depth f f.inputs
+def validate (typed : checkProgram p = .ok ()) (depth : Nat) :
+    Ground.Oracle (fun f => Family.Holds p f /\ recovered f) := fun f => do
+  let .up inputs <- verifyInputs typed depth f f.inputs
+  return .up (by
+    refine .intro (fun a hit => (inputs a hit).1) ?_
+    have live := f.nonempty
+    cases eq : f.inputs with
+    | nil => simp [eq] at live
+    | cons a tail => exact (inputs a (by rw [eq]; exact .head _)).2)
 
 /-- The next observable request is determined before receiving its
 answer at every proper prefix, in both abstract target models. -/
@@ -208,6 +219,7 @@ structure Checked (spec : String) (p : Program) (proof : String := "") where
   defined : Cli.Grammar.executions spec = .ok theory
   submitted : Cli.Grammar.submission proof (theory.atoms.map Prod.fst) = .ok outline
   derivation : Ground.Certified theory (Family.Holds p) outline
+  registry : Ground.Supported (theory.meaning fun f => Family.Holds p f /\ recovered f) derivation.ctx
   rows : List EntryCase
   parsed : Cli.Grammar.witnesses spec = .ok rows
   certified : forall r, List.Mem r rows -> Scheduled p r
@@ -247,7 +259,7 @@ def check (spec : String) (typed : checkProgram p = .ok ()) (depth : Nat)
       match given : Cli.Grammar.submission proof (theory.atoms.map Prod.fst) with
       | .error msg => throw s!"proof: {msg}"
       | .ok outline =>
-        let checked <- Ground.check theory (validate typed depth) outline lib
-        return .mk theory outline declared given checked rows ok all
+        let .mk checked registry <- Ground.checkPair theory (validate typed depth) outline lib
+        return .mk theory outline declared given checked registry rows ok all
 
 end Gnosis.Verifier.Stream.EntryCase

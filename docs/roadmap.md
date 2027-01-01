@@ -40,6 +40,9 @@ with modeled buffer and single-byte services for eligible protocols.
 [Registry execution](../verifier/Verifier/RegistryBytes.lean) now tracks
 the head, links and token bytes across each accepted finite schedule,
 ending with the [exact empty image](../verifier/Verifier/RegistryLifetime.lean).
+[Release replay](reasoning-programs.md#what-release-replay-proves-about-cleanup)
+and scheduled ML proofs carry this property into the R execution
+claims, while preserving the original conclusions.
 The [unlink interpreter](../verifier/Verifier/Unlink.lean)
 checks the instructions used to generate the runtime free function.
 The [integer model](../compiler/Compiler/IntegerModel.lean) checks

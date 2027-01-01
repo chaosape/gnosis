@@ -158,6 +158,19 @@ theorem Transfers.claims {p : Program} {ir : String} {t : EntryCase.Theory}
     (h : Transfers p ir) (ok : Ground.Supported (t.meaning (EntryCase.Family.Holds p)) t.claims) :
     Claims p ir t := strengthen ok (fun _ => h.family)
 
+/-- Retain the original execution theorems and independently discharge
+the same R conclusions with physical registry cleanup at every atom. -/
+def WithRegistry (p : Program) (ir : String) (t : EntryCase.Theory) :=
+  Claims p ir t /\ Ground.Supported (t.meaning fun f =>
+    (f.Holds p /\ EntryCase.recovered f) /\ Execution p ir f) t.claims
+
+theorem Transfers.withRegistry {p : Program} {ir : String} {t : EntryCase.Theory}
+    {o : Ground.Outline} (h : Transfers p ir)
+    (c : Ground.Certified t (EntryCase.Family.Holds p) o)
+    (extra : Ground.Supported (t.meaning fun f => f.Holds p /\ EntryCase.recovered f) c.ctx) :
+    WithRegistry p ir t :=
+  .intro (h.claims c.sound) (strengthen (c.paired extra) (fun _ ok => h.family ok.1))
+
 theorem checkedClaims {impl spec binding proof ir : String}
     (v : Executions.Verified impl spec binding proof) (out : v.emit = .ok ir) :
     Claims v.source ir v.contract.theory := by

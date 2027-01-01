@@ -48,6 +48,38 @@ theorem Receipt.artifact (r : Receipt review impl proof ir) :
     Gnosis.Compiler.Machine.render (Gnosis.Compiler.Machine.lower r.source) = .ok ir :=
   Gnosis.Compiler.Machine.checked_ok r.emitted
 
+/-- Only releases with an executions section use the finite schedule
+theory. The buffer-only mode has its own return relation. -/
+def Evidence.executions {i : Inputs} {p : Program} {snapshot : String} :
+    Evidence i impl proof p snapshot -> Option EntryCase.Theory
+  | .execution v => some v.contract.theory
+  | .buffer _ => none
+  | .scan _ v => some v.examples.theory
+  | .command _ v => some v.contract.examples
+  | .copy _ v _ => some v.examples.theory
+
+theorem Evidence.lifetime {i : Inputs} {p : Program} {snapshot : String} {t : EntryCase.Theory}
+    (e : Evidence i impl proof p snapshot) (exec : e.executions = some t)
+    (file : File.Transfers p ir) : File.WithRegistry p ir t := by
+  cases e with
+  | buffer => contradiction
+  | execution v =>
+    cases exec
+    exact file.withRegistry v.evidence v.registry
+  | command _ v =>
+    cases exec
+    exact file.withRegistry v.cases v.registry
+  | scan _ v =>
+    cases exec
+    exact file.withRegistry v.examples.derivation v.examples.registry
+  | copy _ v _ =>
+    cases exec
+    exact file.withRegistry v.examples.derivation v.examples.registry
+
+theorem Receipt.lifetime {t : EntryCase.Theory} (r : Receipt review impl proof ir)
+    (exec : r.evidence.executions = some t) : File.WithRegistry r.source ir t :=
+  r.evidence.lifetime exec r.transfers
+
 private def compareArtifact (review ir : String) {i : Inputs} {p : Program} {snapshot : String}
     (checked : Evidence i impl proof p snapshot) : Except String (Receipt review impl proof ir) := do
   let .up same <- Copy.Interface.compareSnapshot i snapshot review

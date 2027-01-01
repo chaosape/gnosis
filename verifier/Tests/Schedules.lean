@@ -66,3 +66,31 @@ example {z : Shared Bool} : Not (Join firstReader firstReader z) :=
   noCopy (k := Key.buffer 1) (v := Fact.buffer (.mk [42] 1)) (.intro true rfl)
 
 end Gnosis.Verifier.Stream.Schedule.Tests
+
+namespace Gnosis.Verifier.Stream.Schedule.Tests
+open Gnosis.Prover.Reasoning
+
+-- Projecting the interpretation of an implication directly would be
+-- unsound. Adding an impossible condition to the premise makes this
+-- formula true, even though the original interpretation refutes it.
+private def negative : Form := .arrow (.atom 0) .bottom
+
+example : negative.holds (fun _ => True /\ False) :=
+  fun h => h.2
+
+example : Not (negative.holds (fun _ => True)) :=
+  fun h => h trivial
+
+#guard !Ground.atomic [("negative",negative)]
+#guard Ground.atomic [("first",.atom 0),("second",.atom 1)]
+
+-- The schedule device conformance theorem includes exact restoration
+-- even when releasing a non-head allocation first.
+example : Restored [reserve 1,reserve 2,release 1,release 2] := by
+  have accepted : (check 2 [reserve 1,reserve 2,release 1,release 2]).toOption.isSome = true := by
+    decide
+  cases pass : check 2 [reserve 1,reserve 2,release 1,release 2] with
+  | ok valid => exact restored pass
+  | error _ => rw [pass] at accepted; contradiction
+
+end Gnosis.Verifier.Stream.Schedule.Tests

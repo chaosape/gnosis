@@ -198,3 +198,35 @@ theorem checkedLifetime {argc : Nat} {cs : Calls} {ok : PLift (Legal argc cs)}
   exact .intro xs (.intro t (.intro path (.intro empty rest)))
 
 end Gnosis.Verifier.Stream.Schedule
+
+namespace Gnosis.Verifier.Stream.Schedule
+open Gnosis.Libraries WindowAdapter Linked.Physical Symbolic.Resource
+
+/-- The device in the quoted SL path is the device represented by this
+registry run. The image includes every header, even unreachable ones. -/
+def Restored (cs : Calls) :=
+  exists dev, ServiceTrace.Buffer ceiling cs dev /\
+    (forall i, Memory.lookup dev.heap i = none) /\
+    exists xs t, Links.Bytes.Run spaced ceiling {} (Links.Bytes.initial spaced [])
+      xs (cs.filter memory) t (Links.Bytes.initial spaced []) /\ t.nodes = [] /\
+      t.history = dev.history /\ Represents (Linked.abstractState t) dev
+
+theorem restored {argc : Nat} {cs : Calls} {ok : PLift (Legal argc cs)}
+    (pass : check argc cs = .ok ok) : Restored cs := by
+  let .intro xs (.intro t (.intro path (.intro empty
+    (.intro dev (.intro transfer (.intro same rep)))))) := checkedLifetime pass
+  refine .intro dev (.intro ((ServiceTrace.buffer ..).mpr ?_) (.intro ?_
+    (.intro xs (.intro t (.intro path (.intro empty (.intro same rep)))))))
+  . rw [Transfer,List.filter_filter] at transfer
+    simpa [Transfer] using transfer
+  . intro i
+    have slot := rep.slot i
+    simpa [Linked.abstractState,empty,Runtime.Registry.lookup,Slot] using slot
+
+def checkRestored (argc : Nat) (cs : Calls) :
+    Except String (PLift (Legal argc cs /\ Restored cs)) :=
+  match pass : check argc cs with
+  | .error e => .error e
+  | .ok ok => .ok (.up (.intro ok.down (restored pass)))
+
+end Gnosis.Verifier.Stream.Schedule

@@ -65,6 +65,8 @@ structure Verified (lib : Gnosis.Verifier.Cli.Verified li ls lb lp)
   covered : Statement.covers source
   required : contract.exits.positiveClaim = true
   cases : Ground.Certified contract.examples (EntryCase.Family.Holds source) examples
+  registry : Ground.Supported (contract.examples.meaning fun f =>
+    EntryCase.Family.Holds source f /\ EntryCase.recovered f) cases.ctx
   exits : Ground.Certified contract.exits (Exits.Outcomes source source spec command id) outline
 
 def verify (v : Gnosis.Verifier.Cli.Verified li ls lb lp)
@@ -80,10 +82,10 @@ def verify (v : Gnosis.Verifier.Cli.Verified li ls lb lp)
   let .mk () typed <- Copy.Interface.parse "types" (checkProgram p)
   let .up covered <- Statement.checkCoverage p
   if named : p.moduleName = c.ns /\ p.entry = "gnosis_main" then
-    let cases <- Ground.check c.examples (EntryCase.validate typed depth) examples lib
+    let .mk cases registry <- Ground.checkPair c.examples (EntryCase.validate typed depth) examples lib
     let exits <- Ground.check c.exits (Exits.direct v typed covered reviewed) outline lib
     if required : c.exits.positiveClaim then
-      return .mk p cmd c examples outline parsed reviewed audit bound submitted named typed covered required cases exits
+      return .mk p cmd c examples outline parsed reviewed audit bound submitted named typed covered required cases registry exits
     throw "expected a positive command exit claim"
   throw "expected the bound entry in the declared namespace"
 

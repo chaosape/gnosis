@@ -19,6 +19,9 @@ other readable ranges. [Schedule.checkedRegistry](verifier/Verifier/RegistryByte
 tracks the link and token bytes from a null head back to a null head.
 [Schedule.checkedLifetime](verifier/Verifier/RegistryLifetime.lean)
 also rules out orphan registry headers in the model.
+[Receipt.lifetime](verifier/Verifier/Release.lean) carries this through
+the R execution claims and the emitted file. Keep both interpretations
+of the claims, especially for implications.
 [Unlink](verifier/Verifier/Unlink.lean) executes the same instruction list
 used to emit the runtime free function. Next connect the emitted C and
 its pointer lifetimes to this model.

@@ -1,3 +1,5 @@
+import Prover.GroundPair
+import Verifier.RegistryLifetime
 import Language.Resolution
 import Language.Effects
 import Verifier.MemoryWorkflow
@@ -74,16 +76,19 @@ theorem sound {p : Program} {body : Stmt} {x : String} {limit : Nat} {c : Case}
     (.intro (fun _ _ before after => (Memory.path_iff before after).mpr heap)
       (.intro (joint heap stream) (.intro (Memory.Source.cleanup clean) closed))))))))
 
+def recovered (c : Case) := Schedule.Restored (c.calls.getD [])
+
 def checkCase (p : Program) (body : Stmt) (x : String) (limit : Nat) :
-    Ground.Oracle (Holds p body x limit) := fun c => do
+    Ground.Oracle (fun c => Holds p body x limit c /\ recovered c) := fun c => do
   match given : c.calls with
   | none => throw "missing stream schedule"
   | some calls =>
-    let .up legal <- Schedule.check 0 calls
+    let .up legal <- Schedule.checkRestored 0 calls
     let result <- Effects.run p limit Limits.depth (start body x c)
     if right : result.value = c.expected then
       if clean : result.heap.all Option.isNone then
-        return .up (sound given legal (by rw [<- right]; exact result.derivation) clean)
+        return .up (.intro (sound given legal.1 (by rw [<- right]; exact result.derivation) clean)
+          (by simpa [recovered,given] using legal.2))
       throw "live allocation at return"
     throw s!"expected {c.expected} for {c.input}, got {result.value}"
 
@@ -102,6 +107,13 @@ structure Verified (impl spec binding proof : String) where
   submitted : parseProof contract proof = .ok outline
   positive : contract.theory.positiveClaim = true
   certificate : Ground.Certified contract.theory (Holds source body parameter contract.limit) outline
+  registry : Ground.Supported (contract.theory.meaning fun c =>
+    Holds source body parameter contract.limit c /\ recovered c) certificate.ctx
+
+theorem Verified.resources {impl spec binding proof : String} (v : Verified impl spec binding proof) :
+    Ground.Supported (v.contract.theory.meaning fun c =>
+      Holds v.source v.body v.parameter v.contract.limit c /\ recovered c) v.contract.theory.claims :=
+  v.certificate.paired v.registry
 
 theorem Verified.program {impl spec binding proof : String} (v : Verified impl spec binding proof) :
     ML.parseProgram impl = .ok v.source /\ checkProgram v.source = .ok () /\
@@ -136,9 +148,9 @@ def verify (impl spec binding proof : String) (c : Contract) (h : parseSpec spec
           if named : key = fn.name then
             if eq : name = qualify p.moduleName fn.name then
               if pos : c.theory.positiveClaim then
-                let cert <- Ground.check c.theory (checkCase p body x c.limit) o
+                let .mk cert registry <- Ground.checkPair c.theory (checkCase p body x c.limit) o
                 return .mk p fn.name x body c o parsed typed (by rw [named] at found; exact found)
-                  h (by rw [eq] at link; exact link) sub pos cert
+                  h (by rw [eq] at link; exact link) sub pos cert registry
               throw "expected a positive memory claim"
           throw "wrong implementation entry"
         | _ => throw "expected a bound function of type i64 -> i64"

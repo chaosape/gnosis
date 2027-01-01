@@ -513,6 +513,9 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Prover.Reasoning.interpretation
 #print axioms Gnosis.Prover.Reasoning.Ground.discharge
 #print axioms Gnosis.Prover.Reasoning.Ground.Certified.sound
+#print axioms Gnosis.Prover.Reasoning.Ground.projectAtoms
+#print axioms Gnosis.Prover.Reasoning.Ground.checkPair
+#print axioms Gnosis.Prover.Reasoning.Ground.Certified.paired
 #print axioms Gnosis.Prover.Reasoning.Ground.positive_witness
 #print axioms Gnosis.Prover.Reasoning.Ground.Certified.witness
 #print axioms Gnosis.Verifier.Stream.EntryCase.Realized.prefixes
@@ -1126,6 +1129,12 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Verifier.ApiTheory.loopFile
 #print axioms Gnosis.Verifier.ApiTheory.certifyLoops
 #print axioms Gnosis.Verifier.ApiTheory.checkProgramLink
+#print axioms Gnosis.Verifier.Stream.Schedule.restored
+#print axioms Gnosis.Verifier.Stream.Schedule.checkRestored
+#print axioms Gnosis.Verifier.MemoryWorkflow.Mixed.Verified.resources
+#print axioms Gnosis.Verifier.Stream.File.Transfers.withRegistry
+#print axioms Gnosis.Verifier.Release.Evidence.lifetime
+#print axioms Gnosis.Verifier.Release.Receipt.lifetime
 #print axioms Gnosis.Verifier.Stream.Schedule.checkedLifetime
 #print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.Owned.start
 #print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.Owned.vacant
@@ -1959,6 +1968,9 @@ open Lean in
       ``Gnosis.Prover.Reasoning.interpretation,
       ``Gnosis.Prover.Reasoning.Ground.discharge,
       ``Gnosis.Prover.Reasoning.Ground.Certified.sound,
+      ``Gnosis.Prover.Reasoning.Ground.projectAtoms,
+      ``Gnosis.Prover.Reasoning.Ground.checkPair,
+      ``Gnosis.Prover.Reasoning.Ground.Certified.paired,
       ``Gnosis.Prover.Reasoning.Ground.positive_witness,
       ``Gnosis.Prover.Reasoning.Ground.Certified.witness,
       ``Gnosis.Verifier.Stream.EntryCase.Realized.prefixes,
@@ -2572,6 +2584,12 @@ open Lean in
       ``Gnosis.Verifier.ApiTheory.loopFile,
       ``Gnosis.Verifier.ApiTheory.certifyLoops,
       ``Gnosis.Verifier.ApiTheory.checkProgramLink,
+      ``Gnosis.Verifier.Stream.Schedule.restored,
+      ``Gnosis.Verifier.Stream.Schedule.checkRestored,
+      ``Gnosis.Verifier.MemoryWorkflow.Mixed.Verified.resources,
+      ``Gnosis.Verifier.Stream.File.Transfers.withRegistry,
+      ``Gnosis.Verifier.Release.Evidence.lifetime,
+      ``Gnosis.Verifier.Release.Receipt.lifetime,
       ``Gnosis.Verifier.Stream.Schedule.checkedLifetime,
       ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.Owned.start,
       ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.Owned.vacant,

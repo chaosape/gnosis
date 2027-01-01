@@ -304,3 +304,24 @@ sed 's/= countdown :/= send :/' "$p.bind" >"$work/helper.bind"
 expect 1 "$wf" --memory "$work/frames.impl" "$p.spec" "$work/helper.bind" "$p.proof"
 grep -q 'type i64' "$work/log"
 echo 'PASS binding selection across nested ML helpers, call frames, shared heap and stream replies'
+
+# Two different allocation spaces can be live at once. Restoring only
+# one does not establish the scheduled clean postcondition.
+sed '/val p = malloc 8/a\    val other = bufferNew 8
+     /val _ = free p/a\      val _ = bufferFree other' "$p.impl" >"$work/shared.impl"
+sed 's/runs 0 \[\]/runs 0 [bufferNew 8 = 1, bufferFree 1]/
+     s/runs 2 \[/runs 2 [bufferNew 8 = 1, /
+     /runs 2 /s/\] returns/, bufferFree 1] returns/
+     /^end/i\  ensures conditional : sent -> (empty or refused)' "$p.spec" >"$work/shared.spec"
+sed '/^end/i\  show conditional by intro h left empty' "$p.proof" >"$work/shared.proof"
+shared() { "$wf" --memory "$1" "$2" "$p.bind" "$work/shared.proof"; }
+shared "$work/shared.impl" "$work/shared.spec" >"$work/log"
+grep -q 'memory claim conditional' "$work/log"
+sed '/val _ = bufferFree other/d' "$work/shared.impl" >"$work/buffer-leak.impl"
+sed 's/, bufferFree 1//g' "$work/shared.spec" >"$work/buffer-leak.spec"
+expect 1 shared "$work/buffer-leak.impl" "$work/buffer-leak.spec"
+grep -q 'live buffer' "$work/log"
+sed '/val _ = free p/d' "$work/shared.impl" >"$work/heap-leak.impl"
+expect 1 shared "$work/heap-leak.impl" "$work/shared.spec"
+grep -q 'live allocation' "$work/log"
+echo 'PASS concurrent lifetimes of heap cells and stream buffers, R implication and separate cleanup'

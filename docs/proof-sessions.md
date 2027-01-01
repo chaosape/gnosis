@@ -124,7 +124,13 @@ Here the snapshot is generated for demonstration. For a release use
 an independently reviewed snapshot. Review imported dependencies too.
 [Both utilities](../tests/integration/utility-replay.sh) supply their
 CLI implementation and evidence plus the Flow lemmas. This is source
-replay with the existing verifier libraries. [Protocol induction](protocol-loops.md#two-programs-under-one-contract)
+replay with the existing verifier libraries. For execution sections,
+[the receipt theorem](reasoning-programs.md#what-release-replay-proves-about-cleanup)
+preserves the R claims with and without the modeled registry cleanup
+condition. A release that supplies no execution claims gets no
+additional coverage from this result.
+
+[Protocol induction](protocol-loops.md#two-programs-under-one-contract)
 also exports the R composition with `--loop-claim` and `--loop-proof`.
 The application premises still need the program verifier. Exporting
 a complete application as a single logic-check tree remains open.

@@ -98,6 +98,29 @@ that some real fact must hold. An implication with an impossible
 antecedent cannot satisfy this requirement. A disjunction only promises
 one alternative. Write a conjunction to require every behavior.
 
+## What release replay proves about cleanup
+
+For a release with execution claims, [Receipt.lifetime](../verifier/Verifier/Release.lean)
+preserves each R conclusion about the source and emitted file under
+two interpretations of `runs`. The first is the ordinary execution
+guarantee. The second adds [registry restoration](../verifier/Verifier/RegistryLifetime.lean)
+to each execution atom. The same service calls have a quoted SL buffer
+path and a byte model run with the same device history. At return all
+buffer lookups are empty and the entire registry header image is back
+in its initial state.
+
+Why retain both interpretations? In a claim `a -> b`, adding a new
+condition to `a` could rule out a case where `b` fails.
+The [ground checker](../prover/Prover/GroundPair.lean) projects only
+the selected atomic facts. The same R proof then discharges the
+conclusion under both interpretations. Neither interpretation turns
+a disjunction into separate proofs of its two sides.
+
+This result covers the declared finite schedules. The buffer-only
+workflow has a separate return theorem. Path and loop guarantees keep
+their own assumptions. Actual C execution, the allocator and the host
+environment are outside the model.
+
 ## Define and reuse lemmas
 
 [Flow.spec](../libraries/reasoning/Flow.spec) declares a library of R

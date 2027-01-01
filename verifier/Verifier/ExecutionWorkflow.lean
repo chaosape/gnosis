@@ -78,6 +78,8 @@ structure Verified (impl spec mapping proof : String) where
     some (.mk source.entry [(name,.i32)] .i32 body)
   required : contract.theory.positiveClaim = true
   evidence : Ground.Certified contract.theory (EntryCase.Family.Holds source) outline
+  registry : Ground.Supported (contract.theory.meaning fun f =>
+    EntryCase.Family.Holds source f /\ EntryCase.recovered f) evidence.ctx
 
 def verify (impl spec mapping proof : String) (lib : Library := [])
     (depth : Nat := Limits.depth) :
@@ -91,12 +93,12 @@ def verify (impl spec mapping proof : String) (lib : Library := [])
     if pos : c.theory.positiveClaim then
       let helpers <- Ground.check (Helpers.theory c.helpers) (Helpers.verify p bs) ho lib
       let loops <- ProtocolLoop.certify typed lib (Helpers.rules helpers) c.loops inductionProof
-      let checked <- Ground.check c.theory (EntryCase.validate typed depth) o lib
+      let .mk checked registry <- Ground.checkPair c.theory (EntryCase.validate typed depth) o lib
       match found : lookupFunction p p.entry with
       | some (.mk fn [(arg,.i32)] .i32 body) =>
         if same : fn = p.entry then
           return .mk p c bs o ho helpers inductionProof loops source audit bound submitted named typed
-            (.intro arg (.intro body (by rw [same] at found; exact found))) pos checked
+            (.intro arg (.intro body (by rw [same] at found; exact found))) pos checked registry
         throw "entry name differs from selected function"
       | _ => throw "expected gnosis_main : i32 -> i32"
   throw "expected the bound entry and a positive execution claim"

@@ -305,6 +305,14 @@ a header, and a granted address has no old header. This holds under
 the placement conditions even when an allocator reuses a retired base.
 The schedule proof supplies one such execution from an empty image.
 
+[Receipt.lifetime](../verifier/Verifier/Release.lean) carries restoration
+into execution claims for reviewed releases, including the utility
+workflows. [The paired R proof](reasoning-programs.md#what-release-replay-proves-about-cleanup)
+retains the ordinary conclusions as well. The quoted SL path and modeled
+registry have the same calls and final device history. This guarantee
+is scoped to the finite execution section. It leaves the coverage of
+the separate path, loop and exit claims unchanged.
+
 There are two different placement results.
 
 - `Legal.physical` works for any layout satisfying the allocation grants
