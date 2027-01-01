@@ -1,7 +1,7 @@
 /* Generated from Runtime.Registry for the Linux buffer service. */
 _Static_assert(CHAR_BIT == 8 && sizeof(void *) == 8, "expected 64-bit Linux ABI");
 _Static_assert(SIZE_MAX == UINT64_MAX && SSIZE_MAX == INT64_MAX, "wrong transfer widths");
-_Static_assert(sizeof(struct buffer) == 32 && offsetof(struct buffer, data) == 32,
+_Static_assert(sizeof(struct buffer) == 56 && offsetof(struct buffer, data) == 56,
                "wrong buffer header layout");
 
 static int can_allocate_buffer(uint64_t next, int64_t capacity) {

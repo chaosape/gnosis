@@ -16,10 +16,6 @@ structure Signature where
 def services : List Signature :=
   StreamOp.all.map fun op => .mk op.signature.symbol op.signature.result op.signature.args
 
-def reserved := ["llvm.trap","gnosis_alloc","gnosis_release","gnosis_rng_open",
-  "gnosis_rng_draw","gnosis_rng_close","gnosis_stdout_write","gnosis_format_decimal"] ++
-  services.map Signature.name
-
 namespace Reader
 
 def tokens (s : String) : List String :=
@@ -179,7 +175,7 @@ def procedure (s : String) : Option Proc := do
   let hdr :: "entry:" :: rows := s.splitOn "\n" | none
   let "define" :: t :: raw :: "(" :: xs := tokens hdr | none
   let name <- global raw
-  guard (!reserved.contains name && !name.startsWith "llvm.")
+  guard (!nativeReserved name)
   return .mk name (<- result t) (<- formals 0 xs) (<- layout (rows.map tokens))
 
 def strip (s hdr : String) : Option String := do

@@ -127,11 +127,11 @@ theorem sound {s : Stmt} {name : String} (typed : checkProgram p = .ok ())
     (covered : Statement.covers p)
     (entry : lookupFunction p p.entry = some (.mk p.entry [(name,.i32)] .i32 s))
     (ready : Live d) (resources : Lifetime d) (pool : PoolSafety d)
-    (equations : Balanced d) (bytes : Conserves d)
+    (equations : Balanced d) (bytes : CompleteCopy d) (progress : Progress d)
     (all : Every d.edges (Checked p d inv body))
     (stop : Guard inv d.stop false)
     (outer : WordReturns p [(name,argc)] (summary d inv body) s (script d) d.status.expected) : Holds p d := by
-  refine .mk ready resources pool equations bytes ?_
+  refine .mk ready resources pool equations bytes progress ?_
   intro argv cs size path
   let env := EvalEnv.mk [(name, .i32 (Int32.ofNat argv.words.length))]
   let w : World := {
@@ -183,9 +183,10 @@ def check (typed : checkProgram p = .ok ()) (covered : Statement.covers p)
     let .up pool <- poolSafety d inv rules
     let .up equations <- balance d inv
     let .up bytes <- flow d inv
+    let .up progress <- checkProgress d inv
     let .up all <- checkAll (checkEdge p rules d inv b) d.edges
     let .up outer <- checkWord p [(name,argc)] (summary d inv b) s (script d) d.status (rules.map Helpers.Rule.call)
-    return .up (sound typed covered entry ready resources pool equations bytes all stop outer)
+    return .up (sound typed covered entry ready resources pool equations bytes progress all stop outer)
   throw "guard must be false at the final state"
 
 end Gnosis.Verifier.Stream.ProtocolLoop

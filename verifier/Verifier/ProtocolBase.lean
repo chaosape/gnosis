@@ -72,6 +72,7 @@ structure Spec where
   windows : Option Nat := none
   observations : List Observation := []
   link : Option ByteFlow.Link := none
+  progress : Option Result := none
 
 def Spec.storage (d : Spec) := d.pool.or d.windows
 
@@ -196,16 +197,75 @@ def Conserves (d : Spec) :=
         (d.status.code cs = 0 /\ Statement.IO.received t.device.history = t.sent) \/
         (d.status.code cs = 1 /\ List.IsPrefix t.sent (Statement.IO.received t.device.history))
 
+/-- A copy may report success only after the final loop operation
+observes EOF on its declared input. External cleanup follows. -/
+def ended (link : ByteFlow.Link) (cs : Calls) : Bool :=
+  match cs.reverse.head? with
+  | some (.mk .read [.i32 fd,.i64 _,.i64 _] (.i64 r)) => fd == link.source && r == 0
+  | _ => false
+
+def CompleteCopy (d : Spec) :=
+  forall link, d.link = some link -> forall cs, Path d d.start cs d.stop ->
+    let script := d.before ++ cs ++ d.after
+    script.all link.allows /\
+      forall limit t, Gnosis.Libraries.Api.Path (ByteFlow.Record limit) {} script t ->
+        (d.status.code cs = 0 /\ ended link cs /\ Statement.IO.received t.device.history = t.sent) \/
+        (d.status.code cs = 1 /\ List.IsPrefix t.sent (Statement.IO.received t.device.history))
+
+/-- A transition can spend part of the stated event budget. Any other
+edge has to decrease a natural rank. Credits count mathematical events,
+independently of the finite width of registers. -/
+def Earlier (d : Spec) (metric : Result) (next current : Prod Nat String) :=
+  exists cs, Step d current.2 cs next.2 /\ current.1 = next.1 + metric.measure cs
+
+def Progress (d : Spec) :=
+  forall m, d.progress = some m -> WellFounded (Earlier d m)
+
+theorem progressOfRank {d : Spec} {m : Result} (r : String -> Nat)
+    (dec : Every d.edges fun e => m.measure e.calls = 0 -> r e.dst < r e.src) :
+    WellFounded (Earlier d m) := by
+  apply WellFounded.intro
+  intro start
+  cases start
+  rename_i budget state
+  induction budget using Nat.strongRecOn generalizing state with
+  | ind n outer =>
+    generalize h : r state = k
+    induction k using Nat.strongRecOn generalizing state with
+    | ind k inner =>
+      constructor
+      intro smaller step
+      cases smaller
+      rename_i left next
+      let .intro cs (.intro edge cost) := step
+      change n = left + m.measure cs at cost
+      by_cases used : m.measure cs = 0
+      . have lt : r next < r state := dec _ edge used
+        have same : left = n := by omega
+        rw [same]
+        exact inner (r next) (by omega) next rfl
+      . exact outer left (by omega) next
+
 structure Holds (p : Program) (d : Spec) : Prop where
   live : Live d
   lifetime : Lifetime d
   poolSafety : PoolSafety d
   balanced : Balanced d
-  conserves : Conserves d
+  completeCopy : CompleteCopy d
+  terminates : Progress d
   run : forall (argv : View) cs, argv.words.length + 1 < 2^31 ->
     Path d d.start cs d.stop ->
       let script := d.before ++ cs ++ d.after
       EntryCase.Exact p (.mk argv script (d.status.code cs)) script
+
+theorem Holds.conserves {p : Program} {d : Spec} (h : Holds p d) : Conserves d := by
+  intro link declared cs path
+  let .intro allowed flow := h.completeCopy link declared cs path
+  refine .intro allowed ?_
+  intro limit t run
+  rcases flow limit t run with good | bad
+  . exact .inl (.intro good.1 good.2.2)
+  . exact .inr bad
 
 private theorem joinPath {d : Spec} {x y z : String} {cs tail : Calls}
     (first : Path d x cs y) (second : Path d y tail z) : Path d x (cs ++ tail) z := by
@@ -221,6 +281,40 @@ theorem Live.suffix {d : Spec} (live : Live d) {src dst : String} {cs : Calls}
   induction path with
   | done => exact exit
   | more step _ ih => exact ih (live.2.1 _ step).2
+
+/-- No responsive infinite execution can stay within a finite bound
+on the specified environment events. The bound need not be known when
+checking the program. -/
+theorem Holds.noInfinite {p : Program} {d : Spec} {m : Result} (ok : Holds p d)
+    (declared : d.progress = some m) (state : Nat -> String) (chunk : Nat -> Calls)
+    (steps : forall i, Step d (state i) (chunk i) (state (i+1)))
+    (spent : Nat -> Nat) (add : forall i, spent (i+1) = spent i + m.measure (chunk i))
+    (limit : Nat) (bounded : forall i, spent i <= limit) : False := by
+  let points := fun i => (limit - spent i,state i)
+  have desc (i : Nat) : Earlier d m (points (i+1)) (points i) := by
+    refine .intro (chunk i) (.intro (steps i) ?_)
+    dsimp [points]
+    have := bounded (i+1)
+    have := add i
+    omega
+  have endChain (x : Prod Nat String) : (exists i, points i = x) -> False := by
+    induction x using (ok.terminates m declared).induction with
+    | h x ih =>
+      rintro h
+      let .intro i eq := h
+      exact ih (points (i+1)) (by rw [<- eq]; exact desc i) (.intro _ rfl)
+  exact endChain _ (.intro 0 rfl)
+
+/-- At the protocol level a finite run which cannot take another
+declared edge has reached its exit. A blocked system call is outside
+this statement. -/
+theorem Holds.maximal {p : Program} {d : Spec} {x : String} {cs : Calls} (ok : Holds p d)
+    (path : Path d d.start cs x) (stop : forall calls y, Step d x calls y -> False) :
+    x = d.stop := by
+  let .intro _ walk := ok.live.suffix path ok.live.1
+  cases walk with
+  | done => rfl
+  | more step _ => exact False.elim (stop _ _ step)
 
 /-- A client can compare different histories at any common state.
 No local variables, supplied offsets or choice of witness survive. -/
@@ -334,6 +428,25 @@ structure Invariant where
   shapes : List (Prod String Pool.Shape) := []
   views : List (Prod String Pool.Windows) := []
   pending : List (Prod String ByteFlow.Debt) := []
+  ranking : List String := []
+
+def checkProgress (d : Spec) (inv : Invariant) : Except String (PLift (Progress d)) := do
+  match hm : d.progress with
+  | none => return .up (by intro m h; rw [hm] at h; contradiction)
+  | some m =>
+    let order := inv.ranking
+    if order.isEmpty then throw "progress requires a rank"
+    let rank := fun x => order.idxOf x
+    let .up dec <- checkAll (q := fun e : Edge =>
+        m.measure e.calls = 0 -> rank e.dst < rank e.src) (fun e => do
+      if !order.contains e.src || !order.contains e.dst then throw "missing state in rank"
+      if h : m.measure e.calls = 0 -> rank e.dst < rank e.src then return .up h
+      throw s!"rank does not decrease at {e.src} to {e.dst}") d.edges
+    return .up (by
+      intro metric eq
+      rw [hm] at eq
+      cases eq
+      exact progressOfRank rank dec)
 
 def Invariant.visible (inv : Invariant) (x : String) := (inv.views.lookup x).getD []
 

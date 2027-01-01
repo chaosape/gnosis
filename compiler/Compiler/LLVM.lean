@@ -1,4 +1,5 @@
 import Compiler.Words
+import Language.NativeNames
 
 /-! Lowering from the typed first fragment to a textual LLVM IR subset.
 
@@ -343,6 +344,7 @@ structure FunctionOutput where
 
 def emitFunction (name : String) (params : List (Prod String Ty)) (result : Ty)
     (code : List (Prod String Local) -> Gen Bool) : Except String FunctionOutput := do
+  checkNativeName name
   if name.isEmpty || !name.toList.all (fun c => c.isAlphanum || "_.$-'".toList.contains c) then
     throw "invalid LLVM function name"
   if params.any (fun entry => entry.2 == .unit) then

@@ -17,6 +17,9 @@ def main (args : List String) : IO UInt32 := do
     | _ =>
       IO.eprintln "usage: gnosis-compile IMPLEMENTATION OUTPUT [--cli Cli.impl]"
       IO.Process.exit 2
+  if !(<- separateOutput output (implementation :: args.drop 3)) then
+    IO.eprintln "gnosis-compile: expected a separate output file"
+    return 2
   let program <- match Cli.application provider (<- IO.FS.readFile implementation) with
     | .error message =>
       IO.eprintln s!"gnosis-compile: {message}"

@@ -23,7 +23,7 @@ def edit (i : Nat) (value : Option Block) : Chain -> Chain
       | none => xs
     else (j,b) :: edit i value xs
 
-def headerSize : Nat := 32
+def headerSize : Nat := 56
 def sizeMax : Nat := 2^64-1
 def intMax : Nat := 2^63-1
 

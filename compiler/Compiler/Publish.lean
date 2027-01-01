@@ -2,6 +2,15 @@ import Lean.Util.Path
 
 namespace Gnosis.Compiler
 
+def separateOutput (output : String) (inputs : List String) : IO Bool := do
+  if output.startsWith "--" || inputs.contains output then return false
+  if <- (System.FilePath.mk output).pathExists then
+    let actual <- IO.FS.realPath output
+    for path in inputs do
+      if <- (System.FilePath.mk path).pathExists then
+        if actual == (<- IO.FS.realPath path) then return false
+  return true
+
 /-- Check the exact temporary module before replacing the destination.
 This is a native build check. It provides no semantic refinement proof. -/
 def publish (file text : String) : IO Unit := do

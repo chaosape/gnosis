@@ -1,4 +1,5 @@
 import Language.Tokens
+import Language.NativeNames
 
 /-! An ML surface for the typed imperative core. References in this
 fragment are local slots. Passing a reference itself is unsupported. -/
@@ -240,6 +241,7 @@ private def tailResult : Stmt -> Stmt
 
 def function (targets : List Target) (previous : List Function := []) : Parser Function := do
   let name <- identifier
+  if nativeReserved name then throw s!"reserved native symbol '{name}'"
   let mut params := []
   let mut env : Locals := []
   while <- accept "(" do

@@ -77,3 +77,12 @@ expect_status 1 --reasoning "$reasoning/generic-claim.txt" "$reasoning/unit.txt"
 expect_status 2 --quantified "$reasoning/generic-claim.txt" "$reasoning/unit.txt"
 expect_status 2 --quantified "$reasoning/invalid.txt" "$reasoning/unit.txt"
 echo "Certificate CLI regressions passed."
+
+# Ignore whitespace and key order, never silently drop human-readable fields.
+sed 's/"index": *0/"index":0,"name":"other"/g' "$examples/identity-claim.json" > "$reasoning/extra.txt"
+expect_status 2 "$reasoning/extra.txt" "$examples/identity.json"
+sed '1s/{/{"ignored":true,/' "$examples/identity.json" > "$reasoning/extra.txt"
+expect_status 1 "$examples/identity-claim.json" "$reasoning/extra.txt"
+sed '1s/{/{"ignored":true,/' "$examples/first-order-claim.json" > "$reasoning/extra.txt"
+expect_status 2 --first-order "$reasoning/extra.txt" "$examples/first-order.json"
+echo 'PASS unexpected JSON fields rejected in claims and evidence'

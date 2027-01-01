@@ -18,6 +18,7 @@ loops
   invariant both [running = true, failed = count, phase = i32 2, data = i64 1] owns [2] readable [1 = 2] pending 1 0 2
   invariant tail [running = true, failed = count, phase = i32 3, data = i64 1] owns [2] readable [1 = 2] pending 1 1 1
   invariant done [running = false, failed = count, phase = i32 0, data = i64 1] owns [2]
+  rank [done, read, single, tail, both, reserve]
   cases
     establish [copy]
     show safeCopy by copy

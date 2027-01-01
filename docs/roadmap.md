@@ -1,5 +1,14 @@
 # Gnosis roadmap
 
+**Review milestones A and B.** [Build, review and execution
+guarantees](review-milestones.md) describes the checked scope and
+remaining assumptions. Run `make check-all` with the matching utilities.
+A covers entry ownership, publication, exact claim reporting, checked
+inputs and reproducible review. B covers legal finite schedules, joint
+resource paths and frames, EOF on successful copy, conditional progress,
+file interpretation and runtime regressions. Runtime checks supply test
+evidence. Human approval and native refinement are separate obligations.
+
 **Active task.** Close the native execution gap. [C02](#9-connect-compiler-and-runtime)
 now reaches an independent interpreter of the emitted LLVM subset.
 [Readable windows and byte conservation](byte-windows.md) reach the
@@ -24,7 +33,8 @@ entry using the same reasoning layer with no application rules in Lean.
 
 **Boundary.** `runs` quantifies over every argument vector matching its
 patterns. The checker proves that initial reads are independent of
-unspecified suffix bytes. It assumes the listed service replies.
+unspecified suffix bytes. It checks that the stated replies admit a
+modeled resource path. Actual service choices remain external.
 The execution proof must establish a positive claim. This excludes
 vacuous implication-only evidence. Any protocol can still omit behaviors.
 The general checker cannot infer a missing requirement.

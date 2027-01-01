@@ -20,6 +20,18 @@ int main(int argc, char **argv) {
     return gnosis_main(argc - 1);
 }
 
+/* The launch arguments are immutable for this single-threaded entry.
+   A suffix selection moves the view, not the strings themselves. */
+static size_t argument_length(const char *word) {
+    static const char *last;
+    static size_t length;
+    if (word != last) {
+        length = strlen(word);
+        last = word;
+    }
+    return length;
+}
+
 #include "argument_view.h"
 
 int32_t gnosis_open_input_arg(int32_t index) {

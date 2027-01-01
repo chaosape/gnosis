@@ -20,7 +20,8 @@ compatible execution.
 - A byte load returns the actual byte at that offset in the latest input.
   The same value is used by the linked output request.
 - Every compatible SL heap is empty of live buffers at return.
-- Status 0 implies that all bytes received on descriptor 0 were accepted
+- Status 0 requires a final read of zero bytes (EOF) on descriptor 0
+  before cleanup. All bytes received on descriptor 0 were accepted
   on descriptor 1, in order, with exactly the same multiplicity.
 - Status 1 implies that the accepted bytes form a prefix of the received
   bytes. The prefix may be empty or the entire input. The status is the
@@ -138,7 +139,8 @@ it ultimately fails. It records only the accepted part.
 
 ## Compare sequences
 
-In the specification `conserves 0 to 1` requests a sequence comparison.
+In the specification `conserves 0 to 1` requires
+an EOF observation on success as well as a sequence comparison.
 It restricts the services and descriptors of the whole path. A counted
 return identifies failures. A list of counted events counts a matching
 call once. The checker proves the result before word conversion.

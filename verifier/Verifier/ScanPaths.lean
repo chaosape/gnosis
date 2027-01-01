@@ -60,7 +60,7 @@ private theorem queries {cs : Calls} {xs : List UInt8} {err : Bool} {i : Input}
   have hit := (List.mem_filter.mp mem).2
   simp [Symbolic.Resource.memory, kind] at hit
 
-def Holds (p : Program) (s : Spec) (plan : Plan) (spec : String) (provider : Cli.Library)
+def HoldsUsing (run : EntryCase -> Prop) (s : Spec) (plan : Plan) (spec : String) (provider : Cli.Library)
     (cmd : Cli.Command) (f : Family) :=
   Reachable spec cmd f /\
   forall i j k l (lib : Gnosis.Verifier.Cli.Verified i j k l), provider = lib.lib ->
@@ -72,11 +72,13 @@ def Holds (p : Program) (s : Spec) (plan : Plan) (spec : String) (provider : Cli
       let active := flags (options cmd) r
       let extra := domain.tags ++ f.choices.filter choose
       let actual := row plan s f argv r active extra err xs cs
-      EntryCase.Realized p actual /\ Valid argv actual.calls /\ OutputTrace.Guarantee actual.calls /\
+      run actual /\ Valid argv actual.calls /\ OutputTrace.Guarantee actual.calls /\
       forall limit, plan.channel.capacity <= limit -> (err = true -> Canonical plan.channel.input cs) ->
         let input := Symbolic.Resource.data xs (f.trace (conditions plan active extra err))
         Symbolic.Resource.Accounted limit actual.calls input /\
         ServiceTrace.Complete argv limit actual.calls input
+
+def Holds (p : Program) := HoldsUsing (EntryCase.Realized p)
 
 def Obligation (p : Program) (s : Spec) (a : Action) (plan : Plan) (cmd : Cli.Command)
     (tail : Stmt) (f : Family) (domain : Domain) (length : Symbolic.Term) (active extra : List String) (err : Bool) :=

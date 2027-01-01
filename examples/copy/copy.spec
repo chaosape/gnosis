@@ -45,6 +45,7 @@ loops
     finish done after [bufferFree 1]
       returns count [streamRead = ~1, streamWrite = ~1, streamWrite = 0, streamPutByte = ~1] mod i32
       conserves 0 to 1
+      progress [bufferNew = ~1, streamRead = 1, streamRead = 2]
   end
   ensures safeCopy : copy
 end

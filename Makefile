@@ -24,7 +24,7 @@ BUFFER_CLIENT := examples/buffers/buffers
 .PHONY: buffers
 buffers: linux-tools $(addprefix $(BUFFER_CLIENT).,impl spec bind proof)
 	.lake/build/bin/gnosis-workflow --build $(filter $(BUFFER_CLIENT).%,$^) build/buffers.ll
-	$(CLANG) -Wno-override-module -c build/buffers.ll -o build/buffers.o
+	CLANG="$(CLANG)" sh compiler/linux-entry.sh build/buffers.ll build/buffers.o
 	$(CC) $(LDFLAGS) build/buffers.o build/libgnosis-linux.a $(LDLIBS) -o build/buffers
 
 # Small independent clients share the same four-role proof workflow.
@@ -33,7 +33,7 @@ PROTOCOL_CLIENTS := retry refusals tallies frames relay drain copy
 $(foreach client,$(PROTOCOL_CLIENTS),$(eval $(client): $(addprefix examples/$(client)/$(client).,impl spec bind proof)))
 $(PROTOCOL_CLIENTS): linux-tools
 	.lake/build/bin/gnosis-workflow --build $(filter examples/%,$^) build/$@.ll
-	$(CLANG) -Wno-override-module -c build/$@.ll -o build/$@.o
+	CLANG="$(CLANG)" sh compiler/linux-entry.sh build/$@.ll build/$@.o
 	$(CC) $(LDFLAGS) build/$@.o build/libgnosis-linux.a $(LDLIBS) -o build/$@
 
 PAIR_CLIENT := examples/pairs/pairs
@@ -42,7 +42,7 @@ PAIR_CLI := $(addprefix libraries/cli/Cli.,impl spec bind proof)
 .PHONY: pairs
 pairs: linux-tools $(PAIR_FILES) $(PAIR_CLI)
 	.lake/build/bin/gnosis-workflow --build $(PAIR_FILES) build/pairs.ll --cli $(PAIR_CLI)
-	$(CLANG) -Wno-override-module -c build/pairs.ll -o build/pairs.o
+	CLANG="$(CLANG)" sh compiler/linux-entry.sh build/pairs.ll build/pairs.o
 	$(CC) $(LDFLAGS) build/pairs.o build/libgnosis-linux.a $(LDLIBS) -o build/pairs
 
 build/stream-faults.o: runtime/testing/stream_faults.c
@@ -87,9 +87,14 @@ logic:
 
 check: ascii all test audit
 
+.PHONY: check-all
+check-all: check
+	$(MAKE) test-utility-blocks
+	$(MAKE) -C "$(UTILITIES)" GNOSIS="$(CURDIR)" check
+
 ascii:
 	@LC_ALL=C find . \( -name .lake -o -name .git \) -prune -o \
-		-type f \( -name '*.lean' -o -name '*.sh' -o -name '*.md' -o -name '*.toml' -o -name '*.json' -o \
+		-type f \( -name '*.lean' -o -name '*.sh' -o -name '*.md' -o -name '*.yml' -o -name '*.toml' -o -name '*.json' -o \
 		-name '*.ll' -o -name '*.c' -o -name '*.h' -o \
 		-name '*.impl' -o -name '*.spec' -o -name '*.bind' -o -name '*.proof' -o \
 		-name Makefile -o -name lean-toolchain -o -name lake-manifest.json \) \
@@ -118,6 +123,7 @@ test: all test-streams pairs $(PROTOCOL_CLIENTS)
 	$(CHECK_LEAN) verifier/Tests/Statements.lean
 	$(CHECK_LEAN) verifier/Tests/Safety.lean
 	$(CHECK_LEAN) verifier/Tests/Transfers.lean
+	$(CHECK_LEAN) verifier/Tests/Schedules.lean
 	$(CHECK_LEAN) verifier/Tests/Window.lean
 	$(CHECK_LEAN) verifier/Tests/Arguments.lean
 	$(CHECK_LEAN) verifier/Tests/Streams.lean
@@ -126,6 +132,7 @@ test: all test-streams pairs $(PROTOCOL_CLIENTS)
 	$(CHECK_LEAN) logic/Tests/Regression.lean
 	sh logic/Tests/CLI.sh
 	sh tests/integration/explicit-input.sh
+	sh tests/integration/review.sh
 	sh tests/integration/imported-writer.sh
 	sh tests/integration/pairs.sh
 	CC="$(CC)" sh tests/integration/retry.sh

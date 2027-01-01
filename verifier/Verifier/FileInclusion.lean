@@ -325,7 +325,7 @@ def Included (p : Program) (d : Spec) (ir : String) :=
         log.device.history = state.history /\
         (forall i, Memory.lookup log.device.heap i = none) /\
         forall link, d.link = some link -> calls.all link.allows /\
-          ((w = .w32 0 /\ Statement.IO.received state.history = log.sent) \/
+          ((w = .w32 0 /\ ended link body /\ Statement.IO.received state.history = log.sent) \/
            (w = .w32 1 /\ List.IsPrefix log.sent (Statement.IO.received state.history))))
 
 theorem inclusion {ir name : String} {body : Stmt}
@@ -354,7 +354,7 @@ theorem inclusion {ir name : String} {body : Stmt}
     (.intro (ok.run _ _ fits path) (.intro log (.intro record (.intro (by rw [same,hist])
       (.intro (by rw [same]; exact empty) ?_)))))))))
   intro link present
-  let .intro allowed flow := ok.conserves link present _ path
+  let .intro allowed flow := ok.completeCopy link present _ path
   refine .intro allowed ?_
   rw [hist,<- same,status]
   rcases flow limit log record with good | bad

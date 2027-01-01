@@ -108,7 +108,7 @@ def Covered (spec : String) (cmd : Cli.Command) :=
   Every [1,2] fun n => Every (Symbolic.subsets (keys (options cmd))) fun bits =>
     Populated spec cmd (.mk (some n) none []) bits
 
-def Holds (p : Program) (s : Spec) (spec : String) (provider : Cli.Library) (cmd : Cli.Command)
+def HoldsUsing (run : EntryCase -> Prop) (s : Spec) (spec : String) (provider : Cli.Library) (cmd : Cli.Command)
     (k : Policy) :=
   Covered spec cmd /\
   forall i j l m (lib : Gnosis.Verifier.Cli.Verified i j l m), provider = lib.lib ->
@@ -119,9 +119,11 @@ def Holds (p : Program) (s : Spec) (spec : String) (provider : Cli.Library) (cmd
       exists vs : List (Visit k), vs.map response = rs /\ matchesArgs vs r.operands /\ Every vs canonical) /\
     forall fin vs, matchesArgs vs r.operands ->
       let active := Gnosis.Verifier.Cli.OptionCode.Paths.flags (options cmd) r
-      EntryCase.Realized p (expected s k cmd argv r fin vs) /\
+      run (expected s k cmd argv r fin vs) /\
       Services argv k (expected s k cmd argv r fin vs).calls (attempted active vs) /\
       Accounting s active (decide (1 < r.operands.length)) fin vs (schedule s k cmd argv r fin vs).2
+
+def Holds (p : Program) := HoldsUsing (EntryCase.Realized p)
 
 variable {p : Program} {s : Spec} {a : Action} {spec proof : String}
   {provider : Cli.Library} {cmd : Cli.Command} {rows : Table}

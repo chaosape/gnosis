@@ -32,15 +32,17 @@ def ViewStep (row final : EntryCase) :=
       final.calls = row.calls ++ [shift row.status (-1)] /\
       permits (.mk false row.argv fits) row.status (.i32 (-1)) (Gnosis.Libraries.Arguments.code row.argv)
 
-def Outcomes (p parser : Program) (spec : String) (cmd : Cli.Command)
+def OutcomesUsing (run : EntryCase -> Prop) (parser : Program) (spec : String) (cmd : Cli.Command)
     (complete : EntryCase -> EntryCase) (k : Policy) :=
   forall argv, Sized argv ->
     (exists out, Grammar.Admits spec argv.words out /\ EntryAt parser argv cmd out) \/
     exists m i, Early k argv cmd [cmd.name] 0 argv.words m i /\
       forall err q,
         let row := m.expected argv i err q
-        EntryCase.Realized p (complete row) /\ ViewStep row (complete row) /\
+        run (complete row) /\ ViewStep row (complete row) /\
           forall limit, ServiceTrace.Complete argv limit row.calls []
+
+def Outcomes (p : Program) := OutcomesUsing (EntryCase.Realized p)
 
 variable {li ls lb lp : String}
   {p : Program} {spec proof : String} {cmd : Cli.Command}
@@ -113,9 +115,11 @@ theorem resume {row : EntryCase} (route : Linked p) (covered : Statement.covers 
 
 def selectorPolicy (k : Policy) : Policy := .mk k.output (-1) 0 k.diagnostic 0
 
-def ViaSelector (p : Program) (spec : String) (cmd : Cli.Command) (k : Policy) :=
+def ViaSelectorUsing (run : EntryCase -> Prop) (p : Program) (spec : String) (cmd : Cli.Command) (k : Policy) :=
   k.success = 0 /\ k.failure = 1 /\ k.error = 1 /\
-    Outcomes (main p) (selector p) spec cmd complete (selectorPolicy k)
+    OutcomesUsing run (selector p) spec cmd complete (selectorPolicy k)
+
+def ViaSelector (p : Program) := ViaSelectorUsing (EntryCase.Realized (main p)) p
 
 theorem stops {k : Policy} {argv : View} {c : Cli.Command} {path : List String}
     {off : Nat} {args : List Gnosis.Verifier.Cli.Arg} {m i}

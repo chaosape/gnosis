@@ -1,3 +1,4 @@
+import Verifier.ServiceSchedule
 import Compiler.Replay
 import Verifier.CliPolicy
 import Verifier.ArgumentEffects
@@ -143,15 +144,19 @@ def verifyPattern (typed : checkProgram p = .ok ()) (row : EntryCase) (depth : N
     else throw "wrong entry for witness"
   | _ => throw "expected entry i32 -> i32 for witness"
 
+def Scheduled (p : Program) (row : EntryCase) :=
+  Realized p row /\ Schedule.Legal row.argv.words.length row.calls
+
 def verify (typed : checkProgram p = .ok ()) (row : EntryCase) (depth : Nat) :
-    Except String (PLift (Realized p row)) := do
+    Except String (PLift (Scheduled p row)) := do
   let .up all <- verifyPattern typed row depth []
-  return .up (all row.argv (Inputs.matches_sample _))
+  let .up legal <- Schedule.check row.argv.words.length row.calls
+  return .up (.intro (all row.argv (Inputs.matches_sample _)) legal)
 
 open Gnosis.Prover.Reasoning
 
 def Family.Covers (p : Program) (f : Family) (a : Inputs) :=
-  forall v, a.Matches v -> Realized p (f.atInput v)
+  forall v, a.Matches v -> Realized p (f.atInput v) /\ Schedule.Legal v.words.length f.calls
 
 def Family.Holds (p : Program) (f : Family) :=
   forall v, List.Mem v f.inputs -> f.Covers p v
@@ -161,11 +166,16 @@ private def verifyInputs (typed : checkProgram p = .ok ()) (depth : Nat) (f : Fa
   | [] => .ok (.up (fun _ h => nomatch h))
   | v :: vs => do
     let .up valid <- verifyPattern typed (f.atInput v.sample) depth v.extensible
+    let .up legal <- Schedule.check v.sample.words.length f.calls
     let .up rest <- verifyInputs typed depth f vs
     return .up (by
       intro u member
       cases member with
-      | head => exact valid
+      | head =>
+        intro a matchesInput
+        refine .intro (valid a matchesInput) ?_
+        rw [matchesInput.1]
+        exact legal
       | tail _ h => exact rest _ h)
 
 def validate (typed : checkProgram p = .ok ()) (depth : Nat) : Ground.Oracle (Family.Holds p) :=
@@ -197,7 +207,7 @@ structure Checked (spec : String) (p : Program) (proof : String := "") where
   derivation : Ground.Certified theory (Family.Holds p) outline
   rows : List EntryCase
   parsed : Cli.Grammar.witnesses spec = .ok rows
-  certified : forall r, List.Mem r rows -> Realized p r
+  certified : forall r, List.Mem r rows -> Scheduled p r
 
 theorem Checked.conclusions {spec proof : String} (c : Checked spec p proof) :
     Ground.Supported (c.theory.meaning (Family.Holds p)) c.theory.claims :=
@@ -205,13 +215,13 @@ theorem Checked.conclusions {spec proof : String} (c : Checked spec p proof) :
 
 theorem Checked.required {spec proof : String} {rows : List EntryCase} (c : Checked spec p proof)
     (claims : Cli.Grammar.witnesses spec = .ok rows) (listed : List.Mem row rows) :
-    Realized p row := by
+    Scheduled p row := by
   rw [c.parsed] at claims
   cases claims
   exact c.certified row listed
 
 private def verifyAll (typed : checkProgram p = .ok ()) (depth : Nat) :
-    (rows : List EntryCase) -> Except String (PLift (forall r, List.Mem r rows -> Realized p r))
+    (rows : List EntryCase) -> Except String (PLift (forall r, List.Mem r rows -> Scheduled p r))
   | [] => .ok (.up (fun _ h => nomatch h))
   | x :: xs => do
     let .up head <- verify typed x depth

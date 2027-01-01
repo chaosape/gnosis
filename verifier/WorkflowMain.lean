@@ -13,20 +13,11 @@ import Compiler.Publish
 
 open Gnosis.Verifier
 
-open Gnosis.Compiler (publish)
+open Gnosis.Compiler (publish separateOutput)
 
 private def failWith (message : String) (code : UInt32 := 1) : IO UInt32 := do
   IO.eprintln s!"gnosis-workflow: {message}"
   return code
-
-private def separateOutput (output : String) (inputs : List String) : IO Bool := do
-  if output.startsWith "--" || inputs.contains output then return false
-  if <- (System.FilePath.mk output).pathExists then
-    let actual <- IO.FS.realPath output
-    for path in inputs do
-      if <- (System.FilePath.mk path).pathExists then
-        if actual == (<- IO.FS.realPath path) then return false
-  return true
 
 private def reportContracts {impl spec mapping proof : String} {deps : List String}
     (result : Stream.Copy.Verified impl spec mapping proof deps) : IO UInt32 := do
@@ -43,11 +34,10 @@ private def scanSnapshot (spec binding : String) (c : Stream.Scan.Contract) : St
   let inputs := Stream.Copy.Interface.Inputs.mk spec binding []
   (Lean.Json.mkObj [("format", Lean.toJson "gnosis-scan-interface-1"),
     ("contract", Lean.toJson (c.ns ++ "." ++ c.key)),
-    ("scope", Lean.toJson (if c.exits.isSome then
-        "reading loop of gnosis_main and declared CLI, exit, execution, path and operand fold claims"
-      else if c.fold.isSome then
-        "reading loop of gnosis_main, CLI, execution, path and operand fold claims"
-      else "reading loop of gnosis_main, CLI, execution and path claims")),
+    ("scope", Lean.toJson (["reading loop of gnosis_main", "declared execution and CLI claims"] ++
+      (if c.paths.isSome then ["declared entry paths"] else []) ++
+      (if c.fold.isSome then ["operand fold claims"] else []) ++
+      (if c.exits.isSome then ["CLI exits"] else []))),
     ("inputs", Lean.toJson inputs)]).pretty ++ "\n"
 
 private def bufferSnapshot (spec binding : String) (c : Stream.BufferSource.Spec) : String :=
@@ -64,9 +54,22 @@ private def commandSnapshot (spec binding : String) (c : Stream.Commands.Contrac
     ("scope", Lean.toJson "CLI tree, terminal requests and declared executions of gnosis_main"),
     ("inputs", Lean.toJson inputs)]).pretty ++ "\n"
 
+open Gnosis.Prover.Reasoning
+
+private def conclusion (names : List String) : Form -> String
+  | .atom n => names[n]?.getD s!"slot{n}"
+  | .bottom => "bottom"
+  | .both a b => "(" ++ conclusion names a ++ " and " ++ conclusion names b ++ ")"
+  | .either a b => "(" ++ conclusion names a ++ " or " ++ conclusion names b ++ ")"
+  | .arrow a b => "(" ++ conclusion names a ++ " -> " ++ conclusion names b ++ ")"
+
+private def reportTheory {A : Type} (kind : String) (t : Ground.Theory A) : IO Unit := do
+  for (name,goal) in t.claims do
+    IO.println s!"  R checked {kind} {name} = {conclusion (t.atoms.map Prod.fst) goal}"
+
 private def reportExits (t : Stream.Exits.Contract) : IO Unit := do
-  for claim in t.claims do IO.println s!"  R checked CLI exit claim {claim.1}"
-  IO.println "  all in-range arguments, generated pages and diagnostics, independent byte replies"
+  reportTheory "CLI exit claim" t
+  IO.println "  exit atoms use in-range arguments and independent byte replies"
   IO.println "  covers requests and status. Excludes delivery and native conformance."
 
 private def executionSnapshot (spec binding : String) (c : Stream.Executions.Contract) : String :=
@@ -75,19 +78,19 @@ private def executionSnapshot (spec binding : String) (c : Stream.Executions.Con
     ("namespace", Lean.toJson c.ns),
     ("scope", Lean.toJson (if c.loops.isSome then
         "gnosis_main, argument patterns and all complete paths of the declared transition systems"
-      else "gnosis_main, argument patterns and schedules with assumed service replies")),
+      else "gnosis_main, argument patterns and schedules with checked modeled resources")),
     ("inputs", Lean.toJson inputs)]).pretty ++ "\n"
 
 private def reportClaims (t : Stream.EntryCase.Theory) : IO Unit := do
   if !t.claims.isEmpty then
-    for (name,_) in t.claims do IO.println s!"  R checked execution claim {name}"
-    IO.println "  covers the specified argument patterns and schedules in SL and both compiler models"
-    IO.println "  assumes the listed non-argument service replies. Excludes native conformance."
+    reportTheory "execution claim" t
+    IO.println "  execution atoms use the stated argument patterns and schedules in SL and both compiler models"
+    IO.println "  schedules require legal modeled resources. Actual service choices and native conformance remain external."
 
 private def reportExamples (rows : List Stream.EntryCase) : IO Unit := do
   if !rows.isEmpty then
     IO.println s!"  checked {rows.length} reviewed entry executions in SL and both compiler models"
-    IO.println "  these executions assume the supplied non-argument service replies"
+    IO.println "  replay uses the supplied replies with checked buffer and descriptor transitions"
 
 private def proveStreams (implementation specification binding proof : String)
     (dependencies : List String := []) (output : Option String := none)
@@ -112,12 +115,25 @@ private def proveStreams (implementation specification binding proof : String)
       for helper in v.contract.helpers do
         IO.println s!"  R checked helper {helper.name} for {helper.branches.length} cases with retained caller resources"
       if let some d := v.contract.loops then
-        for e in d.claims do IO.println s!"  R checked loop induction {e.1}"
-        IO.println "  covers every finite path to the declared exit for all in-range argv"
-        IO.println "  checks all declared replies inside the loop. Excludes termination and native conformance."
+        reportTheory "loop induction" d
+        IO.println "  loop atoms quantify over finite paths to the declared exit for in-range argv"
+        IO.println "  reply coverage is relative to each declared policy. Excludes unconditional termination and native conformance."
+        let selected := v.inductionProof.map (fun o => o.proof.selected) |>.getD []
+        for (name,atom) in d.atoms do
+          unless selected.contains name do continue
+          if let some (.countAny events) := atom.progress then
+            let labels := events.map fun (op,r) =>
+              match r with
+              | none => op.signature.name
+              | some (.i64 v) => s!"{op.signature.name} = {v}"
+              | some (.i32 v) => s!"{op.signature.name} = {v}"
+              | some _ => s!"{op.signature.name} = unit"
+            IO.println s!"  {name} excludes infinite paths with finitely many [{String.intercalate ", " labels}] events"
+
         if output.isSome && d.atoms.all (fun e => Stream.ProtocolLoop.Inclusion.eligible e.2) then
           IO.println "  for in-range argv and sufficient capacity in the file interpreter,"
           IO.println "  every completed file trace with modeled buffer and byte services follows a checked protocol"
+          IO.println "  success requires input EOF and equality of received and accepted bytes"
           IO.println "  every legal prefix between calls admits a completion from the same buffer state"
       return 0
   else if Stream.BufferSource.recognizes specification then
@@ -167,16 +183,15 @@ private def proveStreams (implementation specification binding proof : String)
       IO.println s!"proved {v.contract.ns}.{v.contract.key} for the reading loop of gnosis_main"
       IO.println "  all read partitions below 2^63 bytes, including EOF and read failure"
       if let some plan := v.contract.paths then
-        for claim in plan.theory.claims do IO.println s!"  R checked entry path claim {claim.1}"
-        IO.println "  every admitted argv in each declared domain, every read partition and listed reply choice"
-        IO.println "  checks requests, return status and buffer cleanup for canonical transfers"
+        reportTheory "entry path claim" plan.theory
+        IO.println "  only the formulas above are certified. Each path atom has its own operand and reply domain."
         IO.println "  excludes unlisted service behavior, external delivery and native conformance"
       else
         IO.println "  this loop proof assumes the entry frame and byte service. Excludes driver and native code."
       if let some d := v.contract.exits then reportExits d
       if let some d := v.contract.fold then
-        for claim in d.theory.claims do IO.println s!"  R checked operand induction {claim.1}"
-        IO.println "  nonempty operand lists, open/read/close failures, output errors and modular i64 totals"
+        reportTheory "operand induction" d.theory
+        IO.println "  operand atoms use their declared failures and modular i64 totals"
         IO.println "  assumes allocation success and bounded inputs. Excludes native conformance."
       return 0
   if !lemmas.isEmpty then return <- failWith "this workflow has no R proof section" 2
@@ -398,8 +413,25 @@ private def replayInputs (lib : Gnosis.Language.Cli.Library) (src cases replies 
   let batch <- Stream.Replay.checkBatch (inputs.attach core) cases replies
   return batch.spec.cases.length
 
+/-- Export the generated presentation without executing the user's program. -/
+private def pages (impl provider : String) : Except String String := do
+  let lib <- Gnosis.Language.Cli.parseLibrary provider
+  let command <- match Gnosis.Language.Cli.splitInputs lib impl with
+    | .ok inputs => pure inputs.command
+    | .error _ => pure (<- Gnosis.Language.Cli.detailed (some lib) impl).2
+  presentation command
+where
+  presentation (command : Option Gnosis.Language.Cli.Command) : Except String String := do
+    let some c := command | throw "expected a CLI command"
+    if !c.children.isEmpty then throw "presentation review requires a leaf command"
+    return String.intercalate "\n" (c.help [c.name]) ++ "\n"
+
 def main (args : List String) : IO UInt32 := do
   match args with
+  | ["--pages",impl,"--cli",provider] =>
+    match pages (<- IO.FS.readFile impl) (<- IO.FS.readFile provider) with
+    | .error msg => failWith msg
+    | .ok text => IO.print text; return 0
   | "--reason" :: spec :: proof :: rest => reason spec (some proof) none rest
   | ["--r-claim", spec, name] => reason spec none (some name) []
   | "--r-proof" :: spec :: proof :: name :: rest => reason spec (some proof) (some name) rest
@@ -524,6 +556,7 @@ def main (args : List String) : IO UInt32 := do
   | _ =>
     IO.eprintln "usage: gnosis-workflow --reason SPEC PROOF [--lemmas SPEC PROOF]..."
     IO.eprintln "       gnosis-workflow --r-claim SPEC NAME"
+    IO.eprintln "       gnosis-workflow --pages IMPL --cli CLI.impl"
     IO.eprintln "       gnosis-workflow --r-proof SPEC PROOF NAME [--lemmas SPEC PROOF]..."
     IO.eprintln "       --prove and --build accept --lemmas SPEC PROOF after --cli and before --against"
     IO.eprintln "       gnosis-workflow --interface SPEC BIND [--import FILE]..."

@@ -13,6 +13,6 @@ int64_t gnosis_arg_byte(int32_t index, int64_t offset) {
     if (index < 1) { return -1; }
     if (index >= argument_count) { return -1; }
     if (offset < 0) { return -1; }
-    if ((uint64_t)offset >= strlen(arguments[index])) { return -1; }
+    if ((uint64_t)offset >= argument_length(arguments[index])) { return -1; }
     return (unsigned char)arguments[index][offset];
 }

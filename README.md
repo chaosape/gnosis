@@ -6,6 +6,12 @@ memory management while keeping the programming language independent of the proo
 
 ## Current direction
 
+Run `make check-all` with `../gnosis-linux-utilities` to check both
+repositories. See [the build and execution guarantees](docs/review-milestones.md)
+for the interface review, the scope of the emitted file proofs and the
+assumptions behind native execution. The Linux builds use Clang and
+GNU binutils.
+
 Write [R theories and program proofs](docs/reasoning-programs.md) in
 Gnosis. [Initial](examples/initial/) checks the output request and
 return status of an ML entry for every argument matching the specified

@@ -95,6 +95,7 @@ sed -e '/^executions$/,/^end$/ {s/bufferNew 2 = 1,/bufferNew 2 = 1, bufferNew 2 
     -e '/conserves/d' "$src.spec" >"$c.spec"
 sed -e 's/ pending .*//' -e 's/owns \[2\]/owns [2, 2]/' \
     -e 's/phase = i32 \([0-9]\), data =/phase = i32 \1, other = i64 2, data =/' \
+    -e '/rank /s/both, reserve/both, second, reserve/' \
     -e '/invariant reserve/s/other = i64 2/other = i64 ~1/' \
     -e '/invariant reserve/a\  invariant second [running = true, failed = count, phase = i32 0, other = i64 ~1, data = i64 1] owns [2]' \
     "$src.proof" >"$c.proof"

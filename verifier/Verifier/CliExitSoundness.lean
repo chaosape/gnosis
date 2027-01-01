@@ -216,16 +216,20 @@ theorem returns {path : List String} (covered : Covered path p tail c k) {i : In
 /-- Exact whole-entry obligations, independent of the symbolic checker.
 Only argv probes may precede these requests. A display flag recorded
 before the first bad option takes precedence over the diagnostic. -/
-def Executes (p : Program) (c : Command) (k : Policy) (argv : View) (i : Int32) (z : Reason) :=
+def ExecutesUsing (run : EntryCase -> Prop) (c : Command) (k : Policy) (argv : View) (i : Int32) (z : Reason) :=
   forall err quoted,
     let row := (message k c z).expected argv (quotedAt c i z) err quoted
-    EntryCase.Realized p row /\ forall limit, ServiceTrace.Complete argv limit row.calls []
+    run row /\ forall limit, ServiceTrace.Complete argv limit row.calls []
 
-structure Guarantee (p : Program) (c : Command) (k : Policy) : Prop where
+def Executes (p : Program) := ExecutesUsing (EntryCase.Realized p)
+
+structure GuaranteeUsing (run : EntryCase -> Prop) (c : Command) (k : Policy) : Prop where
   parsed : forall argv r z, Sized argv -> Parsed (options c) argv.words [] r ->
-    finish c r = some z -> Executes p c k argv (firstOperand argv r) z
+    finish c r = some z -> ExecutesUsing run c k argv (firstOperand argv r) z
   rejected : forall argv f, Sized argv -> Rejected (options c) argv.words [] f ->
-    exists o : Offense argv (options c) f, Executes p c k argv o.cursor.index (refuse f o.key)
+    exists o : Offense argv (options c) f, ExecutesUsing run c k argv o.cursor.index (refuse f o.key)
+
+abbrev Guarantee (p : Program) := GuaranteeUsing (EntryCase.Realized p)
 
 theorem sound {li ls lb lp : String} (lib : Verified li ls lb lp)
     (e : Linked lib.lib p p.entry c) (typed : checkProgram p = .ok ())

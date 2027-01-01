@@ -21,7 +21,29 @@ theorem flowPath (all : Every d.edges (FlowEdge inv d link)) {cs : Calls} {x y :
     rw [List.all_append,Result.append]
     exact .intro (Bool.and_eq_true_iff.mpr (.intro yes ih.1)) (rule.append ih.2)
 
-def flow (d : Spec) (inv : Invariant) : Except String (PLift (Conserves d)) := do
+private def finalEdge (d : Spec) (link : Link) (e : Edge) :=
+  e.dst != d.stop || d.status.measure e.calls != 0 || ended link e.calls
+
+private theorem exitEvidence (edges : d.edges.all (finalEdge d link)) {x y : String} {cs : Calls}
+    (walk : Path d x cs y) (last : y = d.stop) (zero : d.status.measure cs = 0) :
+    (x = y /\ cs = []) \/ ended link cs := by
+  induction walk with
+  | done => exact .inl (.intro rfl rfl)
+  | @more a b c first rest step _ ih =>
+    rw [Result.append] at zero
+    have parts := Nat.add_eq_zero_iff.mp zero
+    right
+    rcases ih last parts.2 with empty | eof
+    . have h := List.all_eq_true.mp edges _ step
+      simp [finalEdge,empty.1,last,parts.1] at h
+      simpa [empty.2] using h
+    . unfold ended at eof
+      simp only [ended,List.reverse_append]
+      cases h : rest.reverse with
+      | nil => rw [h] at eof; contradiction
+      | cons => rw [h] at eof; exact eof
+
+def flow (d : Spec) (inv : Invariant) : Except String (PLift (CompleteCopy d)) := do
   match declared : d.link with
   | none =>
     if !inv.pending.isEmpty then throw "pending requires a byte conservation claim"
@@ -42,7 +64,8 @@ def flow (d : Spec) (inv : Invariant) : Except String (PLift (Conserves d)) := d
             (inv.debt d e.dst)).mapError (fun msg => s!"{e.src} to {e.dst}: {msg}")
           return .up (.intro yes ok)
         throw s!"unexpected service or descriptor at {e.src}") d.edges
-      return .up (by
+      if complete : d.start != d.stop && d.edges.all (finalEdge d link) then
+       return .up (by
         intro l eq cs path
         rw [declared] at eq
         cases eq
@@ -59,8 +82,12 @@ def flow (d : Spec) (inv : Invariant) : Except String (PLift (Conserves d)) := d
           exact out
         rw [code]
         rcases ok with success | failed
-        . exact .inl (.intro (by rw [success.1]; rfl) success.2)
+        . obtain parts := Bool.and_eq_true_iff.mp complete
+          have eof := exitEvidence parts.2 path rfl success.1
+          exact .inl (.intro (by rw [success.1]; rfl)
+            (.intro (eof.resolve_left (fun h => (bne_iff_ne.mp parts.1) h.1)) success.2))
         . exact .inr (.intro (by rw [failed.1]; rfl) failed.2))
+      throw "successful copy must finish with input EOF"
     throw "byte conservation must start empty and keep external calls to allocation or release"
 
 end Gnosis.Verifier.Stream.ProtocolLoop

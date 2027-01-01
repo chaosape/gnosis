@@ -73,6 +73,25 @@ lake build GnosisRuntime
 lake env lean --run runtime/PrintArguments.lean > runtime/platforms/posix/argument_view.h
 ```
 
+## Native behavior and assumptions
+
+The single-threaded adapter caches the length of the last immutable
+argument. Consecutive byte queries on that word share one length scan.
+Alternating between different words can still cause repeated scans.
+
+Each initialized input window records the source device and inode.
+Before writing that window, the adapter checks the output descriptor.
+For the same regular file it fails with EINVAL before writing. This
+covers hard links and redirected stdin. A shell can still truncate the
+destination before program startup. The check assumes stable descriptors
+during each operation. Failed metadata queries fail the operation.
+
+Successful scalar writes preserve the previous errno, including after
+an interrupted attempt. This permits a later diagnostic to report a
+failed field even when the caller finishes the row. Another failure
+can replace that error. These C behaviors have native tests. The C
+implementation and system calls still require refinement proofs.
+
 ## Other services
 
 `bufferByte` reads a single unsigned byte within the latest successful
@@ -130,7 +149,7 @@ tokens. [Linked.agreement](../verifier/Verifier/ChainRegistry.lean)
 proves agreement with the token table on rejection, calls and final
 state. Release can unlink an interior node. Issued tokens are never
 reused. [registry.h](platforms/posix/registry.h) checks the 64-bit
-Linux layout at compile time. The allocation guard covers the 32-byte
+Linux layout at compile time. The allocation guard covers the 56-byte
 header, the requested payload and the signed token limit.
 
 [Runtime.Transfer](Runtime/Transfer.lean) generates the retry loops

@@ -224,8 +224,9 @@ have finite budgets. These budgets do not limit runtime path length.
 The reviewer must still check the reply domain, the fixed schedules
 and whether the protocol describes the intended service. This rule
 checks only the stated buffer projection for ownership. Other service
-legality, termination, fairness, delivery and native refinement remain
-separate obligations. General arithmetic invariants, recursive call
+legality, fairness, delivery and native refinement remain separate
+obligations. The optional progress proof below covers termination
+under a stated bound on environment events. General arithmetic invariants, recursive call
 induction and arbitrary resource relations are outside this syntax.
 
 [Regression tests](../tests/integration/retry.sh) reject a missing
@@ -250,3 +251,27 @@ wf=.lake/build/bin/gnosis-workflow
 
 For payload-dependent observations, buffered writes and interleaved
 direct offers, see [readable buffers and ordered output](byte-windows.md).
+
+## Conditional progress
+
+A loop may name environment replies in its specification. The proof
+orders the invariant states from lowest to highest rank. For example,
+[copy](../examples/copy/) uses the following declarations in its
+specification and proof respectively.
+
+```
+progress [bufferNew = ~1, streamRead = 1, streamRead = 2]
+rank [done, read, single, tail, both, reserve]
+```
+
+List every invariant state once. Each edge must either contain a named
+event or go to a strictly lower rank. In this example allocation refusal
+can repeat and a nonempty read can start another write cycle. Once those
+events stop, all remaining edges decrease the rank.
+
+[Holds.noInfinite](../verifier/Verifier/ProtocolBase.lean) rules out an
+infinite path with bounded cumulative event count. The count uses
+natural numbers. The bound can depend on the execution. `Holds.maximal`
+places a finite path with no outgoing step at the declared exit. Both
+statements concern the declared graph. A blocked read, permanent
+refusal or infinite input can still prevent the program from returning.

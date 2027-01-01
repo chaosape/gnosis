@@ -2,6 +2,12 @@
 
 ## Current plan
 
+Start with [review milestones A and B](docs/review-milestones.md).
+Run `make check-all` from this directory with the utilities checkout
+alongside it. The linked path, fold and exit claims now reach the file
+interpreter. Keep application claims and their proofs in Gnosis.
+Leave reviewed utility inputs unchanged unless a human approves them.
+
 **Continue [C05-C06](docs/roadmap.md#9-connect-compiler-and-runtime).**
 Run `make copy test-streams`. Read
 [the file execution guarantee](docs/byte-windows.md#starting-from-the-file).

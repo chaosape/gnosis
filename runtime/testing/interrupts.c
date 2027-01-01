@@ -5,10 +5,11 @@
 #include <unistd.h>
 
 static unsigned reads, writes;
+static int pipes[2];
 static unsigned char *start;
 
 ssize_t __wrap_read(int fd, void *data, size_t length) {
-    assert(fd == 71 && length == 4);
+    assert(fd == pipes[0] && length == 4);
     if (!reads) start = data;
     assert(start == data);
     ++reads;
@@ -25,7 +26,7 @@ ssize_t __wrap_read(int fd, void *data, size_t length) {
 }
 
 ssize_t __wrap_write(int fd, const void *data, size_t length) {
-    assert(fd == 72 && data == start + 1 && length == 1);
+    assert(fd == pipes[1] && data == start + 1 && length == 1);
     assert(*(const unsigned char *)data == 0xbb);
     ++writes;
     errno = EINTR;
@@ -37,18 +38,21 @@ ssize_t __wrap_write(int fd, const void *data, size_t length) {
 }
 
 int main(void) {
+    assert(pipe(pipes) == 0);
     int64_t b = gnosis_buffer_new(4);
     assert(b > 0);
-    assert(gnosis_stream_read(71, b, 4) == 2 && reads == 3);
+    assert(gnosis_stream_read(pipes[0], b, 4) == 2 && reads == 3);
     assert(gnosis_buffer_byte(b, 0) == 0xaa);
     assert(gnosis_buffer_byte(b, 1) == 0xbb);
     assert(gnosis_buffer_byte(b, 2) == -1);
-    assert(gnosis_stream_write(72, b, 1, 1) == 1 && writes == 3);
-    assert(gnosis_stream_write(72, b, 1, 1) == -1 && writes == 4);
+    assert(gnosis_stream_write(pipes[1], b, 1, 1) == 1 && writes == 3);
+    assert(gnosis_stream_write(pipes[1], b, 1, 1) == -1 && writes == 4);
     assert(errno == EIO);
-    assert(gnosis_stream_read(71, b, 4) == -1 && reads == 4);
+    assert(gnosis_stream_read(pipes[0], b, 4) == -1 && reads == 4);
     assert(errno == EIO);
     assert(gnosis_buffer_byte(b, 0) == -1);
     gnosis_buffer_free(b);
+    close(pipes[0]);
+    close(pipes[1]);
     return 0;
 }

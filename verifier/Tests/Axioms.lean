@@ -1,3 +1,5 @@
+import Verifier.ServiceContext
+import Verifier.ServiceInclusion
 import Compiler.IRAgreement
 import Compiler.NamedSafety
 import Verifier.CommandArguments
@@ -1020,6 +1022,33 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.direct
 #print axioms Gnosis.Verifier.Stream.Executions.inhabitedRuns
 #print axioms Gnosis.Verifier.Stream.Executions.Verified.included
+#print axioms Gnosis.Verifier.Stream.Schedule.close_owns
+#print axioms Gnosis.Verifier.Stream.Schedule.Legal.resources
+#print axioms Gnosis.Verifier.Stream.Schedule.Legal.linear
+#print axioms Gnosis.Verifier.Stream.Schedule.frame
+#print axioms Gnosis.Verifier.Stream.Schedule.framePath
+#print axioms Gnosis.Verifier.Stream.File.compatibleSelf
+#print axioms Gnosis.Verifier.Stream.File.determine
+#print axioms Gnosis.Verifier.Stream.File.transfer
+#print axioms Gnosis.Verifier.Stream.File.Transfers.realizes
+#print axioms Gnosis.Verifier.Stream.File.Transfers.family
+#print axioms Gnosis.Verifier.Stream.File.Transfers.both
+#print axioms Gnosis.Verifier.Stream.Scan.Emitted.filePaths
+#print axioms Gnosis.Verifier.Stream.Scan.Emitted.fileFold
+#print axioms Gnosis.Verifier.Stream.Scan.Emitted.fileExits
+#print axioms Gnosis.Verifier.CliCopy.Emitted.fileExits
+#print axioms Gnosis.Verifier.Stream.File.strengthen
+#print axioms Gnosis.Verifier.Stream.File.Transfers.claims
+#print axioms Gnosis.Verifier.Stream.File.checkedClaims
+#print axioms Gnosis.Verifier.Stream.Scan.Emitted.executionClaims
+#print axioms Gnosis.Verifier.CliCopy.Emitted.executionClaims
+#print axioms Gnosis.Verifier.Stream.Scan.Emitted.transfers
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Holds.conserves
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.progressOfRank
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Holds.noInfinite
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Holds.maximal
+#print axioms Gnosis.Verifier.CliCopy.Emitted.session
+#print axioms Gnosis.Verifier.CliCopy.Emitted.transfers
 #print axioms Gnosis.Compiler.Machine.Scalar.rendered
 #print axioms Gnosis.Compiler.Machine.Blocks.Frames.unpack_bytes
 #print axioms Gnosis.Compiler.Machine.Blocks.Frames.decode_pack
@@ -2325,6 +2354,33 @@ open Lean in
       ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.direct,
       ``Gnosis.Verifier.Stream.Executions.inhabitedRuns,
       ``Gnosis.Verifier.Stream.Executions.Verified.included,
+      ``Gnosis.Verifier.Stream.Schedule.close_owns,
+      ``Gnosis.Verifier.Stream.Schedule.Legal.resources,
+      ``Gnosis.Verifier.Stream.Schedule.Legal.linear,
+      ``Gnosis.Verifier.Stream.Schedule.frame,
+      ``Gnosis.Verifier.Stream.Schedule.framePath,
+      ``Gnosis.Verifier.Stream.File.compatibleSelf,
+      ``Gnosis.Verifier.Stream.File.determine,
+      ``Gnosis.Verifier.Stream.File.transfer,
+      ``Gnosis.Verifier.Stream.File.Transfers.realizes,
+      ``Gnosis.Verifier.Stream.File.Transfers.family,
+      ``Gnosis.Verifier.Stream.File.Transfers.both,
+      ``Gnosis.Verifier.Stream.Scan.Emitted.filePaths,
+      ``Gnosis.Verifier.Stream.Scan.Emitted.fileFold,
+      ``Gnosis.Verifier.Stream.Scan.Emitted.fileExits,
+      ``Gnosis.Verifier.CliCopy.Emitted.fileExits,
+      ``Gnosis.Verifier.Stream.File.strengthen,
+      ``Gnosis.Verifier.Stream.File.Transfers.claims,
+      ``Gnosis.Verifier.Stream.File.checkedClaims,
+      ``Gnosis.Verifier.Stream.Scan.Emitted.executionClaims,
+      ``Gnosis.Verifier.CliCopy.Emitted.executionClaims,
+      ``Gnosis.Verifier.Stream.Scan.Emitted.transfers,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Holds.conserves,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.progressOfRank,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Holds.noInfinite,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Holds.maximal,
+      ``Gnosis.Verifier.CliCopy.Emitted.session,
+      ``Gnosis.Verifier.CliCopy.Emitted.transfers,
       ``Gnosis.Compiler.Machine.Scalar.rendered,
       ``Gnosis.Compiler.Machine.Blocks.Frames.unpack_bytes,
       ``Gnosis.Compiler.Machine.Blocks.Frames.decode_pack,

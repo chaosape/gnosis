@@ -25,6 +25,7 @@ ssize_t __wrap_write(int fd, const void *bytes, size_t length) {
         if (length > 2) length = 2;
         ssize_t result = __real_write(fd, bytes, length);
         if (result > 0) accepted = 1;
+        if (mode && strcmp(mode, "third") == 0 && result > 0) errno = EINTR;
         return result;
     }
     return __real_write(fd, bytes, length);

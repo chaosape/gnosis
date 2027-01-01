@@ -74,6 +74,8 @@ structure Verified (impl spec mapping proof : String) where
   submitted : parseProof contract proof = .ok (outline,helperProof,inductionProof)
   named : source.moduleName = contract.ns /\ source.entry = "gnosis_main"
   typed : checkProgram source = .ok ()
+  entry : exists name body, lookupFunction source source.entry =
+    some (.mk source.entry [(name,.i32)] .i32 body)
   required : contract.theory.positiveClaim = true
   evidence : Ground.Certified contract.theory (EntryCase.Family.Holds source) outline
 
@@ -86,10 +88,16 @@ def verify (impl spec mapping proof : String) (lib : Library := []) :
   let .mk () typed <- Copy.Interface.parse "types" (checkProgram p)
   if named : p.moduleName = c.ns /\ p.entry = "gnosis_main" then
     if pos : c.theory.positiveClaim then
-      let checked <- Ground.check c.theory (EntryCase.validate typed 10000) o lib
       let helpers <- Ground.check (Helpers.theory c.helpers) (Helpers.verify p bs) ho lib
       let loops <- ProtocolLoop.certify typed lib (Helpers.rules helpers) c.loops inductionProof
-      return .mk p c bs o ho helpers inductionProof loops source audit bound submitted named typed pos checked
+      let checked <- Ground.check c.theory (EntryCase.validate typed 10000) o lib
+      match found : lookupFunction p p.entry with
+      | some (.mk fn [(arg,.i32)] .i32 body) =>
+        if same : fn = p.entry then
+          return .mk p c bs o ho helpers inductionProof loops source audit bound submitted named typed
+            (.intro arg (.intro body (by rw [same] at found; exact found))) pos checked
+        throw "entry name differs from selected function"
+      | _ => throw "expected gnosis_main : i32 -> i32"
   throw "expected the bound entry and a positive execution claim"
 
 variable {impl spec mapping proof : String} (v : Verified impl spec mapping proof)
@@ -114,7 +122,7 @@ theorem Verified.realized :
   | nil => simp [eq] at live
   | cons x xs =>
     have hit : List.Mem x e.2.inputs := by rw [eq]; exact .head _
-    exact .intro e (.intro mem (.intro x (.intro hit (success x hit x.sample x.matches_sample))))
+    exact .intro e (.intro mem (.intro x (.intro hit (success x hit x.sample x.matches_sample).1)))
 
 theorem Verified.emitted {ir : String} (out : v.emit = .ok ir) :
     Compiler.compileProgram v.source = .ok ir /\

@@ -40,13 +40,15 @@ def parseProof (c : Option Contract) : Parser (Option Ground.Outline) := do
 
 open Gnosis.Verifier.Cli.OptionCode
 
-def Holds (p : Program) (spec : String) (provider : Cli.Library) (cmd : Cli.Command)
+def HoldsUsing (run : EntryCase -> Prop) (spec : String) (provider : Cli.Library) (cmd : Cli.Command)
     (k : Exit.Policy) :=
   forall i j l m (lib : Gnosis.Verifier.Cli.Verified i j l m), provider = lib.lib ->
-    Exit.Guarantee p cmd k /\
+    Exit.GuaranteeUsing run cmd k /\
     forall argv, Sized argv ->
       (exists r, Gnosis.Verifier.Cli.Grammar.Admits spec argv.words ([],r)) \/
-      (exists cursor z, Exit.Executes p cmd k argv cursor z)
+      (exists cursor z, Exit.ExecutesUsing run cmd k argv cursor z)
+
+def Holds (p : Program) := HoldsUsing (EntryCase.Realized p)
 
 variable {p : Program} {spec : String} {provider : Cli.Library} {cmd : Cli.Command}
 

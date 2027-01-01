@@ -9,7 +9,7 @@ asking stdout to write. The earlier argument can be any NUL-free word.
 
 These are statements about requests and returns under the specified
 replies. They leave other starting bytes, larger argument counts, the
-legality of runtime replies and actual delivery to a terminal open.
+behavior of the actual runtime and delivery to a terminal open.
 
 ## Run the example
 
@@ -53,7 +53,7 @@ The program name is excluded. A quoted word fixes every byte. A
 word allows an arbitrary NUL-free argument, including the empty word. The number of arguments is fixed
 per pattern. The argument count plus one must fit signed i32.
 
-The second list specifies the ordered requests and assumed replies
+The second list specifies the ordered requests and modeled replies
 after the initial argument reads. Every scalar must fit its ABI type.
 Unit results omit the reply. Reuse a sequence with `def` and join
 sequences with `++`. A sequence can use earlier sequences. The last
@@ -193,9 +193,13 @@ Using a proved R proposition twice never constructs two SL resources.
 
 Execution replay has a depth and probe limit of 10000. Arguments can
 be read only during the initial probe phase for these claims. The
-checker can reject a valid program outside those bounds. The service
-script may itself be impossible for a particular API. Proving it legal,
-covering every allowed reply and proving progress are separate tasks.
+checker can reject a valid program outside those bounds.
+[Schedule checks](review-milestones.md#finite-schedules) require an
+execution from empty resources and cleanup on return. Each materialized
+buffer or input payload is limited to 1048576 bytes in concrete replay.
+[File.checkedClaims](../verifier/Verifier/ServiceInclusion.lean)
+preserves the stated formulas in the emitted file interpreter. Reply
+coverage and progress still require separate arguments.
 
 For a family with an unbounded number of reads, see
 [symbolic paths](symbolic-paths.md). The same R fact and theorem

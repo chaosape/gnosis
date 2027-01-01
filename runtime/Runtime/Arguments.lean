@@ -64,7 +64,7 @@ def Test.text : Test -> String
   | .less x y => x.text ++ " < " ++ y.text
   | .atLeast x y => x.text ++ " >= " ++ y.text
   | .negativeOffset => "offset < 0"
-  | .pastString => "(uint64_t)offset >= strlen(arguments[index])"
+  | .pastString => "(uint64_t)offset >= argument_length(arguments[index])"
 
 inductive Body where
   | reject (test : Test) (setErrno : Bool) (next : Body)

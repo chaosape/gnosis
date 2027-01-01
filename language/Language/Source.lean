@@ -248,6 +248,7 @@ def elaborateFunction (source : SExpr) : Except String Function := do
   let items <- source.expectList
   match items with
   | [.atom "fn", .atom name, .list params, .atom result, body] => do
+      checkNativeName name
       let elaboratedParams <- params.mapM elaborateParam
       pure { name := name
              params := elaboratedParams

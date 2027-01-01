@@ -122,6 +122,11 @@ def parse (helpers : List Helpers.Contract) : Parser (Option Contract) := do
       expect "to"
       pure (some (.mk (.ofInt source) (.ofInt (<- EntryCase.number 32))))
     else pure none
+    let progress : Option Result <- if <- accept "progress" then do
+      let events <- EntryCase.items (counted edges)
+      if !decide events.Nodup then throw "duplicate progress event"
+      pure (some (.countAny events))
+    else pure none
     let keys := match status with
       | .constant _ => names
       | .count .. | .countAny .. => "count" :: names
@@ -137,7 +142,7 @@ def parse (helpers : List Helpers.Contract) : Parser (Option Contract) := do
         throw s!"unused local replies for {op.signature.name} at {src}"
     return (name, Spec.mk before first replies edges last after status
       (if many then none else cap) extra eqs (if many && !windows then cap else none) uses overrides
-      (if windows then cap else none) observations link))
+      (if windows then cap else none) observations link progress))
   let claims <- declarations "ensures" (do
     let name <- identifier
     expect ":"
@@ -199,6 +204,11 @@ def parseProof (plan : Option Contract) : Parser (Option Outline) := do
     if !decide (offsets.map Prod.fst).Nodup then throw "duplicate offset"
     return (key,cells,stage,offsets,slots,views,pending))
   if !(inv.map Prod.fst).Nodup then throw "duplicate loop state"
+  let order <- if <- accept "rank" then EntryCase.items identifier else pure []
+  if !decide order.Nodup then throw "duplicate state in rank"
+  if !order.isEmpty && !decide (order.Perm (inv.map Prod.fst)) then
+    throw "rank must list each invariant state exactly once"
+  if !order.isEmpty && !d.atoms.any (fun e => e.2.progress.isSome) then throw "unused rank"
   let evidence <- EntryCase.proofSection (d.atoms.map Prod.fst) "cases"
   expect "end"
   let layout : Invariant := .mk guard (inv.map (fun r => (r.1,r.2.1)))
@@ -206,7 +216,7 @@ def parseProof (plan : Option Contract) : Parser (Option Outline) := do
     (inv.map (fun r => (r.1,r.2.2.2.1)))
     (inv.filterMap (fun r => r.2.2.2.2.1.map (fun shape => (r.1,shape))))
     (inv.filterMap (fun r => if r.2.2.2.2.2.1.isEmpty then none else some (r.1,r.2.2.2.2.2.1)))
-    (inv.filterMap (fun r => r.2.2.2.2.2.2.map (fun debt => (r.1,debt))))
+    (inv.filterMap (fun r => r.2.2.2.2.2.2.map (fun debt => (r.1,debt)))) order
   return some (.mk layout evidence)
 
 inductive Certified (p : Program) : Option Contract -> Option Outline -> Type where
