@@ -198,13 +198,13 @@ def after (b : Branch) (many more prev bad : Bool) : Vars :=
       (if more then .param "length" 2 1 else .lit (.i32 0))
       ((more || many) && !abort b bad) (prev || error b || abort b bad) (fun x => if scan b then .plus x x else .prior x)
 
-def plan (inv : Invariant) (s : Spec) (a : Action) (k : Policy) (active : Keys) (b : Branch) (bad : Bool) : Summary :=
+def plan (inv : Invariant) (s : Spec) (a : Strategy) (k : Policy) (active : Keys) (b : Branch) (bad : Bool) : Summary :=
   {summary s a k.channel b.failed with
     needs := [("input", fd b), ("buffer", .lit (.i64 k.channel.handle)),
       ("capacity", .lit (.i64 (Int64.ofNat k.channel.capacity)))]
     parts := if b.kind == .finish then [] else [echoBlock inv.echo (width k.print active b) bad]}
 
-def Edge (p : Program) (inv : Invariant) (s : Spec) (a : Action) (k : Policy) (body : Stmt)
+def Edge (p : Program) (inv : Invariant) (s : Spec) (a : Strategy) (k : Policy) (body : Stmt)
     (active : Keys) (many more prev : Bool) (b : Branch) (bad : Bool) :=
   Symbolic.Change p (plan inv s a k active b bad) body (cells inv k active many (before b more prev))
     (cells inv k active many (after b many more prev bad)) (events k active b bad)

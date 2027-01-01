@@ -23,9 +23,10 @@ the wc reader declarations needs no proof or review change.
 [Finite API bindings](logical-apis.md#finite-api-bindings) check model
 trace inclusion. The [program link](logical-apis.md#check-a-program-against-a-device)
 checks established schedules and [finite loop paths](logical-apis.md#check-every-finite-path-through-a-loop)
-against a device and the emitted IR. Next
-replace a utility reader template with user-defined invariants over SL
-steps, export application premises, and compose multiple devices.
+against [independent devices](logical-apis.md#compose-independent-devices)
+and the emitted IR. Changing the read dispatch from two assignments to
+nested branches also preserves the wc proof. Next generalize reader
+invariants over SL steps and export the application premises.
 
 **D.** Close the native execution gap. [C02](#9-connect-compiler-and-runtime)
 now reaches an independent interpreter of the emitted LLVM subset.
@@ -37,16 +38,19 @@ and [prefixes between calls](byte-windows.md#prefixes-between-calls)
 with modeled buffer and single-byte services for eligible protocols.
 [Registry execution](../verifier/Verifier/RegistryBytes.lean) now tracks
 the head, links and token bytes across each accepted finite schedule,
-ending with an empty list. The [integer model](../compiler/Compiler/IntegerModel.lean)
-checks decoded scalar operations. Next check actual C pointer updates
-and POSIX calls and relate the file interpreter to LLVM semantics.
+ending with an empty list. The [unlink interpreter](../verifier/Verifier/Unlink.lean)
+checks the instructions used to generate the runtime free function.
+The [integer model](../compiler/Compiler/IntegerModel.lean) checks
+decoded scalar operations. Next relate those instructions to C pointer
+semantics, check POSIX calls and relate the file interpreter to LLVM.
 
 **E.** ML now supports scalar case analysis and typed memory calls.
 The [memory workflow](memory.md#checking-source-memory-functions)
 checks one straight-line ML function against SL allocator paths and
 cleanup at declared inputs. Its interpreter agrees with the projected
-operations even on rejection. Next combine heap and stream effects
-under control flow, then prove preservation through native lowering.
+operations even on rejection. [Scheduled functions](memory.md#mixing-memory-and-streams)
+interleave heap operations and stream calls under branches and loops.
+Next extend this to helper calls and prove preservation through lowering.
 
 ## Language first
 
@@ -442,7 +446,8 @@ bound. The program supplies a byte class, three predicates and the
 case proof in Gnosis. Lean proves the shared induction rule, the SL
 execution connection and the lowering guarantee. The [binary scan](../tests/integration/byte-scan.sh)
 uses different predicates and a different initial bit. This rule
-still fixes the reader layout. The [ordered fold](stream-fold.md)
+supports reordered declarations and equivalent decision blocks while
+retaining the surrounding loop and counter layout. The [ordered fold](stream-fold.md)
 composes it with argument access, entry conditions, descriptor and
 buffer lifetime, modular totals, formatting and output failures.
 
@@ -1253,8 +1258,9 @@ source guarantee and the linked runtime implements the declared calls.
    removal of the head. [PointerBytes](../verifier/Verifier/PointerBytes.lean)
    checks little-endian link updates and rejection of a second free.
    [Schedule.checkedRegistry](../verifier/Verifier/RegistryBytes.lean)
-   carries the byte image through all memory calls. Next connect actual
-   C loads, stores and pointer lifetimes to that model. Reproduce the native
+   carries the byte image through all memory calls. Each release executes
+   the [generated unlink instructions](../verifier/Verifier/Unlink.lean).
+   Next relate their rendering and pointer lifetimes to C. Reproduce the native
    case with `make test-streams`. Check actual read and write calls against the attempt model,
    including errno, partial results and failures. C execution, the OS
    and delivery remain trusted.

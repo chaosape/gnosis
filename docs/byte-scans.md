@@ -68,7 +68,15 @@ this interface for `wc`. No new SL or R inference rule is needed.
   within the length bound.
 - The implementation can sequence increments, set the bit and branch
   on the bit or equality with a byte. Register names come from the
-  contract. The surrounding loop skeleton and service names are fixed.
+  contract. The surrounding loops and service names are fixed.
+- Between reading and scanning a chunk the implementation may use
+  [decision blocks](../verifier/Verifier/Decision.lean). Sequences,
+  conditional branches, assignments and empty statements can update
+  the two control flags. The proof checks the effects for positive
+  reads, EOF and errors and preserves the remaining calls. The
+  [utility test](../tests/integration/utility-replay.sh) replaces
+  two assignments by nested branches under the same reviewed wc
+  interface and proof. It also rejects a wrong update for each sign.
 
 ## Composing the driver
 

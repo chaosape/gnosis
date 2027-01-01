@@ -155,6 +155,33 @@ sed 's/api \[ready/api [begin, ready/;s/initial ready/initial begin/;s/path \[se
 "$wf" --api "$w.device" "$a.bind" "$a.proof" --program "$w.impl" "$w.spec" "$p.bind" "$p.proof" "$w.ll"
 echo 'PASS finite loop simulation, retries and alternative device successors for both clients'
 
+# A buffer stays live across calls to the independent output device.
+slot=libraries/devices/BufferSlot
+line=libraries/devices/Newline
+p=examples/tallies/tallies
+together() {
+    "$wf" --api "$1.spec" "$1.bind" "$1.proof" --api "$2.spec" "$2.bind" "$2.proof" \
+        --program "$p.impl" "$p.spec" "$p.bind" "$p.proof" build/tallies.ll
+}
+together "$slot" "$line"
+together "$line" "$slot"
+expect 1 together "$line" "$line"
+grep -q 'duplicate API namespace' "$work/log"
+expect 1 together "$line" "$sink"
+grep -q 'overlapping API operation bindings' "$work/log"
+cp "$line.bind" "$work/line.bind"
+cp "$line.proof" "$work/line.proof"
+sed '/step refused/d' "$line.spec" >"$work/line.spec"
+expect 1 together "$slot" "$work/line"
+grep -q 'Newline: no closed API simulation' "$work/log"
+sed 's/offer 1 10/offer 1 11/g' "$line.spec" >"$work/line.spec"
+expect 1 together "$slot" "$work/line"
+grep -q 'no matching service path in Devices.Newline' "$work/log"
+sed 's/streamPutByte/streamPutInt/' "$line.bind" >"$work/line.bind"
+expect 1 together "$slot" "$work/line"
+grep -q 'each service call must belong to exactly one API' "$work/log"
+echo 'PASS shared execution order, disjoint API bindings, full routing and projected retries'
+
 
 p=examples/buffers/buffers
 sed -e 's/if second < 0 then/case second < 0 of false => (bufferFree second; bufferFree (!first); 0) | true =>/' \
@@ -218,3 +245,33 @@ expect 1 "$wf" --memory "$p.impl" "$p.spec" "$work/bad.bind" "$p.proof"
 sed 's/pair positive negative/pair positive positive/' "$p.proof" > "$work/bad.proof"
 expect 1 "$wf" --memory "$p.impl" "$p.spec" "$p.bind" "$work/bad.proof"
 echo 'PASS aliases, overlapping views, stale references, bounds, initialization, cleanup and proof replay'
+
+p=examples/emit/emit
+effects() { "$wf" --memory "$1" "$2" "$p.bind" "$p.proof"; }
+effects "$p.impl" "$p.spec"
+for rule in '/val _ = free p/d' '/val _ = store64 p next/d' \
+    's/offset p 0/offset p 1/' 's/streamPutInt 1 current/streamPutInt 2 current/' \
+    '/val remaining/i\      val _ = free p' 's/if result < 0/if result > 0/'; do
+    sed "$rule" "$p.impl" >"$work/bad.impl"
+    expect 1 effects "$work/bad.impl" "$p.spec"
+done
+sed '/val _ = free p/d' "$p.impl" >"$work/leak.impl"
+expect 1 effects "$work/leak.impl" "$p.spec"
+grep -q 'live allocation' "$work/log"
+# A new local can be reintroduced on each iteration. Duplicate names remain invalid.
+sed 's/val current = load64 alias/val alias = load64 alias\n        val current = alias/' \
+    "$p.impl" >"$work/shadow.impl"
+expect 1 effects "$work/shadow.impl" "$p.spec"
+grep -q "name alias is already declared" "$work/log"
+sed "s/val alias = load64 alias/val temp = load64 alias/;s/val current = alias/val current = temp/" "$work/shadow.impl" >"$work/scoped.impl"
+effects "$work/scoped.impl" "$p.spec"
+for rule in 's/runs 0 \[\]/runs 0 [streamPutInt 1 0 = 0]/' \
+    's/1 1 = ~1/1 1 = 0/' 's/1 2 = 0/1 3 = 0/' 's/limit 8/limit 7/' \
+    's/runs 0 \[\]/runs 0/' 's/returns 1 clean/returns 0 clean/'; do
+    sed "$rule" "$p.spec" >"$work/bad.spec"
+    expect 1 effects "$p.impl" "$work/bad.spec"
+done
+sed '/while !running/i\    while true do ();' "$p.impl" >"$work/stuck.impl"
+expect 3 effects "$work/stuck.impl" "$p.spec"
+grep -q 'statement fuel exhausted' "$work/log"
+echo 'PASS mixed ML control, scoped locals, allocator steps, service order, refusal and cleanup'

@@ -1,0 +1,4 @@
+namespace Devices.BufferSlot
+external Gnosis.Stream
+bind reserve = bufferNew
+bind release = bufferFree

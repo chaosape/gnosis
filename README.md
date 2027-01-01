@@ -20,11 +20,14 @@ The [request theory](libraries/devices/Request.spec) illustrates
 user-defined device transitions. [API bindings](docs/logical-apis.md#finite-api-bindings)
 check finite provider traces. The
 [program link](docs/logical-apis.md#check-a-program-against-a-device)
-checks a program's established call sequences against a device contract
-and the exact emitted file. Native conformance remains an assumption.
+checks a program's established call sequences against the exact emitted
+file and [one or more device contracts](docs/logical-apis.md#compose-independent-devices). Native conformance remains an assumption.
 The [memory function](examples/views/) uses typed ML calls to access
 overlapping views. Its [proof](docs/memory.md#checking-source-memory-functions)
 covers results and cleanup in the memory interpreter at two inputs.
+[Emit](examples/emit/) checks a loop that writes to stdout and updates
+a heap counter. Its [three cases](docs/memory.md#mixing-memory-and-streams)
+include a refusal on the second write. Both heap examples run at source level.
 
 Write [R theories and program proofs](docs/reasoning-programs.md) in
 Gnosis. [Initial](examples/initial/) checks the output request and

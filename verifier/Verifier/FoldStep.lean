@@ -55,7 +55,7 @@ def stop {k : Policy} (active : Keys) (v : Visit k) := abort v.b (bad active v)
 abbrev emit {k : Policy} (pos : Int32) (v : Visit k) :=
   Echo.calls (label k.print) pos v.arg (v.output 2) v.labelErrors
 
-variable {k : Policy} {s : Spec} {a : Action} {rows : Table} {p : Program}
+variable {k : Policy} {s : Spec} {a : Strategy} {rows : Table} {p : Program}
   {inv : Invariant} {body : Stmt} {active : Keys} {many : Bool}
 
 def world (s : Spec) (st : State) (v : Visit k) (base : EvalEnv := {}) (rest : Calls := []) : World :=
@@ -80,13 +80,13 @@ def Ready (st : State) (b : Branch) :=
 def EdgeRun (s : Spec) (k : Policy) (active : Keys) (many : Bool) (st : State) (cs : Calls) (u : State) :=
   exists v : Visit k, Ready st v.b /\ cs = record s active st v /\ u = advance s active many st v
 
-def EveryEdge (p : Program) (inv : Invariant) (s : Spec) (a : Action) (k : Policy)
+def EveryEdge (p : Program) (inv : Invariant) (s : Spec) (a : Strategy) (k : Policy)
     (body : Stmt) (active : Keys) (many : Bool) :=
   Every [false,true] fun more =>
   Every [false,true] fun prev =>
   Every variants fun b => Every [false,true] (Edge p inv s a k body active many more prev b)
 
-def checkEdges (p : Program) (inv : Invariant) (s : Spec) (a : Action) (k : Policy)
+def checkEdges (p : Program) (inv : Invariant) (s : Spec) (a : Strategy) (k : Policy)
     (body : Stmt) (active : Keys) (many : Bool) :
     Except String (PLift (EveryEdge p inv s a k body active many)) :=
   Symbolic.checkAll (fun more => Symbolic.checkAll (fun prev =>
@@ -108,7 +108,7 @@ theorem chargeVal (n : Nat) (w : World) (a : Charge) :
   change Value.i32 0 = Value.i32 (-Int32.ofNat 0)
   decide
 
-private theorem valid (safe : s.names.safe) (steps : accepts s a rows = true)
+private theorem valid (safe : s.names.safe) (steps : validates s a rows = true)
     (labelOK : inv.echo.out = k.print.out /\ inv.echo.gap = k.print.space)
     (v : Visit k) (st : State) (base : EvalEnv) (rest : Calls) (pos : 1 <= st.cursor) :
     (plan inv s a k active v.b (bad active v)).Valid p (world s st v base rest) := by
@@ -226,7 +226,7 @@ theorem noSuffix (k : Policy) (active : Keys) (b : Branch) (failed : Bool) :
 
 theorem boolean (b : Bool) : Membership.mem [false,true] b := by cases b <;> simp
 
-theorem edgeRun (safe : s.names.safe) (steps : accepts s a rows = true)
+theorem edgeRun (safe : s.names.safe) (steps : validates s a rows = true)
     (labelOK : inv.echo.out = k.print.out /\ inv.echo.gap = k.print.space)
     (edges : EveryEdge p inv s a k body active many) (base : EvalEnv)
     {st u : State} {cs : Calls} (edge : EdgeRun s k active many st cs u) (rest : Calls) :

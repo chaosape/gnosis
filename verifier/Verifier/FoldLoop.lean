@@ -4,7 +4,7 @@ namespace Gnosis.Verifier.Stream.Scan.Fold
 open Gnosis.Language
 open Gnosis.Verifier.Cli (Arg)
 open Symbolic (Term World Keys Every Chain Replies)
-variable {k : Policy} {s : Spec} {a : Action} {rows : Table} {p : Program}
+variable {k : Policy} {s : Spec} {a : Strategy} {rows : Table} {p : Program}
   {inv : Invariant} {body : Stmt} {active : Keys} {many : Bool}
 
 def footer (k : Policy) (fin : Replies) : Visit k :=
@@ -129,7 +129,7 @@ theorem guard {st : State} {base : EvalEnv} {cs : Calls} (shape : Guarded inv) :
   apply Calculates.var
   simp [store,Symbolic.frame,Symbolic.extend,cells,h,slot,snap,EvalEnv.lookup?,Term.val]
 
-theorem iterate (safe : s.names.safe) (steps : accepts s a rows = true)
+theorem iterate (safe : s.names.safe) (steps : validates s a rows = true)
     (labelOK : inv.echo.out = k.print.out /\ inv.echo.gap = k.print.space)
     (shape : Guarded inv) (edges : EveryEdge p inv s a k body active many)
     (base : EvalEnv) {st out : State} {cs : Calls} (rest : Calls)

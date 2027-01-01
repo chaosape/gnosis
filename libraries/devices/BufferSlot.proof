@@ -1,0 +1,5 @@
+namespace Devices.BufferSlot
+api
+  establish [lifecycle]
+  show usable by lifecycle
+end

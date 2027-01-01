@@ -187,12 +187,42 @@ private def decode (n : Names) : Stmt -> Option Action
   | .ite (.var _) l r => do return .branch (<- decode n l) (<- decode n r)
   | _ => none
 
-/-- Recover a candidate only. Acceptance below requires literal equality
-of the complete reconstructed reader, including expressions and updates. -/
-private def recover (n : Names) : Stmt -> Option Action
-  | .whileDo _ (.bind _ _ (.local _ _ _ (.local _ _ _
-      (.seq _ (.seq _ (.whileDo _ (.bind _ _ (.seq code _)) _)))))) _ => decode n code
+private def condition (n : Names) : Expr -> Option Condition
+  | .boolLit b => some (.constant b)
+  | .unary .i64SgtZero (.var "remaining") => some .positive
+  | .unary .i64SltZero (.var "remaining") => some .negative
+  | .var x => if x == n.active then some .running else if x == "readError" then some .failed else none
   | _ => none
+
+private def decisionCode (n : Names) : Stmt -> Option (Decision.Code Bool Condition)
+  | .discard .unit => some .skip
+  | .assign x v => do
+    if x != n.active && x != "readError" then none
+    else return .set (x == n.active) (<- condition n v)
+  | .seq a b => do return .seq (<- decisionCode n a) (<- decisionCode n b)
+  | .ite t a b => do return .branch (<- condition n t) (<- decisionCode n a) (<- decisionCode n b)
+  | _ => none
+
+private def splitDispatch (n : Names) : Stmt -> Option (Prod Dispatch Action)
+  | .seq a b => do
+    let (xs,step) <- splitDispatch n b
+    return ((<- decisionCode n a) :: xs,step)
+  | .whileDo _ (.bind _ _ (.seq code _)) _ => do return ([], <- decode n code)
+  | _ => none
+
+/-- Check the loop invariant for all possible signed read outcomes.
+The outer check still requires exact reconstruction of every statement. -/
+private def recover (n : Names) (code : Stmt) : Except String Strategy := do
+  let .whileDo _ (.bind _ _ (.local _ _ _ (.local _ _ _ dispatch))) _ := code
+    | throw "cannot decode the reader frame"
+  let some (xs,a) := splitDispatch n dispatch | throw "cannot decode byte scan"
+  if pos : outcome xs true false = (true,false) then
+    if eof : outcome xs false false = (false,false) then
+      if err : outcome xs false true = (false,true) then
+        return .mk a xs pos eof err
+      throw "reader invariant failed on a negative read"
+    throw "reader invariant failed at EOF"
+  throw "reader invariant failed on a positive read"
 
 abbrev Scope := List (Prod String Expr)
 
@@ -229,7 +259,7 @@ private def checkParser (p : Program) (command : Option Cli.Command) :
 structure Verified (impl spec binding proof : String) (provider : Option Cli.Library := none) where
   source : Program
   contract : Contract
-  action : Action
+  action : Strategy
   table : Table
   command : Option Cli.Command
   expanded : Cli.detailed provider impl = .ok (source, command)
@@ -253,7 +283,7 @@ structure Verified (impl spec binding proof : String) (provider : Option Cli.Lib
   allowed : Exchange.allowed layout (seeds contract.spec)
   exactLoop : selected contract.spec.names.active source =
     [(Exchange.reorder layout (seeds contract.spec), reader contract.spec.names action)]
-  steps : accepts contract.spec action table = true
+  steps : validates contract.spec action table = true
   examples : EntryCase.Checked spec source proof
   proofs : LinkProof.Checked (Gnosis.Verifier.Cli.Grammar.claims spec) proof
     (LinkProof.required [LinkProof.parsing] command)
@@ -293,11 +323,11 @@ def verify (impl spec binding proof : String) (provider : Option Cli.Library := 
     let n := c.spec.names
     if safe : n.safe then
       let [(scope, code)] := selected n.active p | throw s!"bind: expected one loop guarded by {n.active} in gnosis_main"
-      let some a := recover n code | throw "cannot decode byte scan"
+      let a <- recover n code
       let layout := Exchange.plan (seeds c.spec) scope
       if attached : Exchange.allowed layout (seeds c.spec) = true /\
           selected n.active p = [(Exchange.reorder layout (seeds c.spec), reader n a)] then
-        if ok : accepts c.spec a rows = true then
+        if ok : validates c.spec a rows = true then
           let .up linked <- checkParser p command provider
           let examples <- EntryCase.check spec typed depth proof lib
           let paths <- Paths.check typed coverage safe ok lib outline c.paths provider command reviewed proofs

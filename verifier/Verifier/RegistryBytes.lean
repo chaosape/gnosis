@@ -1,4 +1,4 @@
-import Verifier.PointerBytes
+import Verifier.Unlink
 
 /-! Thread a single image of link and id fields through a finite
 registry execution. Other header fields and payloads are modeled
@@ -70,7 +70,9 @@ private theorem contents {out : Image} {k : Nat} {b : Block} (h : Models a (insp
 def Change (a : Layout) (s : State) (h : Image) (x : Command) (t : State) (out : Image) :=
   match x with
   | .alloc _ => install h (a (s.issued+1)) (s.issued+1) = some out
-  | .free i => exists u, release h i s.nodes.length = some (u,out) /\ Released a s t i h u out
+  | .free i => exists u, release h i s.nodes.length = some (u,out) /\ Released a s t i h u out /\
+      C.run Gnosis.Runtime.Registry.Unlink.body h i s.nodes.length = Except.ok out /\
+      C.run Gnosis.Runtime.Registry.Unlink.body out i (t.nodes.length+1) = Except.error C.Error.abort
   | _ => out = h
 
 theorem advance {x : Command} (ok : Placed a s) (image : Models a (inspect h) none 0 s.nodes)
@@ -84,7 +86,8 @@ theorem advance {x : Command} (ok : Placed a s) (image : Models a (inspect h) no
     exact insert ok image grant (by omega)
   | free i =>
     let .intro u (.intro out (.intro eq result)) := free ok image move
-    exact .intro out (.intro (.intro u (.intro eq result)) result.chain)
+    exact .intro out (.intro (.intro u (.intro eq (.intro result
+      (.intro (C.release_ok eq result) (C.abort result.chain result.retired))))) result.chain)
   | refuse n =>
     simp [step] at move
     rw [<- move.2]

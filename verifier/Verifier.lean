@@ -1,9 +1,9 @@
 import Verifier.SharedContext
 import Verifier.RegistryBytes
 import Verifier.PhysicalWitness
-import Verifier.MemoryWorkflow
+import Verifier.Effects
 import Verifier.Physical
-import Verifier.ApiLoop
+import Verifier.ApiProduct
 import Verifier.Release
 import Verifier.ServiceContext
 import Verifier.ServiceInclusion

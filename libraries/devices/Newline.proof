@@ -1,0 +1,5 @@
+namespace Devices.Newline
+api
+  establish [sends]
+  show available by sends
+end

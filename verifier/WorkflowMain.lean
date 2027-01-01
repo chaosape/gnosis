@@ -1,5 +1,5 @@
-import Verifier.MemoryWorkflow
-import Verifier.ApiLoop
+import Verifier.Effects
+import Verifier.ApiProduct
 import Verifier.Review
 import Verifier.CommandWorkflow
 import Verifier.ExecutionWorkflow
@@ -416,46 +416,83 @@ private def loopEvidence (args : List String) : IO UInt32 := do
         return 0
   | _ => failWith "expected IMPL SPEC BIND PROOF" 2
 
+private def devices : List String -> IO (Except String (List ApiTheory.Product.Device))
+  | [] => return .ok []
+  | spec :: binding :: proof :: rest => do
+    match ApiTheory.Product.device (<- Limits.read spec) (<- Limits.read binding) (<- Limits.read proof) with
+    | .error msg => return .error s!"{spec}: {msg}"
+    | .ok d =>
+      match rest with
+      | [] => return .ok [d]
+      | "--api" :: s :: xs => return ((<- devices (s :: xs)).map (d :: .))
+      | _ => return .error "expected another --api SPEC BIND PROOF"
+  | _ => return .error "incomplete API arguments"
+
+private def checkDevices {i s b p : String} (program : Stream.Executions.Verified i s b p)
+    (ds : List ApiTheory.Product.Device) (ir : String) : Except String Unit := do
+  match h : program.emit with
+  | .error msg => throw msg
+  | .ok text =>
+    if same : text = ir then
+      have exactFile := h.trans (congrArg Except.ok same)
+      match ds with
+      | [d] => discard <| ApiTheory.checkProgramLink program d.link ir exactFile
+      | _ => discard <| ApiTheory.Product.check program ds ir exactFile
+    else throw "supplied IR differs from checked program"
+
+private def programApis (args : List String) : IO UInt32 := do
+  let fields := args.takeWhile (fun x => x != "--program")
+  let ["--program",impl,claims,mapping,derivation,file] := args.drop fields.length
+    | return <- failWith "expected --program IMPL SPEC BIND PROOF FILE.ll" 2
+  match <- devices fields with
+  | .error msg => failWith msg
+  | .ok ds =>
+    match Stream.Executions.verify (<- Limits.read impl) (<- Limits.read claims)
+        (<- Limits.read mapping) (<- Limits.read derivation) with
+    | .error msg => failWith msg
+    | .ok program =>
+      match checkDevices program ds (<- Limits.read file) with
+      | .error msg => failWith msg
+      | .ok _ =>
+        for d in ds do reportTheory s!"{d.checked.contract.ns} API claim" d.checked.contract.theory
+        reportTheory "execution claim" program.contract.theory
+        let names := String.intercalate ", " (ds.map fun d => d.checked.contract.ns)
+        IO.println s!"  {program.contract.ns} matches {names} on established execution schedules and exact emitted IR"
+        if let some plan := program.contract.loops then
+          reportTheory "loop claim" plan
+          IO.println "  includes every finite path to exit under established loop protocols"
+        IO.println "  initial argument probes are separate. Excludes other replies, liveness and native conformance."
+        return 0
+
 private def runWorkflow (args : List String) : IO UInt32 := do
+  if let "--api" :: rest := args then
+    if rest.contains "--program" then return <- programApis rest
   match args with
   | ["--loop-claim"] => loopEvidence []
   | "--loop-proof" :: impl :: rest => loopEvidence (impl :: rest)
   | ["--memory",impl,spec,binding,proof] =>
-    match MemoryWorkflow.verify (<- Limits.read impl) (<- Limits.read spec)
-        (<- Limits.read binding) (<- Limits.read proof) with
+    let source <- Limits.read impl
+    let text <- Limits.read spec
+    let mapping <- Limits.read binding
+    let evidence <- Limits.read proof
+    match h : MemoryWorkflow.parseSpec text with
     | .error msg => failWith msg
-    | .ok v =>
-      reportTheory "memory claim" v.contract.theory
-      IO.println s!"  {v.source.fn.name}, checked ML, allocator limit {v.contract.limit}, modeled cases only"
-      return 0
-  | ["--api",spec,binding,proof,"--program",impl,claims,mapping,derivation,file] =>
-    match ApiTheory.verify (<- Limits.read spec) (<- Limits.read proof) with
-    | .error msg => failWith msg
-    | .ok api =>
-      match ApiTheory.external api.contract (<- Limits.read binding) with
-      | .error msg => failWith msg
-      | .ok link =>
-        match Stream.Executions.verify (<- Limits.read impl) (<- Limits.read claims)
-            (<- Limits.read mapping) (<- Limits.read derivation) with
+    | .ok c =>
+      if c.theory.atoms.any (fun a => a.2.calls.isSome) then
+        match MemoryWorkflow.Mixed.verify source text mapping evidence c h with
         | .error msg => failWith msg
-        | .ok program =>
-          let ir <- Limits.read file
-          match h : program.emit with
-          | .error msg => failWith msg
-          | .ok text =>
-            if same : text = ir then
-              match ApiTheory.checkProgramLink program link ir (h.trans (congrArg Except.ok same)) with
-              | .error msg => failWith msg
-              | .ok _ =>
-                reportTheory "API claim" api.contract.theory
-                reportTheory "execution claim" program.contract.theory
-                IO.println s!"  {program.contract.ns} matches {api.contract.ns} on established execution schedules and exact emitted IR"
-                if let some plan := program.contract.loops then
-                  reportTheory "loop claim" plan
-                  IO.println "  includes every finite path to exit under established loop protocols"
-                IO.println "  initial argument probes are separate. Excludes other replies, liveness and native conformance."
-                return 0
-            else failWith "supplied IR differs from checked program"
+        | .ok v =>
+          reportTheory "memory claim" v.contract.theory
+          IO.println s!"  {v.source.moduleName}.{v.source.entry}, checked ML control, ordered heap and service paths, cleanup"
+          IO.println "  declared inputs and replies only. Excludes native execution."
+          return 0
+      else
+        match MemoryWorkflow.verify source text mapping evidence with
+        | .error msg => failWith msg
+        | .ok v =>
+          reportTheory "memory claim" v.contract.theory
+          IO.println s!"  {v.source.fn.name}, checked ML, allocator limit {v.contract.limit}, modeled cases only"
+          return 0
   | ["--api",spec,binding,proof,"--provider",model,evidence] =>
     match ApiTheory.verify (<- Limits.read spec) (<- Limits.read proof) with
     | .error msg => failWith msg
@@ -620,7 +657,7 @@ private def runWorkflow (args : List String) : IO UInt32 := do
     IO.eprintln "       gnosis-workflow --loop-claim"
     IO.eprintln "       gnosis-workflow --loop-proof IMPL SPEC BIND PROOF [--lemmas SPEC PROOF]..."
     IO.eprintln "       gnosis-workflow --api SPEC PROOF"
-    IO.eprintln "       gnosis-workflow --api SPEC BIND PROOF --program IMPL SPEC BIND PROOF FILE.ll"
+    IO.eprintln "       gnosis-workflow --api SPEC BIND PROOF [--api SPEC BIND PROOF]... --program IMPL SPEC BIND PROOF FILE.ll"
     IO.eprintln "       gnosis-workflow --api SPEC BIND PROOF [--provider SPEC PROOF]"
     IO.eprintln "       gnosis-workflow --memory IMPL SPEC BIND PROOF"
     IO.eprintln "       gnosis-workflow --pages IMPL --cli CLI.impl"

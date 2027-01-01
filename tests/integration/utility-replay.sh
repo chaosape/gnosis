@@ -53,3 +53,21 @@ sed 's/val words : i64 ref = ref 0/val words : i64 ref = ref 1/' "$work/layout.i
 if build_layout "$work/bad.impl" >"$work/log" 2>&1; then exit 1; fi
 grep -q 'initial values' "$work/log"
 echo 'PASS same wc proof for reversed declarations and rejection of a changed counter'
+
+# Replace both unconditional assignments with nested decisions. The
+# same byte induction and the same outer fold must justify this code.
+sed '/reading := !remaining > 0;/c\
+                  if !remaining > 0 then () else (\
+                    reading := false;\
+                    if !remaining < 0 then readError := true else ()\
+                  );
+      /readError := !remaining < 0;/d' "$p.impl" >"$work/branch.impl"
+build_layout "$work/branch.impl" >"$work/log"
+replay "$client/review/wc.json" "$work/branch.impl" "$p.proof" "$work/layout.ll"
+for variant in 's/reading := false/reading := true/' 's/readError := true/readError := false/' \
+    's/if !remaining > 0 then ()/if !remaining > 0 then reading := false/'; do
+    sed "$variant" "$work/branch.impl" >"$work/bad.impl"
+    if build_layout "$work/bad.impl" >"$work/log" 2>&1; then exit 1; fi
+    grep -q 'reader invariant failed' "$work/log"
+done
+echo 'PASS same wc proof under branching control and rejection of wrong data, EOF and failure states'

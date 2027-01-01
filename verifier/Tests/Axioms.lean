@@ -2,9 +2,9 @@ import Verifier.SharedContext
 import Verifier.RegistryBytes
 import Verifier.PhysicalWitness
 import Compiler.IntegerModel
-import Verifier.MemoryWorkflow
+import Verifier.Effects
 import Verifier.Physical
-import Verifier.ApiLoop
+import Verifier.ApiProduct
 import Verifier.Release
 import Verifier.ServiceContext
 import Verifier.ServiceInclusion
@@ -1125,6 +1125,24 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Verifier.ApiTheory.loopFile
 #print axioms Gnosis.Verifier.ApiTheory.certifyLoops
 #print axioms Gnosis.Verifier.ApiTheory.checkProgramLink
+#print axioms Gnosis.Verifier.MemoryWorkflow.Mixed.joint
+#print axioms Gnosis.Verifier.MemoryWorkflow.Mixed.sound
+#print axioms Gnosis.Verifier.MemoryWorkflow.Mixed.Verified.program
+#print axioms Gnosis.Verifier.MemoryWorkflow.Mixed.verify
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.C.search
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.C.missing
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.C.abort
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.C.release_ok
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.C.free
+#print axioms Gnosis.Verifier.Stream.Decision.sound
+#print axioms Gnosis.Verifier.Stream.Decision.before
+#print axioms Gnosis.Verifier.Stream.Scan.Strategy.dispatch
+#print axioms Gnosis.Verifier.ApiTheory.Product.interleave
+#print axioms Gnosis.Verifier.ApiTheory.Product.projectPath
+#print axioms Gnosis.Verifier.ApiTheory.Product.loop
+#print axioms Gnosis.Verifier.ApiTheory.Product.Checked.claims
+#print axioms Gnosis.Verifier.ApiTheory.Product.Checked.invoked
+#print axioms Gnosis.Verifier.ApiTheory.Product.check
 #print axioms Gnosis.Verifier.Release.Receipt.artifact
 #print axioms Gnosis.Verifier.Release.Receipt.transfers
 #print axioms Gnosis.Verifier.Stream.File.Transfers.both
@@ -2544,6 +2562,24 @@ open Lean in
       ``Gnosis.Verifier.ApiTheory.loopFile,
       ``Gnosis.Verifier.ApiTheory.certifyLoops,
       ``Gnosis.Verifier.ApiTheory.checkProgramLink,
+      ``Gnosis.Verifier.MemoryWorkflow.Mixed.joint,
+      ``Gnosis.Verifier.MemoryWorkflow.Mixed.sound,
+      ``Gnosis.Verifier.MemoryWorkflow.Mixed.Verified.program,
+      ``Gnosis.Verifier.MemoryWorkflow.Mixed.verify,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.C.search,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.C.missing,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.C.abort,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.C.release_ok,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.C.free,
+      ``Gnosis.Verifier.Stream.Decision.sound,
+      ``Gnosis.Verifier.Stream.Decision.before,
+      ``Gnosis.Verifier.Stream.Scan.Strategy.dispatch,
+      ``Gnosis.Verifier.ApiTheory.Product.interleave,
+      ``Gnosis.Verifier.ApiTheory.Product.projectPath,
+      ``Gnosis.Verifier.ApiTheory.Product.loop,
+      ``Gnosis.Verifier.ApiTheory.Product.Checked.claims,
+      ``Gnosis.Verifier.ApiTheory.Product.Checked.invoked,
+      ``Gnosis.Verifier.ApiTheory.Product.check,
       ``Gnosis.Verifier.Release.Receipt.artifact,
       ``Gnosis.Verifier.Release.Receipt.transfers,
       ``Gnosis.Verifier.Stream.File.Transfers.both,

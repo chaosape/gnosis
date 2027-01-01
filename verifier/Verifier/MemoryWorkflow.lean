@@ -11,6 +11,7 @@ open Gnosis.Libraries.Memory Stream.EntryCase
 structure Case where
   input : Int64
   expected : Int64
+  calls : Option (List Language.StreamCall) := none
 
 structure Contract where
   ns : String
@@ -49,10 +50,13 @@ def parseSpec := parseAll (do
     let k <- ReasoningProof.ident
     expectWords "= runs"
     let x <- number 64
+    let cs <- if (<- peek) == "[" then some <$> requests else pure none
     expect "returns"
     let y <- number 64
     expect "clean"
-    return (k,Case.mk (Int64.ofInt x) (Int64.ofInt y)))
+    return (k,Case.mk (Int64.ofInt x) (Int64.ofInt y) cs))
+  if cases.any (fun e => e.2.calls.isSome) && cases.any (fun e => e.2.calls.isNone) then
+    throw "supply a service schedule for every memory case"
   let claims <- declarations "ensures" (do
     let k <- ReasoningProof.ident
     expect ":"
@@ -123,6 +127,7 @@ def verify (impl spec binding proof : String) :
   match Language.Memory.Source.check impl, k : parseSpec spec with
   | .error m,_ | _,.error m => throw m
   | .ok checked,.ok c =>
+    if c.theory.atoms.any (fun e => e.2.calls.isSome) then throw "scheduled memory case requires effect replay"
     let f := checked.fn
     if f.body.length > Limits.depth || (f.body.map (fun x => x.2.cost)).sum > Limits.payload then
       throw "memory evaluation budget exceeded"

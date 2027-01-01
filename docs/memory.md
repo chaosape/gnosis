@@ -239,3 +239,45 @@ Invalid requests and ill-typed operands cannot establish a successful
 execution. There is no proof here for unlisted inputs, native allocation
 failures or LLVM execution. This function fragment uses its own entry
 point, separate from the stream program compiler.
+
+## Mixing memory and streams
+
+    make tools
+    p=examples/emit/emit
+    .lake/build/bin/gnosis-workflow --memory "$p.impl" "$p.spec" "$p.bind" "$p.proof"
+
+[Emit](../examples/emit/emit.impl) stores a count in a cell, reads it
+through an alias and writes the count to stdout. Each accepted write
+decrements the cell. The loop stops on refusal or at zero. The function
+loads the remaining count through the alias and frees the cell.
+The [specification](../examples/emit/emit.spec) uses explicit service
+schedules. For example,
+
+    def refused = runs 2 [streamPutInt 1 2 = 0, streamPutInt 1 1 = ~1] returns 1 clean
+
+The [proof](../examples/emit/emit.proof) establishes this case, two
+accepted writes, and no output at zero. Put brackets on every case in
+a scheduled specification. Use `[]` for a case with no service calls.
+Omitting brackets on every case selects the straight-line checker above.
+
+[Mixed.Verified.program](../verifier/Verifier/Effects.lean) connects
+the R conclusions to the named, typed ML function. For each established
+case, execution from an empty heap consumes exactly the listed calls
+with the given replies, returns the declared i64 and leaves no live
+heap allocation, buffer or acquired input. One ordered path interleaves
+allocator and service transitions. Each step preserves the other state.
+The heap projection is also an SL allocator path for every permutation
+of the endpoint contexts. The service schedule has zero arguments.
+The two stores have distinct identities. Stream buffers do not alias
+explicit heap allocations.
+
+[Effects.Returns](../language/Language/Effects.lean) gives the source
+execution judgment for scoped locals, updates, branches and loops.
+For a fixed starting state a completed run has unique events, result
+and heap, and the checker reproduces them with sufficient statement
+fuel. The workflow uses 10000 steps and scalar expression depth 1024.
+The specification limits individual allocations. A separate 1048576
+byte budget charges allocations and memory transfers. Exhausting a
+budget fails checking and gives no evidence of divergence. This workflow
+checks a single i64 function without helper calls. It does not establish
+behavior on unlisted cases or compile heap operations to LLVM.

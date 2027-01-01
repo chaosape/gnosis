@@ -24,11 +24,12 @@ struct buffer {
     unsigned char data[];
 };
 
+static struct buffer *buffers;
+
 #include "registry.h"
 #include "window.h"
 #include "transfer.h"
 
-static struct buffer *buffers;
 static uint64_t next_id = 1;
 
 static struct buffer *lookup(int64_t token) {
@@ -51,15 +52,6 @@ int64_t gnosis_buffer_new(int64_t capacity) {
     b->next = buffers;
     buffers = b;
     return b->id;
-}
-
-void gnosis_buffer_free(int64_t token) {
-    struct buffer **link = &buffers;
-    while (*link && (*link)->id != token) link = &(*link)->next;
-    if (!*link) abort();
-    struct buffer *b = *link;
-    *link = b->next;
-    free(b);
 }
 
 static int identify(int fd, struct stat *info) {

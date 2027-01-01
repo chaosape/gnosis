@@ -23,14 +23,14 @@ def Boundary (p : Program) (cmd : Cli.Command) (tail : Stmt) (inv : Invariant) (
   Symbolic.Returns p (base (options cmd) (count many) active)
     (carrier inv k body active many err) tail (outside k) (exitCode err)
 
-def Each (p : Program) (cmd : Cli.Command) (tail : Stmt) (inv : Invariant) (s : Spec) (a : Action)
+def Each (p : Program) (cmd : Cli.Command) (tail : Stmt) (inv : Invariant) (s : Spec) (a : Strategy)
     (k : Policy) (body : Stmt) :=
   Every (Symbolic.subsets (keys (options cmd))) fun active =>
   Every [false,true] fun many =>
     EveryEdge p inv s a k body active many /\
     Every [false,true] (Boundary p cmd tail inv k body active many)
 
-def checkEach (p : Program) (cmd : Cli.Command) (tail : Stmt) (inv : Invariant) (s : Spec) (a : Action)
+def checkEach (p : Program) (cmd : Cli.Command) (tail : Stmt) (inv : Invariant) (s : Spec) (a : Strategy)
     (k : Policy) (body : Stmt) : Except String (PLift (Each p cmd tail inv s a k body)) :=
   Symbolic.checkAll (fun active =>
     Symbolic.checkAll (fun many => do
@@ -55,7 +55,7 @@ def target (s : Spec) (k : Policy) (cmd : Cli.Command) (argv : View) (r : Result
   let pair := schedule s k cmd argv r fin vs
   .mk argv (entryCalls k pair.1) (exitCode pair.2.error)
 
-variable {k : Policy} {s : Spec} {a : Action} {rows : Table} {p : Program}
+variable {k : Policy} {s : Spec} {a : Strategy} {rows : Table} {p : Program}
   {inv : Invariant} {body : Stmt} {active : Keys} {many : Bool}
   {lib : Cli.Library} {cmd : Cli.Command} {argv : View} {r : Result} {path : List String}
 
@@ -69,7 +69,7 @@ theorem bounds (size : Sized argv) (ok : Invocation cmd argv.words (path,r)) :
   omega
 
 theorem entry (typed : checkProgram p = .ok ()) (covered : Statement.covers p)
-    (safe : s.names.safe) (steps : accepts s a rows = true)
+    (safe : s.names.safe) (steps : validates s a rows = true)
     (labelOK : inv.echo.out = k.print.out /\ inv.echo.gap = k.print.space)
     (shape : Guarded inv) {e : Linked lib p p.entry cmd}
     (checked : Each p cmd e.tail inv s a k body)

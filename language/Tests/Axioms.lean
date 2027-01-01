@@ -1,4 +1,4 @@
-import Language.MemorySource
+import Language.Effects
 import Lean.Elab.Command
 import Language.ApiLogic
 import Language.ApiResources
@@ -21,6 +21,10 @@ import Language.ProgramCalls
 #print axioms Gnosis.Language.Memory.Source.cleanup
 #print axioms Gnosis.Language.Memory.Source.execution
 #print axioms Gnosis.Language.Memory.Source.agreement
+#print axioms Gnosis.Language.Effects.unique
+#print axioms Gnosis.Language.Effects.Returns.trace
+#print axioms Gnosis.Language.Effects.Returns.eventually
+#print axioms Gnosis.Language.Effects.run
 #print axioms Gnosis.Language.Memory.Source.Checked.agreement
 #print axioms Gnosis.Language.Memory.Source.check
 #print axioms Gnosis.Language.Memory.unique_streams
@@ -478,6 +482,10 @@ open Lean in
      ``Gnosis.Language.Memory.Source.cleanup,
      ``Gnosis.Language.Memory.Source.execution,
      ``Gnosis.Language.Memory.Source.agreement,
+     ``Gnosis.Language.Effects.unique,
+     ``Gnosis.Language.Effects.Returns.trace,
+     ``Gnosis.Language.Effects.Returns.eventually,
+     ``Gnosis.Language.Effects.run,
      ``Gnosis.Language.Memory.Source.Checked.agreement,
      ``Gnosis.Language.Memory.Source.check,
      ``Gnosis.Language.Memory.unique_streams,

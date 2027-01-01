@@ -51,6 +51,44 @@ def valid (issued : Nat) (xs : Chain) : Prop :=
   (xs.map Prod.fst).Nodup /\
     forall pair, List.Mem pair xs -> 0 < pair.1 /\ pair.1 <= issued
 
+/-! The restricted C syntax used by the registry. The guard evaluates
+from left to right. Selecting next takes the address of the field. -/
+namespace Unlink
+
+inductive Guard where
+  | present
+  | different
+  | both (left right : Guard)
+
+inductive Instruction where
+  | walk (test : Guard)
+  | requireLink
+  | save
+  | replace
+  | retire
+
+def condition : Guard := .both .present .different
+
+def body : List Instruction := [.walk condition, .requireLink, .save, .replace, .retire]
+
+def Guard.text : Guard -> String
+  | .present => "*link"
+  | .different => "(*link)->id != token"
+  | .both l r => "(" ++ l.text ++ " && " ++ r.text ++ ")"
+
+def Instruction.text : Instruction -> String
+  | .walk g => "while (" ++ g.text ++ ") link = &(*link)->next;"
+  | .requireLink => "if (!*link) abort();"
+  | .save => "struct buffer *b = *link;"
+  | .replace => "*link = b->next;"
+  | .retire => "free(b);"
+
+def render (code : List Instruction) :=
+  String.intercalate "\n" (["void gnosis_buffer_free(int64_t token) {",
+    "    struct buffer **link = &buffers;"] ++ code.map (fun op => "    " ++ op.text) ++ ["}", ""])
+
+end Unlink
+
 def source := String.intercalate "\n" [
   "/* Generated from Runtime.Registry for the Linux buffer service. */",
   "_Static_assert(CHAR_BIT == 8 && sizeof(void *) == 8, \"expected 64-bit Linux ABI\");",
@@ -62,6 +100,6 @@ def source := String.intercalate "\n" [
   "",
   "static int can_allocate_buffer(uint64_t next, int64_t capacity) {",
   "    return " ++ String.intercalate " &&\n           " (tests.map Test.text) ++ ";",
-  "}", ""]
+  "}", "", Unlink.render Unlink.body]
 
 end Gnosis.Runtime.Registry

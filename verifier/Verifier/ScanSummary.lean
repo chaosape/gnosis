@@ -43,7 +43,7 @@ def Channel.needs (c : Channel) : Cells :=
   [("input", .lit (.i32 c.fd)), ("buffer", .lit (.i64 c.handle)),
     ("capacity", .lit (.i64 (Int64.ofNat c.capacity)))]
 
-def summary (s : Spec) (a : Action) (c : Channel) (err : Bool) : Summary :=
+def summary (s : Spec) (a : Strategy) (c : Channel) (err : Bool) : Summary :=
   let n := s.names
   .mk (reader n a)
     [(n.flag, .lit (.bool s.initial)), (n.z, .lit (.i64 0)), (n.y, .lit (.i64 0)),
@@ -58,10 +58,10 @@ def resultWorld (s : Spec) (xs : List UInt8) (cs : Calls) : World :=
     longs := fun x => Int64.ofNat
       (if x = s.names.x then out.x else if x = s.names.y then out.y else out.z) }
 
-variable {s : Spec} {xs : List UInt8} {cs : Calls} {a : Action} {rows : Table}
+variable {s : Spec} {xs : List UInt8} {cs : Calls} {a : Strategy} {rows : Table}
   {p : Program} {c : Channel} {err : Bool}
 
-theorem block_valid (safe : s.names.safe) (steps : accepts s a rows = true)
+theorem block_valid (safe : s.names.safe) (steps : validates s a rows = true)
     (path : Reads c.input cs xs err) (small : xs.length < 2^63) (env : EvalEnv)
     (ints params : String -> Int32) (prior : String -> Int64)
     (extra : Nat -> Calls) (suffix : Calls) (probe : Int64) (replies : Symbolic.Replies) :
@@ -83,7 +83,7 @@ theorem block_valid (safe : s.names.safe) (steps : accepts s a rows = true)
     List.nil_append, Symbolic.Term.val, yx, zx, zy, ite_false, ite_true]
   exact run
 
-theorem summary_valid (safe : s.names.safe) (steps : accepts s a rows = true)
+theorem summary_valid (safe : s.names.safe) (steps : validates s a rows = true)
     (path : Reads c.input cs xs err) (small : xs.length < 2^63) (env : EvalEnv)
     (ints params : String -> Int32) :
     (summary s a c err).Valid p {resultWorld s xs cs with base := env, ints := ints, params := params} :=

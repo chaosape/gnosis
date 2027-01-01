@@ -16,8 +16,9 @@ With `import Gnosis.Memory`, the same front end accepts typed heap
 operations and local `ptr` and `bytes` annotations. The
 [memory workflow](../docs/memory.md#checking-source-memory-functions)
 checks one straight-line i64 function using the SL allocator, aliasing
-and overlapping views. Mixed stream and memory evaluation and native
-lowering of these calls remain open.
+and overlapping views. A [scheduled case](../docs/memory.md#mixing-memory-and-streams)
+can also mix stream operations and heap accesses in branches and loops.
+The native compiler still rejects heap calls.
 
 Use `#"x"` for a printable ASCII character code. The forms
 `if argEquals index "--name" then ... else ...` and

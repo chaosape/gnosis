@@ -17,7 +17,9 @@ execution with modeled buffer and byte services. [PhysicalWitness](verifier/Veri
 now supplies a disjoint layout for accepted schedules. Free preserves
 other readable ranges. [Schedule.checkedRegistry](verifier/Verifier/RegistryBytes.lean)
 tracks the link and token bytes from a null head back to a null head.
-Next connect C loads, stores and pointer lifetimes to this model.
+[Unlink](verifier/Verifier/Unlink.lean) executes the same instruction list
+used to emit the runtime free function. Next connect the emitted C and
+its pointer lifetimes to this model.
 [IntegerModel](compiler/Compiler/IntegerModel.lean)
 checks scalar arithmetic. LLVM and native conformance remain open.
 
@@ -25,17 +27,17 @@ checks scalar arithmetic. LLVM and native conformance remain open.
 Use `gnosis-replay` for release checks and `gnosis-prove` for direct
 R or SL certificates. [Retry and countdown](docs/protocol-loops.md#two-programs-under-one-contract)
 share one contract. The same wc proof now accepts reordered reader
-declarations. Next remove the specialized reader body check. For
+declarations and nested branches in the read dispatch. Next generalize
+the reader invariant and the surrounding loop check. For
 [device bindings](docs/logical-apis.md#finite-api-bindings), distinguish
 finite provider simulation from external conformance. The
 [program link](docs/logical-apis.md#check-a-program-against-a-device)
 checks selected schedules and all finite paths of established loops
-against one device. See the [retry test](docs/logical-apis.md#check-every-finite-path-through-a-loop).
-Composition of several device models remains open. Use
-[views](examples/views/) for typed memory calls in common ML.
-[Verified.program](verifier/Verifier/MemoryWorkflow.lean) reaches the
-straight-line fragment interpreter. Combine stream and memory operations
-under control flow before extending native compilation.
+against one device or [several independent devices](docs/logical-apis.md#compose-independent-devices).
+Use [views](examples/views/) for straight-line memory calls in common ML.
+[Emit](examples/emit/) checks a loop under a [mixed schedule](docs/memory.md#mixing-memory-and-streams)
+with a heap counter and stream replies. The source theorem covers the
+declared cases. Helper calls and LLVM heap lowering remain open.
 
 **Related work in [V02c and V06-V08](docs/roadmap.md#language-first).**
 Run `make buffers`. Read [the four-file client](docs/buffer-workflow.md)

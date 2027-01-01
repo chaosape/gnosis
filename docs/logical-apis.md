@@ -178,12 +178,46 @@ successful example. It fails the loop check because the device could
 then reject the next newline request.
 
 The command accepts the standalone `executions` workflow with optional
-loop proofs and one external stream binding. It limits simulation
+loop proofs and external stream bindings. It limits simulation
 work using the numbers of candidate pairs, edges, calls and operations.
 The bound limits checking cost. It places no bound on the number of
-loop iterations in the theorem. Unlisted replies, arbitrary SL device
-definitions, composition of multiple devices, concurrent requests and
-native refinement remain open.
+loop iterations in the theorem.
+
+### Compose independent devices
+
+    make tallies
+    wf=.lake/build/bin/gnosis-workflow
+    a=libraries/devices/BufferSlot
+    b=libraries/devices/Newline
+    p=examples/tallies/tallies
+    "$wf" --api "$a.spec" "$a.bind" "$a.proof" \
+      --api "$b.spec" "$b.bind" "$b.proof" \
+      --program "$p.impl" "$p.spec" "$p.bind" "$p.proof" build/tallies.ll
+
+[BufferSlot](../libraries/devices/BufferSlot.spec) allows failed attempts
+to acquire an eight-byte buffer, one acquisition of token 1 and release.
+[Newline](../libraries/devices/Newline.spec) permits repeated refusals
+before a successful newline on stdout. The [program](../examples/tallies/)
+acquires, sends and releases in that order. Each established finite path
+has exactly the modeled calls and replies in the source, file interpreter
+and a joint run of the two devices. The loop includes arbitrarily many
+finite retries at either stage.
+
+Use one `--api` group per contract. Namespaces must be distinct. Each
+stream operation must have exactly one owner when used, and no two
+bindings may cover the same operation. Each device must participate in
+at least one established execution. For loop checks the verifier projects
+each edge and the surrounding calls onto each device, retaining even
+edges with empty projections. [Product.interleave](../verifier/Verifier/ApiProduct.lean)
+reconstructs a single path in original order. At each call the owner
+takes its transition and every other state stays unchanged.
+`Checked.claims` preserves the R conclusions. `Checked.invoked` supplies
+the use witness for each device.
+
+This product cannot split one operation by descriptor or express
+interference between the devices. Arbitrary SL device definitions,
+unlisted replies, concurrency, progress and native conformance need
+separate work.
 
 ## Established architectural decisions
 

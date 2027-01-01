@@ -179,4 +179,19 @@ private def reuseTest : Bool := Id.run do
 
 #guard reuseTest
 
+open Gnosis.Runtime.Registry.Unlink
+
+private def cTest : Bool := Id.run do
+  let .ok post := Bytes.C.run body image 2 3 | return false
+  let .error .abort := Bytes.C.run body post 2 3 | return false
+  let .error .timeout := Bytes.C.run body image 2 1 | return false
+  let .error .fault := Bytes.C.run body (fun _ => some [0]) 1 1 | return false
+  let .error .fault := Bytes.C.run [.walk condition,.requireLink,.save,.retire,.replace] image 2 3
+    | return false
+  let empty := Bytes.initial layout []
+  let .error .abort := Bytes.C.run body empty 1 1 | return false
+  let .error .fault := Bytes.C.run [.walk (.both .different .present)] empty 1 1 | return false
+  return Bytes.inspect post (some 512) == some (3,256) && (post (some 64)).isNone
+#guard cTest
+
 end Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Tests

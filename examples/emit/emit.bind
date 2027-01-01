@@ -1,0 +1,3 @@
+namespace Examples.Emit
+
+bind countdown = countdown : i64 -> i64

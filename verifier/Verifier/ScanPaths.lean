@@ -49,7 +49,7 @@ def row (plan : Plan) (s : Spec) (f : Family) (argv : View) (r : Gnosis.Verifier
   let tests := conditions plan active extra err
   .mk argv (Symbolic.calls {resultWorld s xs cs with params := parameterAt argv r} (f.trace tests)) (f.status.eval tests)
 
-variable {p : Program} {s : Spec} {a : Action} {rows : Table} {plan : Plan}
+variable {p : Program} {s : Spec} {a : Strategy} {rows : Table} {plan : Plan}
   {cmd : Cli.Command} {provider : Cli.Library} {spec proof : String}
 
 private theorem queries {cs : Calls} {xs : List UInt8} {err : Bool} {i : Input}
@@ -80,7 +80,7 @@ def HoldsUsing (run : EntryCase -> Prop) (s : Spec) (plan : Plan) (spec : String
 
 def Holds (p : Program) := HoldsUsing (EntryCase.Realized p)
 
-def Obligation (p : Program) (s : Spec) (a : Action) (plan : Plan) (cmd : Cli.Command)
+def Obligation (p : Program) (s : Spec) (a : Strategy) (plan : Plan) (cmd : Cli.Command)
     (tail : Stmt) (f : Family) (domain : Domain) (length : Symbolic.Term) (active extra : List String) (err : Bool) :=
   let use := conditions plan active (domain.tags ++ extra) err
   (f.trace use).all (correct domain) = true /\
@@ -90,7 +90,7 @@ def Obligation (p : Program) (s : Spec) (a : Action) (plan : Plan) (cmd : Cli.Co
   Symbolic.Returns p (base (options cmd) length active)
     (summary s a plan.channel err) tail (f.trace use) (f.status.eval use)
 
-def Cases (p : Program) (s : Spec) (a : Action) (plan : Plan) (cmd : Cli.Command)
+def Cases (p : Program) (s : Spec) (a : Strategy) (plan : Plan) (cmd : Cli.Command)
     (tail : Stmt) (f : Family) :=
   Every f.domains fun domain =>
   Every (lengths cmd.minimum domain.count) fun length =>
@@ -98,7 +98,7 @@ def Cases (p : Program) (s : Spec) (a : Action) (plan : Plan) (cmd : Cli.Command
     Every (subsets f.choices) fun extra =>
       Every [false,true] (Obligation p s a plan cmd tail f domain length active extra)
 
-private def verifyCase (p : Program) (s : Spec) (a : Action) (plan : Plan)
+private def verifyCase (p : Program) (s : Spec) (a : Strategy) (plan : Plan)
     (cmd : Cli.Command) (tail : Stmt) (f : Family) (domain : Domain) (length : Symbolic.Term) (active extra : List String) (err : Bool) :
     Except String (PLift (Obligation p s a plan cmd tail f domain length active extra err)) := do
   let use := conditions plan active (domain.tags ++ extra) err
@@ -115,7 +115,7 @@ private def verifyCase (p : Program) (s : Spec) (a : Action) (plan : Plan)
   throw "invalid operand query or first allocation handle"
 
 theorem cases_sound (typed : checkProgram p = .ok ()) (covered : Statement.covers p)
-    (safe : s.names.safe) (steps : accepts s a rows)
+    (safe : s.names.safe) (steps : validates s a rows)
     (reviewed : Gnosis.Verifier.Cli.Grammar.Reviewed spec (some cmd))
     (rules : LinkProof.Checked (Gnosis.Verifier.Cli.Grammar.claims spec) proof [LinkProof.parsing])
     (leaf : cmd.children = []) (e : Linked provider p p.entry cmd)
@@ -181,12 +181,12 @@ theorem realized {i j k l : String} (lib : Gnosis.Verifier.Cli.Verified i j k l)
     (.intro eq (.intro reads (.intro h.1 (.intro h.2.1
       (.intro h.2.2.1 (h.2.2.2 _ (Nat.le_refl _) (fun _ => codes)))))))))))))
 
-structure Context (p : Program) (s : Spec) (a : Action) (spec proof : String)
+structure Context (p : Program) (s : Spec) (a : Strategy) (spec proof : String)
     (provider : Cli.Library) (cmd : Cli.Command) where
   typed : checkProgram p = .ok ()
   covered : Statement.covers p
   safe : s.names.safe
-  steps : exists rows, accepts s a rows
+  steps : exists rows, validates s a rows
   reviewed : Gnosis.Verifier.Cli.Grammar.Reviewed spec (some cmd)
   rules : LinkProof.Checked (Gnosis.Verifier.Cli.Grammar.claims spec) proof [LinkProof.parsing]
   leaf : cmd.children = []
@@ -218,7 +218,7 @@ theorem Checked.conclusions {o : Ground.Outline}
   | proved same evidence => exact .intro same evidence.sound
 
 def check (typed : checkProgram p = .ok ()) (covered : Statement.covers p)
-    (safe : s.names.safe) (steps : accepts s a rows)
+    (safe : s.names.safe) (steps : validates s a rows)
     (lib : Library) (o : Ground.Outline) (plan : Option Plan)
     (service : Option Cli.Library) (command : Option Cli.Command)
     (reviewed : Gnosis.Verifier.Cli.Grammar.Reviewed spec command)

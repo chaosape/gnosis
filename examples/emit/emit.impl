@@ -1,0 +1,30 @@
+namespace Examples.Emit
+import Gnosis.Memory
+import Gnosis.Stream
+
+(* Keep the number left to print in an allocated cell. Stop at the
+   first refusal, return the unprinted count and release the cell. *)
+fun countdown (n : i64) : i64 =
+  let
+    val p = malloc 8
+    val alias = offset p 0
+    val _ = store64 p n
+    val running = ref (n > 0)
+  in
+    while !running do
+      let
+        val current = load64 alias
+        val result = streamPutInt 1 current
+      in
+        if result < 0 then running := false
+        else
+          let
+            val next = current - 1
+            val _ = store64 p next
+          in running := next > 0 end
+      end;
+    let
+      val remaining = load64 alias
+      val _ = free p
+    in remaining end
+  end

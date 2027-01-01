@@ -1,0 +1,6 @@
+namespace Examples.Emit
+
+memory
+  establish [empty, sent, refused]
+  show results by pair empty (pair sent refused)
+end

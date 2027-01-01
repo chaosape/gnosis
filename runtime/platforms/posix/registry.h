@@ -11,3 +11,12 @@ static int can_allocate_buffer(uint64_t next, int64_t capacity) {
            (uint64_t)capacity <= SIZE_MAX - sizeof(struct buffer) &&
            next <= INT64_MAX;
 }
+
+void gnosis_buffer_free(int64_t token) {
+    struct buffer **link = &buffers;
+    while ((*link && (*link)->id != token)) link = &(*link)->next;
+    if (!*link) abort();
+    struct buffer *b = *link;
+    *link = b->next;
+    free(b);
+}

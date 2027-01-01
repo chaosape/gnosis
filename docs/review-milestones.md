@@ -209,8 +209,11 @@ commands. The important distinction is what each checker can confirm.
   reverses all six wc reader declarations and replays the same proof
   under the original review. Changing a counter seed still fails. A
   scan binding must name exactly one Boolean guard. The scanner still
-  checks the six roles, the reader shape and the classifier. The copy
-  driver still uses a specialized control check.
+  checks the six roles, surrounding loops and classifier. It now proves
+  the [read dispatch](byte-scans.md) correct by its effect for all signed
+  read results. The regression replaces straight-line assignments by
+  nested branches and rejects incorrect transitions on all three signs.
+  The copy driver still uses a specialized control check.
 - [Finite API bindings](logical-apis.md#finite-api-bindings) check a
   complete signature mapping. Each provider transition needs a matching
   contract step under the state and operation maps. The provider may
@@ -222,15 +225,16 @@ commands. The important distinction is what each checker can confirm.
   program proof, including at least one actual invocation in the source
   and file models. A [checked simulation](logical-apis.md#check-every-finite-path-through-a-loop)
   covers every finite path to exit for established loop facts. The
-  proof requires one matching device path per protocol path. Native
-  behavior remains an external assumption.
+  proof requires one matching device path per protocol path.
+  [Independent devices](logical-apis.md#compose-independent-devices)
+  can share one execution under disjoint operation bindings. Each
+  established call moves its owner in order and preserves every other
+  device state. Native behavior remains an external assumption.
 
-For items 11-14, the next target is a source proof that changes the
-control structure inside a utility reader while preserving its reviewed
-specification. Replace the reader template with a supplied invariant
-and transition proof. Keep progress, reply coverage, and all existing
-negative tests. For item 15, extend the program link to multiple devices
-and SL definitions. For 21, 22 and 24, export the application premises as
+For items 11-14, generalize the invariant and transition proofs beyond
+the supported reader and driver layouts. Keep progress, reply coverage
+and all existing negative tests. For item 15, extend the program link
+to SL definitions and shared operations. For 21, 22 and 24, export the application premises as
 well as their R composition, and support replayable rewriting and
 typed diagnostics with deterministic resource limits.
 
@@ -278,8 +282,16 @@ constructs a single run for every accepted finite schedule. It starts
 and ends with a null head. Each allocation installs a header and each
 free searches the image left by the preceding steps. The memory calls
 and history agree with the SL transfer. The proof models payloads
-separately and leaves other header fields opaque. It gives one possible
-layout and does not interpret C expressions or pointer provenance.
+separately and leaves other header fields opaque.
+
+[Unlink](../verifier/Verifier/Unlink.lean) executes the instructions
+used to generate `gnosis_buffer_free`. Search checks for null before
+reading an id. Success updates the incoming link before retirement.
+A missing token in a valid chain aborts with enough search fuel.
+The interpreter distinguishes abort, malformed access and timeout.
+The checked schedule carries this instruction run at each release.
+The native build compares the generated header with the included file.
+The proof does not validate the C renderer or C pointer provenance.
 
 There are two different placement results.
 
@@ -301,9 +313,8 @@ nondeterministic linker can fail this reproducibility check. The host
 tools, local runtime objects and execution environment remain trusted.
 There is no checked general linker for independently compiled modules.
 
-Next interpret the C loads, stores and free against the byte model.
-Relate the byte representation of next pointers to live C allocations
-and prove that no freed pointer is read. Connect the POSIX calls and
+Next relate the interpreted instructions to their C rendering,
+including actual loads, stores, pointer lifetimes and free. Connect the POSIX calls and
 their errors to the attempt model. Separately establish the LLVM
 correspondence and compose the entry, link, service and file theorems
 before claiming native trace inclusion.
@@ -322,7 +333,12 @@ use the same ML parser, program tree and type checker as stream programs.
 The memory workflow checks exact reconstruction of a straight-line
 function and proves agreement with its fragment interpreter, including
 rejection. Its R claims cover the parsed function at the declared inputs.
-Next combine memory and stream effects under control flow and prove
-preservation of the memory path through native lowering. ADTs, general pattern
+[Mixed functions](memory.md#mixing-memory-and-streams) use the same
+source tree. Each established case has one ordered sequence of heap and
+service events through branches and loops. At return the heap, buffer
+and acquired input lookups are empty. The checked example covers
+successful output, refusal after one acceptance and the empty schedule.
+Next support helper calls and prove preservation through native lowering.
+ADTs, general pattern
 matching, inference, polymorphism, recursion, higher-order functions,
 first-class references and modules still need implementation.

@@ -162,8 +162,14 @@ link and removes the header. All other readable ranges survive. The
 generated header checks that next starts at offset 0, id at offset 8
 and the struct alignment is 8. [RegistryBytes](../verifier/Verifier/RegistryBytes.lean)
 tracks the little-endian link and id bytes across the memory calls of
-each accepted schedule. Payloads have a separate model. Conformance of
-the C code, compiler and native allocator remains open.
+each accepted schedule. The same instruction list generates
+`gnosis_buffer_free` in the header and drives the
+[unlink interpreter](../verifier/Verifier/Unlink.lean). It follows
+the incoming link, checks for null before reading the id, updates
+the link and retires the header. A missing token aborts on a valid
+chain with sufficient search fuel. Payloads have a separate model.
+C rendering, pointer lifetimes, compilation and the native allocator
+still need conformance proofs.
 
 [Runtime.Transfer](Runtime/Transfer.lean) generates the retry loops
 in [transfer.h](platforms/posix/transfer.h). They retry only negative

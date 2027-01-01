@@ -1,3 +1,4 @@
+import Verifier.Decision
 import Verifier.FrameExchange
 import Verifier.ByteScan
 import Verifier.MachineAgreement
@@ -42,17 +43,58 @@ def Names.safe (n : Names) :=
 
 def readExpr := Expr.stream .read [.var "input", .var "block", .var "capacity"]
 
-def readerBody (n : Names) (a : Action) : Stmt :=
+inductive Condition where
+  | constant (value : Bool)
+  | positive
+  | negative
+  | running
+  | failed
+
+def Condition.expr (n : Names) : Condition -> Expr
+  | .constant b => .boolLit b
+  | .positive => guard
+  | .negative => .unary .i64SltZero (.var "remaining")
+  | .running => .var n.active
+  | .failed => .var "readError"
+
+abbrev Flags := Prod Bool Bool
+abbrev Dispatch := List (Decision.Code Bool Condition)
+
+def switches (n : Names) : Decision.Syntax Bool Condition where
+  name := fun k => if k then n.active else "readError"
+  expr := Condition.expr n
+
+def decision (pos neg : Bool) : Decision.Machine Bool Condition Flags where
+  test := fun s t => match t with
+    | .constant b => b
+    | .positive => pos
+    | .negative => neg
+    | .running => s.1
+    | .failed => s.2
+  put := fun s k b => if k then (b,s.2) else (s.1,b)
+
+def outcome (xs : Dispatch) (pos neg : Bool) :=
+  xs.foldl (Decision.run (decision pos neg)) (true,false)
+
+structure Strategy where
+  code : Action
+  control : Dispatch
+  positive : outcome control true false = (true,false)
+  eof : outcome control false false = (false,false)
+  error : outcome control false true = (false,true)
+
+def validates (s : Spec) (a : Strategy) (rows : Table) := accepts s a.code rows
+
+def readerBody (n : Names) (a : Strategy) : Stmt :=
   .bind "block" (.var "buffer")
     (.local "remaining" .i64 readExpr
       (.local "offset" .i64 (.i64Lit 0)
-        (.seq (.assign n.active guard)
-          (.seq (.assign "readError" (.unary .i64SltZero (.var "remaining"))) (loop n a)))))
+        (Decision.attach (switches n) a.control (loop n a.code))))
 
-def reader (n : Names) (a : Action) : Stmt :=
+def reader (n : Names) (a : Strategy) : Stmt :=
   .whileDo (.var n.active) (readerBody n a) (.discard .unit)
 
-variable {n : Names} {p : Program} {s : Spec} {a : Action} {rows : Table}
+variable {n : Names} {p : Program} {s : Spec} {a : Strategy} {rows : Table}
   {cs rest : Calls} {i : Input}
 
 theorem Names.distinct (h : n.safe) : n.slots.Nodup :=
@@ -83,29 +125,54 @@ def Input.window (i : Input) (n : Names) (c : Counts) (active failed : Bool) (v 
   (((i.env n c active failed).bind "block" (.i64 i.handle)).bind "remaining" (.i64 v)).bind
     "offset" (.i64 0)
 
+private theorem windowView (h : n.safe) (i : Input) (c : Counts) (v : Int64) :
+    Decision.Represents (switches n) (decision (decide (0 < v)) (decide (v < 0)))
+      (fun flags => i.window n c flags.1 flags.2 v) := by
+  constructor
+  . intro flags t k
+    cases t with
+    | constant b => exact .bool
+    | positive => exact .gt64 (.var rfl) rfl
+    | negative => exact .lt64 (.var rfl) rfl
+    | running | failed =>
+      apply Calculates.var
+      simp [Names.safe, Names.slots] at h
+      simp [decision, Input.window, Input.env, Input.base, EvalEnv.bind, EvalEnv.lookup?, h]
+  . intro flags k b
+    simp [Names.safe, Names.slots] at h
+    cases k <;>
+      simp [decision, switches, Input.window, Input.env, Input.base, EvalEnv.bind, EvalEnv.assign, EvalEnv.assign.go, h]
+
+theorem Strategy.dispatch (a : Strategy) (v : Int64) :
+    a.control.foldl (Decision.run (decision (decide (0 < v)) (decide (v < 0)))) (true,false) =
+      (decide (0 < v),decide (v < 0)) := by
+  change outcome a.control (decide (0 < v)) (decide (v < 0)) = _
+  by_cases lt : 0 < v
+  . rw [decide_eq_true lt, decide_eq_false (show Not (v < 0) by
+      rw [Int64.lt_iff_toInt_lt] at lt
+      rw [Int64.lt_iff_toInt_lt]; omega)]
+    exact a.positive
+  rw [decide_eq_false lt]
+  cases decide (v < 0)
+  . exact a.eof
+  . exact a.error
+
 private theorem readBody (h : n.safe) (c out : Counts) {v : Int64} {active failed : Bool}
     (positive : decide (0 < v) = active) (negative : decide (v < 0) = failed) (last : EvalEnv)
     (pop : last.locals.tail.tail.tail = (i.env n out active failed).locals)
-    (inner : Runs p (loop n a) (i.window n c active failed v) cs (.continued last) rest) :
+    (inner : Runs p (loop n a.code) (i.window n c active failed v) cs (.continued last) rest) :
     Runs p (readerBody n a) (i.env n c true false) (i.reply v :: cs)
       (.continued (i.env n out active failed)) rest := by
-  have setActive : Runs p (.assign n.active guard) (i.window n c true false v) cs
-      (.continued (i.window n c active false v)) cs := by
-    apply Runs.assign (Calculates.gt64 (.var rfl) positive)
-    simp [Names.safe, Names.slots] at h
-    simp [Input.window, Input.env, Input.base, EvalEnv.bind, EvalEnv.assign, EvalEnv.assign.go, h]
-  have setError : Runs p (.assign "readError" (.unary .i64SltZero (.var "remaining")))
-      (i.window n c active false v) cs (.continued (i.window n c active failed v)) cs := by
-    apply Runs.assign (Calculates.lt64 (.var rfl) negative)
-    simp [Names.safe, Names.slots] at h
-    simp [Input.window, Input.env, Input.base, EvalEnv.bind, EvalEnv.assign, EvalEnv.assign.go, h]
   have eq : (EvalResult.continued last).leaveScope.leaveScope.leaveScope =
       .continued (i.env n out active failed) := by
     simp only [EvalResult.leaveScope, pop]
   rw [<- eq]
-  exact .bind "block" (fetchBlock h c)
-    (.slot "remaining" (fetchChunk h c v) rfl
-      (.slot "offset" .i64 rfl (.seq setActive (.seq setError inner))))
+  apply Runs.bind "block" (fetchBlock h c)
+  apply Runs.slot "remaining" (fetchChunk h c v) rfl
+  apply Runs.slot "offset" .i64 rfl
+  apply Decision.before (windowView h i c v) (true,false) a.control (body := loop n a.code)
+  rw [a.dispatch,positive,negative]
+  exact inner
 
 private theorem finish (h : n.safe) (c : Counts) (v : Int64) (last : v <= 0) :
     Runs p (reader n a) (i.env n c true false) (i.reply v :: rest)
@@ -114,7 +181,7 @@ private theorem finish (h : n.safe) (c : Counts) (v : Int64) (last : v <= 0) :
     rw [Int64.le_iff_toInt_le, Int64.toInt_zero] at last
     simp [Int64.lt_iff_toInt_lt]; omega
   let out := i.window n c false (decide (v < 0)) v
-  have inner : Runs p (loop n a) out rest (.continued out) rest :=
+  have inner : Runs p (loop n a.code) out rest (.continued out) rest :=
     Iterates.done (.gt64 (.var rfl) stop)
   exact Iterates.step (activeTest h c true false)
     (readBody h c c stop rfl out rfl inner)
@@ -123,7 +190,7 @@ private theorem finish (h : n.safe) (c : Counts) (v : Int64) (last : v <= 0) :
 /-- General prefix invariant. A new read extends the already counted
 prefix. Each iteration consumes just the loads for that read. -/
 theorem reads {xs : List UInt8} {err : Bool} (valid : s.names.safe)
-    (ok : accepts s a rows = true) (path : Reads i cs xs err) (before : List UInt8)
+    (ok : validates s a rows = true) (path : Reads i cs xs err) (before : List UInt8)
     (small : (before ++ xs).length < 2^63) :
     Runs p (reader s.names a) (i.env s.names (s.result before) true false) (cs ++ rest)
       (.continued (i.env s.names (s.result (before ++ xs)) false err)) rest := by
@@ -150,7 +217,7 @@ theorem reads {xs : List UInt8} {err : Bool} (valid : s.names.safe)
     rw [<- List.append_assoc] at small
     have head : (before ++ bs).length < 2^63 := by
       rw [List.length_append] at small; omega
-    have process := chunk (p := p) (cs := cs ++ rest) (Names.distinct valid) ok i.handle
+    have process := chunk (a := a.code) (p := p) (cs := cs ++ rest) (Names.distinct valid) ok i.handle
       (i.base s.names true false) before bs head
     rw [List.cons_append, List.append_assoc, <- List.append_assoc before]
     exact Iterates.step (activeTest valid _ true false)
@@ -158,7 +225,7 @@ theorem reads {xs : List UInt8} {err : Bool} (valid : s.names.safe)
       (ih _ small)
 
 theorem scan_correct {xs : List UInt8} {err : Bool} (valid : s.names.safe)
-    (ok : accepts s a rows = true) (path : Reads i cs xs err) (small : xs.length < 2^63) :
+    (ok : validates s a rows = true) (path : Reads i cs xs err) (small : xs.length < 2^63) :
     Runs p (reader s.names a) (i.env s.names (.start s.initial) true false) (cs ++ rest)
       (.continued (i.env s.names (s.result xs) false err)) rest /\
     Evaluates p (reader s.names a) (i.env s.names (.start s.initial) true false) (cs ++ rest)
@@ -178,14 +245,17 @@ theorem Reads.cover (i : Input) (xs : List UInt8) (err : Bool) :
     let .intro cs path := ih
     exact .intro _ (.more (bs := [b]) (Nat.zero_lt_succ 0) i.positive path)
 
-theorem supported (p : Program) (n : Names) (a : Action) :
+theorem supported (p : Program) (n : Names) (a : Strategy) :
     Fragment false (reader n a) /\ Linking.Resolved p (reader n a) := by
-  have inner : Fragment false (a.stmt n) /\ Linking.Resolved p (a.stmt n) := by
-    induction a <;> simp_all [Action.stmt, increment, Fragment, StreamOnly, Linking.Resolved]
-  simp [reader, readerBody, readExpr, loop, body, advance, increment, guard, fetch,
-    Fragment, StreamOnly, StreamArgs, Linking.Resolved, inner]
+  have inner : Fragment false (a.code.stmt n) /\ Linking.Resolved p (a.code.stmt n) := by
+    induction a.code <;> simp_all [Action.stmt, increment, Fragment, StreamOnly, Linking.Resolved]
+  have tail : Fragment false (loop n a.code) /\ Linking.Resolved p (loop n a.code) := by
+    simp [loop, body, advance, increment, guard, fetch, Fragment, StreamOnly, StreamArgs, Linking.Resolved, inner]
+  have control := Decision.supported (v := switches n) p
+    (by intro t; cases t <;> simp [switches, Condition.expr, guard, StreamOnly]) a.control tail
+  simp [reader, readerBody, readExpr, Fragment, StreamOnly, StreamArgs, Linking.Resolved, control]
 
-def Simulated (p : Program) (s : Spec) (a : Action) (i : Input) (cs rest : Calls)
+def Simulated (p : Program) (s : Spec) (a : Strategy) (i : Input) (cs rest : Calls)
     (xs : List UInt8) (err : Bool) (layout : List Nat := []) :=
     let start := Exchange.arrange layout (i.env s.names (.start s.initial) true false)
     let stop := EvalResult.continued (Exchange.arrange layout (i.env s.names (s.result xs) false err))
@@ -194,7 +264,7 @@ def Simulated (p : Program) (s : Spec) (a : Action) (i : Input) (cs rest : Calls
       {remainingCalls := cs ++ rest} stop {remainingCalls := rest}
 
 theorem target {xs : List UInt8} {err : Bool} (valid : s.names.safe)
-    (ok : accepts s a rows = true) (path : Reads i cs xs err) (small : xs.length < 2^63)
+    (ok : validates s a rows = true) (path : Reads i cs xs err) (small : xs.length < 2^63)
     (typed : checkProgram p = .ok ()) (rest : Calls) (layout : List Nat := [])
     (legal : Exchange.allowed layout (i.env s.names (.start s.initial) true false).locals := by rfl) :
     Simulated p s a i cs rest xs err layout := by

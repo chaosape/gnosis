@@ -125,7 +125,7 @@ def HoldsUsing (run : EntryCase -> Prop) (s : Spec) (spec : String) (provider : 
 
 def Holds (p : Program) := HoldsUsing (EntryCase.Realized p)
 
-variable {p : Program} {s : Spec} {a : Action} {spec proof : String}
+variable {p : Program} {s : Spec} {a : Strategy} {spec proof : String}
   {provider : Cli.Library} {cmd : Cli.Command} {rows : Table}
 
 def oracle (ctx : Paths.Context p s a spec proof provider cmd) (inv : Invariant) :
@@ -181,7 +181,7 @@ inductive Checked (p : Program) (s : Spec) (spec : String) :
     Checked p s spec (some lib) (some cmd) (some c) (some o)
 
 def check (typed : checkProgram p = .ok ()) (covered : Statement.covers p)
-    (safe : s.names.safe) (steps : accepts s a rows)
+    (safe : s.names.safe) (steps : validates s a rows)
     (lib : Library) (o : Option Outline) (plan : Option Contract)
     (service : Option Cli.Library) (command : Option Cli.Command)
     (reviewed : Gnosis.Verifier.Cli.Grammar.Reviewed spec command)
