@@ -108,10 +108,21 @@ private def invokeRule : Body slots [U] :=
           (.both (exec n fn (push l v (push h w .leaf)) j (event 1 z) k)
             (.both (exec n next (push x z env) k inner t) (pop inner r)))))
 
+/- A unary call evaluates the unit slot but exposes only the single
+declared formal to the callee. There is no second lexical binding. -/
+private def invokeOneRule : Body slots [U] :=
+  ruleFor q with n l a b x fn next env s r t v i w j z k inner =>
+    .both (.equal q (start n
+        (event 10 (.fork l (.fork (.fork a b) (pack3 x fn next)))) env s r t))
+      (.both (valAt n a env s v i)
+        (.both (valAt n b env i w j)
+          (.both (exec n fn (push l v .leaf) j (event 1 z) k)
+            (.both (exec n next (push x z env) k inner t) (pop inner r)))))
+
 private def runBody : Body slots [U] :=
   .either bindRule (.either localRule (.either assignRule (.either effectRule
     (.either discardRule (.either returnRule (.either branchRule (.either whileRule
-      (.either seqRule invokeRule))))))))
+      (.either seqRule (.either invokeRule invokeOneRule)))))))))
 
 /- Iteration consumes its own counter. The guard, body and final
 continuation retain the same depth at every visit. -/
@@ -210,10 +221,15 @@ private theorem unfoldRun :
       a = taggedCode 9 (.fork (.fork l h) (.fork (.fork a1 a2) (.fork y (.fork fn next)))) /\
       Eval n a1 env s v i /\ Eval n a2 env i w j /\
       RunAt n fn (.fork (.fork l v) (.fork (.fork h w) .leaf)) j (ret z) k /\
+      RunAt n next (.fork (.fork y z) env) k inner t /\ Pop inner r) \/
+    (exists l a1 a2 y fn next v i w j z k inner,
+      a = taggedCode 10 (.fork l (.fork (.fork a1 a2) (.fork y (.fork fn next)))) /\
+      Eval n a1 env s v i /\ Eval n a2 env i w j /\
+      RunAt n fn (.fork (.fork l v) .leaf) j (ret z) k /\
       RunAt n next (.fork (.fork y z) env) k inner t /\ Pop inner r) := by
   change Run _ (single _) runBody <-> _
   unfold runBody bindRule localRule assignRule effectRule discardRule returnRule branchRule
-    whileRule seqRule invokeRule Eval RunAt Loop Pop query cont ret Lexical.Write boolean taggedCode
+    whileRule seqRule invokeRule invokeOneRule Eval RunAt Loop Pop query cont ret Lexical.Write boolean taggedCode
   rw [natCode]
   invertClause
 
@@ -221,7 +237,7 @@ set_option maxHeartbeats 1500000 in
 theorem zero : Not (RunAt 0 a env s r t) := by
   change Not (Run _ (single _) runBody)
   unfold runBody bindRule localRule assignRule effectRule discardRule returnRule branchRule
-    whileRule seqRule invokeRule query
+    whileRule seqRule invokeRule invokeOneRule query
   rw [natCode]
   invertClause
   simp
@@ -295,6 +311,15 @@ theorem invokeAt {l h a1 a2 y fn next : Data} :
       (taggedCode 9 (.fork (.fork l h) (.fork (.fork a1 a2) (.fork y (.fork fn next))))) env s r t <->
     exists v i w j z k inner, Eval n a1 env s v i /\ Eval n a2 env i w j /\
       RunAt n fn (.fork (.fork l v) (.fork (.fork h w) .leaf)) j (ret z) k /\
+      RunAt n next (.fork (.fork y z) env) k inner t /\ Pop inner r := by
+  rw [unfoldRun]
+  simp [taggedCode, tagCode, and_assoc]
+
+theorem invokeOneAt {l a1 a2 y fn next : Data} :
+    RunAt (n+1)
+      (taggedCode 10 (.fork l (.fork (.fork a1 a2) (.fork y (.fork fn next))))) env s r t <->
+    exists v i w j z k inner, Eval n a1 env s v i /\ Eval n a2 env i w j /\
+      RunAt n fn (.fork (.fork l v) .leaf) j (ret z) k /\
       RunAt n next (.fork (.fork y z) env) k inner t /\ Pop inner r := by
   rw [unfoldRun]
   simp [taggedCode, tagCode, and_assoc]

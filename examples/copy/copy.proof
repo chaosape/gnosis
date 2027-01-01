@@ -1,0 +1,25 @@
+namespace Examples.Copy
+
+executions
+  establish [success, blocked]
+  show samples by pair success blocked
+end
+
+helpers
+  establish [receive]
+  show receive by receive
+end
+
+loops
+  induction running
+  invariant reserve [running = true, failed = count, phase = i32 0, data = i64 ~1] owns []
+  invariant read [running = true, failed = count, phase = i32 0, data = i64 1] owns [2]
+  invariant single [running = true, failed = count, phase = i32 1, data = i64 1] owns [2] readable [1 = 1] pending 1 0 1
+  invariant both [running = true, failed = count, phase = i32 2, data = i64 1] owns [2] readable [1 = 2] pending 1 0 2
+  invariant tail [running = true, failed = count, phase = i32 3, data = i64 1] owns [2] readable [1 = 2] pending 1 1 1
+  invariant done [running = false, failed = count, phase = i32 0, data = i64 1] owns [2]
+  cases
+    establish [copy]
+    show safeCopy by copy
+  end
+end

@@ -100,6 +100,20 @@ the program works and how its correctness is proved without human review.
 | `.impl` | Executable Language definitions of the functions | AI may edit autonomously |
 | `.proof` | Prover proofs, helper lemmas and tactics that establish the required claims | AI may edit autonomously |
 
+The [CLI policy](../libraries/cli/README.md#reviewed-commands) in
+`.spec` defines successful invocations. The executable command, its
+help text and examples belong in `.impl`. The [command rule](cli-exits.md)
+checks successful parser exits and terminal output against the linked
+entry, including failure replies. Application use of the resulting
+options requires its own proof.
+
+A client can also define a [finite transition graph](protocol-loops.md)
+and a reply policy in `.spec`. The `.proof` file maps individual states
+to program locals. The shared checker validates the loop against each
+edge and checks coverage at every request inside an iteration. The claim
+covers every finite path to the declared exit. A service may block or
+fail indefinitely.
+
 Each declaration in a `.bind` file selects a specification and a typed
 function. Several specifications can apply to the same function. They may
 have different preconditions and each creates a separate proof obligation.
@@ -173,8 +187,10 @@ the two LLVM definition texts to the checked program. Erasing embedded
 callee bodies and looking up symbols preserves all interpreter outcomes.
 The [structured stream target](stream-copy.md#structured-target) preserves
 requests and exit status with bit-vector values and fresh numeric frames.
-Its rendering must match the compiled definitions. Preservation through
-LLVM block execution, memory and native calls remains open.
+Its rendering must match the compiled definitions. The
+[typed scalar pass](../compiler/README.md#scalar-emission) relates block
+temporaries to printed operands under a live named frame. Preservation
+through LLVM block execution, physical memory and native calls remains open.
 
 ## Logical APIs and the execution boundary
 
@@ -206,9 +222,18 @@ checks each consumed call against a selected transition theory. The
 linear ownership for buffer lifetimes and byte transfers. The copy
 entry also checks descriptor ownership on the same calls. The
 [argument instance](statement-execution.md#argument-access) checks
-immutable byte reads. Successful selector replay can connect the
-declared command to the selected copy operands. Universal CLI refinement,
-direct output and legacy services remain open.
+immutable byte reads. The [explicit driver](../verifier/Verifier/InputDriver.lean)
+calls the selector and requests the new argument view. Successful
+invocation proofs include the entire driver and copy schedule.
+[Symbolic paths](symbolic-paths.md) connect the linked option parser
+to inductive block proofs and check the surrounding statements against
+the service calls specified in Gnosis. [Ordered folds](stream-fold.md)
+check repeated blocks under a loop invariant supplied in the proof.
+They combine descriptor ownership, buffer replay, argument reads and
+output on one schedule. [Direct output](statement-execution.md#direct-output)
+tracks accepted bytes on that trace. These SL services use independent
+states. Shared state across aliased streams, native refinement, named
+operand projections and legacy services remain open.
 
 The intended dependency flow is as follows.
 

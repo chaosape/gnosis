@@ -70,18 +70,41 @@ this interface for `wc`. No new SL or R inference rule is needed.
   on the bit or equality with a byte. Register names come from the
   contract. The surrounding loop skeleton and service names are fixed.
 
-## Assumptions and exclusions
+## Composing the driver
 
-The binding selects a loop in the typed AST. The theorem assumes
-the required entry state. It does not prove the driver reaches that loop,
-establishes the state, prints those counters, sums files safely or cleans
-up resources. The modeled calls assume a valid buffer and replies that
-agree with the input relation. Runtime bounds checks and fault injection
-are tests. LLVM execution, native runtime conformance and OS behavior
-remain outside the theorem. External scan library imports remain open.
+The loop theorem assumes the required entry state and a valid buffer.
+The [Gnosis parsing proof](linked-proofs.md) establishes the cursor
+and option slots for all successful leaf invocations in range.
+[Symbolic paths](symbolic-paths.md) now connect both to the executed
+entry, including service calls before and after the loop.
+
+The wc path claim covers allocation refusal on every admitted operand
+suffix. On success it covers implicit stdin and a single dash. It
+checks output selection, short reads, error diagnostics, release and
+status. The [SL service proofs](statement-execution.md#direct-output)
+cover accepted output prefixes on the same requests.
+The [binary test](../tests/integration/byte-scan.sh) uses the same
+rules and frees its buffer before output.
+
+The separate [ordered fold](stream-fold.md) checks file and stdin
+operands, descriptor lifetimes, output failures and totals across
+arbitrarily many inputs in range. [Pairs](../examples/pairs/) checks
+an independent fold with one column and a two-byte buffer. The pair
+count spans short reads and resets between inputs. Arbitrary service
+protocols, native refinement and general scan library imports remain open.
+
+The wc specification also has [execution claims](reasoning-programs.md).
+A word crossing a read boundary distinguishes 1 line, 2 words and
+5 bytes. The proofs require the corresponding output calls for all
+seven nonempty flag subsets and the default. They cover selected
+short, long, grouped and repeated options, a failed newline and
+allocation refusal. Under refusal after `--`, one arbitrary filename
+is allowed. Other non-argv replies are also supplied. The path and fold claims cover inputs beyond these
+finite examples.
 
 Use `gnosis-workflow --interface wc.spec wc.bind` to export a candidate
 review. A subsequent `--prove` or `--build` accepts `--against FILE`
-after the four CLI inputs. The snapshot pins the exact specification,
-binding and reader-only scope. [Reviewed commands](../libraries/cli/README.md#reviewed-commands)
-are checked for both inline and separate selectors.
+after the CLI and lemma inputs. The snapshot pins the exact specification,
+binding, loop scope, execution, path and fold claims. The [reviewed CLI policy](../libraries/cli/README.md#reviewed-commands)
+in the specification constrains the reference grammar of both inline
+and separate selectors. Presentation choices belong in the implementation.

@@ -1,0 +1,25 @@
+namespace Examples.Tallies
+
+executions
+  establish [immediate]
+  show example by immediate
+end
+
+loops
+  induction running
+  invariant reserve [running = true, handle = i64 ~1,
+    errors = count, attempts = measure writes,
+    denied = measure refusals, allocations = measure requests] owns empty
+  invariant emit [running = true, handle = i64 1,
+    errors = count, attempts = measure writes,
+    denied = measure refusals, allocations = measure requests] owns live
+    offsets [requests = 1]
+  invariant done [running = false, handle = i64 1,
+    errors = count, attempts = measure writes,
+    denied = measure refusals, allocations = measure requests] owns live
+    offsets [requests = 1, writes = 1]
+  cases
+    establish [send]
+    show accounted by send
+  end
+end

@@ -1,41 +1,194 @@
 # Gnosis roadmap
 
-**Active task.** Connect the existing SL stream semantics to a general
-proof of a bound entry. Work on V02c and V06-V07 together for the
-current language subset. Defer wider language features and LLVM
-verification until a third program passes the four-file test below.
+**Active task.** Close the native execution gap. [C02](#9-connect-compiler-and-runtime)
+now reaches an independent interpreter of the emitted LLVM subset.
+[Readable windows and byte conservation](byte-windows.md) reach the
+same file, the [C declaration table](../runtime/README.md#stream-interface)
+and a model of the live token list with interrupted transfers.
+[C06](#9-connect-compiler-and-runtime) now covers completed file traces
+and [prefixes between calls](byte-windows.md#prefixes-between-calls)
+with modeled buffer and single-byte services for eligible protocols.
+Next check conformance of physical storage and POSIX calls
+to these models. Relate the file interpreter to LLVM semantics separately.
 
 ## Language first
 
-**Checked in Lean.** [Entry safety](entry-safety.md) gives compositional
-rules for the stream subset and a theorem for every interpreter depth
-and script. The joint SL derivation and postcondition use the same
-service path. The [allocation test](../verifier/Tests/Safety.lean)
-covers refusal and successful release. It refutes skipping the work,
-leaking the buffer and issuing a disabled request. A separate example
-shows why safety alone allows nontermination.
+**General R proof mechanism checked.** Use
+[theories and execution claims](reasoning-programs.md) for new clients.
+The [Flow library](../libraries/reasoning/) is checked from Gnosis
+source and imported by both utilities. Required link exports match by
+expanded formula. Proof-only modules are replayed before use. The
+buffer client now supplies its own R lemmas for control edges.
+The [Initial example](../examples/initial/) verifies an unrelated ML
+entry using the same reasoning layer with no application rules in Lean.
 
-**Next acceptance test.** Use the allocation example as a small client
-of the general rules. No new application-specific proof instructions.
+**Boundary.** `runs` quantifies over every argument vector matching its
+patterns. The checker proves that initial reads are independent of
+unspecified suffix bytes. It assumes the listed service replies.
+The execution proof must establish a positive claim. This excludes
+vacuous implication-only evidence. Any protocol can still omit behaviors.
+The general checker cannot infer a missing requirement.
 
-1. Give R a reusable representation of a pending request, cutoff,
-   return and failed prefix over the existing SL code and service
-   queries. Prove agreement with the observable cases in
-   [EntrySafe.execution](../verifier/Verifier/EntrySafety.lean).
-   Keep the actual request arguments, owned state and remaining calls.
-2. Check service evidence for an enabled request and every allowed
-   successor. Prove the sequencing, branching, call and loop rules,
-   including frame conditions and early returns. Use the kernel's
-   existing induction facilities. Require explicit progress hypotheses
-   for total correctness.
-3. Generate the goal from the exact typed entry, reviewed contract,
-   binding and service declarations. Check externally supplied R
-   evidence against that goal. Changing the proof cannot change the
-   goal. Keep compiler correctness and embedding adequacy in Lean.
-4. Verify a new client with a loop and failure cleanup using only
-   .spec, .bind, .impl and .proof files. Reject skipped work,
-   wrong results, missing cleanup and altered evidence. Rebuild from
-   clean checkouts. Then use the same mechanism for both utilities.
+**Implementation rule.** Keep new application statements, invariants
+and proof composition in Gnosis. When a proof cannot be expressed,
+extend the shared R interface and justify the extension once. Preserve
+the established bridges to SL and compiler semantics. Do not add a
+recognizer for the layout of the next application.
+
+**Four-file milestone checked for finite buffer protocols.** Run
+`make buffers` for the [client](../examples/buffers). On every legal
+return the client releases all its allocations, including after refusal
+of the second request. Both outcomes must be reachable. Permanent
+refusal may prevent termination. This client needs no Lean source.
+
+1. [EntrySafe.inspect](../verifier/Verifier/PrefixEvidence.lean)
+   connects each depth and script to an R observation over the same
+   SL path, service state and remaining calls. After a legal prefix,
+   a pending operation retains its arguments and a safe continuation
+   for every permitted reply.
+2. [FiniteService](../verifier/Verifier/FiniteService.lean) checks
+   availability and every allowed response. [FiniteControl](../verifier/Verifier/FiniteControl.lean)
+   checks blocks, guards, local writes, bindings, calls, frames and
+   finite loop invariants. [Control.Plan](../verifier/Verifier/ControlSafety.lean)
+   replays R proofs of the connections. [Retry](../verifier/Tests/Safety.lean)
+   now uses this checker and refutes a return before cleanup.
+3. [BufferWorkflow](../verifier/Verifier/BufferWorkflow.lean) generates
+   the checks from the bound entry, the reviewed specification and the
+   proof outline. It also checks every required execution. The reachable
+   status and heap pairs are exactly those specified, across inputs
+   and legal scripts. This holds for every allocator limit at least
+   as large as the declared limit. [Target transfer](../verifier/Verifier/BufferTarget.lean)
+   covers complete runs in two compiler models.
+4. [Regression tests](../tests/integration/buffers.sh) reject skipped
+   work, missing cleanup, invalid control edges, wrong results, reliance
+   on refusal above the declared limit and failure to realize required
+   executions. Native tests force refusals. Native refinement is open.
+
+**Linked application proofs.** [Gnosis R proofs](linked-proofs.md)
+in the two utilities' proof files are required for leaf CLI
+builds. The linked ML loop reaches the reviewed cursor and slots for
+each successful invocation in range. The copy proof also composes
+selection, view change, transfer, execution and operand order. Lean
+checks the general soundness bridges. Keep individual program
+derivations in Gnosis.
+
+**Checked for stdin.** [Symbolic paths](symbolic-paths.md) compose
+the R parsing proof, actual option projections, reader induction,
+output, cleanup and return at the same entry. The wc proof covers
+implicit stdin and a single dash. It quantifies over every matching
+invocation, admitted read partition and declared reply choice.
+Allocation refusal covers arbitrary operand suffixes. Each flag and
+operand case has an admitted invocation. Two different drivers use
+the same proof rules. The output model distinguishes accepted prefixes
+from delivery. The transfer theorem requires canonical read errors.
+Native conformance remains open.
+
+**Checked for nonempty operand lists.** [Operand induction](stream-fold.md)
+composes a scan and a label loop with separate inputs, replies and
+results. The Gnosis proof identifies the outer invariant. It covers
+every successful leaf invocation in range, repeated stdin, open, read
+and close errors, arbitrary output failure positions and cleanup.
+The SL services project the same calls, subject to canonical errors
+and sufficient allocation capacity. Totals add modulo 2^64 and agree
+with mathematical counts below 2^63. The skipped-operand mutation
+passes the stdin proof and fails the fold. [Pairs](../examples/pairs/)
+uses one column, a different invariant, a two-byte buffer and no flags.
+
+**Checked for a required operand.** The symbolic length split uses
+the lower bound proved by the linked parser. The pairs proof covers
+successful invocations with at least one operand. Its separate entry
+claims check missing input with and without `--`, both help spellings,
+usage and a failed first output byte. Inserting an allocation in the
+missing-input trace or returning success after that failure is rejected.
+
+**Checked for early returns.** [Command exits](cli-exits.md) replay
+nested dispatch, help, usage and diagnostics for every non-admitted
+input in range and every combination of byte replies. The four-file
+examples include the nested Commands client, pairs, cat and wc.
+The reviewed policy fixes descriptors and statuses. The implementation
+supplies presentation text. [Successful dispatch](cli-exits.md#successful-dispatch)
+reaches the selected parser continuation with the correct cursor,
+remaining count, last option values and named operand slices.
+The client body needs its own proof.
+
+**Checked for user-supplied finite invariants.** Run `make retry`.
+[Protocol induction](protocol-loops.md) proves every finite path through
+a client-defined transition graph, with no bound on retries. Each
+declared reply must have a continuation preserving the preceding
+calls. Removing one reply after an earlier failure is rejected.
+
+**Checked for counted loops and helpers.** Run `make refusals`.
+The [four source files](../examples/refusals/) prove an unbounded
+logical count represented modulo 2^32 across calls to two helpers.
+[Verified.loopBuild](../verifier/Verifier/NamedTarget.lean) ties R
+conclusions and all established paths to a single safe instruction
+module. The memory projection has a complete SL history and every
+compatible history leaves no live buffer. [Mutations](../tests/integration/refusals.sh)
+reject a lost update, an uncovered answer and a callee leak even
+when the proposed trace leaks too. The service can refuse forever.
+
+**Checked for independent counts.** Run `make tallies`. The
+[proof](../examples/tallies/tallies.proof) tracks allocation attempts,
+refusals, writes and failed writes. It retains the same live buffer
+across helper calls. [Balance equations](protocol-loops.md#compare-counts-at-a-join)
+hold before word conversion. [Tests](../tests/integration/tallies.sh)
+reject swapped metrics, stale handles and incorrect failure results.
+
+**Checked for framed helper calls.** Run `make frames`. The
+[client](../examples/frames/) uses one checked contract from two
+callers with different retained live buffers. The helper returns
+its buffer on failure and releases it on success. The
+[frame theorem](../verifier/Verifier/HelperAgreement.lean) preserves
+arbitrary caller bytes. [Service coverage](../verifier/Verifier/PoolReplies.lean)
+prevents omitting allocation and direct output failures from a pool.
+[Tests](../tests/integration/frames.sh) reject stale handles and use
+of a retained resource even with matching incorrect schedules.
+
+**Checked for abstract handles.** The same proof covers any distinct
+live handle arguments in range. The two callers pass different
+identities. [Symbolic schedules](../verifier/Verifier/HelperSchedule.lean)
+preserve reply coverage under substitution. [Frame.sequence](../verifier/Verifier/HelperFrame.lean)
+checks exact resource accounting under exchange. Tests exercise
+two parameters and reject aliasing, swapped arguments and substitution
+of a retired identity.
+
+**Checked for successive calls.** Run `make relay`. The
+[client](../examples/relay/) cites two contracts on one edge. It
+keeps one allocation private and transfers a returned handle to
+the second call. [Composition](../verifier/Verifier/HelperChain.lean)
+covers arbitrary finite chains. Each case requires the same earlier
+outcomes. [Tests](../tests/integration/relay.sh) include repeated
+silent calls, mismatched callees, missing replies and retired loans.
+
+**Checked for reads into borrowed buffers.** Run `make drain`.
+[Input effects](helper-input.md) cover full and short reads, EOF
+and error at every checked capacity. [PoolInput](../verifier/Verifier/PoolInput.lean)
+proves the exact byte change. [HelperEffect](../verifier/Verifier/HelperEffect.lean)
+tracks capacities under composition. Every complete path admits an
+SL replay for every supply of the reported byte counts. All such
+paths end without live buffers. [Tests](../tests/integration/drain.sh)
+also place the read between two other helper calls.
+
+**Checked for reads, byte loads and buffered writes.** Run `make copy`.
+The [four Gnosis files](../examples/copy/) use a borrowed input helper,
+a byte helper and partial writes. [ProtocolWindow](../verifier/Verifier/ProtocolWindow.lean)
+replays every complete control path for every payload supply. The actual
+byte selects a checked continuation. [ByteFlow](../verifier/Verifier/ByteFlow.lean)
+proves that accepted bytes equal received bytes on success and form a
+prefix on error. [Tests](../tests/integration/copy.sh) include intervening
+reads on other handles, stale aliases, omitted outcomes and a repeated
+byte within a valid allocation. The claim stops at interface acceptance.
+For this client [Verified.included](../verifier/Verifier/NamedTarget.lean)
+also proves the converse from the decoded file and modeled services,
+including completion of arbitrary prefixes between calls.
+
+The input helper has an independently reusable contract. The caller
+checks the observing helper body for every byte. Future extensions
+should support exported contracts for payload-dependent replies,
+branches on the observed byte, arbitrary request sizes via symbolic
+ranges and multiple concurrent pending ranges. Preserve exact replay
+of fixed scripts under `buffers` and universal supply coverage under
+`windows`.
 
 ### Coverage and remaining language work
 
@@ -65,37 +218,62 @@ of the general rules. No new application-specific proof instructions.
    [Argument access](statement-execution.md#argument-access) checks
    immutable argByte calls and the ML argEquals expansion in SL.
    [Selector replay](../verifier/Verifier/Selector.lean) connects a
-   successful invocation to the copy proof through a modeled handoff.
+   successful invocation to the copy proof through an explicit ML driver.
+   [MainRun](../verifier/Verifier/Selector.lean) includes the selector
+   reads, view change and copy in one source and target schedule.
+   [InputEffects](../verifier/Verifier/InputEffects.lean) proves the SL
+   selection service is enabled and determines the exact reply and view.
+   Successful invocation proofs include this service judgment in R.
    [AllOperands](../verifier/Verifier/SelectorOperands.lean) covers
    arbitrary filenames of the checked count after `--` when the
-   selector reads only argument one. CLI builds check the
-   [command declaration](../libraries/cli/README.md#reviewed-commands)
-   against the binding. Both utilities support exact review snapshots.
+   selector reads only argument one. CLI builds check the implementation
+   command against the [argument policy](../libraries/cli/README.md#reviewed-commands)
+   in the specification. [Grammar.agreement](../verifier/Verifier/CliPolicy.lean)
+   proves projection preserves all reference parser results. Both
+   utilities support exact review snapshots.
+   [Linked.parse](../verifier/Verifier/OptionEntry.lean) now
+   checks the actual option cursor, remaining count and slots.
+   [Checked.successful](../verifier/Verifier/SelectorUniversal.lean)
+   interprets the Gnosis selection and run proofs for every successful
+   leaf input and admitted copy session within the stated bounds.
    Remaining service obligations follow.
-   - Connect the checked [option lookup](../verifier/Verifier/OptionLookup.lean)
-     to the statements emitted for each declaration. Prove the cursor
-     and slot invariants of the option loop, then prove selector
-     correspondence for arbitrary successful inputs. Keep the
-     per-invocation checker as a regression test.
-   - Add putByte, putInt and diagnostic contents. Specify decimal
-     formatting, short writes before failure and observable order.
-     Compose the full wc driver with the reader, including overflow,
-     cleanup and output failure. Keep acceptance distinct from delivery.
+   - [Early returns](cli-exits.md) cover nested dispatch to display
+     and rejection. [Arrival](cli-exits.md#successful-dispatch)
+     covers the selected option loop and named operand ranges.
+     [Verified.arguments](../verifier/Verifier/CommandArguments.lean)
+     connects operand reads to the adapter. Keep the selector replay tests.
+   - [Direct output](statement-execution.md#direct-output) characterizes
+     all finite short-write outcomes in SL. The checked projections
+     include every call on the stdin paths and the file fold with
+     descriptor replay. Extend the independent states to cover stream
+     aliasing. Prove runtime refinement,
+     including decimal formatting, diagnostics and external delivery.
    - Extend the stream prefix result to legacy builtins. Retain the
      [API transition](api-adequacy.md) and frame hypotheses.
-4. **V02d. Complete the language in stages.** Internalize entry lookup,
-   binding and typed calls with fresh frames. Generalize the fixed
-   two-argument convention, then handle recursive calls by symbol without
-   copying bodies. Add algebraic data, matching, functions and closures,
+4. **V02d. Complete the language in stages.** Local unary i32 calls
+   and local or imported two-argument i64 calls now have separate SL frame rules and
+   checked target lowering. Internalize entry lookup, generalize call
+   signatures and handle recursive calls by symbol without copying bodies.
+   Add algebraic data, matching, functions and closures,
    polymorphism and references with the source typing and executable
    semantics. For each stage prove both directions of agreement and
    extend the coverage check. Keep general recursion separate from
    termination proofs.
-5. **V08. Recheck whole utilities.** A reader theorem can still accept
-   an unreachable loop, a wrong print expression or a leaking driver.
-   The selected-input copy theorem can still accept a wrong selector.
-   Require all these changes to fail the whole-entry contract. Resume
-   [C02](#9-connect-compiler-and-runtime) after the four-file test.
+5. **V08. Recheck whole utilities.** Both utility specs require
+   [execution families](reasoning-programs.md). The proof explicitly
+   derives each conclusion from the established families. Flag-specific
+   skipping of the wc reader now fails the word-mode checks.
+   Ordinary proof checking now rejects the reviewed [wc mutations](../tests/integration/utility-mutants.sh)
+   that skip the reader, print the wrong count or leak the buffer. It
+   also rejects the [cat selector](../tests/integration/copy-selector.sh)
+   that always returns 1. [EntryCase.realize](../verifier/Verifier/EntryWitness.lean)
+   gives an SL derivation and agreement with both target models for each
+   required script. The separate symbolic proof covers arbitrary
+   input bytes on stdin. It rejects wrong read status, dash routing,
+   error handling and conditional leaks outside the script examples.
+   Preserve the operand induction checks for wrong descriptors,
+   skipped operands, incorrect totals and continuing after output failure.
+   Keep [C02](#9-connect-compiler-and-runtime) separate from source safety.
 
 ## Checked foundations and application milestones
 
@@ -211,8 +389,13 @@ guarantees as regression tests for the [active work](#language-first).
    exit status through loops and internal calls. Scalar locals use
    finite arrays of little-endian cells. Opaque pointer identities
    and external buffer effects remain separate.
-10. **Deferred compiler step.** Connect the actual emitter to this model.
-    Start with the straight-line scalar subset in [C02](#9-connect-compiler-and-runtime).
+10. **File execution checked.** The [typed emitter](../compiler/Compiler/Scalar.lean)
+    uses block operations. The [flat machine](../compiler/Compiler/FlatSimulation.lean)
+    agrees with the selected program on every completed trace, in both
+    directions. [File inclusion](byte-windows.md#starting-from-the-file)
+    recovers a protocol path from every completed copy run with the modeled
+    services. Continue [C02](#9-connect-compiler-and-runtime) with LLVM
+    semantics and physical frame layout.
     Preserve the [C08-C09](#separate-compilation-and-verified-linking) tests.
 
 **Second client.** [Byte scans](byte-scans.md) check the selected
@@ -221,9 +404,9 @@ bound. The program supplies a byte class, three predicates and the
 case proof in Gnosis. Lean proves the shared induction rule, the SL
 execution connection and the lowering guarantee. The [binary scan](../tests/integration/byte-scan.sh)
 uses different predicates and a different initial bit. This rule
-still fixes the loop layout. Next compose the per-input theorem with
-a driver proof for arguments, entry conditions, descriptor and buffer
-lifetime, totals without overflow, formatting and output failures.
+still fixes the reader layout. The [ordered fold](stream-fold.md)
+composes it with argument access, entry conditions, descriptor and
+buffer lifetime, modular totals, formatting and output failures.
 
 **Argument parsing.** [Gnosis.Cli](../libraries/cli/README.md) supplies
 the option loop for `wc` and the startup selector for `cat`. Both
@@ -253,28 +436,37 @@ declared option kinds, value order and operand bounds.
    `Cli.classify` on long names, the terminator and short clusters.
    `Lookup.codes` recovers the event and key. `Lookup.longRun` checks
    one generated long comparison in SL.
-3. **Next for CLI.** Prove that the generated ML tests and assignments realize
-   this lookup. Derive the event, key and lookahead in the actual
-   local store. Relate the cursor, remaining count, cluster position
-   and slots to the reference parser. Show progress, error handling,
-   signed offset bounds and last-value selection.
-4. Prove that generated command dispatch consumes the exact name prefix
-   and enters the right leaf. Relate named operand indices and counts to
-   the remaining suffix. Specify help, usage and error exits separately,
-   including argument quoting, output failure and cases where a reserved
-   spelling is supplied as a value. Exclude entry on display and error paths.
+3. **Checked for successful leaf parses.** [Generated code](../verifier/Verifier/OptionClassification.lean)
+   implements the lookup and lookahead in the local store.
+   [Loop execution](../verifier/Verifier/OptionLoop.lean) covers
+   signed offsets in range, cursor position, remaining count and
+   last-value selection. [Gnosis link proofs](linked-proofs.md)
+   use the result in both clients. [Symbolic paths](symbolic-paths.md)
+   check the scan driver after parsing on the declared entry domains.
+4. **Checked for early exits.** [Tree.total](../verifier/Verifier/CliDispatch.lean)
+   connects nested comparisons and leaf rejection to the generated
+   execution. [Exits](../verifier/Verifier/CliTreeProof.lean) composes
+   the selector with its caller, including the SL rejected-view step.
+   [Arrival](../verifier/Verifier/CliArrival.lean) identifies the
+   corresponding parser exit on every admitted path. [Named slices](../verifier/Verifier/CliProjection.lean)
+   prove the subsequent indices, counts and word identity. [Verified.arguments](../verifier/Verifier/CommandArguments.lean)
+   checks the corresponding reads against the argument adapter.
 5. [Handoff](../verifier/Verifier/CliHandoff.lean) proves suffix
-   selection and reindexing in the ABI model. Verify Linux startup
-   and duplication of stdin for `-`. Establish the full wc driver's
-   entry obligations, including implicit stdin. Preserve the independent
-   per-input scan and controller checks.
+   selection and reindexing in the ABI model. [Driver.Linked.execution](../verifier/Verifier/InputDriver.lean)
+   checks the ML driver given the selector result and service response.
+   [Adapter.refinement](../verifier/Verifier/RuntimeArguments.lean)
+   proves that all modeled `selectInputs` and `argByte` request lists
+   produce SL service paths. The C source matches the checked programs'
+   rendering. Prove the C translation, startup and stdin duplication
+   for `-` under explicit platform assumptions. The wc entry proof now includes
+   arbitrary file lists in range. Preserve the independent per-input
+   scan and controller checks.
 
 **Application proof boundary.** Write new client properties and
 derivations in [Gnosis](stream-copy.md#which-proofs-belong-in-gnosis).
-The next generalization of the verifier should let a client prove a
-loop invariant and a call obligation using the R and embedded SL
-interfaces without a new Lean theorem about the algorithm. Test this
-on a client outside the current control patterns. Keep proofs of checker
+A client can supply a [protocol invariant](protocol-loops.md) with
+independent counts, equations and [framed helper calls](helper-contracts.md).
+The R and SL contracts admit abstract handles, [successive calls and reads](helper-input.md). Keep proofs of checker
 soundness, semantic bridges and compiler passes shared across programs.
 
 [R proof tokens](indexed-replay.md#checking-r-evidence-for-the-sequent-alone)
@@ -362,7 +554,7 @@ reading the historical proof archive or entire audit file to start.
 | 6 | [E01-E07](#6-define-execution-and-prove-a-termination-example) | Open | Operational adequacy and termination for every permitted choice |
 | 7 | [V01-V08](#7-connect-language-libraries-and-verifier) | Stream write certificates, prefix safety and conditional progress checked | Check imported calls and generalize loop proofs |
 | 8 | [S01-S09](#8-deliver-the-audited-source-workflow) | Multiple bindings and a separately checked writer | Preserve the link guarantee across more imported signatures and persistent evidence |
-| 9 | [C01-C10](#9-connect-compiler-and-runtime) | Symbol dispatch preserved and writer IR checked separately | Prove instruction lowering and linked trace refinement |
+| 9 | [C01-C10](#9-connect-compiler-and-runtime) | [C06 modeled buffer traces and prefixes](../verifier/Verifier/NamedTarget.lean) checked | Relate the subset to LLVM and prove native runtime conformance |
 | Builds | [B01-B04](#makefile-builds) alongside 8-9 | GNU Make builds the single-program example | Build and check independent modules with parallel, incremental and clean builds |
 | APIs | [A0-A7](#future-logical-api-and-concurrency-program) alongside 6-9 | First synchronous fragment checked | One checked theory and refinement boundary per service |
 
@@ -757,13 +949,13 @@ return path. State blocking and progress assumptions separately.
 | ID | Owner and work | Required check |
 | --- | --- | --- |
 | V01 | Language defines typed syntax for values, functions, calls, sequencing, results and errors | Reject an ill-typed invocation independently of any specification. Extend the prototype with V01a below |
-| V02 | Define evaluation over the typed AST inside SL | [V02a and V02b](#language-first) cover stream statements and pure operators. V02c checks buffered transfers, argument reads and selected copy invocations. General CLI refinement, direct output, internal R prefix reasoning and V02d remain open |
+| V02 | Define evaluation over the typed AST inside SL | [V02a and V02b](#language-first) cover stream statements and pure operators. V02c checks buffered transfers, argument reads, output acknowledgments, selected copy invocations, stdin paths, nonempty stream folds, nested dispatch and CLI exits. Named operand slots and byte lookup are checked. Shared stream state, internal R prefix reasoning and V02d remain open |
 | V03 | Libraries model bytes, explicit allocation, buffer contents, aliases, typed views and release | Prove ownership and freshness invariants. Test reuse of an address with a fresh allocation identity |
 | V04 | Libraries model named streams and accepted-byte events | Exercise two handles for one stream. Check the buffer and event cases in V04a below |
 | V05 | Bind logical values to typed representations | Check construction and observation. Use empty lists and cons cells as a structural example. Keep storage ownership separate |
-| V06 | Verifier defines the program judgment and proves rules against all allowed steps | [Entry safety](entry-safety.md) checked in Lean for stream statements. Internal R rules, framing and progress remain open |
-| V07 | Verifier generates conditions from the exact typed program and audited bindings | Prove discharging every generated claim entails the program judgment. Run replay on the actual generated claims |
-| V08 | Check the complete stream function | Separate safety, partial correctness, termination and leak freedom. Test stale views, conflicting writes, missed cleanup and an extra write to stderr |
+| V06 | Verifier defines the program judgment and proves rules against all allowed steps | [Entry safety](entry-safety.md) checked for stream statements. Finite local frames and R control edges checked. General resource framing, internal R rules and progress remain open |
+| V07 | Verifier generates conditions from the exact typed program and audited bindings | [Four-file replay](buffer-workflow.md) covers finite buffer protocols. [Symbolic paths](symbolic-paths.md) check entry to return with an inductive block. [Folds](stream-fold.md) check repeated blocks. [Protocols](protocol-loops.md) check independent counts, join equations and multi-buffer lifetimes. [Helper contracts](helper-contracts.md) support abstract handles, [sequential composition and reads](helper-input.md). Check byte loads |
+| V08 | Check the complete stream function | The scan checks stdin and file operands, totals, status, descriptor and buffer cleanup under declared replies. [Exit proofs](cli-exits.md) cover CLI errors and display paths. Keep safety, partial correctness, termination and leak freedom separate |
 
 Keep ownership in specifications. Failure tests should distinguish
 a rejected certificate, an unproved condition and a program counterexample.
@@ -907,7 +1099,7 @@ source guarantee and the linked runtime implements the declared calls.
 1. **C01.** State source observations, failures, allowed external calls
    and initial state assumptions. Define a target LLVM IR subset and
    identify undefined behavior that must be ruled out.
-2. **C02. Checked through the block model.** [Dispatch](../compiler/Compiler/Dispatch.lean)
+2. **C02. Checked through decoded file execution.** [Dispatch](../compiler/Compiler/Dispatch.lean)
    erases embedded callee code and formal names at call sites. Execution
    agrees for all closed typed programs, scripts, arguments, fuel and
    replies. [Units.dispatch](../verifier/Verifier/StreamUnits.lean)
@@ -919,34 +1111,124 @@ source guarantee and the linked runtime implements the declared calls.
    replies. [Frames.execution](../compiler/Compiler/Frames.lean) gives
    exact trace agreement for private finite frames at every budget.
 
-   The remaining relation to LLVM needs the following steps.
+   Work toward a relation with the emitted LLVM subset.
 
-   1. Give the scalar emitter a typed instruction output with explicit
-      operands, width, result names and frame locations. Check its text
-      against today's printer. Include constants that need no temporary.
-   2. Relate each block temporary to a constant or a defined SSA value.
-      Prove the correspondence for loads, arithmetic, comparisons,
-      extension and ordered stream calls, including error replies.
-   3. Map live logical slots to distinct allocated cells. Handle slot
-      reuse after scope exit, separate allocas, initialization, bounds,
-      alignment, lifetime and pointer validity. Use [C02a](#c02a-coordinate-related-contexts)
-      where the actual relation needs it.
-   4. Relate guard, join, back and return labels to the emitted blocks.
-      Account for fall-through, merged straight-line code and skipped
-      dead tails. Prove no new observable behavior or undefined behavior
-      under the supported entry assumptions.
-3. **C03.** Specify the ABI, foreign representations, ownership and
-   lifetimes. Check layouts, marshalling, return values and errors.
-   Reject an incompatible width, missing lifetime or stale pointer.
+   1. **Checked.** [Scalar](../compiler/Compiler/Scalar.lean) selects
+      typed operands, named loads and results from block operations.
+      Constants stay inline. Void requests have no printed result.
+      Checked builds compare the whole text to the AST printer.
+   2. **Checked for straight-line code.** [Correspondence](../compiler/Compiler/ScalarAgreement.lean)
+      preserves every block temporary and the full request tree,
+      including error replies. [Order](../compiler/Compiler/ScalarOrder.lean)
+      independently checks definition before use, operand widths and
+      fresh contiguous result names. [Rendered](../compiler/Compiler/ScalarFrame.lean)
+      connects successful scalar printing to both theorems.
+   3. **Checked for abstract named cells.** Typed arguments initialize
+      distinct cells. Assignment, extension and scope exit preserve
+      the live relation. [Named.checked](../compiler/Compiler/NamedAgreement.lean)
+      now gives whole-program interaction tree equality for the module
+      feeding the LLVM printer. It covers faults, timeout, calls, loops
+      and arbitrary replies. [EntryCase.emitted](../verifier/Verifier/NamedTarget.lean)
+      carries every exact client script to that same module.
+   4. **Checked for typed replies.** [Named.safeEntry](../compiler/Compiler/NamedSafety.lean)
+      excludes target model faults for the i32 entry at every budget.
+      Each executed load uses an initialized named cell. All requests,
+      arguments and returns have the required widths. This assumes
+      typed service answers and permits timeouts. Model physical
+      allocas, bounds, alignment, lifetime, aliasing and pointer validity. Use [C02a](#c02a-coordinate-related-contexts)
+      where needed.
+   5. **Checked for the emitted layout.** [Flat](../compiler/Compiler/Flat.lean)
+      independently lays out each definition, including real branch targets,
+      fall-through, loop back edges and early returns. Checked builds
+      compare the entire definition text. [FlatSafety](../compiler/Compiler/FlatSafety.lean)
+      proves unique target resolution, block termination, typed local
+      accesses and a bounded aligned frame layout. Assignment preserves
+      its correspondence with named memory. This layout witnesses a possible
+      placement. The backend chooses the physical addresses.
+   6. **Checked for individual segments.** [FlatControl](../compiler/Compiler/FlatControl.lean)
+      runs scalar instructions with a finite frame. A selected conditional
+      enters its actual branch suffix. A live join and a loop back edge
+      target the correct continuation. A return reads its operand and a
+      store updates the corresponding slot. Each statement assumes its
+      segment is present in the flat function and the current frame
+      represents the named memory.
+   7. **Checked for argument preparation and return storage.**
+      [FlatEntry](../compiler/Compiler/FlatEntry.lean) executes the actual
+      parameter stores for typed inputs with distinct parameter slots.
+      [FlatCall](../compiler/Compiler/FlatCall.lean) proves that adjacent
+      selected argument chunks preserve the first result in a shared
+      register bank. It checks the call boundary and stores the returned
+      word in the caller's frame for an arbitrary callee continuation.
+   8. **Checked for whole programs.** [FlatExecution](../compiler/Compiler/FlatExecution.lean)
+      runs the actual instruction suffix. Internal calls retain the caller
+      frame and continuation and initialize a fresh frame for the callee.
+      [Flat.checked](../compiler/Compiler/FlatSimulation.lean) connects a
+      successful checked build to matching finite interaction trees in both
+      directions for every input of the declared arity. Timeouts may resolve
+      with extra fuel. [Flat.safeEntry](../compiler/Compiler/FlatSimulation.lean)
+      rules out model faults at the i32 entry under typed answers.
+      [Verified.loopBuild](../verifier/Verifier/NamedTarget.lean) carries the
+      same path, payloads and result through this runner.
+   9. **Checked for the emitted instruction subset.** The
+      [reader](../compiler/Compiler/IRReader.lean) parses the actual file.
+      [Validity](../compiler/Compiler/IRSafety.lean) proves each register
+      use has an earlier definition of the right type, each target resolves
+      once and supported scalar operations are defined on ordinary typed
+      inputs. [IR.checked](../compiler/Compiler/IRAgreement.lean) proves
+      both directions of complete trace agreement between the input
+      machine and the file interpreter for an i32 entry. The entry name
+      comes from the program. The private prelude and decimal helper are
+      matched literally. The checker does not interpret their bodies.
+   10. **Open.** Relate this [restricted semantics](../compiler/README.md#decoded-file-execution)
+       to an independent LLVM semantics. Start with the integer fragment,
+       then memory and branches. Handle poison, undef, provenance, physical
+       allocation, alignment, lifetime and the target layout. Preserve the
+       text check across any future linking or optimization.
+3. **C03. Checked for stream declarations.** [ABI.linkage](../verifier/Verifier/StreamABI.lean)
+   connects every external stream call in decoded code to the typed C
+   declaration table and the exact header compiled into the runtime.
+   Check native calling conventions, foreign data layouts, lifetimes,
+   marshalling and error behavior separately. Entry and service
+   implementations still need behavior proofs.
 4. **C04.** Prove preservation for each lowering step, then compose.
    Test both successful calls and error paths. Keep optimizations
    outside the verified path until individually justified.
-5. **C05.** Build a simulated service with deterministic tests first.
-   Relate its states, resource transfers, accepted bytes and failures to
-   the API. Then supply a native adapter with an explicit trust statement.
-6. **C06.** Prove linked observable trace inclusion under the initial
-   relation and environment assumptions. Track callback, cancellation
-   and cleanup behavior for any asynchronous extension.
+5. **C05. Checked for the buffer simulator.** [WindowReplay](../verifier/Verifier/WindowReplay.lean)
+   proves refinement and replay of the SL buffer projection, including
+   arbitrary external bytes, partial writes, failures and release.
+   [WindowAdapter.source](../verifier/Verifier/RuntimeWindow.lean) checks
+   the guard header included by the Linux runtime.
+   [Linked.agreement](../verifier/Verifier/ChainRegistry.lean) preserves
+   success, rejection, calls, history and live slots through the linked
+   list model. Empty final slots imply an empty list. The allocation
+   check covers header size and token exhaustion.
+   [TransferLoop](../verifier/Verifier/TransferLoop.lean) checks the
+   literal retry header, erases interrupts from accepted runs and
+   preserves outcomes when arbitrary finite retries are inserted.
+   Next prove the C list operations preserve live objects and byte
+   ranges. Start with a relation between disjoint live C objects and
+   `Runtime.Registry.Chain`. Prove that unlinking an interior node
+   changes exactly one predecessor link, retires that allocation and
+   leaves every other readable prefix unchanged. The current proof of
+   `Linked.change` only edits a mathematical list. Reproduce the native
+   case with `make test-streams`. Check actual read and write calls against the attempt model,
+   including errno, partial results and failures. C execution, the OS
+   and delivery remain trusted.
+6. **C06. Checked for buffer and byte interactions in the file
+   model.** [Inclusion.inclusion](../verifier/Verifier/FileInclusion.lean)
+   reconstructs the protocol path, SL execution, cleanup, status and
+   byte guarantees from the decoded program and modeled services.
+   [Verified.included](../verifier/Verifier/NamedTarget.lean) also proves
+   the set of executions is inhabited. See [conditions](byte-windows.md#starting-from-the-file).
+   [Inclusion.continuation](../verifier/Verifier/FilePrefix.lean) proves
+   that every legal finite prefix between calls has a completion from
+   the same live list, preserving the input and interruption history.
+   An in-flight syscall, divergence and delivery are outside this result.
+   Next extend the converse to descriptor and argument services and
+   separately compiled modules. Prove the native
+   implementation refines the modeled service before lifting inclusion
+   to Linux. Track callback, cancellation and cleanup behavior for
+   asynchronous extensions.
 7. **C07.** Publish the verified boundary per service. Distinguish
    machine-checked refinement, enforced limits and assumed conformance.
    Include hardware, firmware, OS, native libraries, Clang and the LLVM

@@ -1,3 +1,10 @@
+import Compiler.IRAgreement
+import Compiler.NamedSafety
+import Verifier.CommandArguments
+import Verifier.NamedTarget
+import Compiler.ScalarFrame
+import Verifier.CommandWorkflow
+import Verifier.ExecutionWorkflow
 import Lean.Elab.Command
 import Verifier.ApiTrace
 import Verifier.BufferEffects
@@ -5,6 +12,11 @@ import Verifier.ScanObservation
 import Verifier.CopyCleanup
 import Verifier.EntryAgreement
 import Verifier.EntrySafety
+import Verifier.PrefixEvidence
+import Verifier.RequestContract
+import Verifier.RequestReplay
+import Verifier.ControlSafety
+import Verifier.BufferTarget
 import Verifier.ExpressionDepth
 import Verifier.StreamWorkflow
 import Verifier.StreamReplacement
@@ -14,6 +26,7 @@ import Verifier.CliScan
 import Verifier.CliCopy
 import Verifier.OptionLookup
 import Verifier.SelectorTrace
+import Verifier.SelectorUniversal
 import Verifier.ProgramEmbedding
 import Verifier.StreamReplay
 
@@ -361,6 +374,20 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Verifier.CliCopy.Invocation.generalize
 #print axioms Gnosis.Verifier.Stream.Copy.Session.openOrder
 #print axioms Gnosis.Verifier.Stream.Copy.Session.operands
+#print axioms Gnosis.Verifier.Stream.Statement.callFrame_values
+#print axioms Gnosis.Verifier.Stream.Statement.invokeAt
+#print axioms Gnosis.Verifier.Stream.Lowering.supportedStatement
+#print axioms Gnosis.Verifier.Stream.Lowering.supportedExecution
+#print axioms Gnosis.Verifier.Stream.Copy.TargetRun.ofExecution
+#print axioms Gnosis.Verifier.Cli.Driver.agreement
+#print axioms Gnosis.Verifier.Cli.Driver.permits_iff
+#print axioms Gnosis.Verifier.Cli.Driver.safe
+#print axioms Gnosis.Verifier.Cli.Driver.selection
+#print axioms Gnosis.Verifier.Cli.Driver.selection_iff
+#print axioms Gnosis.Verifier.Cli.Driver.rejection
+#print axioms Gnosis.Verifier.Cli.Driver.check
+#print axioms Gnosis.Verifier.Cli.Driver.Linked.execution
+#print axioms Gnosis.Verifier.CliCopy.Checked.throughMain
 #print axioms Gnosis.Verifier.CliCopy.Checked.operands
 #print axioms Gnosis.Verifier.Stream.Statement.read
 #print axioms Gnosis.Verifier.Stream.Statement.write
@@ -470,6 +497,308 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Verifier.Cli.Verified.policy_eq
 #print axioms Gnosis.Verifier.Cli.Verified.parse_iff
 #print axioms Gnosis.Verifier.Cli.Verified.accounting
+#print axioms Gnosis.Verifier.Stream.EntryCase.realize
+#print axioms Gnosis.Verifier.Stream.EntryCase.Checked.required
+#print axioms Gnosis.Prover.Reasoning.interpretation
+#print axioms Gnosis.Prover.Reasoning.Ground.discharge
+#print axioms Gnosis.Prover.Reasoning.Ground.Certified.sound
+#print axioms Gnosis.Prover.Reasoning.Ground.positive_witness
+#print axioms Gnosis.Prover.Reasoning.Ground.Certified.witness
+#print axioms Gnosis.Verifier.Stream.EntryCase.Realized.prefixes
+#print axioms Gnosis.Verifier.Stream.EntryCase.Inputs.matches_sample
+#print axioms Gnosis.Verifier.Stream.EntryCase.Inputs.agree
+#print axioms Gnosis.Verifier.Stream.EntryCase.Inputs.valid
+#print axioms Gnosis.Verifier.Stream.EntryCase.Checked.conclusions
+#print axioms Gnosis.Verifier.Stream.EntryCase.exactScript
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Result.append
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Result.exact
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Result.word
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.counter_val
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.balance
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.pathBalance
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Balance.add
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.totals_append
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.shift
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.zero
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.checkWord
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Preserves.thenStep
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.transition
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.clean
+#print axioms Gnosis.Verifier.Stream.Helpers.liveRelease
+#print axioms Gnosis.Verifier.Stream.Helpers.releaseEffect
+#print axioms Gnosis.Verifier.Stream.Helpers.Frame.nil
+#print axioms Gnosis.Verifier.Stream.Helpers.Frame.drop
+#print axioms Gnosis.Verifier.Stream.Helpers.Frame.sequence
+#print axioms Gnosis.Verifier.Stream.Helpers.projection
+#print axioms Gnosis.Verifier.Stream.Helpers.events_calls
+#print axioms Gnosis.Verifier.Stream.Helpers.coverage
+#print axioms Gnosis.Verifier.Stream.Helpers.output
+#print axioms Gnosis.Verifier.Stream.Helpers.Delta.trans
+#print axioms Gnosis.Verifier.Stream.Helpers.Frame.append
+#print axioms Gnosis.Verifier.Stream.Helpers.retained
+#print axioms Gnosis.Verifier.Stream.Helpers.retain_subset
+#print axioms Gnosis.Verifier.Stream.Helpers.Frame.extend
+#print axioms Gnosis.Verifier.Stream.Helpers.remaining_subset
+#print axioms Gnosis.Verifier.Stream.Helpers.Linked.frame
+#print axioms Gnosis.Verifier.Stream.Helpers.checkChain
+#print axioms Gnosis.Verifier.Stream.Helpers.Linked.atCalls
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.markers_calls
+#print axioms Gnosis.Verifier.Stream.Pool.plain
+#print axioms Gnosis.Verifier.Stream.Pool.withoutReads
+#print axioms Gnosis.Verifier.Stream.Pool.ready
+#print axioms Gnosis.Verifier.Stream.Pool.deliver
+#print axioms Gnosis.Verifier.Stream.Pool.effect
+#print axioms Gnosis.Verifier.Stream.Pool.effects
+#print axioms Gnosis.Verifier.Stream.Pool.Visible.slice
+#print axioms Gnosis.Verifier.Stream.Pool.Visible.load
+#print axioms Gnosis.Verifier.Stream.Pool.Visible.keep
+#print axioms Gnosis.Verifier.Stream.Pool.ReadEffect.visible
+#print axioms Gnosis.Verifier.Stream.Pool.Tracks.step
+#print axioms Gnosis.Verifier.Stream.Pool.Tracks.path
+#print axioms Gnosis.Verifier.Stream.Pool.Tracks.weaken
+#print axioms Gnosis.Verifier.Stream.Pool.Tracks.range
+#print axioms Gnosis.Verifier.Stream.Pool.send
+#print axioms Gnosis.Verifier.Stream.Pool.accesses
+#print axioms Gnosis.Verifier.Stream.Pool.noLive
+#print axioms Gnosis.Verifier.Stream.ByteFlow.lift
+#print axioms Gnosis.Verifier.Stream.ByteFlow.erase
+#print axioms Gnosis.Verifier.Stream.ByteFlow.transfer
+#print axioms Gnosis.Verifier.Stream.ByteFlow.Rule.append
+#print axioms Gnosis.Verifier.Stream.ByteFlow.Rule.endClear
+#print axioms Gnosis.Verifier.Stream.ByteFlow.Rule.single
+#print axioms Gnosis.Verifier.Stream.ByteFlow.silent
+#print axioms Gnosis.Verifier.Stream.ByteFlow.read
+#print axioms Gnosis.Verifier.Stream.ByteFlow.advance
+#print axioms Gnosis.Verifier.Stream.ByteFlow.write
+#print axioms Gnosis.Verifier.Stream.ByteFlow.offer
+#print axioms Gnosis.Verifier.Stream.ByteFlow.check
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Observation.memory
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.expansion
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.windowEdge
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.windowShape
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.replayWindows
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.checkWindows
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.flowPath
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.flow
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.source
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.inputCheck
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.loadCheck
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.outputCheck
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Matches.slice
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Matches.get
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.loadAgreement
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.sendAgreement
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.receiveAgreement
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.receiveSound
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.initial
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Represents.get
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Represents.existsBlock
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Slot.keep
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Represents.grow
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Represents.free
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Represents.fill
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Represents.sent
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.simulate
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.forward
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.reproduce
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.backward
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.replay
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.refinement
+#print axioms Gnosis.Verifier.Stream.Executions.replayed
+#print axioms Gnosis.Verifier.Stream.Helpers.lengthAt
+#print axioms Gnosis.Verifier.Stream.Helpers.ChangeSet.fits
+#print axioms Gnosis.Verifier.Stream.Helpers.Updates.pure
+#print axioms Gnosis.Verifier.Stream.Helpers.ChangeSet.thenStep
+#print axioms Gnosis.Verifier.Stream.Helpers.Updates.append
+#print axioms Gnosis.Verifier.Stream.Helpers.Updates.read
+#print axioms Gnosis.Verifier.Stream.Helpers.checkEffects
+#print axioms Gnosis.Verifier.Stream.Helpers.Footprint.meaning
+#print axioms Gnosis.Verifier.Stream.Helpers.Footprint.extend
+#print axioms Gnosis.Verifier.Stream.Helpers.Footprint.append
+#print axioms Gnosis.Verifier.Stream.Helpers.checkFrame
+#print axioms Gnosis.Verifier.Stream.Helpers.memory_iff
+#print axioms Gnosis.Verifier.Stream.Helpers.Frame.preserved
+#print axioms Gnosis.Verifier.Stream.Helpers.verify
+#print axioms Gnosis.Verifier.Stream.Helpers.exported
+#print axioms Gnosis.Verifier.Stream.Helpers.rules
+#print axioms Gnosis.Verifier.Stream.Helpers.Holds.meaning
+#print axioms Gnosis.Verifier.Stream.Pool.live
+#print axioms Gnosis.Verifier.Stream.Pool.Follows.append
+#print axioms Gnosis.Verifier.Stream.Pool.Follows.reuse
+#print axioms Gnosis.Verifier.Stream.Pool.check
+#print axioms Gnosis.Verifier.Stream.Pool.clean
+#print axioms Gnosis.Verifier.Stream.Pool.Reply.included
+#print axioms Gnosis.Verifier.Stream.Pool.checkReplies
+#print axioms Gnosis.Verifier.Stream.Pool.outputValid
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.poolPath
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.poolOutput
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.frameEdge
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.poolSafety
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Holds.service
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Holds.framed
+#print axioms Gnosis.Verifier.Stream.Executions.Verified.helperContracts
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.pathResource
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.lifetime
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.iterations
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Holds.prefixes
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Holds.join
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Holds.answers
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.valid
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.checkEdge
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.sound
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.check
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.certify
+#print axioms Gnosis.Verifier.Stream.Executions.Verified.loopClaims
+#print axioms Gnosis.Verifier.Stream.Executions.Verified.conclusions
+#print axioms Gnosis.Verifier.Stream.Executions.Verified.realized
+#print axioms Gnosis.Verifier.Stream.Executions.Verified.emitted
+#print axioms Gnosis.Prover.Reasoning.solve_sound
+#print axioms Gnosis.Prover.Reasoning.Checked.declared
+#print axioms Gnosis.Prover.Reasoning.Form.fill_sub
+#print axioms Gnosis.Prover.Reasoning.Replayed.sound
+#print axioms Gnosis.Prover.Reasoning.Checked.use
+#print axioms Gnosis.Verifier.LinkProof.Checked.selectionRule
+#print axioms Gnosis.Verifier.LinkProof.Checked.runRule
+#print axioms Gnosis.Verifier.LinkProof.Checked.parsingRule
+#print axioms Gnosis.Verifier.Cli.OptionCode.longRuns
+#print axioms Gnosis.Verifier.Cli.OptionCode.shortRuns
+#print axioms Gnosis.Verifier.Cli.OptionCode.classifyAt
+#print axioms Gnosis.Verifier.Cli.OptionCode.classified
+#print axioms Gnosis.Verifier.Cli.OptionCode.reactRuns
+#print axioms Gnosis.Verifier.Cli.OptionCode.iteration
+#print axioms Gnosis.Verifier.Cli.OptionCode.parseLoop
+#print axioms Gnosis.Verifier.Cli.OptionCode.Linked.parsed
+#print axioms Gnosis.Verifier.Cli.OptionCode.Linked.parse
+#print axioms Gnosis.Verifier.Cli.OptionCode.frame
+#print axioms Gnosis.Verifier.Cli.OptionCode.projects
+#print axioms Gnosis.Verifier.Cli.OptionCode.checkFirst
+#print axioms Gnosis.Verifier.CliCopy.Checked.select
+#print axioms Gnosis.Verifier.CliCopy.Checked.successful
+#print axioms Gnosis.Verifier.Stream.Scan.Verified.parsing
+#print axioms Gnosis.Verifier.Stream.Symbolic.signed_test
+#print axioms Gnosis.Verifier.Stream.Symbolic.positive
+#print axioms Gnosis.Verifier.Stream.Symbolic.Term.typed
+#print axioms Gnosis.Verifier.Stream.Symbolic.lookup
+#print axioms Gnosis.Verifier.Stream.Symbolic.store
+#print axioms Gnosis.Verifier.Stream.Symbolic.meets
+#print axioms Gnosis.Verifier.Stream.Symbolic.calculate
+#print axioms Gnosis.Verifier.Stream.Symbolic.derive
+#print axioms Gnosis.Verifier.Stream.Symbolic.check
+#print axioms Gnosis.Verifier.Stream.Symbolic.exhaustive
+#print axioms Gnosis.Verifier.Stream.Statement.IO.stepLayout
+#print axioms Gnosis.Verifier.Stream.Statement.IO.pathLayout
+#print axioms Gnosis.Verifier.Stream.Statement.IO.clean
+#print axioms Gnosis.Verifier.Stream.Symbolic.Resource.transfer_iff
+#print axioms Gnosis.Verifier.Stream.Symbolic.Resource.check
+#print axioms Gnosis.Verifier.Stream.Symbolic.Resource.Safe.replay
+#print axioms Gnosis.Verifier.Stream.Symbolic.Resource.Safe.observed
+#print axioms Gnosis.Verifier.Stream.Symbolic.Resource.Safe.accounted
+#print axioms Gnosis.Verifier.Stream.OutputTrace.decimal_nonempty
+#print axioms Gnosis.Verifier.Stream.OutputTrace.Send.exact
+#print axioms Gnosis.Verifier.Stream.OutputTrace.Path.exact
+#print axioms Gnosis.Verifier.Stream.OutputTrace.Path.complete
+#print axioms Gnosis.Verifier.Stream.OutputTrace.Valid.possible
+#print axioms Gnosis.Verifier.Stream.OutputTrace.Valid.guarantee
+#print axioms Gnosis.Verifier.Stream.OutputTrace.encode_inj
+#print axioms Gnosis.Verifier.Stream.OutputTrace.decode
+#print axioms Gnosis.Verifier.Stream.OutputTrace.agreement
+#print axioms Gnosis.Verifier.Stream.ServiceTrace.access
+#print axioms Gnosis.Verifier.Stream.ServiceTrace.buffer
+#print axioms Gnosis.Verifier.Stream.ServiceTrace.complete
+#print axioms Gnosis.Verifier.Stream.Symbolic.Resource.Safe.routed
+#print axioms Gnosis.Verifier.Stream.Symbolic.Charge.test
+#print axioms Gnosis.Verifier.Stream.Symbolic.Charge.bound
+#print axioms Gnosis.Verifier.Stream.Symbolic.Charge.positive
+#print axioms Gnosis.Verifier.Stream.Scan.Fold.offer_eq
+#print axioms Gnosis.Verifier.Stream.Scan.Fold.render_eq
+#print axioms Gnosis.Verifier.Stream.Scan.Fold.observe_eq
+#print axioms Gnosis.Verifier.Stream.Scan.Fold.expected_eq
+#print axioms Gnosis.Verifier.Cli.Rejected.none
+#print axioms Gnosis.Verifier.Cli.outcomes
+#print axioms Gnosis.Verifier.Cli.OptionCode.rejectRuns
+#print axioms Gnosis.Verifier.Cli.OptionCode.refused
+#print axioms Gnosis.Verifier.Cli.OptionCode.rejectLoop
+#print axioms Gnosis.Verifier.Stream.Quote.valid
+#print axioms Gnosis.Verifier.Cli.OptionCode.Exit.Message.sanitized
+#print axioms Gnosis.Verifier.Cli.OptionCode.Exit.Message.services
+#print axioms Gnosis.Verifier.Cli.OptionCode.Exit.Message.concrete
+#print axioms Gnosis.Verifier.Cli.OptionCode.Exit.returns
+#print axioms Gnosis.Verifier.Cli.OptionCode.Exit.sound
+#print axioms Gnosis.Verifier.Cli.OptionCode.Exit.Guarantee.total
+#print axioms Gnosis.Verifier.Stream.Exits.oracle
+#print axioms Gnosis.Verifier.Stream.Scan.Emitted.exitClaims
+#print axioms Gnosis.Verifier.Cli.OptionCode.Projection.total
+#print axioms Gnosis.Verifier.Cli.OptionCode.Projection.values
+#print axioms Gnosis.Verifier.Cli.OptionCode.Projection.branch
+#print axioms Gnosis.Verifier.Cli.OptionCode.Projection.check
+#print axioms Gnosis.Verifier.Cli.OptionCode.Projection.reached
+#print axioms Gnosis.Verifier.Cli.OptionCode.Projection.Slots.read
+#print axioms Gnosis.Verifier.Cli.OptionCode.Tree.Located.operands
+#print axioms Gnosis.Verifier.Stream.Symbolic.Silent.replay
+#print axioms Gnosis.Verifier.Stream.Symbolic.Silent.Checked.continue
+#print axioms Gnosis.Verifier.Cli.OptionCode.Tree.Located.probe
+#print axioms Gnosis.Verifier.Cli.OptionCode.Tree.Located.continue
+#print axioms Gnosis.Verifier.Cli.OptionCode.Tree.Arrived.wrap
+#print axioms Gnosis.Verifier.Cli.OptionCode.Tree.Early.excludes
+#print axioms Gnosis.Verifier.Stream.Exits.Outcomes.admitted
+#print axioms Gnosis.Verifier.Stream.Commands.Verified.arrival
+#print axioms Gnosis.Verifier.Cli.OptionCode.Tree.leaf
+#print axioms Gnosis.Verifier.Cli.OptionCode.Tree.Gate.step
+#print axioms Gnosis.Verifier.Cli.OptionCode.Tree.branches
+#print axioms Gnosis.Verifier.Cli.OptionCode.Tree.group
+#print axioms Gnosis.Verifier.Cli.OptionCode.Tree.checkNode
+#print axioms Gnosis.Verifier.Cli.OptionCode.Tree.total
+#print axioms Gnosis.Verifier.Stream.Exits.direct
+#print axioms Gnosis.Verifier.Stream.Exits.resume
+#print axioms Gnosis.Verifier.Stream.Exits.via
+#print axioms Gnosis.Verifier.CliCopy.Emitted.exitClaims
+#print axioms Gnosis.Verifier.Stream.Commands.verify
+#print axioms Gnosis.Verifier.Stream.Commands.Verified.emitted
+#print axioms Gnosis.Verifier.Stream.Scan.Fold.cover
+#print axioms Gnosis.Verifier.Stream.Symbolic.change
+#print axioms Gnosis.Verifier.Stream.Symbolic.Chain.loop
+#print axioms Gnosis.Verifier.Stream.Echo.valid
+#print axioms Gnosis.Verifier.Stream.Scan.block_valid
+#print axioms Gnosis.Verifier.Stream.ServiceTrace.compose
+#print axioms Gnosis.Verifier.Stream.Scan.Fold.visitsExist
+#print axioms Gnosis.Verifier.Stream.Scan.Fold.edgeRun
+#print axioms Gnosis.Verifier.Stream.Scan.Fold.chain
+#print axioms Gnosis.Verifier.Stream.Scan.Fold.iterate
+#print axioms Gnosis.Verifier.Stream.Scan.Fold.entry
+#print axioms Gnosis.Verifier.Stream.Scan.Fold.piece
+#print axioms Gnosis.Verifier.Stream.Scan.Fold.release
+#print axioms Gnosis.Verifier.Stream.Scan.Fold.replayRecord
+#print axioms Gnosis.Verifier.Stream.Scan.Fold.resources
+#print axioms Gnosis.Verifier.Stream.Scan.Fold.probesOK
+#print axioms Gnosis.Verifier.Stream.Scan.Fold.accessRun
+#print axioms Gnosis.Verifier.Stream.Scan.Fold.protocol
+#print axioms Gnosis.Verifier.Stream.Scan.Fold.services
+#print axioms Gnosis.Verifier.Stream.Scan.Fold.bound
+#print axioms Gnosis.Verifier.Stream.Scan.Fold.sums
+#print axioms Gnosis.Verifier.Stream.Scan.Fold.accounting
+#print axioms Gnosis.Verifier.Stream.Scan.Fold.oracle
+#print axioms Gnosis.Verifier.Stream.Scan.Fold.check
+#print axioms Gnosis.Verifier.Stream.Scan.Emitted.foldClaims
+#print axioms Gnosis.Verifier.Stream.Symbolic.Resource.Safe.output
+#print axioms Gnosis.Verifier.Cli.OptionCode.Paths.length_case
+#print axioms Gnosis.Verifier.Cli.OptionCode.Paths.present
+#print axioms Gnosis.Verifier.Cli.OptionCode.Paths.assumptions
+#print axioms Gnosis.Verifier.Cli.OptionCode.Paths.independent
+#print axioms Gnosis.Verifier.Cli.OptionCode.Paths.resume
+#print axioms Gnosis.Verifier.Cli.OptionCode.Paths.firstByte
+#print axioms Gnosis.Verifier.Cli.OptionCode.Paths.valid
+#print axioms Gnosis.Verifier.Cli.OptionCode.Paths.inhabit
+#print axioms Gnosis.Verifier.Stream.Scan.Reads.preserve
+#print axioms Gnosis.Verifier.Stream.Scan.Reads.segment
+#print axioms Gnosis.Verifier.Stream.Scan.Reads.changeFrame
+#print axioms Gnosis.Verifier.Stream.Scan.summary_valid
+#print axioms Gnosis.Verifier.Stream.Scan.Paths.cases_sound
+#print axioms Gnosis.Verifier.Stream.Scan.Paths.realized
+#print axioms Gnosis.Verifier.Stream.Scan.Paths.Checked.conclusions
+#print axioms Gnosis.Verifier.Stream.Scan.Emitted.pathClaims
+#print axioms Gnosis.Verifier.Cli.Grammar.agreement
+#print axioms Gnosis.Verifier.Cli.Grammar.reviewed_iff
+#print axioms Gnosis.Verifier.Stream.Scan.Verified.arguments
 #print axioms Gnosis.Verifier.Cli.Verified.invoke_iff
 #print axioms Gnosis.Verifier.Cli.Invocation.accounting
 #print axioms Gnosis.Verifier.Cli.Verified.linked
@@ -510,6 +839,188 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Compiler.Machine.Blocks.simulation
 #print axioms Gnosis.Compiler.Machine.Blocks.statement
 #print axioms Gnosis.Compiler.Machine.Blocks.execution
+#print axioms Gnosis.Compiler.Machine.Named.Flat.safe
+#print axioms Gnosis.Compiler.Machine.Named.Flat.Safe.resolve
+#print axioms Gnosis.Compiler.Machine.Named.Flat.disjoint
+#print axioms Gnosis.Compiler.Machine.Named.Flat.printed
+#print axioms Gnosis.Compiler.Machine.Named.Flat.Safe.jump
+#print axioms Gnosis.Compiler.Machine.Named.Flat.Storage.initial
+#print axioms Gnosis.Compiler.Machine.Named.Flat.Storage.load
+#print axioms Gnosis.Compiler.Machine.Named.Flat.Storage.assign
+#print axioms Gnosis.Compiler.Machine.Named.Flat.localRead
+#print axioms Gnosis.Compiler.Machine.Named.Flat.evalLine
+#print axioms Gnosis.Compiler.Machine.Named.Flat.resolve
+#print axioms Gnosis.Compiler.Machine.Named.Flat.jump
+#print axioms Gnosis.Compiler.Machine.Named.Flat.chunk
+#print axioms Gnosis.Compiler.Machine.Named.Flat.branch
+#print axioms Gnosis.Compiler.Machine.Named.Flat.conditional
+#print axioms Gnosis.Compiler.Machine.Named.Flat.loop
+#print axioms Gnosis.Compiler.Machine.Named.Flat.returning
+#print axioms Gnosis.Compiler.Machine.Named.Flat.addressOf
+#print axioms Gnosis.Compiler.Machine.Named.Flat.storeChunk
+#print axioms Gnosis.Compiler.Machine.Named.Flat.adjacent
+#print axioms Gnosis.Compiler.Machine.Named.Flat.invoke
+#print axioms Gnosis.Compiler.Machine.Named.Flat.setupCorrect
+#print axioms Gnosis.Compiler.Machine.Named.Flat.enter
+#print axioms Gnosis.Compiler.Machine.Named.Flat.startFrame
+#print axioms Gnosis.Compiler.Machine.Named.Flat.callReturn
+#print axioms Gnosis.Compiler.Machine.Named.safeImage
+#print axioms Gnosis.Compiler.Machine.Named.Flat.setupLength
+#print axioms Gnosis.Compiler.Machine.Named.Flat.enterFrame
+#print axioms Gnosis.Compiler.Machine.Named.Flat.chunkEval
+#print axioms Gnosis.Compiler.Machine.Named.Flat.skipChunk
+#print axioms Gnosis.Compiler.Machine.Named.Flat.functionCase
+#print axioms Gnosis.Compiler.Machine.Named.Flat.simulation
+#print axioms Gnosis.Compiler.Machine.Named.Flat.execution
+#print axioms Gnosis.Compiler.Machine.Named.Flat.correspondence
+#print axioms Gnosis.Compiler.Machine.Named.Flat.Corresponds.complete
+#print axioms Gnosis.Compiler.Machine.Named.Flat.safety
+#print axioms Gnosis.Compiler.Machine.Named.Flat.checked
+#print axioms Gnosis.Compiler.Machine.Named.Flat.safeEntry
+#print axioms Gnosis.Compiler.Machine.IR.validated
+#print axioms Gnosis.Compiler.Machine.IR.Tracks.step
+#print axioms Gnosis.Compiler.Machine.IR.scopeAt
+#print axioms Gnosis.Compiler.Machine.IR.validity
+#print axioms Gnosis.Compiler.Machine.IR.defined
+#print axioms Gnosis.Compiler.Machine.IR.confirmed
+#print axioms Gnosis.Compiler.Machine.IR.read
+#print axioms Gnosis.Compiler.Machine.IR.registersWrite
+#print axioms Gnosis.Compiler.Machine.IR.argsRead
+#print axioms Gnosis.Compiler.Machine.IR.addresses
+#print axioms Gnosis.Compiler.Machine.IR.localLoad
+#print axioms Gnosis.Compiler.Machine.IR.addressLabel
+#print axioms Gnosis.Compiler.Machine.IR.lookupImage
+#print axioms Gnosis.Compiler.Machine.IR.instruction
+#print axioms Gnosis.Compiler.Machine.IR.setupImage
+#print axioms Gnosis.Compiler.Machine.IR.enterImage
+#print axioms Gnosis.Compiler.Machine.IR.jumpImage
+#print axioms Gnosis.Compiler.Machine.IR.bodyImage
+#print axioms Gnosis.Compiler.Machine.IR.startImage
+#print axioms Gnosis.Compiler.Machine.IR.callable
+#print axioms Gnosis.Compiler.Machine.IR.callImage
+#print axioms Gnosis.Compiler.Machine.IR.storeImage
+#print axioms Gnosis.Compiler.Machine.IR.segmentImage
+#print axioms Gnosis.Compiler.Machine.IR.related
+#print axioms Gnosis.Compiler.Machine.IR.execution
+#print axioms Gnosis.Compiler.Machine.IR.replay
+#print axioms Gnosis.Compiler.Machine.IR.certified
+#print axioms Gnosis.Compiler.Machine.IR.checked
+#print axioms Gnosis.Compiler.Machine.Named.decoded
+#print axioms Gnosis.Verifier.Stream.ABI.source
+#print axioms Gnosis.Verifier.Stream.ABI.signatures
+#print axioms Gnosis.Verifier.Stream.ABI.entryType
+#print axioms Gnosis.Verifier.Stream.ABI.namesUnique
+#print axioms Gnosis.Verifier.Stream.ABI.linkage
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.source
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.allowed
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.allocation
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.noWrap
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.keys
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.absent
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.change
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.editValid
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.addValid
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.abstractReplace
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.abstractPush
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.preserve
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.abstractRead
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.stepAgreement
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.agreement
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.initial
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.empty
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.finalState
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.refinement
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Attempts.source
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Attempts.retry_iff
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Attempts.unchanged
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Attempts.mismatch
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Attempts.erasure
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Attempts.refinement
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Attempts.expansion
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Attempts.insertion
+#print axioms Gnosis.Verifier.Stream.EntryCase.fileTransfer
+#print axioms Gnosis.Compiler.Machine.Scalar.compile
+#print axioms Gnosis.Compiler.Machine.Scalar.selected
+#print axioms Gnosis.Compiler.Machine.Scalar.Live.add
+#print axioms Gnosis.Compiler.Machine.Scalar.correspondence
+#print axioms Gnosis.Compiler.Machine.Scalar.expression
+#print axioms Gnosis.Compiler.Machine.Scalar.apart
+#print axioms Gnosis.Compiler.Machine.Scalar.Ready.load
+#print axioms Gnosis.Compiler.Machine.Scalar.Ready.assign
+#print axioms Gnosis.Compiler.Machine.Scalar.Ready.extend
+#print axioms Gnosis.Compiler.Machine.Scalar.Ready.leave
+#print axioms Gnosis.Compiler.Machine.Scalar.enter
+#print axioms Gnosis.Compiler.Machine.Scalar.ordered
+#print axioms Gnosis.Compiler.Machine.Named.lower
+#print axioms Gnosis.Compiler.Machine.Named.build
+#print axioms Gnosis.Compiler.Machine.Named.enter
+#print axioms Gnosis.Compiler.Machine.Named.assign
+#print axioms Gnosis.Compiler.Machine.Named.extend
+#print axioms Gnosis.Compiler.Machine.Named.leave
+#print axioms Gnosis.Compiler.Machine.Named.Selected.eval_eq
+#print axioms Gnosis.Compiler.Machine.Named.lookup
+#print axioms Gnosis.Compiler.Machine.Named.simulation
+#print axioms Gnosis.Compiler.Machine.Named.Image.execution
+#print axioms Gnosis.Compiler.Machine.Named.rendered
+#print axioms Gnosis.Compiler.Machine.Named.checked
+#print axioms Gnosis.Compiler.Machine.Named.ready
+#print axioms Gnosis.Compiler.Machine.Named.arguments_fit
+#print axioms Gnosis.Compiler.Machine.Named.sound
+#print axioms Gnosis.Compiler.Machine.Named.interface
+#print axioms Gnosis.Compiler.Machine.Named.execution
+#print axioms Gnosis.Compiler.Machine.Named.text_valid
+#print axioms Gnosis.Compiler.Machine.Named.safeEntry
+#print axioms Gnosis.Compiler.Machine.Scalar.Filled.read
+#print axioms Gnosis.Compiler.Machine.Scalar.Filled.args
+#print axioms Gnosis.Compiler.Machine.Scalar.instruction
+#print axioms Gnosis.Compiler.Machine.Scalar.sequence
+#print axioms Gnosis.Compiler.Machine.Scalar.expressionSafe
+#print axioms Gnosis.Compiler.Machine.Scalar.Safe.follow
+#print axioms Gnosis.Compiler.Machine.Scalar.Safe.noFault
+#print axioms Gnosis.Verifier.Cli.Adapter.startup
+#print axioms Gnosis.Verifier.Cli.Adapter.selection
+#print axioms Gnosis.Verifier.Cli.Adapter.byte
+#print axioms Gnosis.Verifier.Cli.Adapter.selectSL
+#print axioms Gnosis.Verifier.Cli.Adapter.byteSL
+#print axioms Gnosis.Verifier.Cli.Adapter.step
+#print axioms Gnosis.Verifier.Cli.Adapter.trace
+#print axioms Gnosis.Verifier.Cli.Adapter.source
+#print axioms Gnosis.Verifier.Cli.Adapter.refinement
+#print axioms Gnosis.Verifier.Cli.Adapter.probes
+#print axioms Gnosis.Verifier.Cli.Adapter.handoff
+#print axioms Gnosis.Verifier.Cli.Adapter.access
+#print axioms Gnosis.Verifier.Cli.Adapter.named
+#print axioms Gnosis.Verifier.Cli.Adapter.backed
+#print axioms Gnosis.Verifier.Stream.Commands.Verified.arguments
+#print axioms Gnosis.Verifier.Stream.EntryCase.emitted
+#print axioms Gnosis.Verifier.Stream.EntryCase.flatTransfer
+#print axioms Gnosis.Verifier.Stream.Executions.Verified.loopBuild
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.projection
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.responds
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.request
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.compareRuns
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.advance
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.reconstruct
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.sameLayout
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.clear
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.inclusion
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.supply
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.supplied
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.determined
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.cancel
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.aligned
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.good
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.resume
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.extendAttempts
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.residual
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.nextRequest
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.fileFits
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.recoverPrefix
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.continuation
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.direct
+#print axioms Gnosis.Verifier.Stream.Executions.inhabitedRuns
+#print axioms Gnosis.Verifier.Stream.Executions.Verified.included
+#print axioms Gnosis.Compiler.Machine.Scalar.rendered
 #print axioms Gnosis.Compiler.Machine.Blocks.Frames.unpack_bytes
 #print axioms Gnosis.Compiler.Machine.Blocks.Frames.decode_pack
 #print axioms Gnosis.Compiler.Machine.Blocks.Frames.view_set
@@ -632,6 +1143,79 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Verifier.Stream.Scripted.receiveFailure
 #print axioms Gnosis.Verifier.Stream.Scripted.stopped
 #print axioms Gnosis.Verifier.Stream.Statement.EntrySafe.possible
+#print axioms Gnosis.Verifier.Stream.Scripted.site
+#print axioms Gnosis.Verifier.Stream.Statement.withInt32
+#print axioms Gnosis.Verifier.Stream.Statement.Buffers.replyType
+#print axioms Gnosis.Verifier.Stream.Statement.Safe.mapInvariant
+#print axioms Gnosis.Verifier.Stream.Statement.Request.stateAt
+#print axioms Gnosis.Verifier.Stream.Statement.Request.contract
+#print axioms Gnosis.Verifier.Stream.Statement.Request.certified
+#print axioms Gnosis.Verifier.Stream.Statement.Request.expression
+#print axioms Gnosis.Verifier.Stream.Statement.Request.execution
+#print axioms Gnosis.Verifier.Stream.Statement.Request.range_intro
+#print axioms Gnosis.Verifier.Stream.Statement.Request.inRange
+#print axioms Gnosis.Verifier.Stream.Statement.Request.introduce
+#print axioms Gnosis.Verifier.Stream.Statement.Request.replay_sound
+#print axioms Gnosis.Verifier.Stream.Statement.Request.replay_iff
+#print axioms Gnosis.Verifier.Stream.Statement.Request.replay_safe
+#print axioms Gnosis.Verifier.Stream.Statement.Prefix.encoded_equal
+#print axioms Gnosis.Verifier.Stream.Statement.Request.underReply
+#print axioms Gnosis.Verifier.Stream.Statement.Control.stateIs_iff
+#print axioms Gnosis.Verifier.Stream.Statement.Control.transfer
+#print axioms Gnosis.Verifier.Stream.Statement.Control.Plan.sound
+#print axioms Gnosis.Verifier.Stream.Statement.Control.Plan.check_iff
+#print axioms Gnosis.Verifier.Stream.Statement.Control.Plan.checked
+#print axioms Gnosis.Verifier.Stream.Statement.Control.Plan.entry
+#print axioms Gnosis.Verifier.Stream.Statement.Finite.request_safe
+#print axioms Gnosis.Verifier.Stream.Statement.Finite.Buffer.covers
+#print axioms Gnosis.Verifier.Stream.Statement.Finite.Buffer.larger
+#print axioms Gnosis.Verifier.Stream.Statement.Finite.request_iff
+#print axioms Gnosis.Verifier.Stream.Statement.Finite.request_sl
+#print axioms Gnosis.Verifier.Stream.Statement.Finite.Buffer.exact
+#print axioms Gnosis.Verifier.Stream.Statement.Finite.lookup
+#print axioms Gnosis.Verifier.Stream.Statement.Finite.expr_safe
+#print axioms Gnosis.Verifier.Stream.Statement.Finite.args_safe
+#print axioms Gnosis.Verifier.Stream.Statement.Finite.assign
+#print axioms Gnosis.Verifier.Stream.Statement.Finite.stmt_safe
+#print axioms Gnosis.Verifier.Stream.Statement.Finite.invariant_of
+#print axioms Gnosis.Verifier.Stream.Statement.Finite.invariant_iff
+#print axioms Gnosis.Verifier.Stream.Statement.Finite.start_iff
+#print axioms Gnosis.Verifier.Stream.Statement.Finite.outcomes_iff
+#print axioms Gnosis.Verifier.Stream.Statement.Finite.Outline.requires
+#print axioms Gnosis.Verifier.Stream.Statement.Finite.guard_safe
+#print axioms Gnosis.Verifier.Stream.Statement.Finite.Outline.supported
+#print axioms Gnosis.Verifier.Stream.Statement.Finite.entry
+#print axioms Gnosis.Verifier.Stream.Statement.Finite.returns
+#print axioms Gnosis.Verifier.Stream.Statement.Finite.path_iff
+#print axioms Gnosis.Verifier.Stream.Statement.Finite.Scenario.witness
+#print axioms Gnosis.Verifier.Stream.BufferSource.Verified.accepts
+#print axioms Gnosis.Verifier.Stream.BufferSource.Verified.entry
+#print axioms Gnosis.Verifier.Stream.BufferSource.Verified.returns
+#print axioms Gnosis.Verifier.Stream.BufferSource.Verified.required
+#print axioms Gnosis.Verifier.Stream.BufferSource.Verified.realized
+#print axioms Gnosis.Verifier.Stream.BufferSource.Verified.returns_iff
+#print axioms Gnosis.Verifier.Stream.BufferSource.Verified.safety
+#print axioms Gnosis.Verifier.Stream.BufferSource.Verified.emitted
+#print axioms Gnosis.Verifier.Stream.BufferSource.Verified.target
+#print axioms Gnosis.Verifier.Stream.Lowering.supportedWordExecution
+#print axioms Gnosis.Verifier.Stream.Statement.Request.assemble
+#print axioms Gnosis.Verifier.Stream.Statement.Request.possible_iff
+#print axioms Gnosis.Verifier.Stream.Statement.Request.transition_iff
+#print axioms Gnosis.Verifier.Stream.Statement.Request.compose
+#print axioms Gnosis.Verifier.Stream.Statement.Request.specialize
+#print axioms Gnosis.Verifier.Stream.Statement.Request.strongest
+#print axioms Gnosis.Verifier.Stream.Statement.Request.check_iff
+#print axioms Gnosis.Verifier.Stream.Statement.Request.outcomes
+#print axioms Gnosis.Verifier.Stream.Statement.Request.checked
+#print axioms Gnosis.Verifier.Stream.Statement.Request.stream
+#print axioms Gnosis.Verifier.Stream.Statement.Safe.residual
+#print axioms Gnosis.Verifier.Stream.Statement.Prefix.path_iff
+#print axioms Gnosis.Verifier.Stream.Statement.Prefix.cutoff_iff
+#print axioms Gnosis.Verifier.Stream.Statement.Prefix.agreement
+#print axioms Gnosis.Verifier.Stream.Statement.Prefix.check_iff
+#print axioms Gnosis.Verifier.Stream.Statement.Prefix.identify
+#print axioms Gnosis.Verifier.Stream.Statement.Prefix.pending
+#print axioms Gnosis.Verifier.Stream.Statement.EntrySafe.inspect
 #print axioms Gnosis.Verifier.Stream.Statement.EntrySafe.execution
 #print axioms Gnosis.Verifier.Stream.Statement.EntrySafe.prefixSafety
 #print axioms Gnosis.Verifier.checkEvidence_sound
@@ -676,6 +1260,79 @@ open Lean in
       ``Gnosis.Verifier.Stream.Scripted.receiveFailure,
       ``Gnosis.Verifier.Stream.Scripted.stopped,
       ``Gnosis.Verifier.Stream.Statement.EntrySafe.possible,
+      ``Gnosis.Verifier.Stream.Scripted.site,
+      ``Gnosis.Verifier.Stream.Statement.withInt32,
+      ``Gnosis.Verifier.Stream.Statement.Buffers.replyType,
+      ``Gnosis.Verifier.Stream.Statement.Safe.mapInvariant,
+      ``Gnosis.Verifier.Stream.Statement.Request.stateAt,
+      ``Gnosis.Verifier.Stream.Statement.Request.contract,
+      ``Gnosis.Verifier.Stream.Statement.Request.certified,
+      ``Gnosis.Verifier.Stream.Statement.Request.expression,
+      ``Gnosis.Verifier.Stream.Statement.Request.execution,
+      ``Gnosis.Verifier.Stream.Statement.Request.range_intro,
+      ``Gnosis.Verifier.Stream.Statement.Request.inRange,
+      ``Gnosis.Verifier.Stream.Statement.Request.introduce,
+      ``Gnosis.Verifier.Stream.Statement.Request.replay_sound,
+      ``Gnosis.Verifier.Stream.Statement.Request.replay_iff,
+      ``Gnosis.Verifier.Stream.Statement.Request.replay_safe,
+      ``Gnosis.Verifier.Stream.Statement.Prefix.encoded_equal,
+      ``Gnosis.Verifier.Stream.Statement.Request.underReply,
+      ``Gnosis.Verifier.Stream.Statement.Control.stateIs_iff,
+      ``Gnosis.Verifier.Stream.Statement.Control.transfer,
+      ``Gnosis.Verifier.Stream.Statement.Control.Plan.sound,
+      ``Gnosis.Verifier.Stream.Statement.Control.Plan.check_iff,
+      ``Gnosis.Verifier.Stream.Statement.Control.Plan.checked,
+      ``Gnosis.Verifier.Stream.Statement.Control.Plan.entry,
+      ``Gnosis.Verifier.Stream.Statement.Finite.request_safe,
+      ``Gnosis.Verifier.Stream.Statement.Finite.Buffer.covers,
+      ``Gnosis.Verifier.Stream.Statement.Finite.Buffer.larger,
+      ``Gnosis.Verifier.Stream.Statement.Finite.request_iff,
+      ``Gnosis.Verifier.Stream.Statement.Finite.request_sl,
+      ``Gnosis.Verifier.Stream.Statement.Finite.Buffer.exact,
+      ``Gnosis.Verifier.Stream.Statement.Finite.lookup,
+      ``Gnosis.Verifier.Stream.Statement.Finite.expr_safe,
+      ``Gnosis.Verifier.Stream.Statement.Finite.args_safe,
+      ``Gnosis.Verifier.Stream.Statement.Finite.assign,
+      ``Gnosis.Verifier.Stream.Statement.Finite.stmt_safe,
+      ``Gnosis.Verifier.Stream.Statement.Finite.invariant_of,
+      ``Gnosis.Verifier.Stream.Statement.Finite.invariant_iff,
+      ``Gnosis.Verifier.Stream.Statement.Finite.start_iff,
+      ``Gnosis.Verifier.Stream.Statement.Finite.outcomes_iff,
+      ``Gnosis.Verifier.Stream.Statement.Finite.Outline.requires,
+      ``Gnosis.Verifier.Stream.Statement.Finite.guard_safe,
+      ``Gnosis.Verifier.Stream.Statement.Finite.Outline.supported,
+      ``Gnosis.Verifier.Stream.Statement.Finite.entry,
+      ``Gnosis.Verifier.Stream.Statement.Finite.returns,
+      ``Gnosis.Verifier.Stream.Statement.Finite.path_iff,
+      ``Gnosis.Verifier.Stream.Statement.Finite.Scenario.witness,
+      ``Gnosis.Verifier.Stream.BufferSource.Verified.accepts,
+      ``Gnosis.Verifier.Stream.BufferSource.Verified.entry,
+      ``Gnosis.Verifier.Stream.BufferSource.Verified.returns,
+      ``Gnosis.Verifier.Stream.BufferSource.Verified.required,
+      ``Gnosis.Verifier.Stream.BufferSource.Verified.realized,
+      ``Gnosis.Verifier.Stream.BufferSource.Verified.returns_iff,
+      ``Gnosis.Verifier.Stream.BufferSource.Verified.safety,
+      ``Gnosis.Verifier.Stream.BufferSource.Verified.emitted,
+      ``Gnosis.Verifier.Stream.BufferSource.Verified.target,
+      ``Gnosis.Verifier.Stream.Lowering.supportedWordExecution,
+      ``Gnosis.Verifier.Stream.Statement.Request.assemble,
+      ``Gnosis.Verifier.Stream.Statement.Request.possible_iff,
+      ``Gnosis.Verifier.Stream.Statement.Request.transition_iff,
+      ``Gnosis.Verifier.Stream.Statement.Request.compose,
+      ``Gnosis.Verifier.Stream.Statement.Request.specialize,
+      ``Gnosis.Verifier.Stream.Statement.Request.strongest,
+      ``Gnosis.Verifier.Stream.Statement.Request.check_iff,
+      ``Gnosis.Verifier.Stream.Statement.Request.outcomes,
+      ``Gnosis.Verifier.Stream.Statement.Request.checked,
+      ``Gnosis.Verifier.Stream.Statement.Request.stream,
+      ``Gnosis.Verifier.Stream.Statement.Safe.residual,
+      ``Gnosis.Verifier.Stream.Statement.Prefix.path_iff,
+      ``Gnosis.Verifier.Stream.Statement.Prefix.cutoff_iff,
+      ``Gnosis.Verifier.Stream.Statement.Prefix.agreement,
+      ``Gnosis.Verifier.Stream.Statement.Prefix.check_iff,
+      ``Gnosis.Verifier.Stream.Statement.Prefix.identify,
+      ``Gnosis.Verifier.Stream.Statement.Prefix.pending,
+      ``Gnosis.Verifier.Stream.Statement.EntrySafe.inspect,
       ``Gnosis.Verifier.Stream.Statement.EntrySafe.execution,
       ``Gnosis.Verifier.Stream.Statement.EntrySafe.prefixSafety,
       ``Gnosis.Verifier.ApiEmbedding.invariantClosed,
@@ -1022,6 +1679,20 @@ open Lean in
       ``Gnosis.Verifier.CliCopy.Invocation.generalize,
       ``Gnosis.Verifier.Stream.Copy.Session.openOrder,
       ``Gnosis.Verifier.Stream.Copy.Session.operands,
+      ``Gnosis.Verifier.Stream.Statement.callFrame_values,
+      ``Gnosis.Verifier.Stream.Statement.invokeAt,
+      ``Gnosis.Verifier.Stream.Lowering.supportedStatement,
+      ``Gnosis.Verifier.Stream.Lowering.supportedExecution,
+      ``Gnosis.Verifier.Stream.Copy.TargetRun.ofExecution,
+      ``Gnosis.Verifier.Cli.Driver.agreement,
+      ``Gnosis.Verifier.Cli.Driver.permits_iff,
+      ``Gnosis.Verifier.Cli.Driver.safe,
+      ``Gnosis.Verifier.Cli.Driver.selection,
+      ``Gnosis.Verifier.Cli.Driver.selection_iff,
+      ``Gnosis.Verifier.Cli.Driver.rejection,
+      ``Gnosis.Verifier.Cli.Driver.check,
+      ``Gnosis.Verifier.Cli.Driver.Linked.execution,
+      ``Gnosis.Verifier.CliCopy.Checked.throughMain,
       ``Gnosis.Verifier.CliCopy.Checked.operands,
       ``Gnosis.Verifier.Stream.Statement.read,
       ``Gnosis.Verifier.Stream.Statement.write,
@@ -1131,6 +1802,308 @@ open Lean in
       ``Gnosis.Verifier.Cli.Verified.policy_eq,
       ``Gnosis.Verifier.Cli.Verified.parse_iff,
       ``Gnosis.Verifier.Cli.Verified.accounting,
+      ``Gnosis.Verifier.Stream.EntryCase.realize,
+      ``Gnosis.Verifier.Stream.EntryCase.Checked.required,
+      ``Gnosis.Prover.Reasoning.interpretation,
+      ``Gnosis.Prover.Reasoning.Ground.discharge,
+      ``Gnosis.Prover.Reasoning.Ground.Certified.sound,
+      ``Gnosis.Prover.Reasoning.Ground.positive_witness,
+      ``Gnosis.Prover.Reasoning.Ground.Certified.witness,
+      ``Gnosis.Verifier.Stream.EntryCase.Realized.prefixes,
+      ``Gnosis.Verifier.Stream.EntryCase.Inputs.matches_sample,
+      ``Gnosis.Verifier.Stream.EntryCase.Inputs.agree,
+      ``Gnosis.Verifier.Stream.EntryCase.Inputs.valid,
+      ``Gnosis.Verifier.Stream.EntryCase.Checked.conclusions,
+      ``Gnosis.Verifier.Stream.EntryCase.exactScript,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Result.append,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Result.exact,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Result.word,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.counter_val,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.balance,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.pathBalance,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Balance.add,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.totals_append,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.shift,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.zero,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.checkWord,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Preserves.thenStep,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.transition,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.clean,
+      ``Gnosis.Verifier.Stream.Helpers.liveRelease,
+      ``Gnosis.Verifier.Stream.Helpers.releaseEffect,
+      ``Gnosis.Verifier.Stream.Helpers.Frame.nil,
+      ``Gnosis.Verifier.Stream.Helpers.Frame.drop,
+      ``Gnosis.Verifier.Stream.Helpers.Frame.sequence,
+      ``Gnosis.Verifier.Stream.Helpers.projection,
+      ``Gnosis.Verifier.Stream.Helpers.events_calls,
+      ``Gnosis.Verifier.Stream.Helpers.coverage,
+      ``Gnosis.Verifier.Stream.Helpers.output,
+      ``Gnosis.Verifier.Stream.Helpers.Delta.trans,
+      ``Gnosis.Verifier.Stream.Helpers.Frame.append,
+      ``Gnosis.Verifier.Stream.Helpers.retained,
+      ``Gnosis.Verifier.Stream.Helpers.retain_subset,
+      ``Gnosis.Verifier.Stream.Helpers.Frame.extend,
+      ``Gnosis.Verifier.Stream.Helpers.remaining_subset,
+      ``Gnosis.Verifier.Stream.Helpers.Linked.frame,
+      ``Gnosis.Verifier.Stream.Helpers.checkChain,
+      ``Gnosis.Verifier.Stream.Helpers.Linked.atCalls,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.markers_calls,
+      ``Gnosis.Verifier.Stream.Pool.plain,
+      ``Gnosis.Verifier.Stream.Pool.withoutReads,
+      ``Gnosis.Verifier.Stream.Pool.ready,
+      ``Gnosis.Verifier.Stream.Pool.deliver,
+      ``Gnosis.Verifier.Stream.Pool.effect,
+      ``Gnosis.Verifier.Stream.Pool.effects,
+      ``Gnosis.Verifier.Stream.Pool.Visible.slice,
+      ``Gnosis.Verifier.Stream.Pool.Visible.load,
+      ``Gnosis.Verifier.Stream.Pool.Visible.keep,
+      ``Gnosis.Verifier.Stream.Pool.ReadEffect.visible,
+      ``Gnosis.Verifier.Stream.Pool.Tracks.step,
+      ``Gnosis.Verifier.Stream.Pool.Tracks.path,
+      ``Gnosis.Verifier.Stream.Pool.Tracks.weaken,
+      ``Gnosis.Verifier.Stream.Pool.Tracks.range,
+      ``Gnosis.Verifier.Stream.Pool.send,
+      ``Gnosis.Verifier.Stream.Pool.accesses,
+      ``Gnosis.Verifier.Stream.Pool.noLive,
+      ``Gnosis.Verifier.Stream.ByteFlow.lift,
+      ``Gnosis.Verifier.Stream.ByteFlow.erase,
+      ``Gnosis.Verifier.Stream.ByteFlow.transfer,
+      ``Gnosis.Verifier.Stream.ByteFlow.Rule.append,
+      ``Gnosis.Verifier.Stream.ByteFlow.Rule.endClear,
+      ``Gnosis.Verifier.Stream.ByteFlow.Rule.single,
+      ``Gnosis.Verifier.Stream.ByteFlow.silent,
+      ``Gnosis.Verifier.Stream.ByteFlow.read,
+      ``Gnosis.Verifier.Stream.ByteFlow.advance,
+      ``Gnosis.Verifier.Stream.ByteFlow.write,
+      ``Gnosis.Verifier.Stream.ByteFlow.offer,
+      ``Gnosis.Verifier.Stream.ByteFlow.check,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Observation.memory,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.expansion,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.windowEdge,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.windowShape,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.replayWindows,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.checkWindows,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.flowPath,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.flow,
+      ``Gnosis.Verifier.Stream.WindowAdapter.source,
+      ``Gnosis.Verifier.Stream.WindowAdapter.inputCheck,
+      ``Gnosis.Verifier.Stream.WindowAdapter.loadCheck,
+      ``Gnosis.Verifier.Stream.WindowAdapter.outputCheck,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Matches.slice,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Matches.get,
+      ``Gnosis.Verifier.Stream.WindowAdapter.loadAgreement,
+      ``Gnosis.Verifier.Stream.WindowAdapter.sendAgreement,
+      ``Gnosis.Verifier.Stream.WindowAdapter.receiveAgreement,
+      ``Gnosis.Verifier.Stream.WindowAdapter.receiveSound,
+      ``Gnosis.Verifier.Stream.WindowAdapter.initial,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Represents.get,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Represents.existsBlock,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Slot.keep,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Represents.grow,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Represents.free,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Represents.fill,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Represents.sent,
+      ``Gnosis.Verifier.Stream.WindowAdapter.simulate,
+      ``Gnosis.Verifier.Stream.WindowAdapter.forward,
+      ``Gnosis.Verifier.Stream.WindowAdapter.reproduce,
+      ``Gnosis.Verifier.Stream.WindowAdapter.backward,
+      ``Gnosis.Verifier.Stream.WindowAdapter.replay,
+      ``Gnosis.Verifier.Stream.WindowAdapter.refinement,
+      ``Gnosis.Verifier.Stream.Executions.replayed,
+      ``Gnosis.Verifier.Stream.Helpers.lengthAt,
+      ``Gnosis.Verifier.Stream.Helpers.ChangeSet.fits,
+      ``Gnosis.Verifier.Stream.Helpers.Updates.pure,
+      ``Gnosis.Verifier.Stream.Helpers.ChangeSet.thenStep,
+      ``Gnosis.Verifier.Stream.Helpers.Updates.append,
+      ``Gnosis.Verifier.Stream.Helpers.Updates.read,
+      ``Gnosis.Verifier.Stream.Helpers.checkEffects,
+      ``Gnosis.Verifier.Stream.Helpers.Footprint.meaning,
+      ``Gnosis.Verifier.Stream.Helpers.Footprint.extend,
+      ``Gnosis.Verifier.Stream.Helpers.Footprint.append,
+      ``Gnosis.Verifier.Stream.Helpers.checkFrame,
+      ``Gnosis.Verifier.Stream.Helpers.memory_iff,
+      ``Gnosis.Verifier.Stream.Helpers.Frame.preserved,
+      ``Gnosis.Verifier.Stream.Helpers.verify,
+      ``Gnosis.Verifier.Stream.Helpers.exported,
+      ``Gnosis.Verifier.Stream.Helpers.rules,
+      ``Gnosis.Verifier.Stream.Helpers.Holds.meaning,
+      ``Gnosis.Verifier.Stream.Pool.live,
+      ``Gnosis.Verifier.Stream.Pool.Follows.append,
+      ``Gnosis.Verifier.Stream.Pool.Follows.reuse,
+      ``Gnosis.Verifier.Stream.Pool.check,
+      ``Gnosis.Verifier.Stream.Pool.clean,
+      ``Gnosis.Verifier.Stream.Pool.Reply.included,
+      ``Gnosis.Verifier.Stream.Pool.checkReplies,
+      ``Gnosis.Verifier.Stream.Pool.outputValid,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.poolPath,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.poolOutput,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.frameEdge,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.poolSafety,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Holds.service,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Holds.framed,
+      ``Gnosis.Verifier.Stream.Executions.Verified.helperContracts,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.pathResource,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.lifetime,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.iterations,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Holds.prefixes,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Holds.join,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Holds.answers,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.valid,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.checkEdge,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.sound,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.check,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.certify,
+      ``Gnosis.Verifier.Stream.Executions.Verified.loopClaims,
+      ``Gnosis.Verifier.Stream.Executions.Verified.conclusions,
+      ``Gnosis.Verifier.Stream.Executions.Verified.realized,
+      ``Gnosis.Verifier.Stream.Executions.Verified.emitted,
+      ``Gnosis.Prover.Reasoning.solve_sound,
+      ``Gnosis.Prover.Reasoning.Checked.declared,
+      ``Gnosis.Prover.Reasoning.Form.fill_sub,
+      ``Gnosis.Prover.Reasoning.Replayed.sound,
+      ``Gnosis.Prover.Reasoning.Checked.use,
+      ``Gnosis.Verifier.LinkProof.Checked.selectionRule,
+      ``Gnosis.Verifier.LinkProof.Checked.runRule,
+      ``Gnosis.Verifier.LinkProof.Checked.parsingRule,
+      ``Gnosis.Verifier.Cli.OptionCode.longRuns,
+      ``Gnosis.Verifier.Cli.OptionCode.shortRuns,
+      ``Gnosis.Verifier.Cli.OptionCode.classifyAt,
+      ``Gnosis.Verifier.Cli.OptionCode.classified,
+      ``Gnosis.Verifier.Cli.OptionCode.reactRuns,
+      ``Gnosis.Verifier.Cli.OptionCode.iteration,
+      ``Gnosis.Verifier.Cli.OptionCode.parseLoop,
+      ``Gnosis.Verifier.Cli.OptionCode.Linked.parsed,
+      ``Gnosis.Verifier.Cli.OptionCode.Linked.parse,
+      ``Gnosis.Verifier.Cli.OptionCode.frame,
+      ``Gnosis.Verifier.Cli.OptionCode.projects,
+      ``Gnosis.Verifier.Cli.OptionCode.checkFirst,
+      ``Gnosis.Verifier.CliCopy.Checked.select,
+      ``Gnosis.Verifier.CliCopy.Checked.successful,
+      ``Gnosis.Verifier.Stream.Scan.Verified.parsing,
+      ``Gnosis.Verifier.Stream.Symbolic.signed_test,
+      ``Gnosis.Verifier.Stream.Symbolic.positive,
+      ``Gnosis.Verifier.Stream.Symbolic.Term.typed,
+      ``Gnosis.Verifier.Stream.Symbolic.lookup,
+      ``Gnosis.Verifier.Stream.Symbolic.store,
+      ``Gnosis.Verifier.Stream.Symbolic.meets,
+      ``Gnosis.Verifier.Stream.Symbolic.calculate,
+      ``Gnosis.Verifier.Stream.Symbolic.derive,
+      ``Gnosis.Verifier.Stream.Symbolic.check,
+      ``Gnosis.Verifier.Stream.Symbolic.exhaustive,
+      ``Gnosis.Verifier.Stream.Statement.IO.stepLayout,
+      ``Gnosis.Verifier.Stream.Statement.IO.pathLayout,
+      ``Gnosis.Verifier.Stream.Statement.IO.clean,
+      ``Gnosis.Verifier.Stream.Symbolic.Resource.transfer_iff,
+      ``Gnosis.Verifier.Stream.Symbolic.Resource.check,
+      ``Gnosis.Verifier.Stream.Symbolic.Resource.Safe.replay,
+      ``Gnosis.Verifier.Stream.Symbolic.Resource.Safe.observed,
+      ``Gnosis.Verifier.Stream.Symbolic.Resource.Safe.accounted,
+      ``Gnosis.Verifier.Stream.OutputTrace.decimal_nonempty,
+      ``Gnosis.Verifier.Stream.OutputTrace.Send.exact,
+      ``Gnosis.Verifier.Stream.OutputTrace.Path.exact,
+      ``Gnosis.Verifier.Stream.OutputTrace.Path.complete,
+      ``Gnosis.Verifier.Stream.OutputTrace.Valid.possible,
+      ``Gnosis.Verifier.Stream.OutputTrace.Valid.guarantee,
+      ``Gnosis.Verifier.Stream.OutputTrace.encode_inj,
+      ``Gnosis.Verifier.Stream.OutputTrace.decode,
+      ``Gnosis.Verifier.Stream.OutputTrace.agreement,
+      ``Gnosis.Verifier.Stream.ServiceTrace.access,
+      ``Gnosis.Verifier.Stream.ServiceTrace.buffer,
+      ``Gnosis.Verifier.Stream.ServiceTrace.complete,
+      ``Gnosis.Verifier.Stream.Symbolic.Resource.Safe.routed,
+      ``Gnosis.Verifier.Stream.Symbolic.Charge.test,
+      ``Gnosis.Verifier.Stream.Symbolic.Charge.bound,
+      ``Gnosis.Verifier.Stream.Symbolic.Charge.positive,
+      ``Gnosis.Verifier.Stream.Scan.Fold.offer_eq,
+      ``Gnosis.Verifier.Stream.Scan.Fold.render_eq,
+      ``Gnosis.Verifier.Stream.Scan.Fold.observe_eq,
+      ``Gnosis.Verifier.Stream.Scan.Fold.expected_eq,
+      ``Gnosis.Verifier.Cli.Rejected.none,
+      ``Gnosis.Verifier.Cli.outcomes,
+      ``Gnosis.Verifier.Cli.OptionCode.rejectRuns,
+      ``Gnosis.Verifier.Cli.OptionCode.refused,
+      ``Gnosis.Verifier.Cli.OptionCode.rejectLoop,
+      ``Gnosis.Verifier.Stream.Quote.valid,
+      ``Gnosis.Verifier.Cli.OptionCode.Exit.Message.sanitized,
+      ``Gnosis.Verifier.Cli.OptionCode.Exit.Message.services,
+      ``Gnosis.Verifier.Cli.OptionCode.Exit.Message.concrete,
+      ``Gnosis.Verifier.Cli.OptionCode.Exit.returns,
+      ``Gnosis.Verifier.Cli.OptionCode.Exit.sound,
+      ``Gnosis.Verifier.Cli.OptionCode.Exit.Guarantee.total,
+      ``Gnosis.Verifier.Stream.Exits.oracle,
+      ``Gnosis.Verifier.Stream.Scan.Emitted.exitClaims,
+      ``Gnosis.Verifier.Cli.OptionCode.Projection.total,
+      ``Gnosis.Verifier.Cli.OptionCode.Projection.values,
+      ``Gnosis.Verifier.Cli.OptionCode.Projection.branch,
+      ``Gnosis.Verifier.Cli.OptionCode.Projection.check,
+      ``Gnosis.Verifier.Cli.OptionCode.Projection.reached,
+      ``Gnosis.Verifier.Cli.OptionCode.Projection.Slots.read,
+      ``Gnosis.Verifier.Cli.OptionCode.Tree.Located.operands,
+      ``Gnosis.Verifier.Stream.Symbolic.Silent.replay,
+      ``Gnosis.Verifier.Stream.Symbolic.Silent.Checked.continue,
+      ``Gnosis.Verifier.Cli.OptionCode.Tree.Located.probe,
+      ``Gnosis.Verifier.Cli.OptionCode.Tree.Located.continue,
+      ``Gnosis.Verifier.Cli.OptionCode.Tree.Arrived.wrap,
+      ``Gnosis.Verifier.Cli.OptionCode.Tree.Early.excludes,
+      ``Gnosis.Verifier.Stream.Exits.Outcomes.admitted,
+      ``Gnosis.Verifier.Stream.Commands.Verified.arrival,
+      ``Gnosis.Verifier.Cli.OptionCode.Tree.leaf,
+      ``Gnosis.Verifier.Cli.OptionCode.Tree.Gate.step,
+      ``Gnosis.Verifier.Cli.OptionCode.Tree.branches,
+      ``Gnosis.Verifier.Cli.OptionCode.Tree.group,
+      ``Gnosis.Verifier.Cli.OptionCode.Tree.checkNode,
+      ``Gnosis.Verifier.Cli.OptionCode.Tree.total,
+      ``Gnosis.Verifier.Stream.Exits.direct,
+      ``Gnosis.Verifier.Stream.Exits.resume,
+      ``Gnosis.Verifier.Stream.Exits.via,
+      ``Gnosis.Verifier.CliCopy.Emitted.exitClaims,
+      ``Gnosis.Verifier.Stream.Commands.verify,
+      ``Gnosis.Verifier.Stream.Commands.Verified.emitted,
+      ``Gnosis.Verifier.Stream.Scan.Fold.cover,
+      ``Gnosis.Verifier.Stream.Symbolic.change,
+      ``Gnosis.Verifier.Stream.Symbolic.Chain.loop,
+      ``Gnosis.Verifier.Stream.Echo.valid,
+      ``Gnosis.Verifier.Stream.Scan.block_valid,
+      ``Gnosis.Verifier.Stream.ServiceTrace.compose,
+      ``Gnosis.Verifier.Stream.Scan.Fold.visitsExist,
+      ``Gnosis.Verifier.Stream.Scan.Fold.edgeRun,
+      ``Gnosis.Verifier.Stream.Scan.Fold.chain,
+      ``Gnosis.Verifier.Stream.Scan.Fold.iterate,
+      ``Gnosis.Verifier.Stream.Scan.Fold.entry,
+      ``Gnosis.Verifier.Stream.Scan.Fold.piece,
+      ``Gnosis.Verifier.Stream.Scan.Fold.release,
+      ``Gnosis.Verifier.Stream.Scan.Fold.replayRecord,
+      ``Gnosis.Verifier.Stream.Scan.Fold.resources,
+      ``Gnosis.Verifier.Stream.Scan.Fold.probesOK,
+      ``Gnosis.Verifier.Stream.Scan.Fold.accessRun,
+      ``Gnosis.Verifier.Stream.Scan.Fold.protocol,
+      ``Gnosis.Verifier.Stream.Scan.Fold.services,
+      ``Gnosis.Verifier.Stream.Scan.Fold.bound,
+      ``Gnosis.Verifier.Stream.Scan.Fold.sums,
+      ``Gnosis.Verifier.Stream.Scan.Fold.accounting,
+      ``Gnosis.Verifier.Stream.Scan.Fold.oracle,
+      ``Gnosis.Verifier.Stream.Scan.Fold.check,
+      ``Gnosis.Verifier.Stream.Scan.Emitted.foldClaims,
+      ``Gnosis.Verifier.Stream.Symbolic.Resource.Safe.output,
+      ``Gnosis.Verifier.Cli.OptionCode.Paths.length_case,
+      ``Gnosis.Verifier.Cli.OptionCode.Paths.present,
+      ``Gnosis.Verifier.Cli.OptionCode.Paths.assumptions,
+      ``Gnosis.Verifier.Cli.OptionCode.Paths.independent,
+      ``Gnosis.Verifier.Cli.OptionCode.Paths.resume,
+      ``Gnosis.Verifier.Cli.OptionCode.Paths.firstByte,
+      ``Gnosis.Verifier.Cli.OptionCode.Paths.valid,
+      ``Gnosis.Verifier.Cli.OptionCode.Paths.inhabit,
+      ``Gnosis.Verifier.Stream.Scan.Reads.preserve,
+      ``Gnosis.Verifier.Stream.Scan.Reads.segment,
+      ``Gnosis.Verifier.Stream.Scan.Reads.changeFrame,
+      ``Gnosis.Verifier.Stream.Scan.summary_valid,
+      ``Gnosis.Verifier.Stream.Scan.Paths.cases_sound,
+      ``Gnosis.Verifier.Stream.Scan.Paths.realized,
+      ``Gnosis.Verifier.Stream.Scan.Paths.Checked.conclusions,
+      ``Gnosis.Verifier.Stream.Scan.Emitted.pathClaims,
+      ``Gnosis.Verifier.Cli.Grammar.agreement,
+      ``Gnosis.Verifier.Cli.Grammar.reviewed_iff,
+      ``Gnosis.Verifier.Stream.Scan.Verified.arguments,
       ``Gnosis.Verifier.Cli.Verified.invoke_iff,
       ``Gnosis.Verifier.Cli.Invocation.accounting,
       ``Gnosis.Verifier.Cli.Verified.linked,
@@ -1171,6 +2144,188 @@ open Lean in
       ``Gnosis.Compiler.Machine.Blocks.simulation,
       ``Gnosis.Compiler.Machine.Blocks.statement,
       ``Gnosis.Compiler.Machine.Blocks.execution,
+      ``Gnosis.Compiler.Machine.Named.Flat.safe,
+      ``Gnosis.Compiler.Machine.Named.Flat.Safe.resolve,
+      ``Gnosis.Compiler.Machine.Named.Flat.disjoint,
+      ``Gnosis.Compiler.Machine.Named.Flat.printed,
+      ``Gnosis.Compiler.Machine.Named.Flat.Safe.jump,
+      ``Gnosis.Compiler.Machine.Named.Flat.Storage.initial,
+      ``Gnosis.Compiler.Machine.Named.Flat.Storage.load,
+      ``Gnosis.Compiler.Machine.Named.Flat.Storage.assign,
+      ``Gnosis.Compiler.Machine.Named.Flat.localRead,
+      ``Gnosis.Compiler.Machine.Named.Flat.evalLine,
+      ``Gnosis.Compiler.Machine.Named.Flat.resolve,
+      ``Gnosis.Compiler.Machine.Named.Flat.jump,
+      ``Gnosis.Compiler.Machine.Named.Flat.chunk,
+      ``Gnosis.Compiler.Machine.Named.Flat.branch,
+      ``Gnosis.Compiler.Machine.Named.Flat.conditional,
+      ``Gnosis.Compiler.Machine.Named.Flat.loop,
+      ``Gnosis.Compiler.Machine.Named.Flat.returning,
+      ``Gnosis.Compiler.Machine.Named.Flat.addressOf,
+      ``Gnosis.Compiler.Machine.Named.Flat.storeChunk,
+      ``Gnosis.Compiler.Machine.Named.Flat.adjacent,
+      ``Gnosis.Compiler.Machine.Named.Flat.invoke,
+      ``Gnosis.Compiler.Machine.Named.Flat.setupCorrect,
+      ``Gnosis.Compiler.Machine.Named.Flat.enter,
+      ``Gnosis.Compiler.Machine.Named.Flat.startFrame,
+      ``Gnosis.Compiler.Machine.Named.Flat.callReturn,
+      ``Gnosis.Compiler.Machine.Named.safeImage,
+      ``Gnosis.Compiler.Machine.Named.Flat.setupLength,
+      ``Gnosis.Compiler.Machine.Named.Flat.enterFrame,
+      ``Gnosis.Compiler.Machine.Named.Flat.chunkEval,
+      ``Gnosis.Compiler.Machine.Named.Flat.skipChunk,
+      ``Gnosis.Compiler.Machine.Named.Flat.functionCase,
+      ``Gnosis.Compiler.Machine.Named.Flat.simulation,
+      ``Gnosis.Compiler.Machine.Named.Flat.execution,
+      ``Gnosis.Compiler.Machine.Named.Flat.correspondence,
+      ``Gnosis.Compiler.Machine.Named.Flat.Corresponds.complete,
+      ``Gnosis.Compiler.Machine.Named.Flat.safety,
+      ``Gnosis.Compiler.Machine.Named.Flat.checked,
+      ``Gnosis.Compiler.Machine.Named.Flat.safeEntry,
+      ``Gnosis.Compiler.Machine.IR.validated,
+      ``Gnosis.Compiler.Machine.IR.Tracks.step,
+      ``Gnosis.Compiler.Machine.IR.scopeAt,
+      ``Gnosis.Compiler.Machine.IR.validity,
+      ``Gnosis.Compiler.Machine.IR.defined,
+      ``Gnosis.Compiler.Machine.IR.confirmed,
+      ``Gnosis.Compiler.Machine.IR.read,
+      ``Gnosis.Compiler.Machine.IR.registersWrite,
+      ``Gnosis.Compiler.Machine.IR.argsRead,
+      ``Gnosis.Compiler.Machine.IR.addresses,
+      ``Gnosis.Compiler.Machine.IR.localLoad,
+      ``Gnosis.Compiler.Machine.IR.addressLabel,
+      ``Gnosis.Compiler.Machine.IR.lookupImage,
+      ``Gnosis.Compiler.Machine.IR.instruction,
+      ``Gnosis.Compiler.Machine.IR.setupImage,
+      ``Gnosis.Compiler.Machine.IR.enterImage,
+      ``Gnosis.Compiler.Machine.IR.jumpImage,
+      ``Gnosis.Compiler.Machine.IR.bodyImage,
+      ``Gnosis.Compiler.Machine.IR.startImage,
+      ``Gnosis.Compiler.Machine.IR.callable,
+      ``Gnosis.Compiler.Machine.IR.callImage,
+      ``Gnosis.Compiler.Machine.IR.storeImage,
+      ``Gnosis.Compiler.Machine.IR.segmentImage,
+      ``Gnosis.Compiler.Machine.IR.related,
+      ``Gnosis.Compiler.Machine.IR.execution,
+      ``Gnosis.Compiler.Machine.IR.replay,
+      ``Gnosis.Compiler.Machine.IR.certified,
+      ``Gnosis.Compiler.Machine.IR.checked,
+      ``Gnosis.Compiler.Machine.Named.decoded,
+      ``Gnosis.Verifier.Stream.ABI.source,
+      ``Gnosis.Verifier.Stream.ABI.signatures,
+      ``Gnosis.Verifier.Stream.ABI.entryType,
+      ``Gnosis.Verifier.Stream.ABI.namesUnique,
+      ``Gnosis.Verifier.Stream.ABI.linkage,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.source,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.allowed,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.allocation,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.noWrap,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.keys,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.absent,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.change,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.editValid,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.addValid,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.abstractReplace,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.abstractPush,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.preserve,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.abstractRead,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.stepAgreement,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.agreement,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.initial,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.empty,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.finalState,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.refinement,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Attempts.source,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Attempts.retry_iff,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Attempts.unchanged,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Attempts.mismatch,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Attempts.erasure,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Attempts.refinement,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Attempts.expansion,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Attempts.insertion,
+      ``Gnosis.Verifier.Stream.EntryCase.fileTransfer,
+      ``Gnosis.Compiler.Machine.Scalar.compile,
+      ``Gnosis.Compiler.Machine.Scalar.selected,
+      ``Gnosis.Compiler.Machine.Scalar.Live.add,
+      ``Gnosis.Compiler.Machine.Scalar.correspondence,
+      ``Gnosis.Compiler.Machine.Scalar.expression,
+      ``Gnosis.Compiler.Machine.Scalar.apart,
+      ``Gnosis.Compiler.Machine.Scalar.Ready.load,
+      ``Gnosis.Compiler.Machine.Scalar.Ready.assign,
+      ``Gnosis.Compiler.Machine.Scalar.Ready.extend,
+      ``Gnosis.Compiler.Machine.Scalar.Ready.leave,
+      ``Gnosis.Compiler.Machine.Scalar.enter,
+      ``Gnosis.Compiler.Machine.Scalar.ordered,
+      ``Gnosis.Compiler.Machine.Named.lower,
+      ``Gnosis.Compiler.Machine.Named.build,
+      ``Gnosis.Compiler.Machine.Named.enter,
+      ``Gnosis.Compiler.Machine.Named.assign,
+      ``Gnosis.Compiler.Machine.Named.extend,
+      ``Gnosis.Compiler.Machine.Named.leave,
+      ``Gnosis.Compiler.Machine.Named.Selected.eval_eq,
+      ``Gnosis.Compiler.Machine.Named.lookup,
+      ``Gnosis.Compiler.Machine.Named.simulation,
+      ``Gnosis.Compiler.Machine.Named.Image.execution,
+      ``Gnosis.Compiler.Machine.Named.rendered,
+      ``Gnosis.Compiler.Machine.Named.checked,
+      ``Gnosis.Compiler.Machine.Named.ready,
+      ``Gnosis.Compiler.Machine.Named.arguments_fit,
+      ``Gnosis.Compiler.Machine.Named.sound,
+      ``Gnosis.Compiler.Machine.Named.interface,
+      ``Gnosis.Compiler.Machine.Named.execution,
+      ``Gnosis.Compiler.Machine.Named.text_valid,
+      ``Gnosis.Compiler.Machine.Named.safeEntry,
+      ``Gnosis.Compiler.Machine.Scalar.Filled.read,
+      ``Gnosis.Compiler.Machine.Scalar.Filled.args,
+      ``Gnosis.Compiler.Machine.Scalar.instruction,
+      ``Gnosis.Compiler.Machine.Scalar.sequence,
+      ``Gnosis.Compiler.Machine.Scalar.expressionSafe,
+      ``Gnosis.Compiler.Machine.Scalar.Safe.follow,
+      ``Gnosis.Compiler.Machine.Scalar.Safe.noFault,
+      ``Gnosis.Verifier.Cli.Adapter.startup,
+      ``Gnosis.Verifier.Cli.Adapter.selection,
+      ``Gnosis.Verifier.Cli.Adapter.byte,
+      ``Gnosis.Verifier.Cli.Adapter.selectSL,
+      ``Gnosis.Verifier.Cli.Adapter.byteSL,
+      ``Gnosis.Verifier.Cli.Adapter.step,
+      ``Gnosis.Verifier.Cli.Adapter.trace,
+      ``Gnosis.Verifier.Cli.Adapter.source,
+      ``Gnosis.Verifier.Cli.Adapter.refinement,
+      ``Gnosis.Verifier.Cli.Adapter.probes,
+      ``Gnosis.Verifier.Cli.Adapter.handoff,
+      ``Gnosis.Verifier.Cli.Adapter.access,
+      ``Gnosis.Verifier.Cli.Adapter.named,
+      ``Gnosis.Verifier.Cli.Adapter.backed,
+      ``Gnosis.Verifier.Stream.Commands.Verified.arguments,
+      ``Gnosis.Verifier.Stream.EntryCase.emitted,
+      ``Gnosis.Verifier.Stream.EntryCase.flatTransfer,
+      ``Gnosis.Verifier.Stream.Executions.Verified.loopBuild,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.projection,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.responds,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.request,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.compareRuns,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.advance,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.reconstruct,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.sameLayout,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.clear,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.inclusion,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.supply,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.supplied,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.determined,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.cancel,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.aligned,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.good,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.resume,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.extendAttempts,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.residual,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.nextRequest,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.fileFits,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.recoverPrefix,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.continuation,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.direct,
+      ``Gnosis.Verifier.Stream.Executions.inhabitedRuns,
+      ``Gnosis.Verifier.Stream.Executions.Verified.included,
+      ``Gnosis.Compiler.Machine.Scalar.rendered,
       ``Gnosis.Compiler.Machine.Blocks.Frames.unpack_bytes,
       ``Gnosis.Compiler.Machine.Blocks.Frames.decode_pack,
       ``Gnosis.Compiler.Machine.Blocks.Frames.view_set,
@@ -1408,7 +2563,253 @@ open Lean Gnosis.Verifier.Stream.Copy in
     throwError "selector checking bypassed its policy, SL execution or target"
   if selector.contains ``Gnosis.Verifier.Cli.Selector.propose then
     throwError "selector checker trusts its proposed trace"
-  logInfo "Checked independent SL argument access and selector replay."
+  let replay <- collect ``Gnosis.Verifier.Stream.Statement.Request.replay_safe
+  for name in [``Gnosis.Libraries.Api.Evidence.replay_iff, ``Logic.Reasoning.Higher.Wire.replay_sound,
+      ``Gnosis.Verifier.Stream.Statement.Request.contract] do
+    unless replay.contains name do throwError "request replay bypasses {name}"
+  let full <- collect ``Gnosis.Verifier.Stream.BufferSource.Verified.returns_iff
+  for name in [``Gnosis.Verifier.Stream.Statement.Finite.Buffer.covers,
+      ``Gnosis.Verifier.Stream.Statement.Finite.Buffer.larger,
+      ``Gnosis.Verifier.Stream.Statement.Finite.request_safe,
+      ``Gnosis.Verifier.Stream.Statement.Finite.Buffer.exact,
+      ``Gnosis.Verifier.Stream.Statement.Finite.Scenario.witness,
+      ``Gnosis.Verifier.Stream.Statement.Finite.Outline.supported,
+      ``Gnosis.Verifier.Stream.Statement.Finite.stmt_safe,
+      ``Gnosis.Verifier.Stream.Statement.Finite.expr_safe,
+      ``Gnosis.Verifier.Stream.Statement.Finite.outcomes_iff,
+      ``Gnosis.Verifier.Stream.Statement.Control.Plan.entry,
+      ``Gnosis.Verifier.Stream.Statement.Buffers.agreement] do
+    unless full.contains name do throwError "entry theorem bypasses {name}"
+  let sourceProof <- collect ``Gnosis.Verifier.Stream.BufferSource.verify
+  for name in [``Gnosis.Prover.Reasoning.solve, ``Gnosis.Prover.Reasoning.Lemma.applyAt,
+      ``Logic.Reasoning.Higher.Wire.replay] do
+    unless sourceProof.contains name do throwError "control proof bypasses {name}"
+  if sourceProof.contains ``Gnosis.Verifier.Stream.Statement.Finite.direct then
+    throwError "control proof bypasses submitted lemmas"
+  let base <- collect ``Gnosis.Verifier.Stream.Statement.Finite.check
+  for name in [``Gnosis.Verifier.Stream.Statement.Safe, ``Gnosis.Verifier.Stream.Statement.EntrySafe,
+      ``Gnosis.Verifier.Stream.Statement.Control.Plan.SupportedBy,
+      ``Gnosis.Verifier.Stream.Statement.Buffers.Step, ``Logic.Reasoning.Higher.Derives] do
+    if base.contains name then throwError "finite checker depends on {name}"
+  let whole <- collect ``Gnosis.Verifier.Stream.BufferSource.Verified.target
+  for name in [``Gnosis.Verifier.Stream.BufferSource.Verified.returns,
+      ``Gnosis.Verifier.Stream.Lowering.supportedWordExecution, ``Gnosis.Compiler.Machine.checked_ok,
+      ``Gnosis.Compiler.Machine.Blocks.Frames.execution] do
+    unless whole.contains name do throwError "buffer target proof bypasses {name}"
+  logInfo "Checked finite service, control and return-set dependencies."
+  let joins <- collect ``Gnosis.Verifier.Stream.Statement.Control.Plan.entry
+  for name in [``Gnosis.Verifier.Stream.Statement.SafeStmt.seq,
+      ``Gnosis.Verifier.Stream.Statement.SafeStmt.branch, ``Gnosis.Verifier.Stream.Statement.SafeStmt.loop,
+      ``Gnosis.Verifier.Stream.Statement.Control.transfer, ``Logic.Reasoning.Higher.Wire.replay_iff] do
+    unless joins.contains name do throwError "control replay bypasses {name}"
+  let req <- collect ``Gnosis.Verifier.Stream.Statement.Request.goal
+  for name in [``Gnosis.Libraries.Requests.enabled, ``Gnosis.Verifier.ApiEmbedding.query,
+      ``Gnosis.Verifier.Stream.Primitive.request] do
+    unless req.contains name do throwError "R request bypasses {name}"
+  for name in [``Gnosis.Verifier.Stream.Statement.Safe, ``Gnosis.Verifier.Stream.Statement.Enabled,
+      ``Gnosis.Verifier.Stream.Statement.Request.TypedEnabled] do
+    if req.contains name then throwError "R request relies on {name}"
+  let report <- collect ``Gnosis.Verifier.Stream.Statement.Request.execution
+  for name in [``Gnosis.Verifier.Stream.Statement.EntrySafe.inspect,
+      ``Gnosis.Verifier.Stream.Scripted.site, ``Gnosis.Verifier.Stream.Statement.Safe.residual,
+      ``Gnosis.Verifier.Stream.Statement.Prefix.identify, ``Gnosis.Verifier.Stream.Statement.Request.strongest,
+      ``Gnosis.Verifier.Stream.Statement.Prefix.agreement] do
+    unless report.contains name do throwError "R execution report bypasses {name}"
+  let witness <- collect ``Gnosis.Verifier.Stream.EntryCase.realize
+  for name in [``Gnosis.Verifier.Stream.Statement.atFuel, ``Gnosis.Verifier.Stream.Statement.bounded,
+      ``Gnosis.Verifier.Stream.Statement.entry_iff, ``Gnosis.Verifier.Stream.Statement.Argv.Checks,
+      ``Gnosis.Verifier.Stream.Lowering.supportedWordExecution,
+      ``Gnosis.Compiler.Machine.Blocks.Frames.execution] do
+    unless witness.contains name do throwError "reviewed execution bypasses {name}"
+  for client in [``Gnosis.Verifier.CliCopy.verify, ``Gnosis.Verifier.Stream.Scan.verify] do
+    let check <- collect client
+    for name in [``Gnosis.Verifier.LinkProof.check, ``Gnosis.Prover.Reasoning.replay,
+        ``Gnosis.Verifier.Cli.OptionCode.link, ``Logic.Reasoning.Higher.Wire.replay,
+        ``Gnosis.Verifier.Stream.EntryCase.check, ``Gnosis.Verifier.Cli.Grammar.witnesses,
+        ``Gnosis.Verifier.Stream.EntryCase.realize] do
+      unless check.contains name do throwError "{client} bypasses {name}"
+  for root in [``Gnosis.Verifier.Stream.EntryCase.Checked.conclusions,
+      ``Gnosis.Verifier.Stream.Executions.Verified.emitted] do
+    let facts <- collect root
+    for name in [``Gnosis.Prover.Reasoning.Ground.Certified.sound,
+        ``Gnosis.Prover.Reasoning.Replayed.sound, ``Logic.Reasoning.Higher.Wire.replay_sound] do
+      unless facts.contains name do throwError "execution theorem bypasses {name}"
+  for root in [``Gnosis.Verifier.Stream.Executions.verify, ``Gnosis.Verifier.CliCopy.verify,
+      ``Gnosis.Verifier.Stream.Scan.verify] do
+    let used <- collect root
+    for name in [``Gnosis.Prover.Reasoning.Ground.check, ``Gnosis.Verifier.Stream.EntryCase.validate,
+        ``Gnosis.Verifier.Stream.EntryCase.Inputs.agree, ``Gnosis.Verifier.Stream.EntryCase.verifyPattern,
+        ``Gnosis.Verifier.Stream.EntryCase.realize, ``Logic.Reasoning.Higher.Wire.replay] do
+      unless used.contains name do throwError "execution verifier bypasses {name}"
+  logInfo "Checked reviewed driver executions in SL and both compiler models."
+  for root in [``Gnosis.Verifier.Stream.Scan.Verified.parsing,
+      ``Gnosis.Verifier.CliCopy.Checked.successful] do
+    let used <- collect root
+    for name in [``Gnosis.Prover.Reasoning.Checked.use,
+        ``Logic.Reasoning.Higher.Wire.replay_sound, ``Logic.Reasoning.Higher.Derives.soundness,
+        ``Gnosis.Verifier.Cli.Grammar.reviewed_iff, ``Gnosis.Verifier.Cli.OptionCode.Linked.parse,
+        ``Gnosis.Verifier.Cli.OptionCode.parseLoop, ``Gnosis.Verifier.Cli.OptionCode.iteration,
+        ``Gnosis.Verifier.Cli.OptionCode.reactRuns, ``Gnosis.Verifier.Cli.Verified.guarantee,
+        ``Gnosis.Verifier.Cli.OptionCode.classified, ``Gnosis.Verifier.Cli.Lookup.codes,
+        ``Gnosis.Verifier.Cli.OptionCode.longRuns, ``Gnosis.Verifier.Cli.OptionCode.shortRuns] do
+      unless used.contains name do throwError "{root} bypasses {name}"
+    for name in [``Gnosis.Verifier.Cli.Selector.propose, ``Gnosis.Verifier.Stream.EntryCase.realize] do
+      if used.contains name then throwError "{root} uses concrete execution from {name}"
+  let loops <- collect ``Gnosis.Verifier.Stream.ProtocolLoop.certify
+  for name in [``Gnosis.Verifier.Stream.ProtocolLoop.iterations,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.lifetime,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.poolPath,
+      ``Gnosis.Verifier.Stream.Pool.clean,
+      ``Gnosis.Verifier.Stream.Pool.Follows.reuse,
+      ``Gnosis.Verifier.Stream.Pool.Reply.included,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.pathBalance,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.checkWord,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.clean,
+      ``Gnosis.Verifier.Stream.Symbolic.Resource.Safe.accounted,
+      ``Gnosis.Verifier.Stream.Symbolic.change, ``Gnosis.Verifier.Stream.Iterates.step,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.shift, ``Gnosis.Verifier.Stream.Runs.invoke,
+      ``Gnosis.Verifier.Stream.EntryCase.exactScript, ``Gnosis.Prover.Reasoning.Ground.check] do
+    unless loops.contains name do throwError "missing general loop proof dependency {name}"
+  for name in [``Gnosis.Verifier.Stream.EntryCase.verifyPattern, ``Gnosis.Verifier.Stream.Scan.scan_correct,
+      ``Gnosis.Verifier.Stream.Scan.Fold.oracle, ``Gnosis.Verifier.Cli.OptionCode.parseLoop] do
+    if loops.contains name then throwError "general loop induction depends on {name}"
+  let verifiedLoops <- collect ``Gnosis.Verifier.Stream.Executions.verify
+  unless verifiedLoops.contains ``Gnosis.Verifier.Stream.ProtocolLoop.certify do
+    throwError "unchecked protocol loops"
+  for name in [``Gnosis.Verifier.Stream.Helpers.verify,
+      ``Gnosis.Verifier.Stream.Helpers.rules,
+      ``Gnosis.Verifier.Stream.Helpers.exported,
+      ``Gnosis.Verifier.Stream.Helpers.Linked.frame,
+      ``Gnosis.Verifier.Stream.Helpers.checkChain,
+      ``Gnosis.Verifier.Stream.Helpers.Frame.append,
+      ``Gnosis.Verifier.Stream.Helpers.Frame.extend,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.markers_calls,
+      ``Gnosis.Verifier.Stream.Helpers.checkEffects,
+      ``Gnosis.Verifier.Stream.Helpers.Updates.read,
+      ``Gnosis.Verifier.Stream.Helpers.Updates.append,
+      ``Gnosis.Verifier.Stream.Helpers.Footprint.extend,
+      ``Gnosis.Verifier.Stream.Pool.deliver,
+      ``Gnosis.Verifier.Stream.Pool.effect,
+      ``Gnosis.Verifier.Stream.Pool.Reply.included,
+      ``Gnosis.Verifier.Stream.Helpers.Frame.sequence,
+      ``Gnosis.Verifier.Stream.Helpers.projection,
+      ``Gnosis.Verifier.Stream.Helpers.events_calls,
+      ``Gnosis.Verifier.Stream.Helpers.coverage,
+      ``Gnosis.Verifier.Stream.Helpers.output,
+      ``Gnosis.Verifier.Stream.Helpers.Frame.drop,
+      ``Gnosis.Verifier.Stream.Helpers.releaseEffect,
+      ``Gnosis.Verifier.Stream.Symbolic.deriveUsing] do
+    unless verifiedLoops.contains name do throwError "helper verification bypasses {name}"
+  let reuse <- collect ``Gnosis.Verifier.Stream.Helpers.rules
+  let chain <- collect ``Gnosis.Verifier.Stream.Helpers.checkChain
+  for name in [``Gnosis.Verifier.Stream.Helpers.verify,
+      ``Gnosis.Verifier.Stream.Symbolic.deriveUsing,
+      ``Gnosis.Verifier.Stream.Helpers.coverage,
+      ``Gnosis.Verifier.Stream.Helpers.checkEffects,
+      ``Gnosis.Verifier.Stream.Helpers.checkFrame,
+      ``Gnosis.Verifier.Stream.EntryCase.realize] do
+    if reuse.contains name || chain.contains name then throwError "helper reuse reruns {name}"
+  let paths <- collect ``Gnosis.Verifier.Stream.Scan.verify
+  for name in [``Gnosis.Verifier.Stream.Scan.Paths.oracle, ``Gnosis.Verifier.Stream.Scan.Paths.cases_sound,
+      ``Gnosis.Verifier.Cli.OptionCode.Paths.inhabit, ``Gnosis.Verifier.Cli.OptionCode.Paths.firstByte,
+      ``Gnosis.Verifier.Stream.Symbolic.check, ``Gnosis.Verifier.Stream.Symbolic.derive,
+      ``Gnosis.Verifier.Stream.Symbolic.Resource.check, ``Gnosis.Verifier.Stream.Scan.summary_valid,
+      ``Gnosis.Verifier.Stream.Scan.scan_correct, ``Gnosis.Verifier.Stream.Scan.Reads.segment,
+      ``Gnosis.Verifier.Stream.Symbolic.Resource.Safe.output, ``Gnosis.Verifier.Stream.OutputTrace.Path.exact,
+      ``Gnosis.Verifier.Stream.Symbolic.Resource.Safe.routed, ``Gnosis.Verifier.Stream.ServiceTrace.complete,
+      ``Gnosis.Verifier.Stream.ServiceTrace.access, ``Gnosis.Verifier.Stream.Statement.Argv.agreement,
+      ``Gnosis.Verifier.Stream.ServiceTrace.buffer, ``Gnosis.Verifier.Stream.OutputTrace.decode,
+      ``Gnosis.Libraries.Output.strict, ``Gnosis.Libraries.Output.put, ``Gnosis.Libraries.Output.diagnostic,
+      ``Gnosis.Verifier.Stream.Symbolic.Resource.Safe.observed, ``Gnosis.Verifier.Stream.Scan.Reads.observed,
+      ``Gnosis.Verifier.Stream.Symbolic.Resource.Safe.accounted, ``Gnosis.Verifier.Stream.Statement.IO.clean,
+      ``Gnosis.Verifier.Stream.Statement.IO.agreement, ``Gnosis.Verifier.Cli.OptionCode.Paths.resume] do
+    unless paths.contains name do throwError "missing path obligation {name}"
+  for root in [``Gnosis.Verifier.Stream.Commands.verify, ``Gnosis.Verifier.Stream.Scan.verify,
+      ``Gnosis.Verifier.CliCopy.verify] do
+    let exits <- collect root
+    for name in [``Gnosis.Verifier.Cli.outcomes, ``Gnosis.Verifier.Cli.OptionCode.rejectLoop,
+        ``Gnosis.Verifier.Cli.OptionCode.rejectRuns, ``Gnosis.Verifier.Cli.OptionCode.parseLoop,
+        ``Gnosis.Verifier.Stream.Quote.valid, ``Gnosis.Verifier.Cli.OptionCode.Exit.Message.services,
+        ``Gnosis.Verifier.Cli.OptionCode.Exit.Message.sanitized, ``Gnosis.Verifier.Stream.ServiceTrace.complete,
+        ``Gnosis.Verifier.Stream.Symbolic.Charge.test, ``Gnosis.Verifier.Stream.Symbolic.restrict_actual,
+        ``Gnosis.Verifier.Stream.EntryCase.realize, ``Gnosis.Prover.Reasoning.Ground.check] do
+      unless exits.contains name do throwError "{root} bypasses CLI obligation {name}"
+  let nested <- collect ``Gnosis.Verifier.Stream.Exits.direct
+  for name in [``Gnosis.Verifier.Cli.OptionCode.Projection.values,
+      ``Gnosis.Verifier.Cli.OptionCode.Projection.check, ``Gnosis.Verifier.Cli.OptionCode.Projection.reached,
+      ``Gnosis.Verifier.Stream.Symbolic.Silent.Checked.continue, ``Gnosis.Verifier.Stream.Symbolic.Silent.replay,
+      ``Gnosis.Verifier.Cli.OptionCode.Tree.total, ``Gnosis.Verifier.Cli.OptionCode.Tree.group,
+      ``Gnosis.Verifier.Cli.OptionCode.Tree.Arrived.wrap, ``Gnosis.Verifier.Cli.OptionCode.parseLoop,
+      ``Gnosis.Verifier.Stream.Statement.Argv.branch, ``Gnosis.Verifier.Cli.Grammar.reviewed_iff] do
+    unless nested.contains name do throwError "missing nested dispatch obligation {name}"
+  for name in [``Gnosis.Verifier.Stream.EntryCase.verifyPattern, ``Gnosis.Verifier.Stream.Scan.scan_correct] do
+    if nested.contains name then throwError "CLI verification depends on {name}"
+  let via <- collect ``Gnosis.Verifier.Stream.Exits.via
+  for name in [``Gnosis.Verifier.Cli.Driver.Linked.execution, ``Gnosis.Verifier.Cli.Driver.rejection] do
+    unless via.contains name do throwError "exit proof misses {name}"
+  let arrival <- collect ``Gnosis.Verifier.Stream.Commands.Verified.arrival
+  for name in [``Gnosis.Verifier.Cli.OptionCode.Tree.Early.excludes,
+      ``Gnosis.Verifier.Cli.OptionCode.Tree.Located, ``Gnosis.Prover.Reasoning.Ground.Certified.witness] do
+    unless arrival.contains name do throwError "admitted command proof misses {name}"
+  for root in [``Gnosis.Verifier.Stream.Executions.Verified.loopClaims,
+      ``Gnosis.Verifier.Stream.Commands.Verified.emitted, ``Gnosis.Verifier.Stream.Scan.Emitted.exitClaims,
+      ``Gnosis.Verifier.CliCopy.Emitted.exitClaims] do
+    let proof <- collect root
+    for name in [``Gnosis.Prover.Reasoning.Ground.Certified.sound, ``Logic.Reasoning.Higher.Wire.replay_sound,
+        ``Gnosis.Compiler.Machine.checked_ok] do
+      unless proof.contains name do throwError "{root} bypasses {name}"
+  logInfo "Checked CLI exit coverage, nested dispatch, quoted arguments and driver proof dependencies."
+  let folds <- collect ``Gnosis.Verifier.Stream.Scan.Fold.oracle
+  unless paths.contains ``Gnosis.Verifier.Stream.Scan.Fold.oracle do
+    throwError "missing operand induction"
+  for name in [``Gnosis.Verifier.Stream.Symbolic.Chain.loop, ``Gnosis.Verifier.Stream.Symbolic.change,
+      ``Gnosis.Verifier.Stream.Symbolic.Charge.test, ``Gnosis.Verifier.Stream.Scan.Fold.cover,
+      ``Gnosis.Verifier.Stream.Scan.Reads.coverCanonical, ``Gnosis.Verifier.Stream.Scan.Fold.expected_eq,
+      ``Gnosis.Verifier.Stream.Scan.Fold.render_eq, ``Gnosis.Verifier.Stream.Symbolic.restrict_actual,
+      ``Gnosis.Verifier.Stream.Echo.valid, ``Gnosis.Verifier.Stream.Scan.block_valid,
+      ``Gnosis.Verifier.Stream.Scan.Fold.services, ``Gnosis.Verifier.Stream.Scan.Fold.accounting,
+      ``Gnosis.Verifier.Stream.Scan.Fold.visitsExist, ``Gnosis.Verifier.Stream.ServiceTrace.compose,
+      ``Gnosis.Verifier.Stream.Copy.descriptors_iff, ``Gnosis.Verifier.Stream.Scan.Fold.release,
+      ``Gnosis.Verifier.Stream.Scan.Spec.meaning, ``Gnosis.Verifier.Stream.Scan.count_le,
+      ``Gnosis.Verifier.Cli.OptionCode.Linked.parse, ``Gnosis.Verifier.LinkProof.Checked.parsingRule] do
+    unless folds.contains name do throwError "missing operand obligation {name}"
+  let edges <- collect ``Gnosis.Verifier.Stream.Symbolic.change
+  for name in [``Gnosis.Verifier.Stream.Scan.scan_correct, ``Gnosis.Verifier.Stream.Echo.valid,
+      ``Gnosis.Verifier.Stream.EntryCase.realize, ``Gnosis.Language.executeWithFuel] do
+    if edges.contains name then throwError "general loop edge depends on {name}"
+  let files <- collect ``Gnosis.Verifier.Stream.Scan.Emitted.foldClaims
+  for name in [``Gnosis.Prover.Reasoning.Ground.Certified.sound, ``Logic.Reasoning.Higher.Wire.replay_sound,
+      ``Gnosis.Compiler.Machine.checked_ok] do
+    unless files.contains name do throwError "fold claims bypass {name}"
+  logInfo "Checked loop induction, descriptor replay, output and per-input sums."
+  let symbolic <- collect ``Gnosis.Verifier.Stream.Symbolic.check
+  for name in [``Gnosis.Verifier.Stream.Scan.scan_correct, ``Gnosis.Verifier.Stream.Scan.reader,
+      ``Gnosis.Verifier.Stream.EntryCase.verifyPattern, ``Gnosis.Verifier.Cli.OptionCode.Linked.parse,
+      ``Gnosis.Language.executeWithFuel] do
+    if symbolic.contains name then throwError "general symbolic execution depends on {name}"
+  let pathClaims <- collect ``Gnosis.Verifier.Stream.Scan.Emitted.pathClaims
+  for name in [``Gnosis.Prover.Reasoning.Ground.Certified.sound, ``Logic.Reasoning.Higher.Wire.replay_sound,
+      ``Gnosis.Compiler.Machine.checked_ok] do
+    unless pathClaims.contains name do throwError "entry path claim bypasses {name}"
+  logInfo "Checked symbolic execution, parser coverage, resource accounting and R path claims."
+  let linked <- collect ``Gnosis.Verifier.CliCopy.Checked.successful
+  for name in [``Gnosis.Verifier.LinkProof.Checked.selectionRule, ``Gnosis.Verifier.LinkProof.Checked.runRule,
+      ``Gnosis.Verifier.CliCopy.Checked.throughMain, ``Gnosis.Verifier.Cli.Driver.selection,
+      ``Gnosis.Verifier.Stream.Copy.Buffer.guarantee, ``Gnosis.Verifier.Stream.Copy.Session.operands] do
+    unless linked.contains name do throwError "linked copy guarantee bypasses {name}"
+  let checkedCopy <- collect ``Gnosis.Verifier.CliCopy.verify
+  unless checkedCopy.contains ``Gnosis.Verifier.Cli.OptionCode.projects do
+    throwError "missing selector projection check"
+  logInfo "Checked R link proofs, symbolic argument parsing and copy driver dependencies."
+  let driver <- collect ``Gnosis.Verifier.CliCopy.Invocation.allOperands
+  for name in [``Gnosis.Verifier.Cli.Grammar.reviewed_iff, ``Gnosis.Verifier.Cli.Grammar.agreement,
+      ``Gnosis.Verifier.Cli.Driver.selection, ``Gnosis.Libraries.InputView.exact,
+      ``Gnosis.Verifier.CliCopy.Checked.throughMain, ``Gnosis.Verifier.Cli.Driver.Linked.execution,
+      ``Gnosis.Verifier.Stream.Copy.Buffer.exact, ``Gnosis.Verifier.Stream.Scripted.replay,
+      ``Gnosis.Verifier.Stream.Copy.TargetRun.ofExecution, ``Gnosis.Verifier.Stream.Statement.invokeAt,
+      ``Gnosis.Libraries.Statements.invokeOneAt] do
+    unless driver.contains name do throwError "input driver bypasses {name}"
+  logInfo "Checked independent SL argument access, selector replay and main execution."
   let syntaxDeps <- collect ``Protocol.inductionProof
   for name in [``Logic.Reasoning.Higher.Forces, ``Logic.Reasoning.Higher.Derives.soundness,
       ``Session, ``Protocol.Valid] do
@@ -1610,17 +3011,168 @@ open Lean Gnosis.Verifier.Stream.Copy in
     for name in [``Gnosis.Verifier.Stream.Lowering.preserve, ``Gnosis.Compiler.Machine.Blocks.statement,
         ``Gnosis.Compiler.Machine.Blocks.Frames.run_eq, ``Gnosis.Compiler.Machine.Below.plays] do
       unless deps.contains name do throwError "{root} bypasses {name}"
+  let machineScalar <- collect ``Gnosis.Compiler.Machine.Scalar.run
+  for name in [``Gnosis.Compiler.Machine.Blocks.steps, ``Gnosis.Compiler.Machine.Blocks.Op.step,
+      ``Gnosis.Compiler.Machine.eval, ``Gnosis.Compiler.Machine.Scalar.compile,
+      ``Gnosis.Language.evalExpr] do
+    if machineScalar.contains name then throwError "scalar evaluator delegates to {name}"
+  let native <- collect ``Gnosis.Verifier.Cli.Adapter.refinement
+  for name in [``Gnosis.Verifier.Cli.Driver.agreement, ``Gnosis.Verifier.Stream.Statement.Argv.agreement,
+      ``Gnosis.Runtime.Arguments.Body.run, ``Gnosis.Runtime.Arguments.Body.text,
+      ``Gnosis.Verifier.Cli.Adapter.selection, ``Gnosis.Verifier.Cli.Adapter.byte,
+      ``Gnosis.Verifier.Cli.Adapter.source, ``Gnosis.Verifier.Cli.Adapter.trace] do
+    unless native.contains name do throwError "argument adapter proof bypasses {name}"
+  let supplied <- collect ``Gnosis.Verifier.Stream.Commands.Verified.arguments
+  for name in [``Gnosis.Verifier.Stream.Commands.Verified.arrival,
+      ``Gnosis.Verifier.Cli.Adapter.probes, ``Gnosis.Verifier.Cli.Adapter.byte,
+      ``Gnosis.Verifier.Cli.OptionCode.Projection.Slots.read,
+      ``Gnosis.Verifier.Cli.OptionCode.Tree.Located.operands] do
+    unless supplied.contains name do throwError "parser argument bridge bypasses {name}"
+  let implementation <- collect ``Gnosis.Verifier.Cli.Adapter.execute
+  for name in [``Gnosis.Verifier.Cli.Driver.advance, ``Gnosis.Libraries.Arguments.get,
+      ``Gnosis.Libraries.InputView.select] do
+    if implementation.contains name then throwError "argument runtime delegates to {name}"
+  let service <- collect ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.Finished
+  for name in [``Gnosis.Verifier.Stream.ProtocolLoop.Path, ``Gnosis.Verifier.Stream.ProtocolLoop.Holds,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Conserves, ``Gnosis.Verifier.Stream.EntryCase.Exact,
+      ``Gnosis.Verifier.Stream.Symbolic.Resource.Transfer, ``Gnosis.Compiler.Machine.execute] do
+    if service.contains name then throwError "modeled execution premise assumes {name}"
+  for name in [``Gnosis.Compiler.Machine.IR.run, ``Gnosis.Verifier.Stream.WindowAdapter.Attempts.run] do
+    unless service.contains name do throwError "modeled execution premise skips {name}"
+  let composed <- collect ``Gnosis.Verifier.Stream.Executions.Verified.loopBuild
+  for name in [``Gnosis.Compiler.Machine.Named.Flat.safeEntry,
+      ``Gnosis.Compiler.Machine.IR.certified, ``Gnosis.Compiler.Machine.IR.segmentImage,
+      ``Gnosis.Compiler.Machine.IR.instruction, ``Gnosis.Compiler.Machine.IR.enterImage,
+      ``Gnosis.Compiler.Machine.IR.confirmed, ``Gnosis.Compiler.Machine.IR.replay,
+      ``Gnosis.Verifier.Stream.ABI.linkage, ``Gnosis.Verifier.Stream.ABI.source,
+      ``Gnosis.Verifier.Stream.ABI.signatures, ``Gnosis.Verifier.Stream.EntryCase.fileTransfer,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.agreement,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.projection,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.responds,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.request,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.compareRuns,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.advance,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.reconstruct,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.sameLayout,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.clear,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.inclusion,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.supply,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.supplied,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.determined,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.cancel,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.aligned,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.good,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.resume,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.extendAttempts,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.residual,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.nextRequest,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.fileFits,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.recoverPrefix,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.continuation,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.direct,
+      ``Gnosis.Verifier.Stream.Executions.inhabitedRuns,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Attempts.erasure,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Attempts.refinement,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Attempts.insertion,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.empty,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.allocation,
+      ``Gnosis.Compiler.Machine.Named.safeImage,
+      ``Gnosis.Compiler.Machine.Named.Flat.simulation, ``Gnosis.Compiler.Machine.Named.Flat.invoke,
+      ``Gnosis.Compiler.Machine.Named.Flat.enterFrame, ``Gnosis.Compiler.Machine.Named.Flat.safety,
+      ``Gnosis.Compiler.Machine.Named.Flat.correspondence,
+      ``Gnosis.Verifier.Stream.EntryCase.flatTransfer,
+      ``Gnosis.Verifier.Stream.EntryCase.transfer, ``Gnosis.Verifier.Stream.ProtocolLoop.Lifetime,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Holds.framed,
+      ``Gnosis.Verifier.Stream.Helpers.Linked.atCalls,
+      ``Gnosis.Verifier.Stream.Helpers.Linked.frame,
+      ``Gnosis.Verifier.Stream.Helpers.Frame.append,
+      ``Gnosis.Verifier.Stream.Helpers.Footprint.meaning,
+      ``Gnosis.Verifier.Stream.Helpers.Footprint.append,
+      ``Gnosis.Verifier.Stream.Pool.ReadEffects,
+      ``Gnosis.Verifier.Stream.Pool.Delivered,
+      ``Gnosis.Verifier.Stream.Helpers.Holds.meaning,
+      ``Gnosis.Verifier.Stream.Helpers.memory_iff,
+      ``Gnosis.Verifier.Stream.Helpers.exported,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.PoolSafety.cleanup,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.PoolSafety.output,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.PoolSafety.replies,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Balanced,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Holds.lifetime, ``Gnosis.Verifier.Stream.ProtocolLoop.Holds.balanced,
+      ``Gnosis.Prover.Reasoning.Ground.Certified.witness, ``Gnosis.Prover.Reasoning.Ground.Certified.sound,
+      ``Logic.Reasoning.Higher.Wire.replay_sound] do
+    unless composed.contains name do throwError "protocol build bypasses {name}"
+  let safe <- collect ``Gnosis.Compiler.Machine.Named.safeEntry
+  for name in [``Gnosis.Compiler.Machine.Scalar.ordered, ``Gnosis.Compiler.Machine.Scalar.instruction,
+      ``Gnosis.Compiler.Machine.Scalar.Ready.load, ``Gnosis.Compiler.Machine.Scalar.Ready.leave,
+      ``Gnosis.Compiler.Machine.Scalar.Ready.assign, ``Gnosis.Compiler.Machine.Scalar.Ready.extend,
+      ``Gnosis.Compiler.Machine.Named.sound, ``Gnosis.Compiler.Machine.Named.arguments_fit,
+      ``Gnosis.Compiler.Machine.Named.text_valid, ``Gnosis.Compiler.Machine.Named.Image.execution] do
+    unless safe.contains name do throwError "target safety bypasses {name}"
+  let file <- collect ``Gnosis.Compiler.Machine.IR.run
+  for name in [``Gnosis.Compiler.Machine.IR.Reader.line, ``Gnosis.Compiler.Machine.IR.Reader.decl,
+      ``Gnosis.Compiler.Machine.IR.scope, ``Gnosis.Compiler.Machine.IR.seek,
+      ``Gnosis.Compiler.Machine.IR.enter, ``Gnosis.Compiler.Machine.IR.Op.eval,
+      ``Gnosis.Compiler.Machine.IR.segment, ``Gnosis.Compiler.Machine.IR.dispatch] do
+    unless file.contains name do throwError "decoded runner bypasses {name}"
+  for name in [``Gnosis.Compiler.Machine.Named.Flat.execute, ``Gnosis.Compiler.Machine.IR.image,
+      ``Gnosis.Compiler.Machine.Instr.eval, ``Gnosis.Compiler.Machine.Instr.render,
+      ``Gnosis.Compiler.Machine.Scalar.RHS.eval, ``Gnosis.Compiler.Machine.Scalar.literal,
+      ``Gnosis.Compiler.Machine.Named.Flat.lower, ``Gnosis.Compiler.Machine.Named.execute,
+      ``Gnosis.Compiler.Machine.run, ``Gnosis.Compiler.symbol, ``Gnosis.Compiler.llvmType,
+      ``Gnosis.Compiler.moduleHeader, ``Gnosis.Compiler.compileProgram] do
+    if file.contains name then throwError "decoded runner depends on {name}"
+  let chain <- collect ``Gnosis.Verifier.Stream.WindowAdapter.Linked.run
+  for name in [``Gnosis.Runtime.Registry.edit, ``Gnosis.Runtime.Registry.lookup,
+      ``Gnosis.Runtime.Registry.allocatable, ``Gnosis.Runtime.Window.receive,
+      ``Gnosis.Runtime.Window.byte, ``Gnosis.Runtime.Window.send] do
+    unless chain.contains name do throwError "linked registry bypasses {name}"
+  for name in [``Gnosis.Verifier.Stream.WindowAdapter.execute,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Command.run,
+      ``Gnosis.Verifier.Stream.Statement.IO.Step] do
+    if chain.contains name then throwError "linked registry delegates to {name}"
+  let flat <- collect ``Gnosis.Compiler.Machine.Named.Flat.execute
+  for name in [``Gnosis.Compiler.Machine.Named.Flat.segment, ``Gnosis.Compiler.Machine.Named.Flat.entry,
+      ``Gnosis.Compiler.Machine.Named.Flat.seek, ``Gnosis.Compiler.Machine.Named.Flat.dispatch,
+      ``Gnosis.Compiler.Machine.Named.Flat.storing, ``Gnosis.Compiler.Machine.Blocks.Frames.set] do
+    unless flat.contains name do throwError "flat evaluator bypasses {name}"
+  for name in [``Gnosis.Compiler.Machine.run, ``Gnosis.Compiler.Machine.Named.run,
+      ``Gnosis.Compiler.Machine.Scalar.run, ``Gnosis.Compiler.Machine.Scalar.compile,
+      ``Gnosis.Compiler.Machine.Blocks.steps, ``Gnosis.Language.evalExpr] do
+    if flat.contains name then throwError "flat evaluator delegates to {name}"
+  let selected <- collect ``Gnosis.Compiler.Machine.Named.execute
+  for name in [``Gnosis.Compiler.Machine.eval, ``Gnosis.Compiler.Machine.run,
+      ``Gnosis.Compiler.Machine.Scalar.compile, ``Gnosis.Compiler.Machine.Blocks.steps,
+      ``Gnosis.Language.evalExpr, ``Gnosis.Compiler.Machine.Named.build] do
+    if selected.contains name then throwError "selected evaluation delegates to {name}"
+  let preservation <- collect ``Gnosis.Verifier.Stream.EntryCase.emitted
+  for name in [``Gnosis.Compiler.Machine.Named.simulation, ``Gnosis.Compiler.Machine.Named.lookup,
+      ``Gnosis.Compiler.Machine.Named.enter, ``Gnosis.Compiler.Machine.Named.assign,
+      ``Gnosis.Compiler.Machine.Named.extend, ``Gnosis.Compiler.Machine.Scalar.expression,
+      ``Gnosis.Compiler.Machine.Named.printBody, ``Gnosis.Compiler.Machine.checked_ok] do
+    unless preservation.contains name do throwError "whole-program preservation bypasses {name}"
   let printer <- collect ``Gnosis.Compiler.Machine.render
+  for name in [``Gnosis.Compiler.Machine.Scalar.compile, ``Gnosis.Compiler.Machine.Blocks.emit,
+      ``Gnosis.Compiler.Machine.Scalar.Line.text, ``Gnosis.Compiler.Machine.Scalar.distinct] do
+    unless printer.contains name do throwError "slot printer bypasses {name}"
+  let order <- collect ``Gnosis.Compiler.Machine.Scalar.ordered
+  for name in [``Gnosis.Compiler.Machine.Scalar.run, ``Gnosis.Compiler.Machine.Blocks.steps,
+      ``Gnosis.Compiler.Machine.eval, ``Gnosis.Compiler.Machine.Scalar.correspondence] do
+    if order.contains name then throwError "structural order theorem depends on {name}"
+  let emittedScalar <- collect ``Gnosis.Compiler.Machine.Scalar.rendered
+  for name in [``Gnosis.Compiler.Machine.Scalar.ordered, ``Gnosis.Compiler.Machine.Scalar.correspondence,
+      ``Gnosis.Compiler.Machine.Blocks.expression,
+      ``Gnosis.Compiler.Machine.Scalar.run, ``Gnosis.Compiler.Machine.renderTerm] do
+    unless emittedScalar.contains name do throwError "printed scalar theorem bypasses {name}"
   for name in [``Gnosis.Compiler.genExpr, ``Gnosis.Compiler.genStmt,
       ``Gnosis.Compiler.genFunction, ``Gnosis.Compiler.compileProgram] do
     if printer.contains name then throwError "slot printer uses source generation via {name}"
   for root in [``Emitted.targetGuarantee, ``Writer.Imported.Emission.targetGuarantee,
       ``Writer.Imported.Units.targetGuarantee, ``Gnosis.Verifier.CliCopy.Checked.guarantee] do
     let proof <- collect root
-    for name in [``Gnosis.Verifier.Stream.Lowering.execution, ``Gnosis.Verifier.Stream.Lowering.statement,
+    for name in [``Gnosis.Verifier.Stream.Lowering.supportedExecution, ``Gnosis.Verifier.Stream.Lowering.supportedStatement,
         ``Gnosis.Verifier.Stream.Lowering.expressions, ``Gnosis.Compiler.Machine.execute_mono,
         ``Gnosis.Compiler.Machine.Trace.next, ``Gnosis.Compiler.Machine.render, ``Copied.target,
-        ``Gnosis.Verifier.Stream.Lowering.blockExecution, ``Gnosis.Compiler.Machine.Blocks.execution,
+        ``TargetRun.ofExecution, ``Gnosis.Compiler.Machine.Blocks.execution,
         ``Gnosis.Compiler.Machine.Blocks.simulation, ``Gnosis.Compiler.Machine.Blocks.expression,
         ``Gnosis.Compiler.Machine.Blocks.execute_mono, ``Gnosis.Compiler.Machine.Blocks.wellFormed,
         ``Gnosis.Compiler.Machine.Blocks.Frames.execution, ``Gnosis.Compiler.Machine.Blocks.Frames.decode_pack,

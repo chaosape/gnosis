@@ -1,0 +1,12 @@
+namespace Test.Commands
+import Gnosis.Cli
+
+executions
+  establish [quiet,details]
+  show listing by pair quiet details
+end
+
+exits
+  establish [early]
+  show startup by early
+end

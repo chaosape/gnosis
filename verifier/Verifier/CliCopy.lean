@@ -1,12 +1,14 @@
-import Verifier.Cli
+import Verifier.EntryWitness
+import Verifier.OptionProjection
+import Verifier.InputDriver
 import Verifier.CopyCleanup
 import Verifier.StatementCoverage
 import Verifier.MachineGuarantee
 import Verifier.EnvironmentGuarantee
 
-/-! Stream contracts start after input selection. Check their proofs
-in the final function table as well as checking the selector's controller.
-The actual selection of a suffix remains a separate obligation. -/
+/-! Stream contracts start after input selection. Check the explicit
+driver and replay the proofs in the final function table. For leaf
+commands also require a first-operand proof for the actual selector. -/
 namespace Gnosis.Verifier.CliCopy
 open Gnosis.Language Gnosis.Verifier.Stream
 open Gnosis.Language.Cli (Inputs splitInputs Installed)
@@ -45,10 +47,18 @@ structure Checked (v : Cli.Verified li ls lb lp) (impl spec mapping proof : Stri
     (deps : List String) where
   inputs : Inputs
   split : splitInputs v.lib impl = .ok inputs
-  reviewed : Gnosis.Language.Cli.declared mapping = .ok inputs.command
+  reviewed : Cli.Grammar.Reviewed spec inputs.command
   declared : inputs.command.isSome = true
   core : Copy.Verified inputs.implementation spec mapping proof deps
   typed : checkProgram (inputs.attach core.source) = .ok ()
+  launched : checkProgram (inputs.application core.source) = .ok ()
+  examples : EntryCase.Checked spec (inputs.application core.source) proof
+  exits : Exits.DriverChecked (inputs.attach core.source) spec proof inputs.command
+  proofs : LinkProof.Checked (Cli.Grammar.claims spec) proof
+    (LinkProof.required [LinkProof.selection, LinkProof.runs] inputs.command)
+  first : Cli.OptionCode.First v.lib (inputs.attach core.source) inputs.command
+  route : Cli.Driver.Linked (inputs.attach core.source)
+  bound : List.Mem core.source.entry (core.bindings.map Binding.entry)
   coverage : Statement.covers (inputs.attach core.source) = true
   installed : Installed v.lib (inputs.attach core.source)
   restricted : inputs.selector.functions.all (fun f => allowed f.body) = true
@@ -56,35 +66,71 @@ structure Checked (v : Cli.Verified li ls lb lp) (impl spec mapping proof : Stri
     Copy.Discharged (inputs.attach core.source) core.contracts core.certificates b
 
 def verify (v : Cli.Verified li ls lb lp) (i : Copy.Interface spec mapping deps)
-    (impl proof : String) : Except String (Checked v impl spec mapping proof deps) := do
+    (impl proof : String) (lib : Gnosis.Prover.Reasoning.Library := []) :
+    Except String (Checked v impl spec mapping proof deps) := do
   let .mk inputs split <- Copy.Interface.parse "impl" (splitInputs v.lib impl)
-  let .up reviewed <- Gnosis.Language.Cli.checkCommand mapping inputs.command
+  let .up reviewed <- Cli.Grammar.check spec inputs.command
   let .up declared <- Gnosis.Language.Cli.checkMode true inputs.command
+  let proofs <- LinkProof.check (Cli.Grammar.claims spec) proof
+    (LinkProof.required [LinkProof.selection, LinkProof.runs] inputs.command) lib
   let core <- i.verifyBody inputs.implementation proof
   let p := inputs.attach core.source
   let .mk () typed <- Copy.Interface.parse "impl" (checkProgram p)
+  let .mk () launched <- Copy.Interface.parse "impl" (checkProgram (inputs.application core.source))
+  let route <- Cli.Driver.check p
   let .up coverage <- Statement.checkCoverage p
   if restricted : inputs.selector.functions.all (fun f => allowed f.body) then
     if installed : Installed v.lib p then
       let .up checked <- Copy.checkBindings p core.contracts core.eligible core.certificates core.bindings
-      return .mk inputs split reviewed declared core typed coverage installed restricted checked
+      if bound : (core.bindings.map Binding.entry).contains core.source.entry then
+        let examples <- EntryCase.check spec launched 10000 proof lib
+        let .up first <- Cli.OptionCode.checkFirst v.lib p inputs.command
+        let exits <- Exits.checkDriver v route launched coverage spec proof inputs.command reviewed lib
+        return .mk inputs split reviewed declared core typed launched examples exits proofs first route
+          (List.contains_iff_mem.mp bound) coverage installed restricted checked
+      else throw "missing binding for selected stream function"
     else throw "impl: missing CLI controller"
   else throw "impl: input selector may only read argv, report to stderr or print terminal help"
 
 def Checked.program (c : Checked v impl spec mapping proof deps) :=
   c.inputs.attach c.core.source
 
-def Checked.emit (c : Checked v impl spec mapping proof deps) :=
-  c.core.emit (fun p => Compiler.Machine.checked (c.inputs.attach p))
+/-- Same checked table, starting at the raw Linux argument count. -/
+def Checked.application (c : Checked v impl spec mapping proof deps) :=
+  Cli.Driver.main c.program
+
+structure Emitted (c : Checked v impl spec mapping proof deps) where
+  ir : String
+  compiled : Compiler.Machine.checked c.application = .ok ir
+
+theorem Emitted.exitClaims {c : Checked v impl spec mapping proof deps}
+    (e : Emitted c) {cmd : Gnosis.Language.Cli.Command} {plan : Exits.Contract}
+    (command : c.inputs.command = some cmd) (declared : c.exits.plan = some plan) :
+    Compiler.compileProgram c.application = .ok e.ir /\
+    Compiler.Machine.render (Compiler.Machine.lower c.application) = .ok e.ir /\
+    Gnosis.Prover.Reasoning.Ground.Supported
+      (plan.meaning (Exits.ViaSelector c.program spec cmd)) plan.claims := by
+  have both := Compiler.Machine.checked_ok e.compiled
+  have checked := c.exits.checked
+  rw [declared] at checked
+  generalize c.exits.outline = o at checked
+  rw [command] at checked
+  cases checked with
+  | proved cert => exact .intro both.1 (.intro both.2 cert.sound)
+
+def Checked.emit (c : Checked v impl spec mapping proof deps) : Except String (Emitted c) :=
+  match h : Compiler.Machine.checked c.application with
+  | .ok text => .ok (.mk text h)
+  | .error msg => .error msg
 
 /-- The same typed program contains the checked advance function and
 the checked copy entry. The count below measures selected operands. -/
 theorem Checked.guarantee (c : Checked v impl spec mapping proof deps)
-    (out : Copy.Emitted c.core (fun p => Compiler.Machine.checked (c.inputs.attach p))) :
+    (out : Emitted c) :
     splitInputs v.lib impl = .ok c.inputs /\
     Source.parseProgram c.inputs.implementation = .ok c.core.source /\
-    Compiler.compileProgram c.program = .ok out.ir /\
-    Compiler.Machine.render (Compiler.Machine.lower c.program) = .ok out.ir /\
+    Compiler.compileProgram c.application = .ok out.ir /\
+    Compiler.Machine.render (Compiler.Machine.lower c.application) = .ok out.ir /\
     Installed v.lib c.program /\
     (forall e a cs, Runs c.program v.lib.body (Cli.frame e a) cs
       (.returned (.i32 (Cli.policy e a).code)) cs) /\
@@ -92,13 +138,13 @@ theorem Checked.guarantee (c : Checked v impl spec mapping proof deps)
       Copy.TargetContract c.program s /\
       forall n es t, n < s.limit -> Copy.Environment.Run s.capacity (.start n) es t ->
         Copy.Environment.Boundary c.program s.capacity n es t := by
-  let .intro b (.intro member eq) := List.mem_map.mp out.bound
+  let .intro b (.intro member eq) := List.mem_map.mp c.bound
   let .intro s _ found _ _ _ _ ok := c.checked b member
   have same : b.target c.program = c.program := by
     simp [Binding.target, program, Inputs.attach, eq]
   change Copy.VerifiedContract (b.target c.program) s at ok
   rw [same] at ok
-  have gen := Compiler.Machine.checked_ok (p := c.program) out.compiled
+  have gen := Compiler.Machine.checked_ok (p := c.application) out.compiled
   exact .intro c.split (.intro c.core.parsedSource (.intro gen.1 (.intro gen.2
     (.intro c.installed (.intro (fun e a cs => (v.guarantee e a c.program cs).2.1)
       (.intro s (.intro found (.intro ok.correct (.intro ok.witnesses
@@ -109,19 +155,19 @@ theorem Checked.guarantee (c : Checked v impl spec mapping proof deps)
 protocol and concrete buffer on the same calls. The compiled source is
 identified here. This does not assert runtime refinement. -/
 theorem Checked.transfers (c : Checked v impl spec mapping proof deps)
-    (out : Copy.Emitted c.core (fun p => Compiler.Machine.checked (c.inputs.attach p))) :
-    Compiler.compileProgram c.program = .ok out.ir /\
+    (out : Emitted c) :
+    Compiler.compileProgram c.application = .ok out.ir /\
     exists s, List.Mem s c.core.contracts /\
       forall n cs r, n < s.limit -> Copy.Session s.capacity n cs r ->
         (r.stopped = true -> Copy.Buffer.Canonical cs) ->
         Copy.Buffer.Guarantee c.program s.capacity n cs r := by
-  let .intro b (.intro member eq) := List.mem_map.mp out.bound
+  let .intro b (.intro member eq) := List.mem_map.mp c.bound
   let .intro s _ found _ _ _ _ ok := c.checked b member
   have same : b.target c.program = c.program := by
     simp [Binding.target, program, Inputs.attach, eq]
   change Copy.VerifiedContract (b.target c.program) s at ok
   rw [same] at ok
-  exact .intro (Compiler.Machine.checked_ok (p := c.program) out.compiled).1
+  exact .intro (Compiler.Machine.checked_ok (p := c.application) out.compiled).1
     (.intro s (.intro found (fun _ _ _ => Copy.Buffer.guarantee ok)))
 
 /-- Comparison for all source functions, including the selector. This

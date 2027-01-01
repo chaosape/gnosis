@@ -193,12 +193,12 @@ private theorem reflect (p : Program) (n : Nat) (ty : Ty) (a : Stmt) :
             ((bind_iff ..).mpr (.intro _ (.intro _ (.intro one rfl)))) frame))))
     case invoke fn a b x body next =>
       let .intro v (.intro i (.intro w (.intro j (.intro z (.intro k steps))))) :=
-        Statements.invokeAt.mp h
+        invokeAt.mp h
       let .intro inner (.intro left (.intro right (.intro child (.intro resume exit)))) := steps
       let .intro l (.intro u (.intro lv (.intro li (.intro first f1)))) := decodeExpr p left
       rw [li] at right
       let .intro d (.intro y (.intro dv (.intro dj (.intro second f2)))) := decodeExpr p right
-      rw [lv, dv, dj] at child
+      rw [lv, dv, dj, callFrame_values] at child
       let .intro val (.intro o (.intro out (.intro more (.intro called f3)))) :=
         ih .i32 body (env := fn.frame l d) child
       cases val with

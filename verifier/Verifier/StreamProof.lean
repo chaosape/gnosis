@@ -1,3 +1,5 @@
+import Verifier.CliExitProof
+import Verifier.LinkProof
 import Language.Tokens
 import Verifier.WriteCertificate
 import Verifier.StreamSequent
@@ -245,15 +247,19 @@ private def proof (h : Header) : Parser Proof := do
 
 end ProofParser
 
-def parseProofs := parseAll (do
+def parseProofs (text : String) (linked : Bool := false) (symbols : List String := [])
+    (exits : Option Exits.Contract := none) := parseAll (do
   let h <- header
+  if linked then discard LinkProof.block
+  discard (EntryCase.proofSection symbols)
+  discard (Exits.parseProof exits)
   let ps <- declarations "proof" (ProofParser.proof h)
   let used := ps.flatMap fun p => p.claims.filterMap fun d =>
     match d.argument with
     | .copyWith name => some (namespaceOf name)
     | _ => none
   h.checkUses (streamModule :: used ++ ps.map (fun p => namespaceOf p.name))
-  return ps)
+  return ps) text
 
 def parseProof (text : String) : Except String Proof := do
   let [p] <- parseProofs text | throw "expected one proof"

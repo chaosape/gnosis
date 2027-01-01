@@ -127,7 +127,44 @@ reject_case proof 's/\[true\]/[false]/' 'incorrect CLI case'
 reject_case proof 's/flag       last/flag       any/' 'overlapping'
 printf 'PASS CLI flags, values, operand order, empty table and invalid sources and proofs\n'
 
-# The optional Linux input selector uses the same library. Its return
+# A function with the old hook name has no implicit effect. The actual
+# entry makes ordinary unary calls, then shifts the view exactly once.
+cat >"$tmp/unary.impl" <<'EOF2'
+namespace Test.Calls
+import Gnosis.Stream
+fun gnosis_inputs (ignored : i32) : i32 = 0
+fun inc (n : i32) : i32 = n + 1
+fun twice (n : i32) : i32 =
+  let val a = inc n in inc a end
+fun gnosis_main (argc : i32) : i32 =
+  let
+    val n = twice argc
+    val bad = selectInputs ~2
+    val count = selectInputs 2
+    val again = selectInputs 1
+  in
+    if n = 4 then
+      if bad = ~1 then
+        if count = 1 then
+          if again = ~1 then
+            if argEquals 1 "second" then 0 else 6
+          else 5
+        else 4
+      else 3
+    else 2
+  end
+EOF2
+"$cc" "$tmp/unary.impl" "$tmp/unary.ll"
+"$clang" "$tmp/unary.ll" build/libgnosis-linux.a -o "$tmp/unary"
+"$tmp/unary" first second
+for edit in 's/twice argc/twice true/' 's/inc n/inc ~2147483649/' 's/inc a/inc true/'; do
+    sed "$edit" "$tmp/unary.impl" >"$tmp/illtyped.impl"
+    if "$cc" "$tmp/illtyped.impl" "$tmp/illtyped.ll" >"$tmp/log" 2>&1; then exit 1; fi
+    grep -Eq "expected i32 argument|literal out of range for i32" "$tmp/log"
+done
+echo 'PASS unary bindings, tail calls, signed literals and explicit one-shot selection'
+
+# The explicit input selector uses the same library. Its return
 # value reindexes argv for the next entry. A count of zero is legal.
 cat >"$tmp/inputs.impl" <<'EOF'
 namespace Test.Inputs
@@ -141,17 +178,36 @@ fun gnosis_inputs (argc : i32) : i32 =
     if Cli.invalid args then 0 else Cli.first args
   end
 
-fun gnosis_main (count : i32) : i32 =
+fun copyInputs (count : i32) : i32 =
   if count = 0 then streamPutText 1 "empty"
   else if argEquals 1 "first" then
     if argEquals 2 "second" then streamPutText 1 "ordered" else 2
   else 2
+
+fun gnosis_main (argc : i32) : i32 =
+  let val first = gnosis_inputs argc in
+    if first = ~1 then 0
+    else
+      let val count = selectInputs first in
+        if count < 0 then 1
+        else copyInputs count
+      end
+  end
 EOF
 build "$tmp/inputs.impl"
 expect 'empty' --
 expect 'empty' -o name
 expect 'ordered' --output -- -- first second
 expect 'ordered' first second
+# Diagnose an obsolete implicit hook. Extra stream declarations are
+# permitted before the final driver and still require bindings in a proof.
+sed '/^fun gnosis_main /,$d;s/fun copyInputs /fun gnosis_main /' "$tmp/inputs.impl" >"$tmp/old.impl"
+if "$cc" "$tmp/old.impl" "$tmp/old.ll" --cli "$lib.impl" >"$tmp/log" 2>&1; then exit 1; fi
+grep -Fq 'explicit gnosis_main driver' "$tmp/log"
+sed '/^fun gnosis_main /i\
+fun identity (n : i32) : i32 = n' "$tmp/inputs.impl" >"$tmp/multi.impl"
+build "$tmp/multi.impl"
+expect 'ordered' -- first second
 # Recheck the generated selector at the source and both modeled targets.
 # A required value can itself be "--". Only the next "--" ends parsing.
 sed 's/\[value "o" "output"\]/Cli.command "test" "Select files." [flag "v" "verbose" "Verbose.", value "o" "output" "OUT" "Output.", many "FILE" "Input files."]/' \
@@ -172,7 +228,7 @@ if selection selector --help >"$tmp/log" 2>&1; then exit 1; fi
 if selection selector --unknown >"$tmp/log" 2>&1; then exit 1; fi
 if selection inputs >"$tmp/log" 2>&1; then exit 1; fi
 grep -F 'requires Cli.command' "$tmp/log"
-# A selector returning an out-of-range start cannot reach gnosis_main.
+# A selector returning an out-of-range start cannot reach copyInputs.
 for index in 0 2; do
     sed "s/else Cli.first args/else $index/" "$tmp/inputs.impl" >"$tmp/range.impl"
     build "$tmp/range.impl"
@@ -187,6 +243,46 @@ printf 'PASS Linux input selection, argument reindexing and range checks\n'
 # positional arity and help. Argument indices refer to the original argv.
 commands=tests/integration/Commands.impl
 build "$commands"
+tree=tests/integration/Commands
+"$wf" --interface "$tree.spec" "$tree.bind" >"$tmp/tree.json"
+"$wf" --build "$commands" "$tree.spec" "$tree.bind" "$tree.proof" "$tmp/tree.ll" \
+    --cli "$lib.impl" "$lib.spec" "$lib.bind" "$lib.proof" --against "$tmp/tree.json" >"$tmp/log"
+grep -Fq 'R checked CLI exit claim startup' "$tmp/log"
+grep -Fq "admitted command paths reach the checked parser cursor, count and option slots" "$tmp/log"
+cmp "$tmp/demo.ll" "$tmp/tree.ll"
+# A nested parser proof must stand on its own. Remove all concrete runs
+# and keep just the command grammar, exit policy and R proof.
+for ext in spec proof; do
+    sed '/^executions$/,/^end$/d' "$tree.$ext" >"$tmp/dispatch.$ext"
+done
+sed '/^bind listing /d' "$tree.bind" >"$tmp/dispatch.bind"
+"$wf" --prove "$commands" "$tmp/dispatch.spec" "$tmp/dispatch.bind" "$tmp/dispatch.proof" \
+    --cli "$lib.impl" "$lib.spec" "$lib.bind" "$lib.proof" >"$tmp/log"
+grep -Fq 'admitted command paths reach the checked parser cursor' "$tmp/log"
+grep -Fq 'named operand indices and lengths' "$tmp/log"
+if grep -q 'execution claim listing' "$tmp/log"; then exit 1; fi
+echo 'PASS nested command arrival and exits without any concrete execution claims'
+reject_tree() {
+    for role in spec proof bind; do cp "$tree.$role" "$tmp/tree.$role"; done
+    cp "$lib.impl" "$tmp/tree.impl"
+    sed "$2" "$tmp/tree.$1" >"$tmp/change"
+    if cmp -s "$tmp/change" "$tmp/tree.$1"; then echo "unused tree mutation $2"; exit 1; fi
+    mv "$tmp/change" "$tmp/tree.$1"
+    if "$wf" --prove "$commands" "$tmp/tree.spec" "$tmp/tree.bind" "$tmp/tree.proof" \
+        --cli "$tmp/tree.impl" "$lib.spec" "$lib.bind" "$lib.proof" >"$tmp/log" 2>&1; then
+        echo "accepted incorrect tree $2"; exit 1
+    fi
+    grep -Fq "$3" "$tmp/log" || { cat "$tmp/log"; exit 1; }
+}
+reject_tree spec 's/operands 1 to 2/operands 1 to 3/' 'CLI behavior differs'
+reject_tree spec 's/on failure 1/on failure 0/' "fact 'early'"
+reject_tree spec 's/diagnostic to 2/diagnostic to 1/' 'must go to stderr'
+reject_tree bind '/bind startup/d' 'bind each command claim'
+reject_tree proof '/^exits$/,$d' 'unexpected end of source'
+reject_tree impl 's/cli_offset = 48/cli_offset = 49/' "fact 'early'"
+reject_tree impl 's/cli_byte = 39/cli_byte = 38/' "fact 'early'"
+echo 'PASS universal CLI tree, checked emission and altered diagnostic proofs'
+
 "${LAKE:-lake}" env lean -DautoImplicit=false -DwarningAsError=true --run verifier/Tests/Cli.lean commands "$tmp/demo"
 expect 'list' remote list
 expect 'list!' remote list --verbose

@@ -1,0 +1,4 @@
+namespace Examples.Refusals
+
+bind first = gnosis_main : i32 -> i32
+bind failures = gnosis_main : i32 -> i32

@@ -10,6 +10,10 @@ Lean now answers the first question for a class of positive definitions.
 It answers the second for the initial memory, RNG and stdout theory.
 For the third it checks API histories from the scripted interpreter.
 The [stream theorem](stream-copy.md) covers admitted finite source sessions.
+The [direct output service](statement-execution.md#direct-output) checks
+ordered acknowledgments and diagnostics. The verifier relates every
+derivable output tree to a permitted sequence of short writes. The
+argument, memory and output queries use a single source history.
 Native runtime conformance and LLVM lowering still need proofs.
 
 ## Write an API once

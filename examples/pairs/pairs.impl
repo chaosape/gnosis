@@ -1,0 +1,92 @@
+namespace Binary.Pairs
+import Gnosis.Stream
+import Gnosis.Cli
+
+fun gnosis_main (argc : i32) : i32 =
+  let
+    val cmd = Cli.command "pairs" "Count adjacent zero bytes." [
+      some "INPUT" "A file or - for standard input."
+    ]
+    val args = Cli.parse cmd argc
+    val capacity : i64 = 2
+    val buffer = bufferNew capacity
+    val result = ref 0
+    val combined : i64 ref = ref 0
+    val countLeft = ref (Cli.count args "INPUT")
+    val path = ref (Cli.operand args "INPUT")
+    val several = (!countLeft - 1) > 0
+    val running = ref true
+  in
+    if buffer < 0 then 7 else (
+      while !running do
+        let
+          val last = !countLeft = 0
+          val input = ref 0
+          val readError = ref false
+          val reading = ref true
+          val zeros : i64 ref = ref 0
+          val high : i64 ref = ref 0
+          val pairs : i64 ref = ref 0
+          val previousZero = ref false
+        in
+          if last then (pairs := !combined; running := false) else (
+            if argByte (!path) 0 = #"-" then (
+              if argByte (!path) 1 < 0 then () else input := openInputArg (!path)
+            ) else input := openInputArg (!path);
+            if !input < 0 then (result := 1; reportError (!path)) else (
+              while !reading do
+                let
+                  val block = buffer
+                  val remaining = ref (streamRead (!input) block capacity)
+                  val offset : i64 ref = ref 0
+                in
+                  reading := !remaining > 0;
+                  readError := !remaining < 0;
+                  while !remaining > 0 do
+                    let val byte = bufferByte block (!offset) in
+                      (if byte = 0 then (
+                        if !previousZero then pairs := !pairs + 1 else ();
+                        zeros := !zeros + 1;
+                        previousZero := true
+                      ) else (
+                        previousZero := false;
+                        if byte = 255 then high := !high + 1 else ()
+                      ));
+                      offset := !offset + 1;
+                      remaining := !remaining - 1
+                    end
+                end;
+              combined := !combined + !pairs;
+              if !readError then (result := 1; reportError (!path)) else ();
+              if !input > 0 then (
+                if streamClose (!input) < 0 then (result := 1; reportError (!path)) else ()
+              ) else ()
+            )
+          );
+          if !input < 0 then () else
+            let val rc = ref (streamPutInt 1 (!pairs)) in
+              if last then rc := !rc + streamPutText 1 ",all" else
+                let
+                  val at : i64 ref = ref 0
+                  val ch = ref (argByte (!path) 0)
+                in
+                  rc := !rc + streamPutByte 1 44;
+                  while !ch > 0 do (
+                    if streamPutByte 1 (!ch) < 0 then rc := ~1 else ();
+                    at := !at + 1;
+                    ch := argByte (!path) (!at)
+                  )
+                end;
+              rc := !rc + streamPutByte 1 10;
+              if !rc < 0 then (running := false; result := 1; reportError 0) else ()
+            end;
+          if last then () else (
+            countLeft := !countLeft - 1;
+            path := !path + 1;
+            if !countLeft = 0 then (if several then () else running := false) else ()
+          )
+        end;
+      bufferFree buffer;
+      !result
+    )
+  end

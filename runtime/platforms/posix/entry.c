@@ -7,10 +7,6 @@
 #include <string.h>
 #include <unistd.h>
 
-/* Only stream programs declaring this optional ABI select an input
-   suffix. Other programs (including inline CLI users) see raw argv. */
-extern int32_t gnosis_inputs(int32_t count) __attribute__((weak));
-
 static const char *program_name;
 static int input_view;
 static char **arguments;
@@ -21,16 +17,10 @@ int main(int argc, char **argv) {
     program_name = argv[0];
     arguments = argv;
     argument_count = argc;
-    if (gnosis_inputs) {
-        int32_t first = gnosis_inputs(argc - 1);
-        if (first == -1) return 0; /* Help was printed by the selector. */
-        if (first < 1 || first > argc) return 1;
-        arguments += first - 1;
-        argument_count -= first - 1;
-        input_view = 1;
-    }
-    return gnosis_main(argument_count - 1);
+    return gnosis_main(argc - 1);
 }
+
+#include "argument_view.h"
 
 int32_t gnosis_open_input_arg(int32_t index) {
     if (index <= 0 || index >= argument_count) {
@@ -66,10 +56,4 @@ void gnosis_report_error(int32_t index) {
         fprintf(stderr, "%s: %s: %s\n", program_name, arguments[index], message);
     else
         fprintf(stderr, "%s: %s\n", program_name, message);
-}
-
-int64_t gnosis_arg_byte(int32_t index, int64_t offset) {
-    if (index < 1 || index >= argument_count || offset < 0 ||
-        (uint64_t)offset >= strlen(arguments[index])) return -1;
-    return (unsigned char)arguments[index][offset];
 }

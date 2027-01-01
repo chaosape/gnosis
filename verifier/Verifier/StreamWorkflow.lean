@@ -5,6 +5,7 @@ import Verifier.LoopPeeling
 import Verifier.ResourceModel
 import Verifier.StreamInterface
 import Verifier.StreamProof
+import Verifier.CliTreeProof
 import Verifier.SessionElimination
 
 /-! Parse four independent inputs, link names and check the submitted
@@ -267,6 +268,9 @@ def checkBindings (src : Program) (specs : List Specification)
       | head => exact first
       | tail _ mem => exact rest x mem)
 
+def hasCliClaims (spec : String) :=
+  !((Gnosis.Verifier.Cli.Grammar.claims spec).toOption.getD []).isEmpty
+
 /-- Exactly one named spec and proof for every binding, no unused blocks,
 and at least one binding for each exported function. -/
 structure Verified (impl spec mapping proof : String) (dependencies : List String)
@@ -274,7 +278,8 @@ structure Verified (impl spec mapping proof : String) (dependencies : List Strin
   source : Program
   certificates : List Proof
   parsedSource : Source.parseProgram impl = .ok source
-  parsedProof : parseProofs proof = .ok certificates
+  parsedProof : parseProofs proof (hasCliClaims spec) (Gnosis.Verifier.Cli.Grammar.executionNames spec)
+    ((Exits.readSpec spec).toOption.join) = .ok certificates
   typed : checkProgram source = .ok ()
   proofNames : (bindings.map Binding.contract).Perm (certificates.map Proof.name)
   exports : (source.functions.map Function.name).Subset (bindings.map Binding.entry)
@@ -283,7 +288,8 @@ structure Verified (impl spec mapping proof : String) (dependencies : List Strin
 def Interface.verifyBody {spec mapping : String} {deps : List String} (i : Interface spec mapping deps)
     (impl proof : String) : Except String (Verified impl spec mapping proof deps) := do
   let .mk src srcEq <- Interface.parse "impl" (Source.parseProgram impl)
-  let .mk ds proofEq <- Interface.parse "proof" (parseProofs proof)
+  let .mk ds proofEq <- Interface.parse "proof" (parseProofs proof (hasCliClaims spec) (Gnosis.Verifier.Cli.Grammar.executionNames spec)
+    ((Exits.readSpec spec).toOption.join))
   let .mk _ typed <- Interface.parse "impl" (checkProgram src)
   if proofNames : (i.bindings.map Binding.contract).Perm (ds.map Proof.name) then
     if exports : src.functions.all (fun f => (i.bindings.map Binding.entry).contains f.name) then
@@ -298,7 +304,7 @@ def Interface.verifyBody {spec mapping : String} {deps : List String} (i : Inter
 
 def Interface.verify {spec mapping : String} {deps : List String} (i : Interface spec mapping deps)
     (impl proof : String) : Except String (Verified impl spec mapping proof deps) := do
-  discard (Gnosis.Language.Cli.checkCommand mapping none)
+  discard (Gnosis.Verifier.Cli.Grammar.check spec none)
   i.verifyBody impl proof
 
 def verify (impl spec mapping proof : String) (dependencies : List String := []) :
@@ -308,7 +314,8 @@ def verify (impl spec mapping proof : String) (dependencies : List String := [])
 
 theorem Verified.sound {impl spec mapping proof : String} {dependencies : List String} (v : Verified impl spec mapping proof dependencies) :
     Source.parseProgram impl = .ok v.source /\ parseSpecifications spec dependencies = .ok v.contracts /\
-    parseBindings mapping = .ok v.bindings /\ parseProofs proof = .ok v.certificates /\
+    parseBindings mapping = .ok v.bindings /\ parseProofs proof (hasCliClaims spec) (Gnosis.Verifier.Cli.Grammar.executionNames spec)
+    ((Exits.readSpec spec).toOption.join) = .ok v.certificates /\
     checkProgram v.source = .ok () /\
     forall b, List.Mem b v.bindings -> b.signature v.source = some ([.i32], .i32) /\
       exists s, List.Mem s v.contracts /\ s.name = b.contract /\ s.holds (b.target v.source) := by

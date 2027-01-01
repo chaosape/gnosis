@@ -78,7 +78,7 @@ inductive Builtin where
 from fixed signatures and cannot supply arbitrary foreign symbols. -/
 inductive StreamOp where
   | newBuffer | freeBuffer | openInput | read | write | close | report
-  | bufferByte | argByte | putByte | putInt
+  | bufferByte | argByte | putByte | putInt | selectInputs
   deriving Repr, DecidableEq
 
 structure StreamSignature where
@@ -98,10 +98,11 @@ def StreamOp.signature : StreamOp -> StreamSignature
   | .bufferByte => .mk "bufferByte" "gnosis_buffer_byte" [.i64, .i64] .i64
   | .argByte => .mk "argByte" "gnosis_arg_byte" [.i32, .i64] .i64
   | .putByte => .mk "streamPutByte" "gnosis_stream_put_byte" [.i32, .i64] .i32
+  | .selectInputs => .mk "selectInputs" "gnosis_select_inputs" [.i32] .i32
   | .putInt => .mk "streamPutInt" "gnosis_stream_put_int" [.i32, .i64] .i32
 
 def StreamOp.all : List StreamOp :=
-  [.newBuffer, .freeBuffer, .openInput, .read, .write, .close, .report, .bufferByte, .argByte, .putByte, .putInt]
+  [.newBuffer, .freeBuffer, .openInput, .read, .write, .close, .report, .bufferByte, .argByte, .putByte, .putInt, .selectInputs]
 
 inductive Expr where
   | var (name : String)
@@ -117,16 +118,19 @@ inductive Expr where
   | stream (op : StreamOp) (args : List Expr)
   deriving Repr
 
-/-- Static imports currently use i64 -> i64 -> i32. The parameter
-names determine the provider's fresh environment. -/
+/-- Calls have type i32 -> i32 or i64 -> i64 -> i32. A unary
+call uses the literal unit in the unused expression slot. The callee
+gets exactly the declared formals in a fresh environment. -/
 structure Target where
   name : String
   first : String
-  second : String
+  second : Option String
   deriving DecidableEq, Repr
 
 def Target.params (t : Target) : List (Prod String Ty) :=
-  [(t.first, .i64), (t.second, .i64)]
+  match t.second with
+  | none => [(t.first, .i32)]
+  | some y => [(t.first, .i64), (y, .i64)]
 
 inductive Stmt where
   | bind (name : String) (value : Expr) (body : Stmt)
@@ -390,7 +394,11 @@ def checkStmt (program : Program) (result : Ty)
         throw s!"name {x} is already declared"
       if lookupFunction program t.name != some (.mk t.name t.params .i32 callee) then
         throw s!"missing or inconsistent definition of {t.name}"
-      checkArguments program context [.i64, .i64] [a,b]
+      match t.second with
+      | none =>
+        if b != .unit then throw "unexpected second argument in unary call"
+        checkArguments program context [.i32] [a]
+      | some _ => checkArguments program context [.i64, .i64] [a,b]
       checkStmt program result ((x, .i32) :: context) next
   | .seq first second => do
       checkStmt program result context first

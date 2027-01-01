@@ -13,7 +13,7 @@ inductive Tail where
   | write (slot src : Nat) (to : Edge)
   | ret (src : Nat)
   | cond (test yes no : Nat)
-  | invoke (symbol : String) (left right dst to : Nat)
+  | invoke (symbol : Callee) (left right dst to : Nat)
   | trap
 
 structure Block where
@@ -32,7 +32,7 @@ def lookup (p : Program) (sym : String) :=
 inductive Transfer where
   | go (to : Edge) (m : Store)
   | ret (v : Word)
-  | invoke (sym : String) (x y : Word) (dst to : Nat)
+  | invoke (sym : Callee) (x y : Word) (dst to : Nat)
 
 def select (v : Word) (yes no : Nat) (m : Store) : Trace Transfer :=
   match v with
@@ -67,10 +67,10 @@ def transfer (p : Program) (run : Runner) (bs : Table) (m : Store) : Transfer ->
   | .go to s => jump run bs to s
   | .ret w => .done (.ret w)
   | .invoke sym x y dst to =>
-    match lookup p sym with
+    match lookup p sym.name with
     | none => .fault
     | some callee => do
-      let out <- run callee 0 (frame [x,y])
+      let out <- run callee 0 (frame (sym.args x y))
       match out with
       | .next _ => .fault
       | .ret v => run bs to (store m dst v)
@@ -96,7 +96,7 @@ def single (e : Term) (tail : Nat -> Tail) : Block :=
   let a := emit 0 e
   .mk a.ops (tail (a.dst 0))
 
-def call (sym : String) (x y : Term) (dst to : Nat) : Block :=
+def call (sym : Callee) (x y : Term) (dst to : Nat) : Block :=
   let a := emit 0 x
   let i := 0 + a.ops.length
   let b := emit i y

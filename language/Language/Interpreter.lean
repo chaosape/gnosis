@@ -315,7 +315,9 @@ def EvalResult.leaveScope : EvalResult -> EvalResult
   | .returned value => .returned value
 
 def Target.frame (t : Target) (a b : Value) : EvalEnv :=
-  .mk [(t.first, a), (t.second, b)]
+  match t.second with
+  | none => .mk [(t.first, a)]
+  | some y => .mk [(t.first, a), (y, b)]
 
 def evalStmt (script : Script) (program : Program) (resultType : Ty)
     (env : EvalEnv) :

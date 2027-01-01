@@ -1,0 +1,4 @@
+namespace Test.Commands
+
+bind startup = gnosis_main : i32 -> i32
+bind listing = gnosis_main : i32 -> i32

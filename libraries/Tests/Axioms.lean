@@ -30,6 +30,16 @@ import Libraries
 #print axioms Gnosis.Libraries.Statements.branchAt
 #print axioms Gnosis.Libraries.Statements.whileAt
 #print axioms Gnosis.Libraries.Statements.seqAt
+#print axioms Gnosis.Libraries.Statements.invokeOneAt
+#print axioms Gnosis.Libraries.Api.Evidence.sound
+#print axioms Gnosis.Libraries.Api.Evidence.complete
+#print axioms Gnosis.Libraries.Api.Evidence.replay_iff
+#print axioms Gnosis.Libraries.Requests.unit
+#print axioms Gnosis.Libraries.Requests.i32
+#print axioms Gnosis.Libraries.Requests.i64
+#print axioms Gnosis.Libraries.InputView.pick
+#print axioms Gnosis.Libraries.InputView.length
+#print axioms Gnosis.Libraries.InputView.exact
 #print axioms Gnosis.Libraries.Statements.invokeAt
 #print axioms Gnosis.Libraries.Statements.loopZero
 #print axioms Gnosis.Libraries.Statements.loopStep
@@ -64,6 +74,10 @@ import Libraries
 #print axioms Gnosis.Libraries.Memory.Channel.Access.window_iff
 #print axioms Gnosis.Libraries.Memory.Transfers.exact
 #print axioms Gnosis.Libraries.Memory.Buffered.exact
+#print axioms Gnosis.Libraries.Output.strict
+#print axioms Gnosis.Libraries.Output.empty
+#print axioms Gnosis.Libraries.Output.diagnostic
+#print axioms Gnosis.Libraries.Output.put
 #print axioms Gnosis.Libraries.Arguments.code_inj
 #print axioms Gnosis.Libraries.Arguments.lookup
 #print axioms Gnosis.Libraries.Arguments.peel
@@ -313,6 +327,16 @@ open Lean in
       ``Gnosis.Libraries.Statements.branchAt,
       ``Gnosis.Libraries.Statements.whileAt,
       ``Gnosis.Libraries.Statements.seqAt,
+      ``Gnosis.Libraries.Statements.invokeOneAt,
+      ``Gnosis.Libraries.Api.Evidence.sound,
+      ``Gnosis.Libraries.Api.Evidence.complete,
+      ``Gnosis.Libraries.Api.Evidence.replay_iff,
+      ``Gnosis.Libraries.Requests.unit,
+      ``Gnosis.Libraries.Requests.i32,
+      ``Gnosis.Libraries.Requests.i64,
+      ``Gnosis.Libraries.InputView.pick,
+      ``Gnosis.Libraries.InputView.length,
+      ``Gnosis.Libraries.InputView.exact,
       ``Gnosis.Libraries.Statements.invokeAt,
       ``Gnosis.Libraries.Statements.loopZero,
       ``Gnosis.Libraries.Statements.loopStep,
@@ -347,6 +371,10 @@ open Lean in
       ``Gnosis.Libraries.Memory.Channel.Access.window_iff,
       ``Gnosis.Libraries.Memory.Transfers.exact,
       ``Gnosis.Libraries.Memory.Buffered.exact,
+      ``Gnosis.Libraries.Output.strict,
+      ``Gnosis.Libraries.Output.empty,
+      ``Gnosis.Libraries.Output.diagnostic,
+      ``Gnosis.Libraries.Output.put,
       ``Gnosis.Libraries.Arguments.code_inj,
       ``Gnosis.Libraries.Arguments.lookup,
       ``Gnosis.Libraries.Arguments.peel,

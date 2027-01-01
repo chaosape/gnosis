@@ -1,3 +1,4 @@
+import Verifier.CliExitProof
 import Verifier.StreamModules
 import Verifier.StreamDescriptors
 import Verifier.CopyExecution
@@ -77,8 +78,10 @@ end SpecParser
 def parseSpecifications (text : String) (dependencies : List String := []) :
     Except String (List Specification) := do
   let (root, visible) <- Modules.load text dependencies
-  Modules.finish root.body
-    (Tokens.declarations "spec" (SpecParser.specification root.info.ns visible))
+  Modules.finish root.body (do
+    let cli <- Gnosis.Verifier.Cli.Grammar.parse
+    if cli.isSome then discard Exits.parse
+    Tokens.declarations "spec" (SpecParser.specification root.info.ns visible))
 
 def parseSpecification (text : String) : Except String Specification := do
   let [s] <- parseSpecifications text | throw "expected one specification"

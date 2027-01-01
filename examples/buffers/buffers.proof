@@ -1,0 +1,13 @@
+namespace Examples.Buffers
+
+proof acquirePair
+  lemma unchanged[P] : P -> P by intro h h
+  lemma impossible[P] : bottom -> P by intro h absurd h
+
+  (* At the loop head, either the starting state recurs on refusal,
+     or the first handle owns the only live allocation. *)
+  head single [first : i64 = 1]
+  block empty continues false returns post
+  replay 24
+  edges by each [unchanged, impossible]
+end

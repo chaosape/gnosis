@@ -149,6 +149,24 @@ example : Operators.Accept (Evaluation.binary (Embedded.bin .i64Ule)
   apply (binary_iff ..).mpr
   exact .intro _ (.intro rfl (by rw [Binary]; decide))
 
+-- The new unary frame contains only its argument. The return value
+-- is bound in the original environment, where x still has value 2.
+private def unaryCall (body : Stmt) : Stmt :=
+  .invoke (.mk "inc" "x" none) (.i32Lit 7) .unit "v" body
+    (.return (.binary .i32Add (.var "v") (.var "x")))
+
+example : Derives .i32 6 (unaryCall (.return (.binary .i32Add (.var "x") (.i32Lit 1))))
+    (shadow 2) [] (.returned (.i32 10)) [] := by
+  apply (atFuel (by simp [unaryCall, Supported, StreamOnly]) p _).mpr
+  simp only [Primitive.Success, unaryCall, evalStmt, evalExpr, runBind, runPure]
+  rfl
+
+example : Not (exists z rest, Derives .i32 6 (unaryCall (.return (.var "missing")))
+    (shadow 2) [] z rest) := by
+  apply (failure (by simp [unaryCall, Supported, StreamOnly]) p .i32 6 (shadow 2) {}).mpr
+  simp only [unaryCall, evalStmt, evalExpr, runBind, runPure]
+  exact .intro _ (.intro _ rfl)
+
 private def call (body : Stmt) : Stmt :=
   .invoke (.mk "pick" "x" "y") (.i64Lit 4) (.i64Lit 9) "answer" body
     (.return (.binary .i32Add (.var "answer") (.var "x")))

@@ -1,7 +1,7 @@
 import Verifier.CliArguments
 import Verifier.ArgumentEffects
 
-/-! The one-based selector ABI in runtime/platforms/posix/entry.c.
+/-! The ML driver decision and one-based selectInputs operation.
 The program name is excluded from both views. The C startup code,
 including signal setup, is outside this mathematical model. -/
 namespace Gnosis.Verifier.Cli

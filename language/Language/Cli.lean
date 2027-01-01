@@ -122,7 +122,7 @@ private structure Context where
   leaves : List Command.Leaf
   quoteBody : List String
 
-private def slot (i : Nat) (index : Bool) :=
+def operandSlot (i : Nat) (index : Bool) :=
   (if index then "cli_operand" else "cli_length") ++ toString i
 
 private def projection (ctx : Context) (path : List String) (opts : List OptionDecl)
@@ -139,7 +139,7 @@ private def projection (ctx : Context) (path : List String) (opts : List OptionD
   | "operand" | "count" =>
     let name <- literal
     if let some (_,i) := operands.zipIdx.find? (fun p => p.1.name == name) then
-      return ["!", slot i (field == "operand")]
+      return ["!", operandSlot i (field == "operand")]
     if ctx.leaves.any (fun l => l.2.operands.any (fun d => d.name == name)) then return ["0"]
     throw s!"undeclared operand '{name}'"
   | "present" | "value" =>
@@ -198,11 +198,11 @@ All but the last operand consume at most one argv entry. -/
 private def slices (operands : List Operand) (tail : List String) : List String :=
   if operands.isEmpty then tail else
   let locals := operands.zipIdx.flatMap fun (_,i) =>
-    ["val",slot i true,"=","ref","0","val",slot i false,"=","ref","0"]
+    ["val",operandSlot i true,"=","ref","0","val",operandSlot i false,"=","ref","0"]
   let updates := operands.zipIdx.flatMap fun (d,i) =>
     let size := if d.arity.variadic then ["!","cli_left","-",toString i] else ["1"]
     ["if","(","!","cli_left","-",toString i,")",">","0","then","(",
-     slot i true,":=","!","cli_index","+",toString i,";",slot i false,":="] ++
+     operandSlot i true,":=","!","cli_index","+",toString i,";",operandSlot i false,":="] ++
      size ++ [")","else","(",")",";"]
   ["let"] ++ locals ++ ["in"] ++ updates ++ tail ++ ["end"]
 
@@ -345,17 +345,21 @@ theorem projected {provider : Option Library} {text : String} {p : Program} {cmd
     (ok : detailed provider text = .ok (p, cmd)) : parseProgram provider text = .ok p := by
   rw [parseProgram, ok]; rfl
 
-/-- A selector runs on raw argv. The remaining declarations form a
-separate stream program whose one-based arguments are the selected
-suffix. Keep the copy contract and replay relative to that view. -/
+/-- The selector and stream function run in separate argument views.
+The ordinary ML driver calls both. Keep the stream contract and replay
+relative to the selected view, with the same function table as main. -/
 structure Inputs where
   selector : Program
+  driver : Function
   implementation : String
   -- Retain the declaration used for this exact specialization.
   command : Option Command
 
 def Inputs.attach (inputs : Inputs) (p : Program) : Program :=
-  {p with functions := p.functions ++ inputs.selector.functions}
+  {p with functions := p.functions ++ inputs.selector.functions ++ [inputs.driver]}
+
+def Inputs.application (inputs : Inputs) (p : Program) : Program :=
+  {inputs.attach p with entry := "gnosis_main"}
 
 /-- Split only at a top-level function declaration. The current ML
 grammar has no nested functions. Quoted strings remain single tokens. -/
@@ -367,8 +371,19 @@ def splitInputs (lib : Library) (text : String) : Except String Inputs := do
   let rest := body.drop first.length
   if rest.isEmpty then throw "missing program after gnosis_inputs"
   let (selector, cmd) <- expand lib "gnosis_inputs" h ("fun" :: "gnosis_inputs" :: first)
-  let core := s!"namespace {h.ns} import Gnosis.Stream " ++ String.intercalate " " rest
-  return .mk selector core cmd
+  -- Keep all stream declarations between the selector and the driver.
+  -- Each export must still be covered by the reviewed bindings.
+  let driverBody := (rest.reverse.takeWhile (fun t => t != "fun")).reverse
+  let stream := rest.take (rest.length - driverBody.length - 1)
+  if stream.isEmpty then
+    throw "input selection needs a bound stream function and an explicit gnosis_main driver"
+  let core := s!"namespace {h.ns} import Gnosis.Stream " ++ String.intercalate " " stream
+  let p <- Source.parseProgram core
+  let (driver, tail) <- (ML.function [] (p.functions ++ selector.functions)).run driverBody
+  if !tail.isEmpty then throw "unexpected tokens after main"
+  if driver.name != "gnosis_main" || driver.params.map Prod.snd != [.i32] || driver.result != .i32 then
+    throw "expected fun gnosis_main : i32 -> i32"
+  return .mk selector driver core cmd
 
 /-- The standalone compiler accepts both the inline and the separate
 startup form. The workflow chooses the form required by the binding. -/
@@ -377,7 +392,7 @@ def application (provider : Option Library) (text : String) : Except String Prog
   let (_, ts) <- splitHeader text
   if let "fun" :: "gnosis_inputs" :: _ := ts then
     let inputs <- splitInputs lib text
-    return inputs.attach (<- Source.parseProgram inputs.implementation)
+    return inputs.application (<- Source.parseProgram inputs.implementation)
   link lib text
 
 end Gnosis.Language.Cli

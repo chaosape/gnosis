@@ -7,11 +7,11 @@ namespace Gnosis.Compiler.Machine.Blocks
 open Gnosis.Language
 
 inductive Op where
-  | lit (v : Word)
+  | lit (ty : Ty) (v : Word)
   | load (slot : Nat)
   | un (op : UnOp) (src : Nat)
   | bin (op : BinOp) (left right : Nat)
-  | call (symbol : String) (args : List Nat)
+  | call (op : StreamOp) (args : List Nat)
   | trap
 
 def fetch (r : Store) : List Nat -> Option (List Word)
@@ -19,7 +19,7 @@ def fetch (r : Store) : List Nat -> Option (List Word)
   | i :: is => do return (<- r i) :: (<- fetch r is)
 
 def Op.step (m r : Store) : Op -> Trace Word
-  | .lit v => .done v
+  | .lit _ v => .done v
   | .load i => .read (m i)
   | .un op src => .read (do
       let v <- r src
@@ -27,7 +27,7 @@ def Op.step (m r : Store) : Op -> Trace Word
   | .bin op a b => .read (do (binary op (<- r a) (<- r b)).eval)
   | .call sym args => match fetch r args with
     | none => .fault
-    | some vs => .ask sym vs Trace.done
+    | some vs => .ask sym.signature.symbol vs Trace.done
   | .trap => .fault
 
 variable {A : Type}
@@ -48,7 +48,7 @@ def Chunk.dst (a : Chunk) (i : Nat) := i + a.pre.length
 
 mutual
 def emit (i : Nat) : Term -> Chunk
-  | .lit _ v => .mk [] (.lit v)
+  | .lit ty v => .mk [] (.lit ty v)
   | .load s => .mk [] (.load s)
   | .un op x =>
     let a := emit i x
@@ -60,7 +60,7 @@ def emit (i : Nat) : Term -> Chunk
     .mk (a.ops ++ b.ops) (.bin op (a.dst i) (b.dst j))
   | .call op args =>
     let (ops, refs) := emitArgs i args
-    .mk ops (.call op.signature.symbol refs)
+    .mk ops (.call op refs)
   | .trap => .mk [] .trap
 
 def emitArgs (i : Nat) : List Term -> Prod (List Op) (List Nat)

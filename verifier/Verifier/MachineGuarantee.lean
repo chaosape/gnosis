@@ -21,12 +21,17 @@ structure TargetRun (p : Program) (n : Nat) (cs : Calls) (io : Result) : Prop wh
     (blockStart p n fuel).follow (events cs) = some (.done (Word.encode (.i32 (status io.failed))))
   blockSafe : forall fuel, Fits (blockStart p n fuel) (events cs) (Word.encode (.i32 (status io.failed)))
 
-theorem Copied.target (h : Copied p cap n cs io) (typed : checkProgram p = .ok ())
-    (supported : SupportedEntry p) : TargetRun p n cs io := by
-  let .intro bound enough := h.execution
-  have agree := fun f big => Lowering.execution typed supported (enough f big)
-  have blocks (g : Nat) (large : Blocks.cost bound <= g) :=
-    blockExecution typed supported (enough bound (Nat.le_refl _)) large
+theorem TargetRun.ofExecution (typed : checkProgram p = .ok ())
+    {arg : String} {body : Stmt}
+    (entry : lookupFunction p p.entry = some (.mk p.entry [(arg, .i32)] .i32 body))
+    (scope : Statement.Supported body)
+    (h : Executes p n cs (status io.failed)) : TargetRun p n cs io := by
+  let .intro bound enough := h
+  have agree := fun f big => Lowering.supportedExecution typed entry scope (enough f big)
+  have blocks (g : Nat) (large : Blocks.cost bound <= g) :
+      (blockStart p n g).follow (events cs) = some (.done (Word.encode (.i32 (status io.failed)))) := by
+    rw [blockStart, Blocks.Frames.execution]
+    exact (Blocks.execution _ _ large).complete (agree bound (Nat.le_refl _))
   refine .mk (.intro bound agree) ?_ (.intro (Blocks.cost bound) blocks) ?_
   . intro f
     exact (execute_mono _ _ (Nat.le_max_left f bound)).fits (agree _ (Nat.le_max_right ..))
@@ -35,6 +40,11 @@ theorem Copied.target (h : Copied p cap n cs io) (typed : checkProgram p = .ok (
     rw [blockStart, Blocks.Frames.execution] at full
     rw [blockStart, Blocks.Frames.execution]
     exact (Blocks.execute_mono _ _ (Nat.le_max_left f (Blocks.cost bound))).fits full
+
+theorem Copied.target (h : Copied p cap n cs io) (typed : checkProgram p = .ok ())
+    (supported : SupportedEntry p) : TargetRun p n cs io := by
+  let .intro _ (.intro entry scope) := supported
+  exact TargetRun.ofExecution typed entry scope.supported h.execution
 
 /-- All admitted prefixes predict the symbol and argument words before
 a response is supplied. This statement is shared by both evaluators. -/

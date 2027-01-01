@@ -91,6 +91,15 @@ def arguments (m : Store) : List Term -> Trace (List Word)
     .done (x :: xs)
 end
 
+/-- Preserve arity when erasing formal names. Frame slots count from
+the end of the parameter list, so the unit slot must be omitted. -/
+structure Callee where
+  name : String
+  binary : Bool
+
+def Callee.args (c : Callee) (x y : Word) :=
+  if c.binary then [x,y] else [x]
+
 inductive Cmd where
   | set (i : Nat) (rhs : Term) (k : Cmd)
   | put (i : Nat) (rhs : Term)
@@ -100,7 +109,7 @@ inductive Cmd where
   | cond (test : Term) (yes no : Cmd)
   | loop (test : Term) (body after : Cmd)
   | seq (a b : Cmd)
-  | invoke (symbol : String) (a b : Term) (dst : Nat) (k : Cmd)
+  | invoke (symbol : Callee) (a b : Term) (dst : Nat) (k : Cmd)
   | trap
 
 structure Proc where
@@ -166,10 +175,10 @@ def run (p : Code) : Nat -> Store -> Cmd -> Trace Exit
     | .invoke sym a b dst k => do
       let x <- eval m a
       let y <- eval m b
-      match find p sym with
+      match find p sym.name with
       | none => .fault
       | some callee => do
-        let out <- run p f (frame [x,y]) callee.body
+        let out <- run p f (frame (sym.args x y)) callee.body
         match out with
         | .next _ => .fault
         | .ret v => run p f (store m dst v) k
@@ -220,7 +229,7 @@ def cmd (ns : List String) : Stmt -> Cmd
   | .ite e a b => .cond (term ns e) (cmd ns a) (cmd ns b)
   | .whileDo e a b => .loop (term ns e) (cmd ns a) (cmd ns b)
   | .seq a b => .seq (cmd ns a) (cmd ns b)
-  | .invoke t a b x _ k => .invoke t.name (term ns a) (term ns b) ns.length (cmd (x :: ns) k)
+  | .invoke t a b x _ k => .invoke (.mk t.name t.second.isSome) (term ns a) (term ns b) ns.length (cmd (x :: ns) k)
   | .unresolved => .trap
 
 def proc (f : Function) : Proc :=
@@ -233,7 +242,7 @@ theorem lookup (p : Program) (sym : String) :
   simp only [find, lower, lookupFunction, List.find?_map, Function.comp_def, proc]
 
 theorem erase (s : Stmt) (ns : List String) : cmd ns (Dispatch.erase s) = cmd ns s := by
-  induction s generalizing ns <;> simp only [Dispatch.erase, cmd, *]
+  induction s generalizing ns <;> simp only [Dispatch.erase, cmd, Option.isSome_map, *]
 
 theorem dispatch (p : Program) : lower (Dispatch.lower p) = lower p := by
   simp only [lower, Dispatch.lower, List.map_map, Function.comp_def, proc, Dispatch.lowerFunction, erase]

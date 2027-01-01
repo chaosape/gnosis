@@ -1,0 +1,33 @@
+namespace Examples.Frames
+
+executions
+  establish [normal, fallback]
+  show bothPaths by pair normal fallback
+end
+
+helpers
+  establish [send]
+  show send by send
+end
+
+loops
+  induction running
+  invariant first [running = true, phase = i32 0,
+    right = i64 ~1, left = i64 ~1, ticket = i64 ~1] owns []
+  invariant second [running = true, phase = i32 1,
+    right = i64 ~1, left = i64 ~1, ticket = i64 1] owns [8]
+  invariant third [running = true, phase = i32 2,
+    right = i64 ~1, left = i64 2, ticket = i64 1] owns [8, 12]
+  invariant choose [running = true, phase = i32 3,
+    right = i64 3, left = i64 2, ticket = i64 1] owns [8, 12, 16]
+  invariant primary [running = true, phase = i32 4,
+    right = i64 3, left = i64 2, ticket = i64 1] owns [8, 12, retired]
+  invariant alternate [running = true, phase = i32 5,
+    right = i64 3, left = i64 2, ticket = i64 1] owns [8, retired, 16]
+  invariant done [running = false, phase = i32 6,
+    right = i64 3, left = i64 2, ticket = i64 1] owns [retired, retired, retired]
+  cases
+    establish [transaction]
+    show cleanup by transaction
+  end
+end

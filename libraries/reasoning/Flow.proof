@@ -1,0 +1,27 @@
+namespace Flow
+
+show sequence by
+  intro before intro after intro start
+    mp after (mp before start)
+
+show consequence by
+  intro strengthen intro run intro weaken
+    mp (mp sequence[A,Q,B] (mp (mp sequence[A,P,Q] strengthen) run)) weaken
+
+show fork by
+  intro f intro g intro start
+    pair (mp f start) (mp g start)
+
+show handle by
+  intro success intro failure intro result
+    cases result of
+      value => mp success value
+    | error => mp failure error
+
+show continue by
+  intro advance
+    mp (mp handle[Ok,Error,(Q or Error)] (intro v left (mp advance v)))
+       (intro e right e)
+
+show preserve by intro value value
+show unreachable by intro h absurd h

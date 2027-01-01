@@ -87,7 +87,7 @@ private theorem single_valid {e : Term} {limit : Nat} {tail : Nat -> Tail}
     (last : forall i n, i < n -> (tail i).ready n limit) : Valid limit (single e tail) :=
   .intro (emit_ordered 0 e) (last _ _ (by simpa only [single, Nat.zero_add] using (emit 0 e).before 0))
 
-private theorem call_valid {a b : Term} {sym : String} {dst to limit : Nat}
+private theorem call_valid {a b : Term} {sym : Callee} {dst to limit : Nat}
     (h : to < limit) : Valid limit (call sym a b dst to) := by
   let x := emit 0 a
   let j := 0 + x.ops.length

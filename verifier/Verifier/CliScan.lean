@@ -2,7 +2,7 @@ import Verifier.CliArguments
 import Verifier.ScanWorkflow
 
 /-! The checked scan and the decision function share the same linked
-program. The surrounding option loop remains outside both bindings. -/
+program. The separate R parsing proof covers the linked leaf option loop. -/
 namespace Gnosis.Verifier.Cli
 open Gnosis.Language Gnosis.Verifier.Stream
 
@@ -32,3 +32,29 @@ theorem Verified.emitted (v : Verified li ls lb lp)
     (.intro bound enough)
 
 end Gnosis.Verifier.Cli
+
+namespace Gnosis.Verifier.Stream.Scan
+open Gnosis.Libraries.Arguments (View)
+open Gnosis.Verifier.Cli.OptionCode (Linked Sized ParsedExit)
+
+/-- Meaning of the client's R parsing proof. The exit includes the
+slot and cursor facts and the argument service derivation at that exit.
+This makes no assertion about what the remaining scan driver does. -/
+theorem Verified.parsing {i s b p impl spec binding proof : String}
+    (lib : Cli.Verified i s b p) (v : Verified impl spec binding proof (some lib.lib))
+    {cmd : Gnosis.Language.Cli.Command} (declared : v.command = some cmd)
+    (leaf : cmd.children = []) :
+    exists e : Linked lib.lib v.source "gnosis_main" cmd,
+      forall (argv : View) path r, Sized argv ->
+        Cli.Grammar.Admits spec argv.words (path,r) -> ParsedExit e argv path r := by
+  let .intro cert := v.linked lib.lib rfl cmd declared leaf
+  have rules := v.proofs
+  have reviewed := v.reviewed
+  rw [declared] at reviewed
+  rw [declared, LinkProof.required, leaf] at rules
+  refine .intro cert ?_
+  intro argv path r size
+  exact LinkProof.Checked.parsingRule rules _ (Cli.Invocation cmd argv.words (path,r)) _
+    (Cli.Grammar.reviewed_iff reviewed lib ..).mp (cert.parse lib leaf size)
+
+end Gnosis.Verifier.Stream.Scan

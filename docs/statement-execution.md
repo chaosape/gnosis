@@ -61,8 +61,10 @@ evaluation, independently of proof height or compiler cost.
   A true test runs the body. A return escapes immediately. A false test
   runs the supplied exit statement. Iterations decrease a separate
   counter while each child keeps its allotted depth.
-- An internal call evaluates both operands in order, enters a fresh
-  two-parameter frame and requires an i32 return. The caller binds the
+- An internal call evaluates its operands in order, enters a fresh
+  frame and requires an i32 return. A unary i32 call has one binding.
+  Its unused expression slot must be the unit literal in a typed program.
+  Imported calls bind two i64 formals. The caller binds the
   result and resumes in its saved environment. The resolved body is part
   of the AST. Checking that the named provider matches that body belongs
   to [resolution](../language/Language/Resolution.lean).
@@ -229,9 +231,17 @@ shares the long literal, short code and kind code with the proof.
   agree on disjoint tables. `codes` gives the numeric event and key,
   including key zero for an unknown option.
 
-The lookup proof models the assignments as a fold. The next step is
-to derive that fold from execution of the actual specialized statements
-and connect it to the remaining count, cursor and option slots.
+[OptionCode](../verifier/Verifier/OptionCode.lean) derives the fold
+from the two specialized AST scans. [Classification](../verifier/Verifier/OptionClassification.lean)
+connects event, key and lookahead to the current symbol. Each
+[iteration](../verifier/Verifier/OptionIteration.lean) invokes the
+checked controller. [parseLoop](../verifier/Verifier/OptionLoop.lean)
+follows an arbitrary successful parse, maintaining the unconsumed
+suffix, position in the current short cluster and last occurrence
+of each option. [Linked.parse](../verifier/Verifier/OptionEntry.lean)
+includes the actual entry frame and a joint SL derivation on one
+immutable argv. The [client R proofs](linked-proofs.md) use this
+rule for leaf commands with representable counts and offsets.
 
 ### Selecting a suffix
 
@@ -250,13 +260,42 @@ and block targets and safe prefixes at smaller budgets. `Evidence.unique`
 fixes the complete reads and result of any finished run of either
 target on legal argument replies. The targets here are Lean models.
 
-[Handoff](../verifier/Verifier/CliHandoff.lean) models the arithmetic in
-[entry.c](../runtime/platforms/posix/entry.c). Assume successful startup
+[Handoff](../verifier/Verifier/CliHandoff.lean) models the driver's
+decision and the suffix arithmetic in [entry.c](../runtime/platforms/posix/entry.c). Assume successful startup
 and an unchanged argv with a program name and total argc below 2^31.
 Index -1 exits with status zero. Other out-of-range indices exit with
 status one. A valid index selects a unique suffix and count, including
 the empty suffix. `shifted` relates the original and renumbered byte
 reads where the original index is representable.
+
+[InputView](../libraries/Libraries/InputView.lean) defines the
+one-shot service in SL. Its rules skip one argument at a time and count
+the remaining words. [Driver.permits_iff](../verifier/Verifier/InputEffects.lean)
+characterizes the embedded R judgment for every signed i32 index, reply
+and successor tree on a bounded view. The request is always enabled.
+An invalid index or repeated request returns -1 without changing the
+view. A successful request changes the tag and returns the exact count.
+`selection_iff` identifies these successes with the start branch of
+`launch`. The selector's display result -1 bypasses the service.
+
+[Driver.Linked.execution](../verifier/Verifier/InputDriver.lean) checks
+the driver from the actual call to `gnosis_inputs`. A completed selector
+can be replayed with the remaining service calls appended. Help returns
+zero immediately. Rejection consumes a failed `selectInputs` and returns
+one. A valid selection consumes the response with the exact suffix count
+and runs the bound stream function. These claims assume the indicated
+selector result and service response. The proof uses the ordinary SL
+rules for calls, binding and branches. The [exit proof](cli-exits.md)
+now supplies the selector result for terminal invocations. Its
+`ViewStep` checks the failed view change in SL when the selector
+returns zero.
+
+[Checked.throughMain](../verifier/Verifier/Selector.lean) applies this
+composition to a certified selection and a compatible copy session.
+`Checked.operands` also proves the SL service judgment for that change of
+view. The SL return, interpreter, structured target and finite-frame target
+agree on the complete sequence and status. The LLVM printers agree on
+text. The C adapter and native execution remain outside the theorem.
 
 [AllOperands](../verifier/Verifier/SelectorOperands.lean) extends a
 checked copy invocation to arbitrary NUL-free operands of the same
@@ -264,15 +303,34 @@ count when the leaf command starts with `--` and the selector only
 probes argument one. The proof reuses the same reads, program and IR,
 reestablishes the reference policy, and checks every admitted copy
 session on the new names. See the [CLI examples](../libraries/cli/README.md#checking-a-selector).
-General dispatch, the full option loop, display and error paths and
+General dispatch, display and error paths and
 refinement of the C adapter remain open.
+
+## Direct output
+
+[Output](../libraries/Libraries/Output.lean) defines two recursive SL
+relations. One selects a strict prefix of a nonempty payload. The other
+processes a sequence of offers and diagnostics in order. Success requires
+every byte. Failure permits any strict prefix. A diagnostic records the
+supplied argument index. [Agreement](../verifier/Verifier/OutputAgreement.lean)
+characterizes every derivable reply tree and proves that each allowed
+short-write outcome has a derivation.
+
+[ServiceTrace.complete](../verifier/Verifier/ServiceTrace.lean) applies
+to the full script, including the argument reads before the driver.
+The same script supplies each SL query. It must account for every
+request. Argument reads see the original vector. Buffer transfers
+start from an empty heap. The output projection formats signed numbers
+as decimal bytes and retains descriptor order. The three services have
+independent state. The [entry claim](symbolic-paths.md) requires this
+joint result for canonical transfers.
 
 ## Remaining external checks
 
 Lean translates the AST, values and endpoints. The stream subset covers
 every resolved statement constructor and all result tags. It excludes
-non-stream builtins recursively. Direct byte and integer output and
-diagnostic contents still need linked service definitions.
+non-stream builtins recursively. Native formatting, diagnostic contents,
+stream aliasing and external delivery remain outside the output proof.
 Invalid buffer requests have no transition. The C adapter can return
 an error or abort on invalid use. Its conformance remains unproved.
 General cleanup, effects before errors, the full planned ML language,
@@ -304,6 +362,9 @@ theorem](../verifier/Verifier/ScanObservation.lean) recovers every
 received byte from the loads in the reader schedule.
 [Scan.Simulated](../verifier/Verifier/ScanReads.lean) and
 [Cli.Lowered](../verifier/Verifier/CliScan.lean) include the judgment
-for the reader and decision function. Functional correctness of the
-outer wc driver and conformance of the native Linux startup and services
-remain open.
+for the reader and decision function. The wc entry claims cover
+stdin, allocation refusal and the [operand fold](stream-fold.md).
+`ServiceTrace.compose` joins these projections with an additional
+protocol on the complete call list. The operand proof uses this to
+check descriptor ownership and routing, including parser reads. Native
+Linux startup and service conformance remain open.

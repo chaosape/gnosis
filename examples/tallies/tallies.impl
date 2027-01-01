@@ -1,0 +1,29 @@
+namespace Examples.Tallies
+import Gnosis.Stream
+
+fun newline (fd : i32) : i32 = streamPutByte fd 10
+
+fun gnosis_main (argc : i32) : i32 =
+  let
+    val allocations = ref 0
+    val denied = ref 0
+    val attempts = ref 0
+    val errors = ref 0
+    val handle : i64 ref = ref ~1
+    val running = ref true
+  in
+    while !running do (
+      if !handle < 0 then (
+        handle := bufferNew 8;
+        allocations := !allocations + 1;
+        if !handle < 0 then denied := !denied + 1 else ()
+      ) else (
+        let val result = newline 1 in
+          attempts := !attempts + 1;
+          if result < 0 then errors := !errors + 1 else running := false
+        end
+      )
+    );
+    bufferFree (!handle);
+    !errors
+  end

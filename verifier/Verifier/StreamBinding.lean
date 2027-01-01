@@ -1,7 +1,7 @@
-import Language.CliCommand
+import Language.Tokens
 
-/-! Each binding names a contract and a stream function taking a path
-count and returning a process status. Contracts may share a function. -/
+/-! Entry bindings take a path count. The execution workflow can also
+select the binary helper signature for specific reviewed contracts. -/
 namespace Gnosis.Verifier.Stream
 open Gnosis.Language
 open Gnosis.Language.Tokens
@@ -11,23 +11,22 @@ structure Binding where
   entry : String
   moduleName : String
 
-private def binding (h : Header) : Parser Binding := do
+private def binding (binary : String -> Bool) (h : Header) : Parser Binding := do
   let contract <- h.contractName
   expect "="
   let (moduleName, entry) <- h.reference
   expect ":"
-  expect "i32"
-  expect "-"
-  expect ">"
-  expect "i32"
+  if binary contract then expectWords "i64 -> i64 -> i32"
+  else expectWords "i32 -> i32"
   return {contract, entry, moduleName}
 
-def parseBindings := parseAll (do
+def parseWithSignatures (binary : String -> Bool) := parseAll (do
   let h <- header
-  discard Cli.bindingCommand
-  let bs <- declarations "bind" (binding h)
+  let bs <- declarations "bind" (binding binary h)
   h.checkUses (bs.flatMap (fun b => [namespaceOf b.contract, b.moduleName]))
   return bs)
+
+def parseBindings := parseWithSignatures (fun _ => false)
 
 def parseBinding (text : String) : Except String Binding := do
   let [b] <- parseBindings text | throw "expected one binding"

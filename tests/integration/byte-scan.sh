@@ -92,3 +92,67 @@ if "$wf" --prove "$tmp/scan.impl" "$tmp/scan.spec" "$tmp/scan.bind" "$tmp/bad.pr
 fi
 grep -q 'step case' "$tmp/log"
 printf 'PASS independent byte scan, overlapping matches and false certificate rejection\n'
+
+# Prove a second driver with no example scripts. It has no outer loop.
+# It releases its two-byte buffer before making any output request.
+sed '/^import Gnosis.Scan$/a\
+cli\
+  flag "-p" = "--pairs"\
+  operands 0\
+  ensures parsing : admitted -> parsed\
+end' "$tmp/scan.spec" >"$tmp/client.spec"
+cat >>"$tmp/client.spec" <<'EOF'
+paths
+  flags [pairs]
+  block stats 0 1 2 error interrupted
+  def absent = operands 0 [bufferNew 2 = ~1] returns 7
+  def present = operands 0 forall [failed]
+    [bufferNew 2 = 1, stats, bufferFree 1] ++
+    when pairs [streamPutInt 1 pairs = if failed then ~1 else 0] ++
+    when not pairs [streamPutInt 1 high = if failed then ~1 else 0]
+    returns if failed then ~1 else 0
+  ensures result : (present and absent)
+end
+EOF
+sed '/^import Gnosis.Scan$/a\
+cli\
+  show parsing by intro h mp Cli.parse (mp Cli.review h)\
+end' "$tmp/scan.proof" >"$tmp/client.proof"
+cat >>"$tmp/client.proof" <<'EOF'
+paths
+  establish [absent, present]
+  show result by pair present absent
+end
+EOF
+sed '/^import Gnosis.Stream$/a\
+import Gnosis.Cli
+/^  let$/a\
+    val cmd = Cli.command "binary" "Count." [flag "p" "pairs" "Overlapping pairs."]\
+    val args = Cli.parse cmd count\
+    val selected = Cli.present args "pairs"
+s/^    while !reading do/    if buffer < 0 then 7 else (while !reading do/
+ /streamPutInt 1 (!zeros)/,$d' "$tmp/scan.impl" >"$tmp/client.impl"
+cat >>"$tmp/client.impl" <<'EOF'
+    if selected then streamPutInt 1 (!pairs) else streamPutInt 1 (!high))
+  end
+EOF
+prove_paths() {
+    "$wf" --prove "$tmp/client.impl" "$1" "$tmp/scan.bind" "$tmp/client.proof" \
+        --cli libraries/cli/Cli.impl libraries/cli/Cli.spec libraries/cli/Cli.bind libraries/cli/Cli.proof
+}
+prove_paths "$tmp/client.spec" >"$tmp/paths"
+grep -q "R checked entry path claim result" "$tmp/paths"
+reject_path() {
+    sed "$1" "$tmp/client.spec" >"$tmp/incorrect.spec"
+    if prove_paths "$tmp/incorrect.spec" >"$tmp/log" 2>&1; then
+        echo "accepted incorrect path $1" >&2
+        exit 1
+    fi
+    grep -Fq "$2" "$tmp/log" || { cat "$tmp/log"; exit 1; }
+}
+reject_path 's/absent = operands 0/absent = operands 1/' 'no admitted argument vector'
+reject_path 's/, stats, bufferFree 1/, stats/' 'live buffer on return'
+reject_path 's/, stats, bufferFree 1/, bufferFree 1, stats/' 'invalid resource transition'
+reject_path 's/1 pairs = if/1 high = if/' "fact 'present'"
+reject_path 's/then ~1 else 0/then ~2 else 0/' 'invalid resource transition'
+printf 'PASS symbolic entry claims on independent binary counters, dead domains and invalid service traces\n'

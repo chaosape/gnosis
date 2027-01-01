@@ -223,6 +223,9 @@ partial def elaborateStmtForm : List SExpr -> Except String Stmt
       let after <- elaborateStmt after
       pure (.whileDo condition body after)
   | [.atom "unresolved"] => pure .unresolved
+  | [.atom "invokeOne", .atom name, .atom fst, a, b, .atom x, f, k] => do
+      return .invoke (.mk name fst none) (<- elaborateExpr a) (<- elaborateExpr b) x
+        (<- elaborateStmt f) (<- elaborateStmt k)
   | [.atom "invoke", .atom name, .atom fst, .atom snd, a, b, .atom x, f, k] => do
       return .invoke (.mk name fst snd) (<- elaborateExpr a) (<- elaborateExpr b) x
         (<- elaborateStmt f) (<- elaborateStmt k)
@@ -353,8 +356,11 @@ mutual
 partial def formatStmt (indent : String) : Stmt -> String
   | .unresolved => "(unresolved)"
   | .invoke t a b x callee next =>
-      parenthesize ["invoke", t.name, t.first, t.second, formatExpr a, formatExpr b, x,
-        formatStmt (indent ++ "  ") callee, formatStmt (indent ++ "  ") next]
+      let header := match t.second with
+        | none => ["invokeOne", t.name, t.first]
+        | some y => ["invoke", t.name, t.first, y]
+      parenthesize (header ++ [formatExpr a, formatExpr b, x,
+        formatStmt (indent ++ "  ") callee, formatStmt (indent ++ "  ") next])
   | .bind name value body =>
       parenthesize ["bind", name, formatExpr value,
         formatStmt (indent ++ "  ") body]

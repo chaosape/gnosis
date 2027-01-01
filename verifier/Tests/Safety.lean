@@ -1,4 +1,7 @@
+import Lean.Elab.Command
 import Verifier.EntrySafety
+import Verifier.RequestReplay
+import Verifier.FiniteControl
 import Verifier.BufferEffects
 import Language.ML
 
@@ -81,9 +84,40 @@ theorem allFree {v : Value} {h : Heap} (move : Step 1 live (.mk .freeBuffer [.i6
 private def isValue {A : Type} (x : A) (s : Heap) (v : A) (t : Heap) :=
   v = x /\ t = s
 
+open Gnosis.Libraries.Memory.Buffer (theory stepSlot)
+open Gnosis.Libraries.Memory.Allocator (heap)
+open Logic.Reasoning.Higher.Wire (Raw)
+
+-- R keeps the two reachable sets separate. Allocation includes
+-- refusal. Releasing the live handle is the only way to retire it.
+def acquire := Request.transition (theory 1) stepSlot (heap []) .newBuffer [.i64 1]
+def releaseOne := Request.transition (theory 1) stepSlot (heap live) .freeBuffer [.i64 1]
+def reachable : Request.Invariant :=
+  .disj (Request.range acquire) (Request.range releaseOne)
+
+theorem allocationProof :
+    ApiEmbedding.Proved (Request.goal (theory 1) stepSlot (heap []) .newBuffer [.i64 1]
+      (Request.preserves reachable acquire)) :=
+  Request.introduce (Buffers.agreement 1) (.intro _ (.intro rfl (.intro _ refused)))
+    (.pair _ _ (.inl _ _ (Request.range_intro acquire)) (.hyp _ (.head _)))
+
+theorem releaseProof :
+    ApiEmbedding.Proved (Request.goal (theory 1) stepSlot (heap live) .freeBuffer [.i64 1]
+      (Request.preserves reachable releaseOne)) :=
+  Request.introduce (Buffers.agreement 1) (.intro _ (.intro rfl (.intro _ free)))
+    (.pair _ _ (.inr _ _ (Request.range_intro releaseOne)) (.hyp _ (.head _)))
+
+theorem reachableOfValid (h : Heap) (ok : valid h) : Request.valid heap reachable h := by
+  have a := (Request.contract (Buffers.agreement 1) Buffers.replyType allocationProof).2
+  have f := (Request.contract (Buffers.agreement 1) Buffers.replyType releaseProof).2
+  rcases ok with eq | eq | eq <;> subst h
+  . exact (a _ _ refused).2.1
+  . exact (a _ _ alloc).2.1
+  . exact (f _ _ free).2.1
+
 private theorem getBuffer (env : EvalEnv) :
     SafeExpr (Step 1) valid (program body) env [] (.stream .newBuffer [.i64Lit 1]) allocated := by
-  refine .stream (r := isValue [.i64 1] []) ?_ ?_ ?_
+  refine Request.stream (r := isValue [.i64 1] []) (Buffers.agreement 1) ?_ ?_
   . refine .cons (q := isValue (.i64 1) []) ?_ ?_
     . exact .value (v := .i64 1) (.inl rfl) (fun _ => rfl) (.intro rfl rfl)
     . intro v t ht hv
@@ -91,10 +125,11 @@ private theorem getBuffer (env : EvalEnv) :
       exact .nil (.inl rfl) (.intro rfl rfl)
   . intro xs t _ eq
     rw [eq.1, eq.2]
-    exact .intro _ (.intro _ alloc)
-  . intro xs u v t _ eq h
-    rw [eq.1, eq.2] at h
-    have value := allAlloc h
+    refine .intro _ (.intro allocationProof ?_)
+    intro v t h
+    have hit : ApiEmbedding.Proved (Request.atReply acquire v (heap t)) :=
+      .second (Request.atReply (Request.onState reachable) v (heap t)) _ h
+    have value := allAlloc ((Request.transition_iff (Buffers.agreement 1) ..).mp hit)
     refine .intro ?_ (.intro ?_ value)
     . rcases value with refused | ok
       . rw [refused.1]; rfl
@@ -106,7 +141,7 @@ private theorem getBuffer (env : EvalEnv) :
 private theorem releaseBuffer (env : EvalEnv) :
     SafeExpr (Step 1) valid (program body) (env.bind "b" (.i64 1)) live
       (.stream .freeBuffer [.var "b"]) (isValue .unit retired) := by
-  refine .stream (r := isValue [.i64 1] live) ?_ ?_ ?_
+  refine Request.stream (r := isValue [.i64 1] live) (Buffers.agreement 1) ?_ ?_
   . refine .cons (q := isValue (.i64 1) live) ?_ ?_
     . exact .value (v := .i64 1) (.inr (.inl rfl)) (fun _ => rfl) (.intro rfl rfl)
     . intro v t ht hv
@@ -114,11 +149,39 @@ private theorem releaseBuffer (env : EvalEnv) :
       exact .nil (.inr (.inl rfl)) (.intro rfl rfl)
   . intro xs t _ eq
     rw [eq.1, eq.2]
-    exact .intro _ (.intro _ free)
-  . intro xs u v t _ eq h
-    rw [eq.1, eq.2] at h
-    have value := allFree h
+    refine .intro _ (.intro releaseProof ?_)
+    intro v t h
+    have hit : ApiEmbedding.Proved (Request.atReply releaseOne v (heap t)) :=
+      .second (Request.atReply (Request.onState reachable) v (heap t)) _ h
+    have value := allFree ((Request.transition_iff (Buffers.agreement 1) ..).mp hit)
     exact .intro (by rw [value.1]; rfl) (.intro (.inr (.inr value.2)) value)
+
+-- The R premise cannot be discharged by proving a vacuous implication
+-- about a disabled release. Nor can an accepted post exclude refusal.
+example (pred : Request.Post) (raw : Raw) :
+    Not (Request.check (theory 1) stepSlot (heap []) .freeBuffer [.i64 1] pred raw = true) := by
+  intro ok
+  have cert := Request.check_iff.mp (.intro raw ok)
+  let .intro v (.intro _ (.intro t hit)) :=
+    (Request.possible_iff (Buffers.agreement 1) ..).mp (.first _ _ cert)
+  generalize eq : StreamCall.mk .freeBuffer [.i64 1] v = event at hit
+  cases hit with
+  | alloc | refused => cases eq
+  | free bound h =>
+    have same := one bound (Value.i64.inj (List.cons.inj (StreamCall.mk.inj eq).2.1).1)
+    subst_vars
+    have no := (transition_iff .rfl .rfl).mp h
+    cases no
+
+example (pred : Request.Post) (raw : Raw)
+    (ok : Request.check (theory 1) stepSlot (heap []) .newBuffer [.i64 1] pred raw = true) :
+    ApiEmbedding.Proved (Request.atReply pred (.i64 (-1)) (heap [])) /\
+      ApiEmbedding.Proved (Request.atReply pred (.i64 1) (heap live)) := by
+  have cert := Request.check_iff.mp (.intro raw ok)
+  exact .intro (Request.specialize (.second _ _ cert) _ _
+    ((Request.transition_iff (Buffers.agreement 1) ..).mpr refused))
+    (Request.specialize (.second _ _ cert) _ _
+    ((Request.transition_iff (Buffers.agreement 1) ..).mpr alloc))
 
 private theorem safeBody (env : EvalEnv) :
     SafeStmt (Step 1) valid (program body) .i32 env [] body (exits result) := by
@@ -164,6 +227,89 @@ def checked (count : Int32) :
   arguments := rfl
   scope := by simp [mainFn, body, Supported, StreamOnly, StreamArgs]
   body := safeBody _
+
+-- The return formula relates the status and the exact final heap.
+-- Refusing the allocation and releasing a successful one have different
+-- frontiers even though neither owns any live cells.
+open Logic.Reasoning.Higher.Horn (encode dataTy)
+open Gnosis.Language.ProgramLogic (valueCode)
+open ApiEmbedding (bits)
+
+-- Concrete SL evidence for a refused one-byte allocation. The scalar
+-- clause checks one magnitude bit, then zeroes up to the required width.
+open Gnosis.Libraries.Object (natCode)
+private def magnitude : Nat -> Nat -> Api.Evidence
+  | 0, _ => .left .equal
+  | n+1, x =>
+    .right (.witness (natCode n) (.witness .leaf (.witness .leaf (.witness (Word.bits n 0)
+      (.both (if x == 0 then .left .equal else .right .equal)
+        (.both (.call (.left .equal)) (.call (magnitude n 0))))))))
+
+private def refusal : Api.Evidence :=
+  let signed := Api.Evidence.left (.witness (natCode 63) (.witness (natCode 1)
+    (.witness (Word.bits 64 1) (.witness (Word.bits 63 1)
+      (.both .equal (.both (.call (magnitude 63 1)) (.call (magnitude 64 1))))))))
+  .right (.right (.witness (heap []) (.witness (Scalar.signedCode 1)
+    (.witness (Word.bits 64 1) (.both .equal (.call signed))))))
+
+-- The R proof uses the new state and reply as variables. Even though
+-- the witness is a refusal, the proof must also handle success.
+open Logic.Reasoning.Higher (Subst)
+private def replies : Raw :=
+  let body := (acquire.sub (Subst.push (.var (.tail _ (.head _)))
+    (Subst.push (.var (.head _)) Subst.empty))).sub
+      (Subst.lift dataTy (Subst.push (.var (.head dataTy)) (Subst.empty (V := [dataTy,dataTy]))))
+  let post := Request.preserves reachable acquire
+  let left := Request.onState (Request.range acquire)
+  let right := Request.onState (Request.range releaseOne)
+  Logic.Reasoning.Higher.Wire.tree (V := [])
+    (.allI dataTy (.all dataTy (.imp acquire post))
+      (.allI dataTy (.imp acquire post) (.introImp acquire post
+        (.pair (.disj left right) acquire
+          (.inl left right (.exI dataTy body Request.reply (.hyp acquire))) (.hyp acquire)))))
+
+#eval show IO Unit from do
+  let e := Request.Evidence.mk (.i64 (-1)) (heap []) refusal replies
+  let replay := Request.replay (theory 1) stepSlot (heap []) .newBuffer
+  let post := Request.preserves reachable acquire
+  unless replay [.i64 1] post e do throw (IO.userError "SL/R allocation evidence rejected")
+  if replay [.i64 2] post e || replay [.i64 1] .bot e ||
+      replay [.i64 1] post {e with successor := heap live} ||
+      replay [.i64 1] post {e with reply := .unit} ||
+      replay [.i64 1] post {e with path := .yes} then
+    throw (IO.userError "SL/R replay accepted changed obligation or witness")
+
+def finished (status : Int32) (h : Heap) : Request.Post :=
+  .conj (.eq Request.reply (encode (bits (valueCode (.i32 status)))))
+    (.eq (.var (.head dataTy)) (encode (bits (heap h))))
+
+def finalPost : Request.Post := .disj (finished 1 []) (finished 0 retired)
+
+theorem finalOfResult (v : Value) (h : Heap) (ok : result v h) :
+    Request.ensures heap finalPost v h := by
+  unfold Request.ensures Request.atReply finalPost finished
+  simp only [Logic.Reasoning.Higher.Formula.openAt, Logic.Reasoning.Higher.Formula.sub,
+    Logic.Reasoning.Higher.Horn.image_encode]
+  rcases ok with left | right
+  . rw [left.1, left.2]
+    exact .inl _ _ (.pair _ _ (.same _ _) (.same _ _))
+  . rw [right.1, right.2]
+    exact .inr _ _ (.pair _ _ (.same _ _) (.same _ _))
+
+def certified (count : Int32) :
+    Request.Entry (Step 1) heap reachable (program body) [.i32 count] [] finalPost where
+  fn := mainFn body
+  checked := rfl
+  entry := rfl
+  arguments := rfl
+  scope := (checked count).scope
+  body := by
+    intro fuel
+    apply ((safeBody _ fuel).mapInvariant reachableOfValid).consequence
+    intro z h _ ret
+    cases z with
+    | continued => contradiction
+    | returned => exact finalOfResult _ _ ret
 
 private theorem entryRun (a : Stmt) (count : Int32) (n : Nat) (cs rest : Calls) (v : Value)
     (run : Primitive.Success
@@ -257,6 +403,70 @@ example : exists msg, executeWithFuel (program body) [.i32 0] {} 9 [request 1 1,
   refine .intro s!"unexpected bufferFree call with {repr [Value.i64 1]}" (.intro rfl ?_)
   exact .intro (by intro h; cases h) (.intro .freeBuffer (.intro [.i64 1] rfl))
 
+-- Recover the exact prefix, post-allocation heap and requested handle
+-- from the checked entry. A bad record stays in place. A replacement
+-- is safe for every continuation script, even if this one is malformed.
+example :
+    let input := [request 1 1, release 2]
+    let rest := [release 2]
+    exists edge, ApiEmbedding.Proved (Prefix.goal (theory 1) stepSlot (heap []) (heap live)
+      (mainFn body) [.i32 0] input rest edge) /\ edge = .pending .freeBuffer [.i64 1] := by
+  let msg := s!"unexpected bufferFree call with {repr [Value.i64 1]}"
+  have failed : executeWithFuel (program body) [.i32 0] {} 9 [request 1 1, release 2] =
+      (.failed msg, {remainingCalls := [release 2]}) := by
+    have entry : lookupFunction (program body) (program body).entry = some (mainFn body) := rfl
+    unfold executeWithFuel
+    rw [entry]
+    simp only [mainFn, List.length_cons, List.length_nil, bne_self_eq_false,
+      Bool.false_eq_true, ite_false, body, evalStmt, evalExpr, evalExprList]
+    rfl
+  have inspected := (checked 0).inspect (Buffers.agreement 1) 9 [request 1 1, release 2]
+  rw [failed] at inspected
+  let .intro used (.intro rest (.intro split (.intro frame all))) := inspected
+  cases frame
+  have same : used = [request 1 1] := List.append_cancel_right split.symm
+  subst used
+  let .intro edge (.intro proof seen) := (all live (.cons alloc (.nil _))).2
+  refine .intro edge (.intro proof ?_)
+  have runs : ((checked 0).action 9).run {remainingCalls := [request 1 1,release 1]} =
+      (.ok (.i32 0), {}) :=
+    (checked 0).runAction (entryRun body 0 9 [request 1 1, release 1] [] (.i32 0) (by
+      simp only [Primitive.Success, body, evalStmt, evalExpr, evalExprList]
+      rfl))
+  cases edge with
+  | returned => cases seen.1
+  | cutoff reason =>
+    have stop := seen.2 [release 1]
+    cases (runs.symm.trans stop)
+  | pending op xs =>
+    let .intro k (.intro agree _) := seen.2
+    have repair := agree [release 1]
+    change ((checked 0).action 9).run {remainingCalls := [request 1 1,release 1]} = _ at repair
+    let .intro _ (.intro _ (.intro first _)) := (Primitive.bind_iff ..).mp (repair.symm.trans runs)
+    let .intro _ (.intro tail (.intro taken _)) := (Primitive.receive_iff ..).mp first
+    have eq := (Primitive.take_iff ..).mp taken
+    change [StreamCall.mk .freeBuffer [.i64 1] .unit] = _ at eq
+    cases eq
+    rfl
+
+-- No R certificate can lose a consumed request or disguise a fault as fuel.
+example (raw : Raw) :
+    Not (Prefix.check (theory 1) stepSlot (heap []) (heap live) (mainFn body) [.i32 0]
+      [request 1 1] [request 1 1] (.pending .freeBuffer [.i64 1]) raw = true) := by
+  intro ok
+  let .intro used (.intro eq path) :=
+    ((Prefix.check_iff (Buffers.agreement 1) ..).mp (.intro raw ok)).1
+  have len := congrArg List.length eq
+  simp at len
+  subst used
+  cases path
+
+example : Not (ApiEmbedding.Proved (Prefix.cutoff "condition is not Boolean")) := by
+  intro bad
+  have cut := (Prefix.cutoff_iff _).mp bad
+  generalize he : "condition is not Boolean" = diagnostic at cut
+  cases cut <;> revert he <;> decide
+
 -- No protocol step admits a release from an empty heap. Even a claim
 -- with a trivial postcondition cannot authorize this operation.
 example : Not (SafeStmt (fun (_ : Unit) _ _ => False) (fun _ => True)
@@ -287,5 +497,124 @@ example : SafeStmt (Step 1) valid (program body) .i32 {} []
     refine SafeStmt.discard (q := isValue .unit []) ?_ ?_
     . exact .value (v := .unit) ht (fun _ => rfl) (.intro rfl hit.2)
     . exact fun _ _ _ ok => ok.2
+
+namespace Retry
+open Control
+open Logic.Reasoning.Higher (Formula Tree)
+open Logic.Reasoning.Higher.Wire (tree)
+open Gnosis.Libraries.Memory.Allocator (heap_inj)
+
+-- From this empty heap a successful one-byte allocation returns 1.
+-- Refusal retries. Only the success branch can leave the loop and it
+-- returns directly after releasing the buffer. There is no fairness premise.
+def attempt := Expr.unary .i64SltZero (.stream .newBuffer [.i64Lit 1])
+def dropBuffer := Stmt.discard (.stream .freeBuffer [.i64Lit 1])
+def finish := Stmt.return (.i32Lit 0)
+def retry := Stmt.whileDo (.boolLit true)
+  (.ite attempt (.discard .unit) (.seq dropBuffer finish)) (.return (.i32Lit 1))
+
+def success := finished 0 retired
+def policy : Finite.Contract Heap := .mk [] [[],live,retired] [(.i32 0, retired)]
+
+-- The only client inputs are the program, state annotations and R proof.
+-- No Lean proof of a leaf or guard is passed to the entry rule.
+def notes : Finite.Outline Heap :=
+  .loop (.boolLit true) (some []) (some []) none
+    (.branch attempt (some []) (some []) (some live)
+      (.block (.discard .unit) (some []) (some []) [])
+      (.seq (.block dropBuffer (some live) (some retired) [])
+        (.block finish (some retired) none policy.results)))
+    (.block (.return (.i32Lit 1)) none none [])
+
+def outline := notes.plan heap
+open Finite (direct)
+private def raw := tree (direct (outline.goal .bot success))
+
+theorem accepted : Finite.check (Finite.Buffer.moves 1) heap policy (mainFn retry) notes raw = true := by
+  have source : outline.code = retry := rfl
+  simp only [Finite.check, Bool.and_eq_true_iff]
+  refine .intro (.intro (.intro (.intro ?_ ?_) ?_) ?_) ?_
+  . decide
+  . rfl
+  . rfl
+  . rfl
+  . change Plan.check retry .bot success outline raw = true
+    simp only [Plan.check, source, decide_true, Bool.true_and, raw, Logic.Reasoning.Higher.Wire.replay,
+      Logic.Reasoning.Higher.Wire.get_tree]
+    simp only [outline, notes, policy, Finite.Outline.plan, Finite.start, Finite.outcomes,
+      Finite.pair, Plan.goal, Plan.requires, Request.every, direct, stateIs, success, finished,
+      Tree.check, Logic.Reasoning.Higher.raise, List.map_nil, decide_true, Bool.true_and, List.mem_singleton]
+
+def certified (count : Int32) :
+    Request.Entry (Step 1) heap (Finite.invariant heap policy.states) (program retry) [.i32 count] [] success :=
+  Finite.entry (Finite.Buffer.exact 1).covers (fun _ _ h => heap_inj h) rfl rfl rfl accepted
+
+-- Extract the observable claim from the R formula, independently of
+-- the proof producer. A live allocation cannot count as a retired one.
+theorem decode {v : Value} {h : Heap} (ok : Request.ensures heap success v h) :
+    v = .i32 0 /\ h = retired := by
+  unfold Request.ensures Request.atReply success finished at ok
+  simp only [Formula.openAt, Formula.sub, Logic.Reasoning.Higher.Horn.image_encode,
+    Request.reply, Request.underReply] at ok
+  have both := ok.soundness Logic.Reasoning.Higher.trivialModel () Subst.empty
+    (by intro _ j; cases j)
+  exact .intro (Gnosis.Language.ProgramLogic.value_injective (Prefix.encoded_equal both.1))
+    (heap_inj (Prefix.encoded_equal both.2))
+
+theorem returns {count : Int32} {n : Nat} {used rest : Calls} {v : Value} {h : Heap}
+    (path : Api.Path (Step 1) [] used h)
+    (run : executeWithFuel (program retry) [.i32 count] {} n (used ++ rest) =
+      (.returned v, {remainingCalls := rest})) : v = .i32 0 /\ h = retired :=
+  decode ((certified count).returned (Buffers.agreement 1) path run).2.2
+
+-- This path really returns after two refusals. A suffix is left untouched.
+example : executeWithFuel (program retry) [.i32 0] {} 15
+    [request 1 (-1), request 1 (-1), request 1 1, release 1, release 2] =
+    (.returned (.i32 0), {remainingCalls := [release 2]}) := by
+  apply entryRun
+  simp only [Primitive.Success, retry, attempt, finish, dropBuffer, evalStmt, evalStmt.loop,
+    evalExpr, evalExprList]
+  rfl
+
+-- Swap return and release in the success branch. No alternative proof,
+-- invariant or outline can certify the resulting program for this contract.
+def tooEarly := Stmt.whileDo (.boolLit true)
+  (.ite attempt (.discard .unit) (.seq finish dropBuffer)) (.return (.i32Lit 1))
+
+theorem reject {inv : Request.Invariant} (count : Int32) :
+    Not (Nonempty (Request.Entry (Step 1) heap inv (program tooEarly) [.i32 count] [] success)) := by
+  intro bad
+  let .intro h := bad
+  have run : executeWithFuel (program tooEarly) [.i32 count] {} 12 [request 1 1] =
+      (.returned (.i32 0), {}) := by
+    apply entryRun
+    simp only [Primitive.Success, tooEarly, attempt, finish, dropBuffer, evalStmt, evalStmt.loop,
+      evalExpr, evalExprList]
+    rfl
+  have impossible := (decode (h.returned (rest := []) (Buffers.agreement 1)
+    (.cons alloc (.nil _)) run).2.2).2
+  cases impossible
+
+#eval show IO Unit from do
+  unless Plan.check retry .bot success outline raw do
+    throw (IO.userError "control proof rejected")
+  if Plan.check tooEarly .bot success outline raw ||
+      Plan.check retry .bot (finished 0 live) outline raw ||
+      Plan.check retry .bot .bot outline (tree (direct (outline.goal .bot .bot))) then
+    throw (IO.userError "control proof accepted changed body or return condition")
+
+#print axioms accepted
+#print axioms certified
+#print axioms returns
+#print axioms reject
+
+open Lean in
+#eval show Lean.CoreM Unit from do
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  for name in [``accepted, ``certified, ``returns, ``reject] do
+    for dep in (<- Lean.collectAxioms name).toList do
+      unless allowed.contains dep do throwError "unexpected axiom {dep} in {name}"
+
+end Retry
 
 end Gnosis.Verifier.Stream.Statement.SafetyTests

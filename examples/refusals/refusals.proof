@@ -1,0 +1,16 @@
+namespace Examples.Refusals
+
+executions
+  establish [immediate]
+  show first by immediate
+end
+
+loops
+  induction waiting
+  invariant waiting [waiting = true, attempts = count] owns empty
+  invariant done [waiting = false, attempts = count] owns retired
+  cases
+    establish [retry]
+    show failures by retry
+  end
+end

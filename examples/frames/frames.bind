@@ -1,0 +1,5 @@
+namespace Examples.Frames
+
+bind bothPaths = gnosis_main : i32 -> i32
+bind send = finish : i64 -> i64 -> i32
+bind cleanup = gnosis_main : i32 -> i32

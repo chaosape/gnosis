@@ -229,7 +229,7 @@ theorem noAccessAfterFree (hit : Step limit s (Buffers.release (Int64.ofNat i)) 
         rw [gone] at live
         cases live
 
-private theorem splitPath (xs ys : Calls) (run : Api.Path (Step limit) s (xs ++ ys) t) :
+theorem splitPath (xs ys : Calls) (run : Api.Path (Step limit) s (xs ++ ys) t) :
     exists u, Api.Path (Step limit) s xs u /\ Api.Path (Step limit) u ys t := by
   induction xs generalizing s with
   | nil => exact .intro s (.intro (.nil _) run)

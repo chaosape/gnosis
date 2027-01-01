@@ -3,8 +3,8 @@ import Compiler.Words
 /-! Lowering from the typed first fragment to a textual LLVM IR subset.
 
 The compiler consumes the typed AST.  It emits one function per source
-function and lowers typed runtime operations to the declared GNU ABI.  No
-preservation proof for this textual target is claimed here. -/
+function and lowers typed runtime operations to the declared GNU ABI. See IRAgreement for
+the checked build and the semantics of the decoded instruction subset. -/
 
 namespace Gnosis.Compiler
 
@@ -288,7 +288,9 @@ def genStmt (locals : List (Prod String Local)) : Stmt -> Gen Bool
   | .invoke t a b x _ next => do
       let left <- genExpr locals a
       let right <- genExpr locals b
-      let value <- emitBinary s!"call i32 @{symbol t.name}(i64 {left.value}, i64 {right.value})"
+      let value <- match t.second with
+        | none => emitBinary s!"call i32 @{symbol t.name}(i32 {left.value})"
+        | some _ => emitBinary s!"call i32 @{symbol t.name}(i64 {left.value}, i64 {right.value})"
       let binding <- allocateLocal x .i32
       storeOperand (.mk .i32 value) binding.pointer
       genStmt ((x, binding) :: locals) next
@@ -423,9 +425,6 @@ def formatDecimalHelper : String := String.intercalate "\n" [
 
 def validate (program : Program) : Except String Unit := do
   checkProgram program
-  if let some select := lookupFunction program "gnosis_inputs" then
-    if select.params.map Prod.snd != [.i32] || select.result != .i32 then
-      throw "Linux input selector must have signature gnosis_inputs : i32 -> i32"
   if program.entry == "gnosis_main" then
     match lookupFunction program program.entry with
     | some entry =>

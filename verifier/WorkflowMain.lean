@@ -1,3 +1,8 @@
+import Verifier.CommandWorkflow
+import Verifier.ExecutionWorkflow
+import Verifier.FileInclusion
+import Logic.Reasoning.Higher.Format
+import Verifier.BufferWorkflow
 import Verifier.StreamUnits
 import Verifier.ScanWorkflow
 import Verifier.SelectorTrace
@@ -9,6 +14,10 @@ import Compiler.Publish
 open Gnosis.Verifier
 
 open Gnosis.Compiler (publish)
+
+private def failWith (message : String) (code : UInt32 := 1) : IO UInt32 := do
+  IO.eprintln s!"gnosis-workflow: {message}"
+  return code
 
 private def separateOutput (output : String) (inputs : List String) : IO Bool := do
   if output.startsWith "--" || inputs.contains output then return false
@@ -34,32 +43,143 @@ private def scanSnapshot (spec binding : String) (c : Stream.Scan.Contract) : St
   let inputs := Stream.Copy.Interface.Inputs.mk spec binding []
   (Lean.Json.mkObj [("format", Lean.toJson "gnosis-scan-interface-1"),
     ("contract", Lean.toJson (c.ns ++ "." ++ c.key)),
-    ("scope", Lean.toJson "reading loop of gnosis_main only"),
+    ("scope", Lean.toJson (if c.exits.isSome then
+        "reading loop of gnosis_main and declared CLI, exit, execution, path and operand fold claims"
+      else if c.fold.isSome then
+        "reading loop of gnosis_main, CLI, execution, path and operand fold claims"
+      else "reading loop of gnosis_main, CLI, execution and path claims")),
     ("inputs", Lean.toJson inputs)]).pretty ++ "\n"
+
+private def bufferSnapshot (spec binding : String) (c : Stream.BufferSource.Spec) : String :=
+  let inputs := Stream.Copy.Interface.Inputs.mk spec binding []
+  (Lean.Json.mkObj [("format", Lean.toJson "gnosis-buffer-interface-1"),
+    ("contract", Lean.toJson (c.ns ++ "." ++ c.name)),
+    ("scope", Lean.toJson "gnosis_main, all i32 arguments, buffer safety and partial correctness"),
+    ("inputs", Lean.toJson inputs)]).pretty ++ "\n"
+
+private def commandSnapshot (spec binding : String) (c : Stream.Commands.Contract) : String :=
+  let inputs := Stream.Copy.Interface.Inputs.mk spec binding []
+  (Lean.Json.mkObj [("format", Lean.toJson "gnosis-command-interface-1"),
+    ("namespace", Lean.toJson c.ns),
+    ("scope", Lean.toJson "CLI tree, terminal requests and declared executions of gnosis_main"),
+    ("inputs", Lean.toJson inputs)]).pretty ++ "\n"
+
+private def reportExits (t : Stream.Exits.Contract) : IO Unit := do
+  for claim in t.claims do IO.println s!"  R checked CLI exit claim {claim.1}"
+  IO.println "  all in-range arguments, generated pages and diagnostics, independent byte replies"
+  IO.println "  covers requests and status. Excludes delivery and native conformance."
+
+private def executionSnapshot (spec binding : String) (c : Stream.Executions.Contract) : String :=
+  let inputs := Stream.Copy.Interface.Inputs.mk spec binding []
+  (Lean.Json.mkObj [("format", Lean.toJson "gnosis-executions-interface-1"),
+    ("namespace", Lean.toJson c.ns),
+    ("scope", Lean.toJson (if c.loops.isSome then
+        "gnosis_main, argument patterns and all complete paths of the declared transition systems"
+      else "gnosis_main, argument patterns and schedules with assumed service replies")),
+    ("inputs", Lean.toJson inputs)]).pretty ++ "\n"
+
+private def reportClaims (t : Stream.EntryCase.Theory) : IO Unit := do
+  if !t.claims.isEmpty then
+    for (name,_) in t.claims do IO.println s!"  R checked execution claim {name}"
+    IO.println "  covers the specified argument patterns and schedules in SL and both compiler models"
+    IO.println "  assumes the listed non-argument service replies. Excludes native conformance."
+
+private def reportExamples (rows : List Stream.EntryCase) : IO Unit := do
+  if !rows.isEmpty then
+    IO.println s!"  checked {rows.length} reviewed entry executions in SL and both compiler models"
+    IO.println "  these executions assume the supplied non-argument service replies"
 
 private def proveStreams (implementation specification binding proof : String)
     (dependencies : List String := []) (output : Option String := none)
-    (review : Option String := none) (provider : Option Gnosis.Language.Cli.Library := none) : IO UInt32 := do
+    (review : Option String := none) (provider : Option Gnosis.Language.Cli.Library := none)
+    (lemmas : Gnosis.Prover.Reasoning.Library := []) : IO UInt32 := do
+  if Stream.Executions.recognizes specification then
+    if !dependencies.isEmpty || provider.isSome then return <- failWith "unexpected execution dependency" 2
+    if let some text := review then
+      match Stream.Executions.parseSpec specification with
+      | .error msg => return <- failWith msg
+      | .ok contract =>
+        if let .error msg := Stream.Copy.Interface.compareSnapshot (.mk specification binding [])
+            (executionSnapshot specification binding contract) text then return <- failWith msg
+    match Stream.Executions.verify implementation specification binding proof lemmas with
+    | .error msg => return <- failWith msg
+    | .ok v =>
+      if let some file := output then
+        match v.emit with
+        | .error msg => return <- failWith msg
+        | .ok ir => publish file ir
+      reportClaims v.contract.theory
+      for helper in v.contract.helpers do
+        IO.println s!"  R checked helper {helper.name} for {helper.branches.length} cases with retained caller resources"
+      if let some d := v.contract.loops then
+        for e in d.claims do IO.println s!"  R checked loop induction {e.1}"
+        IO.println "  covers every finite path to the declared exit for all in-range argv"
+        IO.println "  checks all declared replies inside the loop. Excludes termination and native conformance."
+        if output.isSome && d.atoms.all (fun e => Stream.ProtocolLoop.Inclusion.eligible e.2) then
+          IO.println "  for in-range argv and sufficient capacity in the file interpreter,"
+          IO.println "  every completed file trace with modeled buffer and byte services follows a checked protocol"
+          IO.println "  every legal prefix between calls admits a completion from the same buffer state"
+      return 0
+  else if Stream.BufferSource.recognizes specification then
+    if !dependencies.isEmpty || provider.isSome then
+      IO.eprintln "gnosis-workflow: unexpected dependency in buffer workflow"
+      return 2
+    if let some text := review then
+      match Stream.BufferSource.parseSpec specification with
+      | .error msg => return <- failWith msg
+      | .ok contract =>
+        if let .error msg := Stream.Copy.Interface.compareSnapshot (.mk specification binding [])
+            (bufferSnapshot specification binding contract) text then return <- failWith msg
+    match Stream.BufferSource.verify implementation specification binding proof lemmas with
+    | .error msg => IO.eprintln s!"gnosis-workflow: {msg}"; return 1
+    | .ok v =>
+      if let some file := output then
+        match v.emit with
+        | .error msg => IO.eprintln s!"gnosis-workflow: {msg}"; return 1
+        | .ok ir => publish file ir
+      IO.println s!"proved {v.policy.ns}.{v.policy.name} for gnosis_main on all i32 arguments"
+      IO.println s!"  safety and exact return pairs under every allocator limit >= {v.policy.limit}"
+      IO.println s!"  replayed {v.policy.cases.length} required executions. Excludes termination and native code."
+      return 0
   if Stream.Scan.isScan specification then
     if !dependencies.isEmpty then
       IO.eprintln "gnosis-workflow: scans do not support external imports"
       return 2
-    match Stream.Scan.verify implementation specification binding proof provider with
+    if let some text := review then
+      match Stream.Scan.parseSpec specification with
+      | .error msg => return <- failWith msg
+      | .ok contract =>
+        if let .error msg := Stream.Copy.Interface.compareSnapshot (.mk specification binding [])
+            (scanSnapshot specification binding contract) text then return <- failWith msg
+    match Stream.Scan.verify implementation specification binding proof provider lemmas with
     | .error msg => IO.eprintln s!"gnosis-workflow: {msg}"; return 1
     | .ok v =>
-      if let some text := review then
-        if let .error msg := Stream.Copy.Interface.compareSnapshot (.mk specification binding [])
-            (scanSnapshot specification binding v.contract) text then
-          IO.eprintln s!"gnosis-workflow: {msg}"
-          return 1
       if let some file := output then
         match v.emit with
         | .error msg => IO.eprintln s!"gnosis-workflow: {msg}"; return 1
         | .ok artifact => publish file artifact.ir
+      if provider.isSome then IO.println "  checked the reference argument grammar against the specification"
+      if !v.proofs.terms.isEmpty then
+        IO.println "  R checked parsing for every successful leaf invocation within argv bounds"
+        IO.println "  covers the option loop exit, cursor and slots. Later use of flags is outside this claim."
+      reportExamples v.examples.rows
+      reportClaims v.examples.theory
       IO.println s!"proved {v.contract.ns}.{v.contract.key} for the reading loop of gnosis_main"
       IO.println "  all read partitions below 2^63 bytes, including EOF and read failure"
-      IO.println "  assumes the scan entry frame and byte service. Excludes driver and native code."
+      if let some plan := v.contract.paths then
+        for claim in plan.theory.claims do IO.println s!"  R checked entry path claim {claim.1}"
+        IO.println "  every admitted argv in each declared domain, every read partition and listed reply choice"
+        IO.println "  checks requests, return status and buffer cleanup for canonical transfers"
+        IO.println "  excludes unlisted service behavior, external delivery and native conformance"
+      else
+        IO.println "  this loop proof assumes the entry frame and byte service. Excludes driver and native code."
+      if let some d := v.contract.exits then reportExits d
+      if let some d := v.contract.fold then
+        for claim in d.theory.claims do IO.println s!"  R checked operand induction {claim.1}"
+        IO.println "  nonempty operand lists, open/read/close failures, output errors and modular i64 totals"
+        IO.println "  assumes allocation success and bounded inputs. Excludes native conformance."
       return 0
+  if !lemmas.isEmpty then return <- failWith "this workflow has no R proof section" 2
   let checked := do
     let i <- Stream.Copy.Interface.resolve specification binding dependencies
     if let some text := review then
@@ -90,9 +210,40 @@ private def reviewText : Option String -> IO (Option String)
   | some file => return some (<- IO.FS.readFile file)
   | none => return none
 
-private def failWith (message : String) (code : UInt32 := 1) : IO UInt32 := do
-  IO.eprintln s!"gnosis-workflow: {message}"
-  return code
+open Gnosis.Prover.Reasoning in
+private def withLemmas (args : List String)
+    (act : Library -> List String -> IO UInt32) (lib : Library := []) : IO UInt32 := do
+  match args with
+  | "--lemmas" :: spec :: proof :: rest =>
+    match ReasoningProof.load (<- IO.FS.readFile spec) (<- IO.FS.readFile proof) lib with
+    | .error msg => failWith s!"{spec}, {proof}: {msg}"
+    | .ok next => withLemmas rest act next
+  | _ => act lib args
+
+-- The expected claim is exported from the spec alone. Proof export
+-- uses the independent wire envelope accepted by logic-check.
+open Logic.Reasoning.Higher.Wire Gnosis.Prover.Reasoning in
+private def reason (spec : String) (proof key : Option String)
+    (args : List String) : IO UInt32 := do
+  match ReasoningProof.readTheory (<- IO.FS.readFile spec) with
+  | .error msg => failWith s!"{spec}: {msg}"
+  | .ok t =>
+    withLemmas args fun lib rest => do
+      if !rest.isEmpty then return <- failWith "expected --lemmas SPEC PROOF" 2
+      let mut db := []
+      if let some file := proof then
+        match t.check (<- IO.FS.readFile file) lib with
+        | .error msg => return <- failWith s!"{file}: {msg}"
+        | .ok results => db := results
+      if let some name := key then
+        let some p := t.statements.lookup name | return <- failWith s!"unknown theorem '{name}'"
+        let raw <- if proof.isNone then pure (claim [] p.body).encode else do
+          let some l := db.lookup (t.ns ++ "." ++ name) | return <- failWith "missing proof"
+          pure (direct (l.build slot))
+        IO.println (render (emit raw []))
+      else
+        for (name,_) in db do IO.println s!"R checked {name}"
+      return 0
 
 open Stream.Copy.Writer.Imported in
 private def withReview (spec bind ws wb : String) (args : List String)
@@ -171,58 +322,87 @@ private def withCli (impl spec bind proof : String)
 
 private def cliBuild (impl spec bind proof li ls lb lp : String)
     (rest : List String) (output : Option String := none) : IO UInt32 := do
-  let flags := rest.takeWhile (fun s => s != "--")
-  let requested := rest.drop flags.length
-  let some (review, files) := options flags
-    | return <- failWith "expected optional --against FILE and --import FILE for each library" 2
   if let some out := output then
-    if !requested.isEmpty then return <- failWith "use --prove for an invocation check" 2
-    if !(<- separateOutput out ([impl,spec,bind,proof,li,ls,lb,lp] ++ review.toList ++ files)) then
+    if !(<- separateOutput out ([impl,spec,bind,proof,li,ls,lb,lp] ++ rest)) then
       return <- failWith "expected a separate output file" 2
-  withCli li ls lb lp fun v => do
-    let src <- IO.FS.readFile impl
-    let contract <- IO.FS.readFile spec
-    let mapping <- IO.FS.readFile bind
-    let evidence <- IO.FS.readFile proof
-    let deps <- files.mapM (fun path : String => IO.FS.readFile path)
-    let snapshot <- reviewText review
-    if Stream.Scan.isScan contract then
-      if !requested.isEmpty then return <- failWith "invocation checking requires a separate copy selector" 2
-      return <- proveStreams src contract mapping evidence deps output snapshot (some v.lib)
-    let checked := do
-      let i <- Stream.Copy.Interface.resolve contract mapping deps
-      if let some text := snapshot then discard (i.compareReview text)
-      CliCopy.verify v i src evidence
-    match checked with
-    | .error msg => failWith msg
-    | .ok c =>
-      if let some out := output then
-        match c.emit with
+  withLemmas rest fun lemmas rest => do
+    let flags := rest.takeWhile (fun s => s != "--")
+    let requested := rest.drop flags.length
+    let some (review, files) := options flags
+      | return <- failWith "expected optional --against FILE and --import FILE for each library" 2
+    if output.isSome && !requested.isEmpty then
+      return <- failWith "use --prove for an invocation check" 2
+    withCli li ls lb lp fun v => do
+      let src <- IO.FS.readFile impl
+      let contract <- IO.FS.readFile spec
+      let mapping <- IO.FS.readFile bind
+      let evidence <- IO.FS.readFile proof
+      let deps <- files.mapM (fun path : String => IO.FS.readFile path)
+      let snapshot <- reviewText review
+      if Stream.Commands.recognizes contract then
+        if !requested.isEmpty || !deps.isEmpty then return <- failWith "unexpected command dependency or arguments" 2
+        match Stream.Commands.verify v src contract mapping evidence lemmas with
         | .error msg => return <- failWith msg
-        | .ok artifact => publish out artifact.ir
-      if let "--" :: args := requested then
-        match c.invocation (args.map (fun a => a.toUTF8.data.toList)) 10000 with
-        | .error msg => return <- failWith msg
-        | .ok inv =>
-          IO.println (Cli.Selector.summary inv.selected)
-          IO.println "  checked this invocation through modeled handoff to the copy contract"
-          if inv.generalize.isSome then
-            let n := inv.selected.result.operands.length
-            IO.println s!"  proved selection and copy for all {n}-operand lists after --"
-      else
-        IO.println "  copy contract starts with the selected operands. Excludes startup and native code."
-      reportContracts c.core
+        | .ok c =>
+          if let some text := snapshot then
+            if let .error msg := Stream.Copy.Interface.compareSnapshot (.mk contract mapping [])
+                (commandSnapshot contract mapping c.contract) text then return <- failWith msg
+          if let some out := output then
+            match c.emit with
+            | .error msg => return <- failWith msg
+            | .ok ir => publish out ir
+          IO.println "  admitted command paths reach the checked parser cursor, count and option slots\n  named operand indices and lengths select slices of the original argv"
+          reportClaims c.contract.examples
+          reportExits c.contract.exits
+          return 0
+      if Stream.Scan.isScan contract then
+        if !requested.isEmpty then return <- failWith "invocation checking requires a separate copy selector" 2
+        return <- proveStreams src contract mapping evidence deps output snapshot (some v.lib) lemmas
+      let checked := do
+        let i <- Stream.Copy.Interface.resolve contract mapping deps
+        if let some text := snapshot then discard (i.compareReview text)
+        CliCopy.verify v i src evidence lemmas
+      match checked with
+      | .error msg => failWith msg
+      | .ok c =>
+        if let some out := output then
+          match c.emit with
+          | .error msg => return <- failWith msg
+          | .ok artifact => publish out artifact.ir
+        IO.println "  checked the reference argument grammar against the specification"
+        if !c.proofs.terms.isEmpty then
+          IO.println "  R checked selection and run for every successful leaf invocation within argv bounds"
+          IO.println "  covers modeled copy sessions within the contract limit and canonical stopping errors"
+          IO.println "  selection and run cover admitted arguments. Native conformance is outside these proofs."
+        if let some plan := c.exits.plan then reportExits plan
+        reportExamples c.examples.rows
+        reportClaims c.examples.theory
+        if let "--" :: args := requested then
+          match c.invocation (args.map (fun a => a.toUTF8.data.toList)) 10000 with
+          | .error msg => return <- failWith msg
+          | .ok inv =>
+            IO.println (Cli.Selector.summary inv.selected)
+            IO.println "  checked this invocation through modeled handoff to the copy contract"
+            if inv.generalize.isSome then
+              let n := inv.selected.result.operands.length
+              IO.println s!"  proved selection and copy for all {n}-operand lists after --"
+        else if c.proofs.terms.isEmpty then
+          IO.println "  checked driver calls and count handoff. Subcommand selection and native code remain open."
+        reportContracts c.core
 
 private def replayInputs (lib : Gnosis.Language.Cli.Library) (src cases replies : String) :
     Except String Nat := do
   let inputs <- Gnosis.Language.Cli.splitInputs lib src
   let core <- Gnosis.Language.Source.parseProgram inputs.implementation
-  if !Stream.Replay.entryMatches core then throw "expected one gnosis_main : i32 -> i32"
+  discard (Cli.Driver.check (inputs.attach core))
   let batch <- Stream.Replay.checkBatch (inputs.attach core) cases replies
   return batch.spec.cases.length
 
 def main (args : List String) : IO UInt32 := do
   match args with
+  | "--reason" :: spec :: proof :: rest => reason spec (some proof) none rest
+  | ["--r-claim", spec, name] => reason spec none (some name) []
+  | "--r-proof" :: spec :: proof :: name :: rest => reason spec (some proof) (some name) rest
   | "--check-selector" :: impl :: "--cli" :: li :: ls :: lb :: lp :: "--" :: argv =>
     withCli li ls lb lp fun v => do
       match Cli.Selector.report v (<- IO.FS.readFile impl) argv with
@@ -272,6 +452,30 @@ def main (args : List String) : IO UInt32 := do
       | IO.eprintln "expected --import FILE for each library"; return 2
     let specification <- IO.FS.readFile spec
     let mapping <- IO.FS.readFile bind
+    if Stream.Commands.recognizes specification then
+      if !files.isEmpty then return <- failWith "unexpected command dependency" 2
+      match Stream.Commands.parseSpec specification with
+      | .error msg => return <- failWith msg
+      | .ok c =>
+        if let .error msg := Stream.Commands.parseBind c mapping then return <- failWith msg
+        IO.print (commandSnapshot specification mapping c)
+        return 0
+    if Stream.Executions.recognizes specification then
+      if !files.isEmpty then return <- failWith "unexpected execution dependency" 2
+      match Stream.Executions.parseSpec specification with
+      | .error msg => return <- failWith msg
+      | .ok c =>
+        if let .error msg := Stream.Executions.parseBind c mapping then return <- failWith msg
+        IO.print (executionSnapshot specification mapping c)
+        return 0
+    if Stream.BufferSource.recognizes specification then
+      if !files.isEmpty then return <- failWith "buffer specifications use the built-in service" 2
+      match Stream.BufferSource.parseSpec specification with
+      | .error msg => return <- failWith msg
+      | .ok c =>
+        if let .error msg := Stream.BufferSource.parseBind c mapping then return <- failWith msg
+        IO.print (bufferSnapshot specification mapping c)
+        return 0
     if Stream.Scan.isScan specification then
       if !files.isEmpty then return <- failWith "scans do not support external imports" 2
       match Stream.Scan.parseSpec specification with
@@ -285,20 +489,21 @@ def main (args : List String) : IO UInt32 := do
     | .ok checked => IO.print checked.render; return 0
     | .error message => IO.eprintln s!"gnosis-workflow: {message}"; return 1
   | "--build" :: impl :: spec :: bind :: proof :: output :: rest =>
-    let some (review, files) := options rest
-      | IO.eprintln "expected optional --against FILE followed by --import FILE for each library"; return 2
-    if !(<- separateOutput output ([impl,spec,bind,proof] ++ review.toList ++ files)) then
-      IO.eprintln "expected a separate output file"
-      return 2
-    proveStreams (<- IO.FS.readFile impl) (<- IO.FS.readFile spec)
-      (<- IO.FS.readFile bind) (<- IO.FS.readFile proof)
-      (<- files.mapM (fun file : String => IO.FS.readFile file)) (some output) (<- reviewText review)
+    if !(<- separateOutput output ([impl,spec,bind,proof] ++ rest)) then
+      return <- failWith "expected a separate output file" 2
+    withLemmas rest fun lemmas flags => do
+      let some (review, files) := options flags
+        | return <- failWith "expected optional --against FILE and --import FILE entries" 2
+      proveStreams (<- IO.FS.readFile impl) (<- IO.FS.readFile spec)
+        (<- IO.FS.readFile bind) (<- IO.FS.readFile proof)
+        (<- files.mapM (fun file : String => IO.FS.readFile file)) (some output) (<- reviewText review) none lemmas
   | "--prove" :: impl :: spec :: bind :: proof :: rest =>
-    let some (review, files) := options rest
-      | IO.eprintln "expected optional --against FILE followed by --import FILE for each library"; return 2
-    proveStreams (<- IO.FS.readFile impl) (<- IO.FS.readFile spec)
-      (<- IO.FS.readFile bind) (<- IO.FS.readFile proof) (<- files.mapM (fun file : String => IO.FS.readFile file))
-      none (<- reviewText review)
+    withLemmas rest fun lemmas flags => do
+      let some (review, files) := options flags
+        | return <- failWith "expected optional --against FILE and --import FILE entries" 2
+      proveStreams (<- IO.FS.readFile impl) (<- IO.FS.readFile spec)
+        (<- IO.FS.readFile bind) (<- IO.FS.readFile proof)
+        (<- files.mapM (fun file : String => IO.FS.readFile file)) none (<- reviewText review) none lemmas
   | ["--replay-streams", impl, inputs, replies, "--writer", wi, ws, wb, wp] =>
     match replayLinked (<- IO.FS.readFile impl) (<- IO.FS.readFile inputs) (<- IO.FS.readFile replies)
         (<- IO.FS.readFile wi) (<- IO.FS.readFile ws) (<- IO.FS.readFile wb) (<- IO.FS.readFile wp) with
@@ -317,7 +522,11 @@ def main (args : List String) : IO UInt32 := do
     proveStreams (<- IO.FS.readFile implementation) (<- IO.FS.readFile specification)
       (<- IO.FS.readFile binding) (<- IO.FS.readFile proof)
   | _ =>
-    IO.eprintln "usage: gnosis-workflow --interface SPEC BIND [--import FILE]..."
+    IO.eprintln "usage: gnosis-workflow --reason SPEC PROOF [--lemmas SPEC PROOF]..."
+    IO.eprintln "       gnosis-workflow --r-claim SPEC NAME"
+    IO.eprintln "       gnosis-workflow --r-proof SPEC PROOF NAME [--lemmas SPEC PROOF]..."
+    IO.eprintln "       --prove and --build accept --lemmas SPEC PROOF after --cli and before --against"
+    IO.eprintln "       gnosis-workflow --interface SPEC BIND [--import FILE]..."
     IO.eprintln "       gnosis-workflow --prove IMPL SPEC BIND PROOF [--against FILE] [--import FILE]..."
     IO.eprintln "       gnosis-workflow --build IMPL SPEC BIND PROOF OUTPUT.ll [--against FILE] [--import FILE]..."
     IO.eprintln "       --interface and --check-caller IMPL SPEC BIND PROOF accept --writer SPEC BIND"

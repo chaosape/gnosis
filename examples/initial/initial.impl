@@ -1,0 +1,10 @@
+namespace Examples.Initial
+import Gnosis.Stream
+
+fun gnosis_main (count : i32) : i32 =
+  if count = 0 then 1
+  else
+    let val byte = argByte count 0 in
+      if byte < 0 then 1
+      else if streamPutByte 1 byte < 0 then 2 else 0
+    end

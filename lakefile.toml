@@ -31,6 +31,12 @@ srcDir = "language"
 leanOptions = { autoImplicit = false, warningAsError = true }
 
 [[lean_lib]]
+name = "GnosisRuntime"
+roots = ["Runtime"]
+srcDir = "runtime"
+leanOptions = { autoImplicit = false, warningAsError = true }
+
+[[lean_lib]]
 name = "GnosisVerifier"
 roots = ["Verifier"]
 srcDir = "verifier"

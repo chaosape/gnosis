@@ -1,0 +1,50 @@
+namespace Examples.Frames
+import Gnosis.Stream
+
+(* Keep the supplied handle on failure. Release it after accepting the newline. *)
+fun finish (ticket : i64) (byte : i64) : i32 =
+  if streamPutByte 1 byte < 0 then ~1 else (bufferFree ticket; 0)
+
+fun keepSecond (ticket : i64) (scratch : i64) : i32 =
+  let val r = finish ticket 10 in
+    if r < 0 then ~1 else (bufferFree scratch; 0)
+  end
+
+fun keepFirst (ticket : i64) (scratch : i64) : i32 =
+  let val r = finish ticket 10 in
+    if r < 0 then ~1 else (bufferFree scratch; 1)
+  end
+
+fun gnosis_main (argc : i32) : i32 =
+  let
+    val ticket : i64 ref = ref ~1
+    val left : i64 ref = ref ~1
+    val right : i64 ref = ref ~1
+    val phase = ref 0
+    val running = ref true
+  in
+    while !running do (
+      if !phase = 0 then (
+        ticket := bufferNew 8;
+        if !ticket < 0 then () else phase := 1
+      ) else if !phase = 1 then (
+        left := bufferNew 12;
+        if !left < 0 then () else phase := 2
+      ) else if !phase = 2 then (
+        right := bufferNew 16;
+        if !right < 0 then () else phase := 3
+      ) else if !phase = 3 then (
+        if streamPutByte 1 65 < 0 then (bufferFree (!left); phase := 5)
+        else (bufferFree (!right); phase := 4)
+      ) else if !phase = 4 then (
+        let val r = keepSecond (!ticket) (!left) in
+          if r < 0 then () else (phase := 6; running := false)
+        end
+      ) else (
+        let val r = keepFirst (!right) (!ticket) in
+          if r < 0 then () else (phase := 6; running := false)
+        end
+      )
+    );
+    0
+  end

@@ -32,7 +32,7 @@ private partial def lex (input : List Char) (depth : Nat := 0) :
       let word := input.takeWhile wordChar
       return String.ofList word :: (<- lex (input.drop word.length))
     if c == ':' && rest.head? == some '=' then return ":=" :: (<- lex rest.tail)
-    if !".():;!+=-<>[],{}|*".toList.contains c then throw s!"unexpected character {c}"
+    if !".():;!+=-~<>[],{}|*".toList.contains c then throw s!"unexpected character {c}"
     return String.singleton c :: (<- lex rest)
 
 abbrev Parser := StateT (List String) (Except String)

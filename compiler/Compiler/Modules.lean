@@ -1,7 +1,7 @@
 import Compiler.LLVM
 import Language.Linking
 
-/-! Separate emission for a monomorphic two-argument import. Equality
+/-! Separate emission for a monomorphic import. Equality
 here concerns the actual generated definition texts. It makes no claim
 about LLVM execution or native object files. -/
 namespace Gnosis.Compiler
@@ -37,7 +37,8 @@ theorem definitions_append {xs ys : List Function} {a b : String}
         subst a
         simp [definitions, eq, ih more, bind, Except.bind, pure, Except.pure, String.append_assoc]
 
-def declaration (t : Target) : String := "declare i32 @" ++ symbol t.name ++ "(i64, i64)\n"
+def declaration (t : Target) : String :=
+  "declare i32 @" ++ symbol t.name ++ (if t.second.isSome then "(i64, i64)\n" else "(i32)\n")
 
 def callerIR (t : Target) (text : String) := moduleHeader ++ declaration t ++ text
 def writerIR (text : String) := moduleHeader ++ text

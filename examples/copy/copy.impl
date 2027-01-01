@@ -1,0 +1,49 @@
+namespace Examples.Copy
+import Gnosis.Stream
+
+fun fill (target : i64) (size : i64) : i32 =
+  let val n = streamRead 0 target size in
+    if n = 2 then 2 else if n = 1 then 1 else if n < 0 then ~1 else 0
+  end
+
+fun emit (data : i64) (index : i64) : i32 =
+  let val b = bufferByte data index in streamPutByte 1 b end
+
+(* Phase 0 reads. Phases 1 and 2 hold the latest count.
+   Phase 3 retries the second byte after a partial write. *)
+fun gnosis_main (argc : i32) : i32 =
+  let
+    val data : i64 ref = ref ~1
+    val phase = ref 0
+    val failed = ref 0
+    val running = ref true
+  in
+    while !running do (
+      if !data < 0 then data := bufferNew 2
+      else if !phase = 0 then (
+        let val n = fill (!data) 2 in
+          if n > 0 then phase := n else (
+            if n < 0 then failed := !failed + 1 else ();
+            running := false
+          )
+        end
+      ) else if !phase = 1 then (
+        phase := 0;
+        let val r = emit (!data) 0 in
+          if r < 0 then (failed := !failed + 1; running := false) else ()
+        end
+      ) else if !phase = 2 then (
+        let val n = streamWrite 1 (!data) 0 2 in
+          if n > 0 then (if n = 1 then phase := 3 else phase := 0)
+          else (phase := 0; failed := !failed + 1; running := false)
+        end
+      ) else (
+        let val n = streamWrite 1 (!data) 1 1 in
+          phase := 0;
+          if n > 0 then () else (failed := !failed + 1; running := false)
+        end
+      )
+    );
+    bufferFree (!data);
+    !failed
+  end

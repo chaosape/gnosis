@@ -55,6 +55,13 @@ theorem consequence {q : A -> S -> Prop} (h : Safe step inv post s m)
   have go := h.bind (k := pure) (q := q) fun x u hu hx => .done hu (next x u hu hx)
   simpa using go
 
+theorem mapInvariant {j : S -> Prop} (h : Safe step inv post s m)
+    (convert : forall u, inv u -> j u) : Safe step j post s m := by
+  induction h with
+  | done start ret => exact .done (convert _ start) ret
+  | limit start cut => exact .limit (convert _ start) cut
+  | request start enabled typed _ ih => exact .request (convert _ start) enabled typed ih
+
 theorem service {op : StreamOp} {args : List Value} {q : Value -> S -> Prop}
     (before : inv s) (enabled : Enabled step s op args)
     (valid : forall v t, step s (.mk op args v) t ->

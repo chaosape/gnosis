@@ -241,27 +241,10 @@ partial def leaves (c : Command) (path : List String) : List Leaf :=
   else c.children.flatMap fun child => child.leaves (path ++ [child.name])
 
 end Command
-/-- A binding owns one optional command, immediately after its header.
-The application and binding grammars share the declaration parser. -/
-def bindingCommand : Parser (Option Command) := do
-  if <- accept "command" then return some (<- Command.parse)
-  return none
-
-def declared (mapping : String) : Except String (Option Command) := do
-  let (_, ts) <- splitHeader mapping
-  return (<- bindingCommand.run ts).1
-
-def checkCommand (mapping : String) (actual : Option Command) :
-    Except String (PLift (declared mapping = .ok actual)) := do
-  match hit : declared mapping with
-  | .error err => throw s!"bind: {err}"
-  | .ok expected =>
-    if same : expected = actual then return .up (by rw [hit, same])
-    else throw "Cli.command differs from the reviewed binding"
 
 def checkMode (usesCli : Bool) (cmd : Option Command) :
     Except String (PLift (cmd.isSome = usesCli)) :=
   if ok : cmd.isSome = usesCli then .ok (.up ok)
-  else .error "checked CLI builds require a command in both .bind and .impl"
+  else .error "checked CLI builds require a command in .impl"
 
 end Gnosis.Language.Cli

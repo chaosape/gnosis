@@ -1,0 +1,6 @@
+namespace Examples.Relay
+
+bind examples = gnosis_main : i32 -> i32
+bind offer = letter : i64 -> i64 -> i32
+bind finish = newline : i64 -> i64 -> i32
+bind accounted = gnosis_main : i32 -> i32

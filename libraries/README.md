@@ -2,6 +2,10 @@
 
 This directory holds reusable theories and logical APIs.
 
+[Flow](reasoning/Flow.spec) supplies [checked Gnosis proofs](reasoning/Flow.proof)
+for composing implications, combining consequences and handling
+alternatives. See [R libraries](../docs/reasoning-programs.md).
+
 [Gnosis.Cli](cli/README.md) supports command trees, generated help,
 named operands and a shared ML option loop. Linux `cat` and `wc` use
 the library and check its decision function during their builds.
@@ -15,6 +19,11 @@ first memory, RNG and stdout operations. Read the
 [Libraries.Memory](Libraries/Memory/) defines six SL byte memory operations,
 checked trace replay, lifetime proofs and a linked stdout query. See the [memory model](../docs/memory.md)
 for the allocation, initialization and resize rules.
+
+[Output](Libraries/Output.lean) checks the order, descriptor and accepted
+prefix of each direct output request. It preserves diagnostic indices.
+[Service composition](../docs/statement-execution.md#direct-output)
+relates these SL clauses to the same calls as argument and buffer access.
 
 [Primitives](Libraries/Primitives.lean) defines SL queries for the sign
 of an integer and the next reply in a stream history. [Word](Libraries/Word.lean)

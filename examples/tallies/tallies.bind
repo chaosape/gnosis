@@ -1,0 +1,4 @@
+namespace Examples.Tallies
+
+bind example = gnosis_main : i32 -> i32
+bind accounted = gnosis_main : i32 -> i32

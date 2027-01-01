@@ -239,8 +239,45 @@ structure Invocation {li ls lb lp impl spec mapping proof : String}
   argv : View
   input : argv.words = words
   selected : Cli.Selector.Evidence c.inputs c.program argv
-  emitted : Copy.Emitted c.core (fun p => Compiler.Machine.checked (c.inputs.attach p))
+  emitted : Emitted c
   range : forall s, List.Mem s c.core.contracts -> selected.result.operands.length < s.limit
+
+/-- One schedule from the original argument vector to process status.
+The first index is the selector's actual result. The count is the
+response of the explicit argument-view service on that index. -/
+def MainRun (p : Program) (argv : View) (reads : Calls) (first : Int32)
+    (n : Nat) (cs : Calls) (r : Copy.Result) :=
+  let all := reads ++ Cli.Driver.shift first (Int32.ofNat n) :: cs
+  let exit := Copy.status r.failed
+  Statement.Returns p (Cli.Selector.arguments argv) all (.i32 exit) [] /\
+    Executes p argv.words.length all exit /\ Copy.TargetRun p argv.words.length all r
+
+theorem Checked.throughMain {li ls lb lp impl spec mapping proof : String}
+    {v : Cli.Verified li ls lb lp} {deps : List String}
+    (c : Checked v impl spec mapping proof deps) {argv view : View} {reads cs : Calls}
+    {first : Int32} {cap n : Nat} {r : Copy.Result}
+    (size : Cli.fits argv) (selected : Cli.Selector.SourceRun c.program argv reads first)
+    (start : Cli.launch argv first = .start view (Int32.ofNat n))
+    (copied : Copy.Buffer.Guarantee c.program cap n cs r) :
+    MainRun c.application argv reads first n cs r := by
+  let .intro f (.intro hit (.intro args (.intro _ (.intro _ run)))) := selected.executed
+  have sel : Statement.Returns (Cli.Driver.selector c.program) (Cli.Selector.arguments argv)
+      reads (.i32 first) [] := by
+    refine .intro f (.intro hit (.intro ?_ (Statement.Argv.exact.mp run).1))
+    simpa [Cli.Selector.arguments] using congrArg List.length args
+  let .intro t actual := copied.realizes
+  let .intro g (.intro found (.intro arity path)) := actual.execution
+  have stream : Statement.Returns c.program [.i32 (Int32.ofNat n)] cs
+      (.i32 (Copy.status r.failed)) [] :=
+    .intro g (.intro found (.intro arity ((Copy.Buffer.exact ..).mp path).1))
+  have complete := c.route.execution c.coverage size sel (.start start stream)
+  have executed : Executes c.application argv.words.length
+      (reads ++ Cli.Driver.shift first (Int32.ofNat n) :: cs) (Copy.status r.failed) :=
+    (c.correspondence "gnosis_main" _ _ _ []).mp complete
+  have scope := (Statement.covers_iff c.program).mp c.coverage _
+    (List.mem_of_find?_eq_some c.route.driver)
+  exact .intro complete (.intro executed
+    (Copy.TargetRun.ofExecution (p := c.application) c.launched c.route.driver scope executed))
 
 theorem Checked.operands {li ls lb lp impl spec mapping proof : String}
     {v : Cli.Verified li ls lb lp} {deps : List String}
@@ -249,25 +286,36 @@ theorem Checked.operands {li ls lb lp impl spec mapping proof : String}
     let argv := inv.argv
     let e := inv.selected
     argv.words = words /\ c.inputs.command = some e.cmd /\
-    Cli.Invocation e.cmd words (e.path, e.result) /\
-    Compiler.compileProgram c.program = .ok inv.emitted.ir /\
+    (Cli.Invocation e.cmd words (e.path, e.result) /\
+      Cli.Grammar.Admits spec words (e.path, e.result)) /\
+    Compiler.compileProgram c.application = .ok inv.emitted.ir /\
     Cli.Selector.SourceRun c.program argv e.calls (Cli.firstOperand argv e.result) /\
     exists s, List.Mem s c.core.contracts /\
       exists view, Cli.Handoff argv e.result view /\ view.words.length < s.limit /\
+      Cli.Driver.Selection argv view (Cli.firstOperand argv e.result)
+        (Int32.ofNat view.words.length) /\
       forall cs r, Copy.Session s.capacity view.words.length cs r ->
         (r.stopped = true -> Copy.Buffer.Canonical cs) ->
         Copy.Buffer.Guarantee c.program s.capacity view.words.length cs r /\
+        MainRun c.application argv e.calls (Cli.firstOperand argv e.result) view.words.length cs r /\
         exists k, k <= view.words.length /\
           Copy.openedWords view cs = (view.words.take k).map some /\
           (r.failed = false -> k = view.words.length) := by
   let e := inv.selected
   let .intro compile (.intro s (.intro mem run)) := c.transfers inv.emitted
+  have reviewed := c.reviewed
+  rw [e.declared] at reviewed
+  have policy : Cli.Invocation e.cmd words (e.path, e.result) :=
+    Eq.mp (congrArg (fun xs => Cli.Invocation e.cmd xs (e.path, e.result)) inv.input) e.policy
   refine .intro inv.input (.intro e.declared (.intro
-    (Eq.mp (congrArg (fun xs => Cli.Invocation e.cmd xs (e.path, e.result)) inv.input) e.policy)
+    (.intro policy ((Cli.Grammar.reviewed_iff reviewed v ..).mpr policy))
     (.intro compile (.intro e.source (.intro s (.intro mem ?_))))))
   let .intro view sel := e.handoff
   have bound : view.words.length < s.limit := by rw [sel.selected]; exact inv.range s mem
-  refine .intro view (.intro sel (.intro bound ?_))
+  refine .intro view (.intro sel (.intro bound (.intro ?_ ?_)))
+  . apply Cli.Driver.selection e.size
+    rw [sel.selected]
+    exact sel.start
   intro cs r trace errors
   have small : view.words.length < 2^31 := by
     let .intro _ (.intro _ (.intro _ (.intro split _))) := e.policy.accounting
@@ -276,6 +324,9 @@ theorem Checked.operands {li ls lb lp impl spec mapping proof : String}
     unfold Cli.fits at size
     rw [split, List.length_append] at size
     omega
-  exact .intro (run _ _ _ bound trace errors) (trace.operands small)
+  have copied := run _ _ _ bound trace errors
+  have start := sel.start
+  rw [<- sel.selected] at start
+  exact .intro copied (.intro (c.throughMain e.size e.source start copied) (trace.operands small))
 
 end Gnosis.Verifier.CliCopy

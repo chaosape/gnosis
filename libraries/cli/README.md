@@ -202,36 +202,113 @@ no proof replay.
 
 ## Reviewed commands
 
-For `--prove` and `--build` with `--cli`, put a reviewed copy of the
-command in the application binding after its namespace and imports,
-before the first bind. For example, the selector below requires
+Keep the executable `Cli.command` in the application .impl. Describe
+the accepted arguments once in the .spec, after the header and before
+the first spec. The .bind maps specifications to functions.
 
+For a copy client, put the argument policy and the link claims
+together. The example omits the separate execution claims.
+
+```text
+cli
+  operands 0 or more
+  ensures selection : admitted -> (selected and handoff)
+  ensures run : (selectorRun and viewChange) -> session ->
+    (transfers and (mainRun and ordered))
+end
 ```
-import Linux.Cat
 
-command "cat" "Copy files to standard output." [
-  many "FILE" "Read files in order. Use - or no files for standard input."
-]
+For the scan client, the short and long spellings must agree.
 
-bind Linux.Cat.cat = Linux.Cat.gnosis_main : i32 -> i32
+```text
+cli
+  flag "-l" = "--lines"
+  flag "-w" = "--words"
+  flag "-c" = "--bytes"
+  operands 0 or more
+  ensures parsing : admitted -> parsed
+end
 ```
 
-Both parsers use the same command grammar. The checked result records
-equality of the parsed command trees, including nested commands, switch
-names, operand rules, generated defaults, help text and examples. Raw
-option tables are still available to the standalone compiler. They
-cannot replace a reviewed command on this path.
+Each leaf application also needs a [Gnosis proof](../../docs/linked-proofs.md)
+of its listed claims in a `cli` block in the proof file. The checker
+replays these terms in R against the reviewed exports. The copy and
+scan proofs follow that block.
 
-The binding pins the declaration. A proof that the selector always
-implements it remains open. Use `--interface` to generate a candidate
-snapshot for review. Keep the approved snapshot outside editable
-implementation inputs. Pass `--against FILE` after the CLI files to
-also detect coordinated changes to the implementation and binding.
+Use `value "-o" = "--output"` to require a following value. Use
+`operands 1` for exactly one or `operands 1 to 3` for a closed range.
+Nested groups use `case "name"` followed by a policy and `end` for each
+child. The common rules handle clusters, `--`, `-h`, `--help` and
+`--usage`. A display request does not enter an application leaf.
+Invalid arguments and display requests both have no successful selection.
+
+The [policy checker](../../verifier/Verifier/CliPolicy.lean) projects
+the implementation command to option spellings and kinds, operand
+bounds and dispatch names. It currently compares options and cases in
+declaration order. It ignores descriptions, presentation labels, the
+root display name, examples and epilog. Raw option tables are still
+available to the standalone compiler. Checked CLI applications need
+both a command in the implementation and a policy in the specification.
+
+Lean proves agreement for every byte vector at the level of the
+reference parser. This includes the exact dispatch path, ordered option
+hits, option values and remaining arguments. For successful leaf
+invocations within the bounds, the linked parser also implements the
+cursor and slot contract. Nested dispatch, display output and error
+handling still need proofs.
+
+Use `--interface` to generate a candidate snapshot for human review.
+Keep the approved snapshot outside editable implementation inputs.
+Pass `--against FILE` after the CLI files to reject coordinated changes
+to the specification and implementation. When migrating a binding that
+contains a command, remove that command, add the argument policy to
+the specification and review the new snapshot.
+
+## Required entry executions
+
+Both utilities now use [execution claims](../../docs/reasoning-programs.md)
+in an `executions` block after `cli`. An argument pattern can quantify
+over arbitrary NUL-free words or suffixes. The proof selects facts to
+establish and derives every reviewed conclusion in R.
+
+The earlier syntax for mandatory exact examples remains supported.
+Add `witness` clauses after the policy and claims, before the closing
+`end` of the outer `cli` block. For example, the following clause
+requires the driver to select stdin and report an allocation failure.
+
+```text
+witness [] [
+  selectInputs 1 = 0, bufferNew 65536 = ~1, reportError 0
+] returns 1
+```
+
+The first list contains quoted arguments, excluding the program name.
+The second gives the exact sequence of service calls and replies after
+initial argument reads. Each call takes its arguments in signature order.
+Omit `= reply` for unit results. Signed literals must fit their declared
+types. The last integer is the i32 exit status. All clauses must pass
+`--prove` and `--build`. Keep them in the reviewed snapshot.
+
+[EntryCase.realize](../../verifier/Verifier/EntryWitness.lean) proves
+that the linked entry has an SL execution with these calls and status,
+and that the interpreter and both target models agree with sufficient
+fuel. The structured machine proposes any initial `argByte` requests.
+Replies come from the immutable input vector. Source replay checks the
+requests and consumes the whole script. No explicit `argByte` replies
+are accepted. A driver that probes argv again after another operation
+needs a richer protocol to use this feature. Replay currently uses a
+depth and probe budget of 10000. Exhaustion can reject a valid witness.
+
+This is a requirement on a particular execution. It assumes the listed
+service replies. It cannot establish their legality, coverage of other
+executions, actual delivery of output or native behavior. Keep separate
+proofs for the general service and application properties.
 
 ## File input selection
 
-A stream program can put the parser in a separate function before
-`gnosis_main` in the same file. Linux `cat` uses this form.
+Linux `cat` declares a selector, the bound stream function and an
+explicit driver in that order. The selector runs on the original
+argument vector. The first function is as follows.
 
 ```sml
 fun gnosis_inputs (argc : i32) : i32 =
@@ -245,18 +322,39 @@ fun gnosis_inputs (argc : i32) : i32 =
   end
 ```
 
-A positive index through argc + 1 selects the remaining arguments.
-The [Linux runtime](../../runtime/README.md) passes their count to
-`gnosis_main` and indexes them from one. Opening `-` in this mode
-duplicates stdin. A return of -1 exits successfully after help or
-usage. Zero rejects the invocation. Use the inline form when the application needs
-flag values as `wc` does.
+After defining `copyInputs : i32 -> i32`, call both functions from
+the ordinary Linux entry. Additional bound stream functions may appear
+between `copyInputs` and the final driver. For an older two-function
+program, rename its old main and its binding to `copyInputs`, append
+the driver below and rebuild with the matching runtime.
+
+```sml
+fun gnosis_main (argc : i32) : i32 =
+  let val first = gnosis_inputs argc in
+    if first = ~1 then 0
+    else
+      let val count = selectInputs first in
+        if count < 0 then 1
+        else copyInputs count
+      end
+  end
+```
+
+The [Linux runtime](../../runtime/README.md) supplies the raw count
+without the program name. A selector result of -1 means help or usage
+was printed. Zero indicates an error. The explicit `selectInputs` call
+accepts a first index from 1 through argc + 1, renumbers the suffix from
+one and returns its size. It returns -1 on rejection. Opening `-` in
+the selected view duplicates stdin. Use the inline form when the
+application needs flag values as `wc` does.
 
 For stream copies use the same four `--cli` inputs before any
 `--against` or `--import` arguments. The [combined check](../../verifier/Verifier/CliCopy.lean)
 restricts selector I/O to argument reads, stderr diagnostics and a
 terminal literal help or usage branch on stdout. It rechecks every copy binding
-in the linked program. The stream proof and replay start after selection.
+in the linked program. The [driver check](../../verifier/Verifier/InputDriver.lean)
+checks the displayed control flow and the resolved functions. Local names
+can change. The stream proof and replay start at the selected function.
 
 ## Checking a selector
 
@@ -286,7 +384,10 @@ theorems accept arbitrary NUL-free byte strings.
 The second check also verifies the copy bindings on the same linked
 program, checks the selected count against all contract bounds and
 connects the [modeled handoff](../../docs/statement-execution.md#selecting-a-suffix)
-to copy execution. On this example the selector only reads the terminator.
+to copy execution. It derives one run of `gnosis_main` from the raw count,
+including the selector reads, view change and every admitted copy session
+with canonical write errors. This holds for SL, the source interpreter and
+the two modeled targets. On this example the selector only reads the terminator.
 The checker therefore proves the result for **every five-operand list**
 after `--`, including repeated or empty names. An extra probe into a
 filename prevents this generalization. Omitting the workflow separator
@@ -338,11 +439,18 @@ application calls. It does not specify the text printed on those paths.
 
 [Option lookup](../../docs/statement-execution.md#option-lookup)
 agrees with this grammar on checked tables, including unknown options,
-exact long names and short clusters. Connecting every generated ML
-assignment to that lookup is still open.
+exact long names and short clusters. [The linked loop](../../verifier/Verifier/OptionEntry.lean)
+connects the generated assignments to that lookup. For a successful
+parse it returns the correct cursor, count and last option values.
 
-The [native tests](../../tests/integration/cli.sh) compare compiled
-examples with this model. Universal refinement of generated dispatch,
-the ML loop, named operand slots and generated output remains open. The
-client's use of the results, native argv service, LLVM execution,
+[Command exit proofs](../../docs/cli-exits.md) check the generated
+display and diagnostic paths through nested command trees. The
+specification fixes statuses and descriptors. The command supplies
+page wording. Each attempted byte can fail independently. The
+[native tests](../../tests/integration/cli.sh) compare compiled examples.
+[Successful dispatch](../../docs/cli-exits.md#successful-dispatch) reaches
+the initialized operand slots at the selected leaf. For every allowed
+offset the [adapter proof](../../verifier/Verifier/CommandArguments.lean)
+checks the corresponding word and byte lookup. Clients must still
+justify how they use the operands. The C translation, LLVM execution,
 toolchain and platform still require separate justification.

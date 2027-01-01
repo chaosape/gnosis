@@ -1,0 +1,47 @@
+namespace Binary.Pairs
+import Gnosis.Scan
+
+cli
+  show parsing by intro h mp Cli.parse (mp Cli.review h)
+end
+
+executions
+  establish [usage, broken, page, missing]
+  show display by pair page (pair usage broken)
+  show rejected by missing
+end
+
+proof occurrences
+  show counts by induction input
+    case empty => add [] set previousZero false
+    case step =>
+      when [0] =>
+        if previousZero then add [zeros,pairs] set previousZero true
+        else add [zeros] set previousZero true
+      when [255] => add [high] set previousZero false
+      otherwise => add [] set previousZero false
+  end
+end
+
+paths
+  establish [refused]
+  show base by refused
+end
+
+fold
+  induction operands loop running
+  invariant [
+    running = running, several = many, path = cursor, countLeft = remaining,
+    combined = sum pairs, result = status, buffer = handle, capacity = capacity
+  ]
+  induction label path rc at ch to 1 separator 44
+  cases
+    establish [counts]
+    show overlapping by counts
+  end
+end
+
+exits
+  establish [early]
+  show startup by early
+end

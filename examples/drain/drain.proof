@@ -1,0 +1,22 @@
+namespace Examples.Drain
+
+executions
+  establish [eof, error]
+  show casesRun by pair eof error
+end
+
+helpers
+  establish [receive]
+  show receive by receive
+end
+
+loops
+  induction running
+  invariant reserve [running = true, failed = count, data = i64 ~1] owns []
+  invariant read [running = true, failed = count, data = i64 1] owns [2]
+  invariant done [running = false, failed = count, data = i64 1] owns [2]
+  cases
+    establish [consume]
+    show cleanup by consume
+  end
+end

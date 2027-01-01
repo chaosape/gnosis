@@ -80,16 +80,16 @@ private theorem loop {c : Expr} {body after : Stmt} (guarded : StreamOnly c)
           rw [ok.1] at later result
           exact .intro last (.intro (cond.bind (path.bind later)) result)
 
-theorem statement (typed : checkProgram p = .ok ()) {tail : Bool}
-    (scope : Fragment tail stmt) (linked : Resolved p stmt) : Preserves p f stmt := by
-  induction f generalizing stmt tail with
+theorem supportedStatement (typed : checkProgram p = .ok ())
+    (scope : Statement.Supported stmt) (linked : Resolved p stmt) : Preserves p f stmt := by
+  induction f generalizing stmt with
   | zero =>
     intro env m s r t agree h
     rw [evalStmt.eq_1, fail_iff] at h
     contradiction
   | succ f ih =>
     intro env m s r t agree h
-    cases stmt <;> rw [Fragment] at scope <;> simp only [Resolved] at linked
+    cases stmt <;> rw [Statement.Supported] at scope <;> simp only [Resolved] at linked
     case invoke fn a b x callee next =>
       rw [evalStmt.eq_11, bind_iff] at h
       let .intro left (.intro u (.intro first more)) := h
@@ -101,8 +101,13 @@ theorem statement (typed : checkProgram p = .ok ()) {tail : Bool}
       | continued => exact ((fail_iff ..).mp resume).elim
       | returned value =>
         have fresh : Agree (fn.frame left right).locals
-            (frame [Word.encode left, Word.encode right]) :=
-          .intro rfl (.intro rfl trivial)
+            (frame ((Callee.mk fn.name fn.second.isSome).args
+              (Word.encode left) (Word.encode right))) := by
+          cases fn with
+          | mk _ _ second =>
+            cases second
+            . exact .intro rfl trivial
+            . exact .intro rfl (.intro rfl trivial)
         let .intro out (.intro called ok) :=
           ih scope.2.2.1 (resolved typed linked.1) fresh inner
         cases out with
@@ -119,6 +124,10 @@ theorem statement (typed : checkProgram p = .ok ()) {tail : Bool}
           rw [Compiler.Machine.lookup, linked.1]
           change z = Word.encode value at ok
           subst z
+          have formals : names (fn.frame left right) = fn.params.map Prod.fst := by
+            cases fn with
+            | mk _ _ second => cases second <;> rfl
+          rw [formals] at called
           exact called.bind done
     case discard e =>
       rw [evalStmt.eq_2] at h
@@ -192,8 +201,7 @@ theorem statement (typed : checkProgram p = .ok ()) {tail : Bool}
     case whileDo c body after =>
       rw [evalStmt.eq_9] at h
       rw [cmd, run]
-      have endScope : Fragment tail after := by rw [scope.2.2]; trivial
-      exact loop scope.1 (ih scope.2.1 linked.1) (ih endScope linked.2) f agree h
+      exact loop scope.1 (ih scope.2.1 linked.1) (ih scope.2.2 linked.2) f agree h
     . rename_i x ty e body
       rw [evalStmt.eq_4, bind_iff] at h
       let .intro a (.intro u (.intro val b)) := h
@@ -216,35 +224,56 @@ theorem statement (typed : checkProgram p = .ok ()) {tail : Bool}
       subst v w
       have eq := (pure_iff ..).mp work
       rw [eq.1, eq.2, cmd, run]
-      exact .intro (.ret _) (.intro ((expression agree scope.1 val).bind .done) rfl)
+      exact .intro (.ret _) (.intro ((expression agree scope val).bind .done) rfl)
+
+theorem statement (typed : checkProgram p = .ok ()) {tail : Bool}
+    (scope : Fragment tail stmt) (linked : Resolved p stmt) : Preserves p f stmt :=
+  supportedStatement typed scope.supported linked
 
 def start (p : Program) (n fuel : Nat) :=
   execute (lower p) [.w32 (Int32.ofNat n).toBitVec] fuel
 
-theorem execution {n : Nat} {cs : Calls} {v : Value} (typed : checkProgram p = .ok ())
-    (supported : Copy.SupportedEntry p)
-    (h : executeWithFuel p [.i32 (Int32.ofNat n)] {} f cs = (.returned v, {})) :
-    (start p n f).follow (events cs) = some (.done (Word.encode v)) := by
-  let .intro body (.intro entry scope) := supported
-  have success := (Copy.entrySuccess entry f v {}).mp h
-  have agree : Agree (Copy.initial n).locals (frame [.w32 (Int32.ofNat n).toBitVec]) :=
+theorem supportedWordExecution {count : Int32} {cs : Calls} {v : Value} (typed : checkProgram p = .ok ())
+    {arg : String} {body : Stmt}
+    (entry : lookupFunction p p.entry = some (.mk p.entry [(arg, .i32)] .i32 body))
+    (scope : Statement.Supported body)
+    (h : executeWithFuel p [.i32 count] {} f cs = (.returned v, {})) :
+    (execute (lower p) [.w32 count.toBitVec] f).follow (events cs) = some (.done (Word.encode v)) := by
+  have success := (Statement.application (args := [.i32 count]) entry rfl v f cs {}).mp h
+  have agree : Agree [(arg, .i32 count)] (frame [.w32 count.toBitVec]) :=
     .intro rfl trivial
-  let .intro out (.intro path ok) := statement typed scope (resolved typed entry) agree success
+  let .intro out (.intro path ok) := supportedStatement typed scope (resolved typed entry)
+    (env := .mk [(arg, .i32 count)]) agree success
   cases out with
   | next => cases ok
   | ret w =>
     change w = Word.encode v at ok
     subst w
-    unfold start execute
+    unfold execute
     change (match find (lower p) p.entry with
       | none => Trace.fault
-      | some fn => run (lower p) f (frame [.w32 (Int32.ofNat n).toBitVec]) fn.body >>=
+      | some fn => run (lower p) f (frame [.w32 count.toBitVec]) fn.body >>=
         fun out => match out with
         | .next _ => .fault
         | .ret z => .done z).follow (events cs) = _
     rw [Compiler.Machine.lookup, entry]
     apply Plays.full
     exact path.bind .done
+
+theorem supportedExecution {n : Nat} {cs : Calls} {v : Value} (typed : checkProgram p = .ok ())
+    {arg : String} {body : Stmt}
+    (entry : lookupFunction p p.entry = some (.mk p.entry [(arg, .i32)] .i32 body))
+    (scope : Statement.Supported body)
+    (h : executeWithFuel p [.i32 (Int32.ofNat n)] {} f cs = (.returned v, {})) :
+    (start p n f).follow (events cs) = some (.done (Word.encode v)) :=
+  supportedWordExecution typed entry scope h
+
+theorem execution {n : Nat} {cs : Calls} {v : Value} (typed : checkProgram p = .ok ())
+    (supported : Copy.SupportedEntry p)
+    (h : executeWithFuel p [.i32 (Int32.ofNat n)] {} f cs = (.returned v, {})) :
+    (start p n f).follow (events cs) = some (.done (Word.encode v)) := by
+  let .intro body (.intro entry scope) := supported
+  exact supportedExecution typed entry scope.supported h
 
 def blockStart (p : Program) (n fuel : Nat) :=
   Blocks.Frames.execute (Blocks.lower (lower p)) [.w32 (Int32.ofNat n).toBitVec] fuel

@@ -13,6 +13,10 @@ Use `#"x"` for a printable ASCII character code. The forms
 `streamPutByte`. They require a variable or literal argument index
 and a literal descriptor, respectively. These literals are printable
 ASCII without escapes. They introduce no runtime string type.
+Use `~1` for negative one. An earlier local function of type
+`i32 -> i32` or `i64 -> i64 -> i32` can be called in a `val` binding
+or as a statement, including the return position. A call uses a fresh frame. Recursive calls and calls
+nested inside expressions remain open.
 [Qualified writer calls](../docs/stream-copy.md#imported-writer)
 use two i64 arguments and return i32 in a local binding.
 [Resolution](Language/Resolution.lean) proves that the closed type

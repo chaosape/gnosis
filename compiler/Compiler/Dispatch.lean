@@ -11,7 +11,7 @@ open Gnosis.Language
 open Gnosis.Language.Linking
 
 def erase : Stmt -> Stmt
-  | .invoke t a b x _ k => .invoke (.mk t.name "" "") a b x .unresolved (erase k)
+  | .invoke t a b x _ k => .invoke (.mk t.name "" (t.second.map fun _ => "")) a b x .unresolved (erase k)
   | .bind x e k => .bind x e (erase k)
   | .local x ty e k => .local x ty e (erase k)
   | .effect e k => .effect e (erase k)
@@ -32,6 +32,9 @@ theorem lookup (p : Program) (name : String) :
 theorem genErase (s : Stmt) (locals : List (Prod String Local)) :
     genStmt locals (erase s) = genStmt locals s := by
   induction s generalizing locals <;> simp only [erase, genStmt, *]
+  case invoke t _ _ _ _ _ _ _ =>
+    cases t with
+    | mk _ _ second => cases second <;> rfl
 
 theorem genLower (f : Function) : genFunction (lowerFunction f) = genFunction f := by
   simp only [genFunction, lowerFunction, genErase]
@@ -167,8 +170,9 @@ theorem statement (checked : checkProgram p = .ok ()) (script : Script) (fuel : 
       rw [ok.1] at found
       have sub : Resolved p f := resolved checked ok.1
       simp only [erase, evalStmt, Language.evalStmt, expr, found, Option.map, lowerFunction,
-        ih .i32 _ sub, ih ty _ ok.2, Target.params, Target.frame, List.zip, List.zipWith, List.map]
-      rfl
+        ih .i32 _ sub, ih ty _ ok.2]
+      cases t with
+      | mk name first second => cases second <;> rfl
     case whileDo cond body after =>
       rw [erase, evalStmt.eq_9, Language.evalStmt.eq_9]
       suffices all : forall n e, evalStmt.loop script (lower p) ty fuel cond (erase body) (erase after) n e =

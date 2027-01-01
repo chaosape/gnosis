@@ -1,9 +1,79 @@
 # Verifier
 
+[Command proofs](../docs/cli-exits.md) cover successful dispatch to the
+selected option frame and named slices, help, usage, rejection and byte
+write failures. [Protocol induction](../docs/protocol-loops.md) checks
+client-defined finite states, reply coverage and all finite paths
+through a loop. Run `make retry` and `make refusals` from the project
+root. The second example proves a modular count across linked helper
+calls and the SL release obligation. Run `make tallies` to check
+independent event counts and their differences at every join.
+Run `make frames` for [reusable contracts](../docs/helper-contracts.md)
+with abstract handle arguments, retained caller buffers, SL cleanup
+and coverage against the allocator and direct-output reply models.
+Run `make relay drain` for [composed calls and input](../docs/helper-input.md).
+[HelperChain](Verifier/HelperChain.lean) checks the resources available
+at each invocation. [PoolInput](Verifier/PoolInput.lean) and
+[HelperEffect](Verifier/HelperEffect.lean) account for arbitrary payloads
+and changes to the input buffer. Run `make copy` for
+[readable prefixes and byte conservation](../docs/byte-windows.md).
+[WindowReplay](Verifier/WindowReplay.lean) relates an executable
+buffer registry to the SL transfers in both directions.
+[ChainRegistry](Verifier/ChainRegistry.lean) and
+[TransferLoop](Verifier/TransferLoop.lean) extend this to the live
+token list and finite interrupted read and write attempts.
+[CommandArguments](Verifier/CommandArguments.lean)
+discharges parser probes with the checked runtime argument model.
+[NamedTarget](Verifier/NamedTarget.lean) transfers every exact script
+to one selected module per checked build. For protocol loops the
+guarantee includes the [decoded file](../compiler/README.md#decoded-file-execution)
+with the same service events, payloads and result. [StreamABI](Verifier/StreamABI.lean)
+checks the declarations against the runtime header.
+[FileInclusion](Verifier/FileInclusion.lean) recovers the protocol path
+from every completed modeled file execution under the
+[buffer and byte service conditions](../docs/byte-windows.md#starting-from-the-file).
+The build also establishes the existence of completed modeled runs.
+
 [EntrySafety](Verifier/EntrySafety.lean) proves the [whole-entry
 guarantee](../docs/entry-safety.md) from compositional safety evidence
 at every depth. [Safety tests](Tests/Safety.lean) cover both outcomes
 of allocation and refute implementations that skip work or leak memory.
+
+[RequestSafety](Verifier/RequestSafety.lean) checks a closed R request
+goal with a typed SL witness and universal reply obligations.
+[RequestReplay](Verifier/RequestReplay.lean) accepts the witness and
+response proof as data. [RequestContract](Verifier/RequestContract.lean)
+carries R state invariants and return conditions through the interpreter
+theorem. [ControlSafety](Verifier/ControlSafety.lean) replays R proofs
+at sequence, branch, loop and return edges. [FiniteControl](Verifier/FiniteControl.lean)
+discharges its block and guard premises by checking local variables,
+caller frames, loops and [all service replies](Verifier/FiniteService.lean).
+The Retry example in [Safety](Tests/Safety.lean) uses that checker.
+
+[BufferWorkflow](Verifier/BufferWorkflow.lean) binds the exact ML entry
+to a [reviewed buffer contract](../docs/buffer-workflow.md). It checks
+the supplied control outline, generates and replays R proofs for its
+edges, and verifies required executions. `Verified.returns_iff` gives
+the precise set of reachable result and heap pairs across inputs.
+[BufferTarget](Verifier/BufferTarget.lean) transfers complete source
+runs to the two compiler models. Run `make buffers` from the root.
+
+[PrefixEvidence](Verifier/PrefixEvidence.lean) retains the actual
+request, consumed calls and safe resumption for interrupted executions.
+[CliPolicy](Verifier/CliPolicy.lean) relates the reviewed argument
+policy to reference parsing for all byte vectors.
+[ReasoningProof](Verifier/ReasoningProof.lean) reads definitions and
+theorems. The [shared prover](../prover/Prover/Reasoning.lean)
+elaborates evidence for R replay. [ExecutionWorkflow](Verifier/ExecutionWorkflow.lean)
+uses that prover for [program claims](../docs/reasoning-programs.md)
+without a prescribed algorithm, loop shape or new application rule.
+[EntryWitness](Verifier/EntryWitness.lean) checks the entry for every
+argument matching the declared patterns. Non-argument replies are
+assumptions. [LinkProof](Verifier/LinkProof.lean) supplies the additional
+[CLI interface](../docs/linked-proofs.md). [OptionEntry](Verifier/OptionEntry.lean)
+checks the actual leaf loop. [SelectorUniversal](Verifier/SelectorUniversal.lean)
+interprets selection and run on the same program for all successful
+inputs in range.
 
 [StatementExecution](Verifier/StatementExecution.lean) connects a
 recursive SL execution query to the interpreter. Both the CLI copy
@@ -18,8 +88,9 @@ access and partial writes. [CopyConservation](Verifier/CopyConservation.lean)
 and [ScanObservation](Verifier/ScanObservation.lean) check every
 compatible history of the copy entry and reader loop respectively.
 [ArgumentEffects](Verifier/ArgumentEffects.lean) checks immutable
-argument reads. [Selector](Verifier/Selector.lean) connects successful
-source and target replay to the selected copy operands.
+argument reads. [InputDriver](Verifier/InputDriver.lean) checks the explicit
+calls in `gnosis_main`. [Selector](Verifier/Selector.lean) composes the
+selector, modeled suffix change and copy session on the source and targets.
 [SelectorOperands](Verifier/SelectorOperands.lean) proves when one
 script covers arbitrary filenames of a fixed count after `--`.
 See [checking a selector](../libraries/cli/README.md#checking-a-selector).

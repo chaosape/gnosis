@@ -1,0 +1,30 @@
+namespace Examples.Relay
+
+executions
+  establish [success, failure]
+  show examples by pair success failure
+end
+
+helpers
+  establish [offer, finish]
+  show offer by offer
+  show finish by finish
+end
+
+loops
+  induction running
+  invariant first [running = true, errors = count, private = i64 ~1,
+    scratch = i64 ~1, ticket = i64 ~1] owns []
+  invariant second [running = true, errors = count, private = i64 ~1,
+    scratch = i64 ~1, ticket = i64 1] owns [8]
+  invariant third [running = true, errors = count, private = i64 ~1,
+    scratch = i64 2, ticket = i64 1] owns [8, 12]
+  invariant emit [running = true, errors = count, private = i64 3,
+    scratch = i64 2, ticket = i64 1] owns [8, 12, 16]
+  invariant done [running = false, errors = count, private = i64 3,
+    scratch = i64 2, ticket = i64 1] owns [retired, retired, 16]
+  cases
+    establish [relay]
+    show accounted by relay
+  end
+end

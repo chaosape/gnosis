@@ -29,6 +29,11 @@ def Step (limit : Nat) (h : Heap) (e : StreamCall) (t : Heap) :=
 
 variable {limit n id : Nat} {h t : Heap} {e : StreamCall}
 
+theorem replyType {op : StreamOp} {xs : List Value} {v : Value}
+    (hit : Step limit h (.mk op xs v) t) : valueOfType op.signature.result v = true := by
+  generalize eq : StreamCall.mk op xs v = call at hit
+  cases hit <;> cases eq <;> rfl
+
 theorem encoded {x : Nat} (lt : x < 2^63) :
     ApiCode.int64 (Int64.ofNat x) = .fork .leaf (natCode x) := by
   have ge : Not ((x : Int) < 0) := by omega

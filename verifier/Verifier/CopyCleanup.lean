@@ -1,3 +1,4 @@
+import Verifier.TransferLayout
 import Verifier.CopyConservation
 
 /-! A byte choice can change the contents of a buffer but cannot
@@ -8,72 +9,14 @@ open Gnosis.Language Gnosis.Libraries
 open Gnosis.Libraries.Memory
 open Statement.IO
 
-def layout (h : Heap) := h.map (Option.map List.length)
-
-def updateLayout (xs : List (Option Nat)) : StreamCall -> List (Option Nat)
-  | .mk .newBuffer [.i64 size] (.i64 v) =>
-    if v = -1 then xs else xs ++ [some size.toInt.toNat]
-  | .mk .freeBuffer [.i64 id] .unit => xs.set (id.toInt.toNat - 1) none
-  | _ => xs
-
-private theorem store {h t : Heap} {p : Address} {bs : Data}
-    (ok : Memory.write h p bs = some t) : layout t = layout h := by
-  let .intro src (.intro dst (.intro live (.intro patch eq))) := write_exact.mp ok
-  have size := (write_bounds (write_iff.mpr patch)).2
-  subst t
-  rw [layout, layout, List.map_set, Option.map_some, size]
-  have cell : (layout h)[p.id - 1]? = some (some src.length) := by
-    rw [layout, List.getElem?_map]
-    cases d : p.id with
-    | zero => rw [d] at live; cases live
-    | succ j =>
-      rw [d, lookup] at live
-      simp only [Nat.add_sub_cancel]
-      cases entry : h[j]? with
-      | none => rw [entry] at live; cases live
-      | some x =>
-        rw [entry] at live
-        change x = some src at live
-        rw [live]
-        rfl
-  let .intro bound value := List.getElem?_eq_some_iff.mp cell
-  rw [<- value]
-  exact List.set_getElem_self bound
+export Statement.IO (layout updateLayout)
 
 variable {cap n : Nat} {s t u : Device} {cs : Calls} {e : StreamCall} {r : Result}
 
 private theorem stepLayout (step : Action cap s e t) :
     layout t.heap = updateLayout (layout s.heap) e := by
   rcases step with io | same
-  . cases io with
-    | receive _ _ _ _ _ _ ok => exact store ok
-    | observe | send => rfl
-    | buffer op =>
-      cases op with
-      | refused => simp [updateLayout, Statement.Buffers.request]
-      | @alloc _ _ size id small handle _ move =>
-        have ok := (Language.Memory.transition_iff .rfl .rfl).mp move
-        have pos : Not (Int64.ofNat id = -1) := by
-          intro eq
-          have val := congrArg Int64.toInt eq
-          rw [Int64.toInt_ofNat_of_lt handle] at val
-          change (_ : Int) = -1 at val
-          omega
-        simp only [Allocator.perform, Option.map_eq_some_iff] at ok
-        let .intro pair (.intro eq same) := ok
-        unfold malloc at eq
-        split at eq
-        case isFalse => cases eq
-        cases eq
-        cases same
-        simp only [Statement.Buffers.request, updateLayout, pos, ite_false]
-        simp [layout, issue, Int64.toInt_ofNat_of_lt small]
-      | free handle move =>
-        have ok := (Language.Memory.transition_iff .rfl .rfl).mp move
-        simp only [Allocator.perform, Option.map_eq_some_iff, Prod.mk.injEq, and_true,
-          exists_eq_right] at ok
-        simp [layout, (free_exact.mp ok).2.2, Statement.Buffers.release, updateLayout,
-          Int64.toInt_ofNat_of_lt handle]
+  . exact Statement.IO.stepLayout io
   . rw [same.1]
     rcases same.2 with opening | closing | report
     . let .intro _ (.intro _ eq) := opening

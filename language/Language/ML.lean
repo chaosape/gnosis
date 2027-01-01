@@ -77,6 +77,16 @@ private partial def atom (env : Locals) (hint : Option Ty) : Parser Typed := do
     let name <- identifier
     return (.var name, <- localType env name true)
   if t == "true" || t == "false" then return (.boolLit (t == "true"), .bool)
+  if t == "~" then
+    let some n := (<- nextToken).toNat? | throw "expected integer after '~'"
+    match hint.getD .i32 with
+    | .i32 =>
+      if n > 2^31 then throw "literal out of range for i32"
+      return (.i32Lit (-Int32.ofNat n), .i32)
+    | .i64 =>
+      if n > 2^63 then throw "literal out of range for i64"
+      return (.i64Lit (-Int64.ofNat n), .i64)
+    | ty => throw s!"integer literal at type {ty}"
   if let some n := t.toNat? then
     let ty := hint.getD .i32
     return (<- number n ty, ty)
@@ -107,13 +117,38 @@ private partial def expression (env : Locals) (hint : Option Ty := none) : Parse
   | .i64, ">", .i64Lit 0 => return (.unary .i64SgtZero result, .bool)
   | .i64, "<", .i64Lit 0 => return (.unary .i64SltZero result, .bool)
   | .i32, "=", .i32Lit 0 => return (.unary .i32EqZero result, .bool)
+  | .i32, "=", _ => return (.unary .i32EqZero (.binary .i32Sub result right), .bool)
   | .i32, ">", .i32Lit 0 => return (.unary .i32SgtZero result, .bool)
   | .i32, "<", .i32Lit 0 => return (.unary .i32LtZero result, .bool)
   | _, _, _ => throw "unsupported comparison in the initial ML fragment"
 end
 
+private structure Callees where
+  imports : List Target
+  previous : List Function
+
+/-- Only earlier definitions can be called. This keeps the resolved
+body tree finite. A local binding shadows an earlier function. -/
+private def localCall (targets : Callees) (env : Locals) : Parser (Option (String -> Stmt -> Stmt)) := do
+  let key <- peek
+  if env.any (fun e => e.1 == key) then return none
+  let some fn := targets.previous.find? (fun f => f.name == key) | return none
+  if fn.result != .i32 then throw s!"expected i32 result for '{key}'"
+  discard nextToken
+  match fn.params with
+  | [(arg, .i32)] =>
+    let (a, ty) <- atom env (some .i32)
+    if ty != .i32 then throw s!"expected i32 argument to '{key}'"
+    return some (fun x => .invoke (.mk key arg none) a .unit x fn.body)
+  | [(left,.i64),(right,.i64)] =>
+    let (a, u) <- atom env (some .i64)
+    let (b, v) <- atom env (some .i64)
+    if u != .i64 || v != .i64 then throw s!"expected two i64 arguments to '{key}'"
+    return some (fun x => .invoke (.mk key left (some right)) a b x fn.body)
+  | _ => throw s!"unsupported call signature for '{key}'"
+
 mutual
-private partial def statement (targets : List Target) (env : Locals) : Parser Stmt := do
+private partial def statement (targets : Callees) (env : Locals) : Parser Stmt := do
   if <- accept "let" then return <- declarations targets env
   if <- accept "(" then
     if <- accept ")" then return .discard .unit
@@ -149,15 +184,17 @@ private partial def statement (targets : List Target) (env : Locals) : Parser St
     let ty <- localType env name true
     let (value, _) <- expression env (some ty)
     return .assign name value
+  if let some call <- localCall targets env then
+    return call ".result" (.discard (.var ".result"))
   let (value, _) <- expression env
   return .discard value
 
-private partial def sequence (targets : List Target) (env : Locals) : Parser Stmt := do
+private partial def sequence (targets : Callees) (env : Locals) : Parser Stmt := do
   let head <- statement targets env
   if <- accept ";" then return .seq head (<- sequence targets env)
   return head
 
-private partial def declarations (targets : List Target) (env : Locals) : Parser Stmt := do
+private partial def declarations (targets : Callees) (env : Locals) : Parser Stmt := do
   if <- accept "in" then
     let body <- sequence targets env
     expect "end"
@@ -172,13 +209,16 @@ private partial def declarations (targets : List Target) (env : Locals) : Parser
   expect "="
   if let _ :: "." :: _ := <- get then
     let key <- qualified
-    let some fn := targets.find? (fun t => t.name == key)
+    let some fn := targets.imports.find? (fun t => t.name == key)
       | throw s!"unknown imported function '{key}'"
     let (a, left) <- atom env (some .i64)
     let (b, right) <- atom env (some .i64)
     if left != .i64 || right != .i64 then throw s!"expected two i64 arguments to '{key}'"
     if hint.isSome && hint != some (.i32, false) then throw s!"expected i32 result for '{key}'"
     return .invoke fn a b name .unresolved (<- declarations targets ((name, .i32, false) :: env))
+  if let some call <- localCall targets env then
+    if hint.isSome && hint != some (.i32, false) then throw s!"expected i32 result for '{name}'"
+    return call name (<- declarations targets ((name, .i32, false) :: env))
   let isRef <- accept "ref"
   let (value, ty) <- expression env (hint.map Prod.fst)
   if hint.isSome && hint != some (ty, isRef) then throw s!"incorrect type annotation for '{name}'"
@@ -198,7 +238,7 @@ private def tailResult : Stmt -> Stmt
   | .seq head tail => .seq head (tailResult tail)
   | stmt => .seq stmt (.return .unit)
 
-def function (targets : List Target) : Parser Function := do
+def function (targets : List Target) (previous : List Function := []) : Parser Function := do
   let name <- identifier
   let mut params := []
   let mut env : Locals := []
@@ -212,7 +252,7 @@ def function (targets : List Target) : Parser Function := do
   expect ":"
   let result <- typeName
   expect "="
-  let body <- statement targets env
+  let body <- statement (.mk targets previous) env
   return { name, params := params.reverse, result, body := tailResult body }
 
 private def moduleBody (targets : List Target) (h : Header) : Parser Program := do
@@ -226,8 +266,12 @@ private def moduleBody (targets : List Target) (h : Header) : Parser Program := 
     for token in (<- get) do
       if ["argEquals","streamPutText"].contains token || StreamOp.all.any (fun op => op.signature.name == token) then
         throw s!"'{token}' requires import {streamModule}"
-  let functions <- Tokens.declarations "fun" (function targets)
-  let first :: _ := functions | throw "expected a function"
+  expect "fun"
+  let first <- function targets
+  let mut prior := [first]
+  while <- accept "fun" do
+    prior := (<- function targets prior) :: prior
+  let functions := prior.reverse
   let entry := if functions.any (fun f => f.name == "gnosis_main") then "gnosis_main"
                else first.name
   return { entry, functions, moduleName := h.ns }

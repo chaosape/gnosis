@@ -81,7 +81,7 @@ theorem single_eval (m : Store) (e : Term) (tail : Nat -> Tail)
     (single e tail).eval m = (eval m e >>= q) :=
   expression m _ 0 e _ q (fun r v _ val => ok r _ v val)
 
-theorem call_eval (m : Store) (sym : String) (a b : Term) (dst to : Nat) :
+theorem call_eval (m : Store) (sym : Callee) (a b : Term) (dst to : Nat) :
     (call sym a b dst to).eval m =
       (eval m a >>= fun x => eval m b >>= fun y => .done (.invoke sym x y dst to)) := by
   simp only [call, Block.eval, steps_append]
@@ -265,10 +265,10 @@ theorem simulation (p : Code) (f : Nat) : Sim p f := by
         change Below ((_ : Trace Exit) >>= _)
           (transfer (lower p) (run (lower p) g) bs m (.invoke sym x y dst (pc+1)))
         rw [transfer, lookup_lower]
-        cases found : find p sym with
+        cases found : find p sym.name with
         | none => exact .fault
         | some callee =>
-          have inner := ih (m := frame [x,y]) (extra := 0) (g := g)
+          have inner := ih (m := frame (sym.args x y)) (extra := 0) (g := g)
             (At.whole (layout 0 none callee.body)) (by omega)
           rw [identity] at inner
           simp only [Option.map_some, assoc]

@@ -149,9 +149,9 @@ def finish (p : Program) (next : Engine) (bs : Table) (mem : Bank) (r : Store) :
     | some (.bit b) => next bs (if b == 1 then yes else no) mem
     | _ => .fault
   | .invoke sym a b dst to =>
-    match r a, r b, lookup p sym with
+    match r a, r b, lookup p sym.name with
     | some x, some y, some callee => do
-      let out <- next callee 0 (fresh callee [x,y])
+      let out <- next callee 0 (fresh callee (sym.args x y))
       match out with
       | .next _ => .fault
       | .ret v => write next bs mem dst v (some to)
@@ -218,7 +218,7 @@ theorem finish_eq (ih : Agrees next step) (ok : Enough bs mem) (p : Program)
       | some y =>
         change _ = transfer p step bs (view mem) (.invoke sym x y dst to)
         rw [transfer]
-        cases lookup p sym with
+        cases lookup p sym.name with
         | none => rfl
         | some callee =>
           simp only [ih _ _ _ (fresh_enough _ _), view_fresh]

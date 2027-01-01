@@ -56,13 +56,13 @@ theorem returned {R : Api.Slots} {theory : Api.Program R} {slot : Slot R [U]}
       (.intro (bounded.mpr (.intro n proof)) (.intro used (.intro rfl path)))
   exact .intro full (h.replay service full)
 
-private def action (h : EntrySafe step inv p args s post) (fuel : Nat) : Eval Value := do
+def action (h : EntrySafe step inv p args s post) (fuel : Nat) : Eval Value := do
   let z <- evalStmt {} p h.fn.result (parameters h.fn args) fuel h.fn.body
   match z with
   | .returned value => pure value
   | .continued _ => failEval s!"function {h.fn.name} fell through"
 
-private def asResult : Outcome -> Except String Value
+def asResult : Outcome -> Except String Value
   | .returned x => .ok x
   | .failed msg => .error msg
 
@@ -86,7 +86,7 @@ private theorem runEq (h : EntrySafe step inv p args s post) (depth : Nat) (inpu
     | error => rfl
     | ok out => cases out <;> rfl
 
-private theorem runAction {result : Outcome} {last : RuntimeState}
+theorem runAction {result : Outcome} {last : RuntimeState}
     (h : EntrySafe step inv p args s post)
     (run : executeWithFuel p args {} n cs = (result, last)) :
     (h.action n).run {remainingCalls := cs} = (asResult result, last) := by
@@ -95,7 +95,7 @@ private theorem runAction {result : Outcome} {last : RuntimeState}
   cases pair with
   | mk out st => cases out <;> cases run <;> rfl
 
-private theorem scripted (h : EntrySafe step inv p args s post) (fuel : Nat) :
+theorem scripted (h : EntrySafe step inv p args s post) (fuel : Nat) :
     Scripted (h.action fuel) := by
   apply Scripted.bind (Scripted.statements p fuel _ _ h.scope)
   intro z
@@ -103,7 +103,7 @@ private theorem scripted (h : EntrySafe step inv p args s post) (fuel : Nat) :
   . apply Scripted.fail
   . apply Scripted.pureValue
 
-private theorem safe (h : EntrySafe step inv p args s post) (fuel : Nat) :
+theorem safe (h : EntrySafe step inv p args s post) (fuel : Nat) :
     Safe step inv post s (h.action fuel) := by
   apply (h.body fuel).bind
   intro z u hu hz

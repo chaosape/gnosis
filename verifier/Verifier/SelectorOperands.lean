@@ -130,15 +130,18 @@ def Invocation.replace (inv : Invocation c words) (uniform : Uniform inv.selecte
 this arity. Each session uses the new names in the new order. -/
 def AllOperands (c : Checked v impl spec mapping proof deps)
     (cmd : Gnosis.Language.Cli.Command) (ir : String) (reads : Calls) (n : Nat) :=
-  c.inputs.command = some cmd /\ Compiler.compileProgram c.program = .ok ir /\
+  c.inputs.command = some cmd /\ Compiler.compileProgram c.application = .ok ir /\
   forall xs : View, xs.words.length = n ->
-    Cli.Invocation cmd (terminated xs).words ([],stop xs) /\
+    (Cli.Invocation cmd (terminated xs).words ([],stop xs) /\
+      Cli.Grammar.Admits spec (terminated xs).words ([],stop xs)) /\
     Cli.Selector.SourceRun c.program (terminated xs) reads 2 /\
     Cli.launch (terminated xs) 2 = .start xs (Int32.ofNat n) /\
+    Cli.Driver.Selection (terminated xs) xs 2 (Int32.ofNat n) /\
     exists s, List.Mem s c.core.contracts /\ n < s.limit /\
       forall cs r, Copy.Session s.capacity n cs r ->
         (r.stopped = true -> Copy.Buffer.Canonical cs) ->
         Copy.Buffer.Guarantee c.program s.capacity n cs r /\
+        MainRun c.application (terminated xs) reads 2 n cs r /\
         exists k, k <= n /\ Copy.openedWords xs cs = (xs.words.take k).map some /\
           (r.failed = false -> k = n)
 
@@ -149,7 +152,7 @@ theorem Invocation.allOperands (inv : Invocation c words) (uniform : Uniform inv
   intro xs len
   let other := inv.replace uniform xs len
   let .intro _ (.intro _ (.intro policy (.intro _ (.intro run
-    (.intro s (.intro mem (.intro view (.intro handoff (.intro bound guarantee))))))))) :=
+    (.intro s (.intro mem (.intro view (.intro handoff (.intro bound (.intro picked guarantee)))))))))) :=
     c.operands other
   have same : view = xs := by
     have eq : view.words = xs.words := handoff.selected
@@ -161,10 +164,18 @@ theorem Invocation.allOperands (inv : Invocation c words) (uniform : Uniform inv
       .start xs (Int32.ofNat xs.words.length) := handoff.start
   change Cli.Selector.SourceRun c.program (terminated xs) inv.selected.calls
     (Cli.firstOperand (terminated xs) (stop xs)) at run
-  rw [Cli.Selector.stopIndex] at start run
+  change Cli.Driver.Selection (terminated xs) xs (Cli.firstOperand (terminated xs) (stop xs))
+    (Int32.ofNat xs.words.length) at picked
+  rw [Cli.Selector.stopIndex] at start run picked
   refine .intro policy (.intro run ?_)
   rw [<- len]
-  exact .intro start (.intro s (.intro mem (.intro bound guarantee)))
+  refine .intro start (.intro picked (.intro s (.intro mem (.intro bound ?_))))
+  intro cs r sess errors
+  let .intro g (.intro main rest) := guarantee cs r sess errors
+  refine .intro g (.intro ?_ rest)
+  change MainRun c.application (terminated xs) inv.selected.calls
+    (Cli.firstOperand (terminated xs) (stop xs)) xs.words.length cs r at main
+  rwa [Cli.Selector.stopIndex] at main
 
 def Invocation.generalize (inv : Invocation c words) :
     Option (PLift (AllOperands c inv.selected.cmd inv.emitted.ir inv.selected.calls

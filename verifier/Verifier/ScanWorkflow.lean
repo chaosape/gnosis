@@ -1,11 +1,15 @@
+import Verifier.FoldProof
+import Verifier.CliExitProof
+import Verifier.EntryWitness
+import Verifier.OptionEntry
 import Verifier.ScanReads
 import Verifier.StatementCoverage
 import Language.Cli
 import Compiler.Render
 
 /-! A four-file interface for verified buffered scans. The binding selects
-one loop in a typed ML function. It deliberately makes no claim about
-code preceding or following the loop. -/
+one loop in a typed ML function. Optional reviewed executions cover
+the whole entry on specific scripts only. -/
 namespace Gnosis.Verifier.Stream.Scan
 open Gnosis.Language Gnosis.Language.Tokens
 
@@ -20,6 +24,9 @@ structure Contract where
   ns : String
   key : String
   spec : Spec
+  paths : Option Paths.Plan
+  fold : Option Fold.Contract
+  exits : Option Exits.Contract
 
 private def byteLit : Parser UInt8 := do
   let some k := (<- nextToken).toNat? | throw "expected byte"
@@ -76,6 +83,7 @@ private def counter (cls flag : String) (values : List UInt8) : Parser (Prod Str
 def parseSpec := parseAll (do
   let h <- header
   if h.ns.isEmpty || h.imports != [scanModule] then throw "expected namespace and import Gnosis.Scan"
+  discard Gnosis.Verifier.Cli.Grammar.parse
   expect "spec"
   let key <- identifier
   expect "def"
@@ -97,12 +105,12 @@ def parseSpec := parseAll (do
   expect "end"
   let names := Names.mk x y z flag
   if names.slots.contains cls then throw "class conflicts with a register"
-  return Contract.mk h.ns key (.mk names start values a b c))
+  let paths <- Paths.parse key names
+  return Contract.mk h.ns key (.mk names start values a b c) paths (<- Fold.parse key names paths) (<- Exits.parse))
 
 def parseBinding (c : Contract) := parseAll (do
   expect "namespace"
   if (<- qualified) != c.ns then throw "binding namespace differs"
-  discard Cli.bindingCommand
   expect "bind"
   expect c.key
   expectWords "= gnosis_main : i32 -> i32 loop reading")
@@ -131,9 +139,11 @@ private def row (n : Names) (bs : List UInt8) : Parser Row := do
   let both <- delta n
   return .mk bs both both
 
-def parseProof (c : Contract) := parseAll (do
+def parseEvidence (c : Contract) (text : String) (symbols : List String := []) := parseAll (do
   let h <- header
   if h.ns != c.ns || h.imports != [scanModule] then throw "proof namespace or imports differ"
+  discard LinkProof.block
+  discard (EntryCase.proofSection symbols)
   expect "proof"
   expect c.key
   expectWords "show counts by induction input case empty =>"
@@ -153,7 +163,10 @@ def parseProof (c : Contract) := parseAll (do
     if bs.isEmpty then throw "unreachable default case"
     rows := (<- row n bs) :: rows
   expectWords "end end"
-  return rows)
+  return (rows, <- Paths.outline c.paths, <- Fold.parseProof n c.fold, <- Exits.parseProof c.exits)) text
+
+def parseProof (c : Contract) (text : String) (symbols : List String := []) :=
+  (parseEvidence c text symbols).map Prod.fst
 
 private def decode (n : Names) : Stmt -> Option Action
   | .discard .unit => some .skip
@@ -194,6 +207,17 @@ def selected (p : Program) : List (Prod Scope Stmt) :=
   | some (.mk _ [(_, .i32)] .i32 body) => sites [] body
   | _ => []
 
+def ParserLinked (provider : Option Cli.Library) (p : Program) (command : Option Cli.Command) :=
+  forall lib, provider = some lib ->
+    Gnosis.Verifier.Cli.OptionCode.Certified lib p "gnosis_main" command
+
+private def checkParser (p : Program) (command : Option Cli.Command) :
+    (provider : Option Cli.Library) -> Except String (PLift (ParserLinked provider p command))
+  | none => .ok (.up (by intro _ bad; cases bad))
+  | some lib => do
+    let .up linked <- Gnosis.Verifier.Cli.OptionCode.check lib p "gnosis_main" command
+    return .up (by intro _ eq; cases eq; exact linked)
+
 structure Verified (impl spec binding proof : String) (provider : Option Cli.Library := none) where
   source : Program
   contract : Contract
@@ -201,7 +225,7 @@ structure Verified (impl spec binding proof : String) (provider : Option Cli.Lib
   table : Table
   command : Option Cli.Command
   expanded : Cli.detailed provider impl = .ok (source, command)
-  reviewed : Cli.declared binding = .ok command
+  reviewed : Gnosis.Verifier.Cli.Grammar.Reviewed spec command
   declared : command.isSome = provider.isSome
   parsed : Cli.parseProgram provider impl = .ok source
   typed : checkProgram source = .ok ()
@@ -209,10 +233,20 @@ structure Verified (impl spec binding proof : String) (provider : Option Cli.Lib
   audited : parseSpec spec = .ok contract
   bound : parseBinding contract binding = .ok ()
   named : source.moduleName = contract.ns /\ source.entry = "gnosis_main"
-  evidence : parseProof contract proof = .ok table
+  outline : Gnosis.Prover.Reasoning.Ground.Outline
+  inductionProof : Option Fold.Outline
+  exitProof : Option Gnosis.Prover.Reasoning.Ground.Outline
+  exits : Exits.Checked source spec provider command contract.exits exitProof
+  evidence : parseEvidence contract proof (Gnosis.Verifier.Cli.Grammar.executionNames spec) = .ok (table, outline, inductionProof, exitProof)
+  fold : Fold.Checked source contract.spec spec provider command contract.fold inductionProof
+  paths : Paths.Checked source contract.spec spec outline provider command contract.paths
   safe : contract.spec.names.safe
   exactLoop : selected source = [(seeds contract.spec, reader contract.spec.names action)]
   steps : accepts contract.spec action table = true
+  examples : EntryCase.Checked spec source proof
+  proofs : LinkProof.Checked (Gnosis.Verifier.Cli.Grammar.claims spec) proof
+    (LinkProof.required [LinkProof.parsing] command)
+  linked : ParserLinked provider source command
 
 private def checked {A : Type} (name : String) (x : Except String A) :
     Except String {y : A // x = .ok y} :=
@@ -222,13 +256,16 @@ private def checked {A : Type} (name : String) (x : Except String A) :
 
 instance (n : Names) : Decidable n.safe := by unfold Names.safe; infer_instance
 
-def verify (impl spec binding proof : String) (provider : Option Cli.Library := none) : Except String (Verified impl spec binding proof provider) := do
+def verify (impl spec binding proof : String) (provider : Option Cli.Library := none)
+    (lib : Gnosis.Prover.Reasoning.Library := []) : Except String (Verified impl spec binding proof provider) := do
   let .mk c audit <- checked "spec" (parseSpec spec)
   let .mk () bound <- checked "bind" (parseBinding c binding)
-  let .mk rows evidence <- checked "proof" (parseProof c proof)
+  let .mk (rows, outline, inductionProof, exitProof) evidence <- checked "proof" (parseEvidence c proof (Gnosis.Verifier.Cli.Grammar.executionNames spec))
   let .mk (p, command) expanded <- checked "impl" (Cli.detailed provider impl)
-  let .up reviewed <- Cli.checkCommand binding command
+  let .up reviewed <- Gnosis.Verifier.Cli.Grammar.check spec command
   let .up declared <- Cli.checkMode provider.isSome command
+  let proofs <- LinkProof.check (Gnosis.Verifier.Cli.Grammar.claims spec) proof
+    (LinkProof.required [LinkProof.parsing] command) lib
   let .mk () typed <- checked "types" (checkProgram p)
   let .up coverage <- Statement.checkCoverage p
   if named : p.moduleName = c.ns /\ p.entry = "gnosis_main" then
@@ -238,14 +275,34 @@ def verify (impl spec binding proof : String) (provider : Option Cli.Library := 
       let some a := recover n code | throw "cannot decode byte scan"
       if attached : selected p = [(seeds c.spec, reader n a)] then
         if ok : accepts c.spec a rows = true then
+          let .up linked <- checkParser p command provider
+          let examples <- EntryCase.check spec typed 10000 proof lib
+          let paths <- Paths.check typed coverage safe ok lib outline c.paths provider command reviewed proofs
+          let fold <- Fold.check typed coverage safe ok lib inductionProof c.fold provider command reviewed proofs
+          let exits <- Exits.check typed coverage lib exitProof c.exits provider command reviewed
           return .mk p c a rows command expanded reviewed declared (Cli.projected expanded)
-            typed coverage audit bound named evidence safe attached ok
+            typed coverage audit bound named outline inductionProof exitProof exits evidence fold paths safe attached ok examples proofs linked
         else throw "step case missing or differs from the counter predicates or implementation"
       else throw "reader, initial values or counter updates differ from proof"
     else throw "duplicate or reserved scan register"
   else throw "entry or namespace differs from binding"
 
 variable {impl spec binding proof : String} {provider : Option Cli.Library}
+
+/-- The inline command implements the specified reference grammar.
+A paths section can use this result in a proof of the driver. -/
+theorem Verified.arguments {i s b p : String} (lib : Gnosis.Verifier.Cli.Verified i s b p)
+    (v : Verified impl spec binding proof (some lib.lib)) :
+    exists cmd, v.command = some cmd /\
+      forall args out, Gnosis.Verifier.Cli.Grammar.Admits spec args out <->
+        Gnosis.Verifier.Cli.Invocation cmd args out := by
+  have present := v.declared
+  have reviewed := v.reviewed
+  cases h : v.command with
+  | none => rw [h] at present; contradiction
+  | some cmd =>
+    rw [h] at reviewed
+    exact .intro cmd (.intro rfl (Gnosis.Verifier.Cli.Grammar.reviewed_iff reviewed lib))
 
 /-- This covers the driver as well as the selected loop. Only the
 reader has a separate specification of what it computes. -/
@@ -272,9 +329,9 @@ def Correct (p : Program) (s : Spec) :=
 theorem Verified.guarantee (v : Verified impl spec binding proof provider) :
     Cli.parseProgram provider impl = .ok v.source /\ checkProgram v.source = .ok () /\
     parseSpec spec = .ok v.contract /\ parseBinding v.contract binding = .ok () /\
-    parseProof v.contract proof = .ok v.table /\ Correct v.source v.contract.spec := by
+    parseProof v.contract proof (Gnosis.Verifier.Cli.Grammar.executionNames spec) = .ok v.table /\ Correct v.source v.contract.spec := by
   refine .intro v.parsed (.intro v.typed (.intro v.audited (.intro v.bound
-    (.intro v.evidence (.intro _ (.intro v.exactLoop ?_))))))
+    (.intro (by rw [parseProof, v.evidence]; rfl) (.intro _ (.intro v.exactLoop ?_))))))
   intro i cs rest xs err path small
   let s := v.contract.spec
   have both := scan_correct (p := v.source) (rest := rest) v.safe v.steps path small
@@ -304,5 +361,54 @@ theorem Emitted.guarantee {v : Verified impl spec binding proof provider} (e : E
   have both := Compiler.Machine.checked_ok e.emitted
   exact .intro both.1 (.intro both.2 (.intro v.guarantee.2.2.2.2.2
     (.intro v.exactLoop (fun _ _ rest _ _ path small => target v.safe v.steps path small v.typed rest))))
+
+/-- The exact program sent for emission satisfies the submitted R entry
+claims. Each path atom quantifies over the linked library, parser result,
+reply choices, input bytes and read partition. -/
+theorem Emitted.pathClaims {lib : Cli.Library} {cmd : Cli.Command} {plan : Paths.Plan}
+    {v : Verified impl spec binding proof (some lib)} (e : Emitted v)
+    (command : v.command = some cmd) (declared : v.contract.paths = some plan) :
+    Compiler.compileProgram v.source = .ok e.ir /\
+    Compiler.Machine.render (Compiler.Machine.lower v.source) = .ok e.ir /\
+    plan.switches = Gnosis.Verifier.Cli.OptionCode.Paths.keys
+      (Gnosis.Verifier.Cli.OptionCode.options cmd) /\
+    Gnosis.Prover.Reasoning.Ground.Supported
+      (plan.theory.meaning (Paths.Holds v.source v.contract.spec plan spec lib cmd))
+      plan.theory.claims := by
+  have both := Compiler.Machine.checked_ok e.emitted
+  have paths := v.paths
+  rw [command, declared] at paths
+  exact .intro both.1 (.intro both.2 paths.conclusions)
+
+theorem Emitted.foldClaims {lib : Cli.Library} {cmd : Cli.Command} {plan : Fold.Contract}
+    {v : Verified impl spec binding proof (some lib)} (e : Emitted v)
+    (command : v.command = some cmd) (declared : v.contract.fold = some plan) :
+    Compiler.compileProgram v.source = .ok e.ir /\
+    Compiler.Machine.render (Compiler.Machine.lower v.source) = .ok e.ir /\
+    plan.flags = Gnosis.Verifier.Cli.OptionCode.Paths.keys
+      (Gnosis.Verifier.Cli.OptionCode.options cmd) /\
+    Gnosis.Prover.Reasoning.Ground.Supported
+      (plan.theory.meaning (Fold.Holds v.source v.contract.spec spec lib cmd))
+      plan.theory.claims := by
+  have both := Compiler.Machine.checked_ok e.emitted
+  have checked := v.fold
+  rw [command, declared] at checked
+  generalize v.inductionProof = o at checked
+  cases checked with
+  | proved same cert => exact .intro both.1 (.intro both.2 (.intro same cert.sound))
+
+theorem Emitted.exitClaims {lib : Cli.Library} {cmd : Cli.Command} {plan : Exits.Contract}
+    {v : Verified impl spec binding proof (some lib)} (e : Emitted v)
+    (command : v.command = some cmd) (declared : v.contract.exits = some plan) :
+    Compiler.compileProgram v.source = .ok e.ir /\
+    Compiler.Machine.render (Compiler.Machine.lower v.source) = .ok e.ir /\
+    Gnosis.Prover.Reasoning.Ground.Supported
+      (plan.meaning (Exits.Holds v.source spec lib cmd)) plan.claims := by
+  have both := Compiler.Machine.checked_ok e.emitted
+  have checked := v.exits
+  rw [command, declared] at checked
+  generalize v.exitProof = o at checked
+  cases checked with
+  | proved cert => exact .intro both.1 (.intro both.2 cert.sound)
 
 end Gnosis.Verifier.Stream.Scan

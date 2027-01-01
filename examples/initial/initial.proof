@@ -1,0 +1,7 @@
+namespace Examples.Initial
+
+executions
+  establish [missing, accepted, refused]
+  show empty by missing
+  show output by pair accepted refused
+end

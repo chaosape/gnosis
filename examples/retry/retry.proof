@@ -1,0 +1,18 @@
+namespace Examples.Retry
+
+executions
+  establish [once]
+  show example by once
+end
+
+loops
+  induction running
+  invariant first   [running = true,  phase = i32 0]
+  invariant second  [running = true,  phase = i32 1]
+  invariant newline [running = true,  phase = i32 2]
+  invariant done    [running = false, phase = i32 2]
+  cases
+    establish [writes]
+    show retries by writes
+  end
+end

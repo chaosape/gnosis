@@ -1,0 +1,2 @@
+namespace Binary.Pairs
+bind occurrences = gnosis_main : i32 -> i32 loop reading

@@ -1,0 +1,24 @@
+namespace Examples.Refusals
+import Gnosis.Stream
+
+fun tryBuffer (refused : i32) : i32 =
+  let val h = bufferNew 8 in
+    if h < 0 then refused else (bufferFree h; 0)
+  end
+
+fun increment (n : i32) : i32 = n + 1
+
+fun gnosis_main (argc : i32) : i32 =
+  let
+    val attempts = ref 0
+    val waiting = ref true
+  in
+    while !waiting do (
+      let val result = tryBuffer ~1 in
+        if result < 0 then
+          let val next = increment (!attempts) in attempts := next end
+        else waiting := false
+      end
+    );
+    !attempts
+  end

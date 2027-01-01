@@ -7,12 +7,19 @@ against an independently supplied claim.
 
 ## What works today
 
+[Gnosis source proofs](../docs/reasoning-programs.md) can use local and
+imported theorem schemas. [Apply](Prover/Apply.lean) matches lemmas at
+arbitrary R term scopes. [Contracts](Prover/Contracts.lean) checks
+required exports by formula. [Ground](Prover/Ground.lean) connects
+closed R derivations to facts discharged by evidence-producing checks.
+
 | Interface | Checked scope |
 | --- | --- |
 | [logic-check](../logic/CheckMain.lean) | External JSON claims and certificates for propositional and typed first-order logic |
 | [Quantified checker](../docs/quantified-certificates.md) | Typed trees and [token replay](../docs/indexed-replay.md) for all 37 rules at a supplied signature |
 | [Higher-order R](../docs/higher-reasoning.md) | `logic-check --reasoning` checks typed evidence, induction and coinduction, and references to earlier theorems |
 | [Quantified files](../docs/indexed-replay.md#quantified-files) | `logic-check --quantified` replays claims with finite signature prefixes |
+| [R theories](../libraries/reasoning/) | `gnosis-workflow --reason` checks definitions and proofs. `--r-claim` and `--r-proof` export independent checker inputs |
 | [Interactive construction](Prover/) | Initial Lean library modules. No interactive executable yet |
 | Joint generated-data R replay | Planned |
 

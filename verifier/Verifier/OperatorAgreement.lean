@@ -17,7 +17,7 @@ private theorem bits32 (i : Int32) :
   unfold Scalar.asUnsigned
   split <;> split at h <;> omega
 
-private theorem with32 (P : Data -> Data -> Prop) :
+theorem withInt32 (P : Data -> Data -> Prop) :
     (exists a x, Has .i32 a x /\ P a x) <->
     exists i : Int32, P (ApiCode.int32 i) (Libraries.Word.bits 32 i.toUInt32.toNat) := by
   have shape (i : Int32) : Scalar.Signed 31 (ApiCode.int32 i) (Libraries.Word.bits 32 i.toUInt32.toNat) :=
@@ -145,7 +145,7 @@ private theorem signed64 (i : Int64) : ApiCode.int64 i = Scalar.signedCode i.toI
 private theorem i32LtZero (d : Data) :
     Api.Run Operators.theory (Api.single d) (sign 0 .i32 true false false) <->
       Unary .i32LtZero d := by
-  rw [sign_iff, with32, Unary, values]
+  rw [sign_iff, withInt32, Unary, values]
   simp only [signed32, signCase]
   simp [unaryRow, Primitive.Unary, Primitive.test_iff]
   rfl
@@ -153,7 +153,7 @@ private theorem i32LtZero (d : Data) :
 private theorem i32GeZero (d : Data) :
     Api.Run Operators.theory (Api.single d) (sign 1 .i32 false true true) <->
       Unary .i32GeZero d := by
-  rw [sign_iff, with32, Unary, values]
+  rw [sign_iff, withInt32, Unary, values]
   simp only [signed32, signCase]
   simp [unaryRow, Primitive.Unary, Primitive.test_iff]
   rfl
@@ -161,7 +161,7 @@ private theorem i32GeZero (d : Data) :
 private theorem i32EqZero (d : Data) :
     Api.Run Operators.theory (Api.single d) (sign 2 .i32 false true false) <->
       Unary .i32EqZero d := by
-  rw [sign_iff, with32, Unary, values]
+  rw [sign_iff, withInt32, Unary, values]
   simp only [signed32, signCase]
   simp [unaryRow, Primitive.Unary, Primitive.test_iff]
   rfl
@@ -169,7 +169,7 @@ private theorem i32EqZero (d : Data) :
 private theorem i32SgtZero (d : Data) :
     Api.Run Operators.theory (Api.single d) (sign 3 .i32 false false true) <->
       Unary .i32SgtZero d := by
-  rw [sign_iff, with32, Unary, values]
+  rw [sign_iff, withInt32, Unary, values]
   simp only [signed32, signCase]
   simp [unaryRow, Primitive.Unary, Primitive.test_iff]
   rfl
@@ -192,7 +192,7 @@ private theorem i64SgtZero (d : Data) :
 
 private theorem i32ToI64 (d : Data) :
     Api.Run Operators.theory (Api.single d) widen <-> Unary .i32ToI64 d := by
-  rw [widen_iff, with32, Unary, values]
+  rw [widen_iff, withInt32, Unary, values]
   simp [unaryRow, Primitive.Unary, valueCode, signed32, signed64]
   rfl
 
@@ -217,14 +217,14 @@ private theorem ptrIsNull (d : Data) :
 private theorem i32Add (d : Data) :
     Api.Run Operators.theory (Api.single d) (arith 2 .i32 false) <->
       BinaryRow .i32Add d := by
-  simp only [arith_iff, with32, Bool.false_eq_true, ite_false, add32, BinaryRow, values]
+  simp only [arith_iff, withInt32, Bool.false_eq_true, ite_false, add32, BinaryRow, values]
   simp [binaryRow, Binary, Word.add32_iff]
   rfl
 
 private theorem i32Sub (d : Data) :
     Api.Run Operators.theory (Api.single d) (arith 3 .i32 true) <->
       BinaryRow .i32Sub d := by
-  simp only [arith_iff, with32, ite_true, add32, BinaryRow, values]
+  simp only [arith_iff, withInt32, ite_true, add32, BinaryRow, values]
   simp [binaryRow, Binary, Word.sub32_iff]
   rfl
 

@@ -187,10 +187,10 @@ private theorem encode (p : Program) (n : Nat) (scope : Supported a) (ty : Ty) :
         have two := ih scope.2.2.2 ty cont
         refine .intro ?_ ((consume scope.1 left).trans
           ((consume scope.2.1 right).trans (one.2.trans two.2)))
-        apply Statements.invokeAt.mpr
+        apply invokeAt.mpr
         exact .intro _ (.intro _ (.intro _ (.intro _ (.intro (valueCode v)
           (.intro _ (.intro (result r) (.intro (encodeExpr scope.1 left) (.intro (encodeExpr scope.2.1 right)
-            (.intro one.1 (.intro two.1 ((pop r _).mpr rfl)))))))))))
+            (.intro (by rw [callFrame_values]; exact one.1) (.intro two.1 ((pop r _).mpr rfl)))))))))))
 
 theorem complete (scope : Supported a)
     (h : Success (evalStmt {} p ty env n a) s z t) :

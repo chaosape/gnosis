@@ -1,0 +1,11 @@
+namespace Examples.Buffers
+import Gnosis.Stream
+
+fun gnosis_main (argc : i32) : i32 =
+  let val first : i64 ref = ref ~1 in
+    while !first < 0 do first := bufferNew 8;
+    let val second = bufferNew 4 in
+      if second < 0 then (bufferFree (!first); 1)
+      else (bufferFree second; bufferFree (!first); 0)
+    end
+  end

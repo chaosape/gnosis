@@ -2,6 +2,7 @@
 #include "streams.h"
 #include <errno.h>
 #include <limits.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <inttypes.h>
 #include <stdlib.h>
@@ -17,6 +18,10 @@ struct buffer {
     unsigned char data[];
 };
 
+#include "registry.h"
+#include "window.h"
+#include "transfer.h"
+
 static struct buffer *buffers;
 static uint64_t next_id = 1;
 
@@ -27,8 +32,7 @@ static struct buffer *lookup(int64_t token) {
 }
 
 int64_t gnosis_buffer_new(int64_t capacity) {
-    if (capacity <= 0 || (uint64_t)capacity > SIZE_MAX - sizeof(struct buffer) ||
-        next_id > INT64_MAX) {
+    if (!can_allocate_buffer(next_id, capacity)) {
         errno = EINVAL;
         return -1;
     }
@@ -53,29 +57,22 @@ void gnosis_buffer_free(int64_t token) {
 
 int64_t gnosis_stream_read(int32_t fd, int64_t token, int64_t count) {
     struct buffer *b = lookup(token);
-    if (!b || count <= 0 || (uint64_t)count > b->capacity || count > SSIZE_MAX) {
+    if (!can_read_buffer(b, count)) {
         errno = EINVAL;
         return -1;
     }
-    ssize_t n;
-    do {
-        n = read(fd, b->data, (size_t)count);
-    } while (n < 0 && errno == EINTR);
+    ssize_t n = transfer_read(fd, b->data, (size_t)count);
     b->valid = n > 0 ? (size_t)n : 0;
     return n;
 }
 
 int64_t gnosis_stream_write(int32_t fd, int64_t token, int64_t offset, int64_t count) {
     struct buffer *b = lookup(token);
-    if (!b || offset < 0 || (uint64_t)offset > b->valid || count <= 0 ||
-        (uint64_t)count > b->valid - (size_t)offset || count > SSIZE_MAX) {
+    if (!can_write_buffer(b, offset, count)) {
         errno = EINVAL;
         return -1;
     }
-    ssize_t n;
-    do {
-        n = write(fd, b->data + offset, (size_t)count);
-    } while (n < 0 && errno == EINTR);
+    ssize_t n = transfer_write(fd, b->data + offset, (size_t)count);
     if (n == 0) errno = EIO;
     return n;
 }
@@ -90,7 +87,7 @@ int32_t gnosis_stream_close(int32_t fd) {
 
 int64_t gnosis_buffer_byte(int64_t token, int64_t offset) {
     struct buffer *b = lookup(token);
-    if (!b || offset < 0 || (uint64_t)offset >= b->valid) {
+    if (!can_load_byte(b, offset)) {
         errno = EINVAL;
         return -1;
     }
@@ -100,8 +97,7 @@ int64_t gnosis_buffer_byte(int64_t token, int64_t offset) {
 static int32_t put_all(int32_t fd, const void *data, size_t remaining) {
     const unsigned char *p = data;
     while (remaining) {
-        ssize_t n = write(fd, p, remaining);
-        if (n < 0 && errno == EINTR) continue;
+        ssize_t n = transfer_write(fd, p, remaining);
         if (n == 0) errno = EIO;
         if (n <= 0) return -1;
         p += n;

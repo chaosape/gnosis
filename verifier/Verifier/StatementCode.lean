@@ -25,8 +25,7 @@ def result : EvalResult -> Data
 
 def tag (ty : Ty) := tagCode ty.ctorIdx
 
-/-- An internal call has a resolved body with two named formals and
-an i32 return. The surrounding procedure can have any result type. -/
+/-- The resolved callee has one or two formals and an i32 return. -/
 def code (ty : Ty) : Stmt -> Data
   | .bind x e b => taggedCode 0 (.fork (stringCode x) (.fork (Embedded.code e) (code ty b)))
   | .local x t e b => taggedCode 1
@@ -38,11 +37,38 @@ def code (ty : Ty) : Stmt -> Data
   | .ite c a b => taggedCode 6 (.fork (Embedded.code c) (.fork (code ty a) (code ty b)))
   | .whileDo c a b => taggedCode 7 (.fork (Embedded.code c) (.fork (code ty a) (code ty b)))
   | .seq a b => taggedCode 8 (.fork (code ty a) (code ty b))
-  | .invoke fn a b x body next => taggedCode 9
-      (.fork (.fork (stringCode fn.first) (stringCode fn.second))
-        (.fork (.fork (Embedded.code a) (Embedded.code b))
-          (.fork (stringCode x) (.fork (code .i32 body) (code ty next)))))
+  | .invoke fn a b x body next =>
+      let payload := Data.fork (.fork (Embedded.code a) (Embedded.code b))
+        (.fork (stringCode x) (.fork (code .i32 body) (code ty next)))
+      match fn.second with
+      | none => taggedCode 10 (.fork (stringCode fn.first) payload)
+      | some h => taggedCode 9 (.fork (.fork (stringCode fn.first) (stringCode h)) payload)
   | .unresolved => .leaf
+
+def callFrame (fn : Target) (v w : Data) : Data :=
+  let tail := match fn.second with
+    | none => Data.leaf
+    | some h => Data.fork (.fork (stringCode h) w) .leaf
+  .fork (.fork (stringCode fn.first) v) tail
+
+theorem callFrame_values (fn : Target) (v w : Value) :
+    callFrame fn (valueCode v) (valueCode w) = store (fn.frame v w) := by
+  cases fn with
+  | mk _ _ second => cases second <;> rfl
+
+theorem invokeAt {n : Nat} {ty : Ty} {fn : Target} {a b : Expr} {x : String}
+    {body next : Stmt} {env s r t : Data} :
+    Statements.RunAt (n+1) (code ty (.invoke fn a b x body next)) env s r t <->
+    exists v i w j z k inner, Statements.Eval n (Embedded.code a) env s v i /\
+      Statements.Eval n (Embedded.code b) env i w j /\
+      Statements.RunAt n (code .i32 body) (callFrame fn v w) j (Statements.ret z) k /\
+      Statements.RunAt n (code ty next) (.fork (.fork (stringCode x) z) env) k inner t /\
+      Statements.Pop inner r := by
+  cases fn with
+  | mk _ _ second =>
+    cases second
+    . exact Statements.invokeOneAt
+    . exact Statements.invokeAt
 
 def Derives (ty : Ty) (n : Nat) (a : Stmt) (env : EvalEnv) (cs : Calls)
     (r : EvalResult) (rest : Calls) :=

@@ -1,7 +1,33 @@
+import Verifier.CliProjection
 import Verifier.CliScan
+import Verifier.CliPolicy
 
 namespace CliTests
 open Gnosis.Verifier.Cli
+
+section
+open Gnosis.Language Gnosis.Language.Cli
+
+-- Corrupt the generated assignments after parsing. The zero case alone
+-- cannot see a wrong present index or a truncated variadic length.
+private def slice (index count : Expr) (absent : Int32) : Stmt :=
+  let i := operandSlot 0 true
+  let n := operandSlot 0 false
+  .ite (.var "cli_invalid") (.return (.i32Lit 1))
+    (.local i .i32 (.i32Lit absent) (.local n .i32 (.i32Lit 0)
+      (.seq (.ite (.unary .i32SgtZero (.var "cli_left"))
+        (.seq (.assign i index) (.assign n count)) (.discard .unit))
+        (.return (.var i)))))
+
+private def acceptsSlice (i n : Expr) (absent : Int32 := 0) :=
+  let c := Command.mk "run" "" [] [.mk "FILE" .many ""] [] [] none
+  (OptionCode.Projection.check (.mk "run" [] "") c (slice i n absent)).toOption.isSome
+
+#guard acceptsSlice (.var "cli_index") (.var "cli_left")
+#guard !acceptsSlice (.var "cli_index") (.var "cli_left") 1
+#guard !acceptsSlice (.i32Lit 1) (.var "cli_left")
+#guard !acceptsSlice (.var "cli_index") (.i32Lit 1)
+end
 
 private def impl := include_str "../../libraries/cli/Cli.impl"
 private def spec := include_str "../../libraries/cli/Cli.spec"
@@ -66,6 +92,32 @@ private def commands : Except String Gnosis.Language.Cli.Command := do
     | throw "missing command declaration"
   let (root,_) <- Gnosis.Language.Cli.Command.parse.run rest
   return root
+
+-- The reviewed tree names no display strings, file labels or examples.
+private def arguments := "cli
+  case \"show\"
+    flag \"-v\" = \"--verbose\"
+    value \"-o\" = \"--output\"
+    operands 1 or more
+  end
+  case \"remote\"
+    case \"add\" operands 1 to 2 end
+    case \"list\" flag \"-v\" = \"--verbose\" operands 0 end
+  end
+end"
+
+private def matchesPolicy (text : String) : Bool :=
+  match commands with
+  | .error _ => false
+  | .ok c => (Grammar.check text (some c)).toOption.isSome
+
+#guard matchesPolicy arguments
+#guard !matchesPolicy (arguments.replace "value" "flag")
+#guard !matchesPolicy (arguments.replace "1 to 2" "1 to 3")
+#guard !matchesPolicy (arguments.replace "add" "list")
+#guard !matchesPolicy (arguments.replace "remote" "local")
+#guard !matchesPolicy (arguments.replace "1 or more" "1")
+#guard !matchesPolicy "cli operands 0 or more end"
 
 private def examples : Except String Bool := do
   let v <- verify impl spec binding proof

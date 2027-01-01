@@ -6,10 +6,20 @@ memory management while keeping the programming language independent of the proo
 
 ## Current direction
 
-[Entry safety](docs/entry-safety.md) now covers every evaluation depth
-and every legal reply to a service request in the stream subset. The
-first whole-entry example checks allocation refusal and cleanup. Its
-safety proof is in Lean. General four-file replay is still open.
+Write [R theories and program proofs](docs/reasoning-programs.md) in
+Gnosis. [Initial](examples/initial/) checks the output request and
+return status of an ML entry for every argument matching the specified
+patterns and each listed schedule. It uses the general execution
+interface. No program-specific Lean file is needed.
+
+Run `make buffers` to check and build the [four-file buffer
+example](docs/buffer-workflow.md). Starting from an empty heap, the
+program retries the first allocation and handles failure of the second.
+Every legal return leaves no live buffers. The proof also checks that
+both outcomes occur. Permanent refusal can keep the program running.
+[Entry safety](docs/entry-safety.md) covers every evaluation depth and
+every legal reply. Whole-entry replay currently supports a finite set of
+heap states and local values. The utilities still use narrower contracts.
 
 The [active work](docs/roadmap.md#language-first) is embedding the
 programming language in SL. [Statement execution](docs/statement-execution.md)
@@ -20,7 +30,9 @@ linked source function is in this subset. A separate [service query](docs/statem
 also checks buffer lifetimes, reads, byte access and partial writes.
 It covers the cat entry after operand selection and the wc reader loop.
 [Argument reads](docs/statement-execution.md#argument-access) now use
-an immutable vector. Direct output and the full wc driver remain open.
+an immutable vector. Both utilities require [specific entry executions](libraries/cli/README.md#required-entry-executions)
+in ordinary builds. [Symbolic paths](docs/symbolic-paths.md) add
+entry proofs for families of inputs and response choices.
 
 The first downstream utility is a [Linux stream-copy program](docs/stream-copy.md).
 Use `make linux-tools` for the compiler, verifier and Linux runtime.
@@ -38,24 +50,58 @@ checks both LLVM texts against the linked source. Its [Gnosis proof](tests/integ
 proves byte accounting by induction. The [compiler proofs](docs/stream-copy.md#numbered-blocks-and-finite-frames)
 preserve stream requests and exit status through symbol lookup,
 machine words, numbered blocks and finite local frames. The LLVM
-printer still uses the structured model. LLVM execution and native
-refinement remain open.
+printer selects [typed scalar instructions](compiler/README.md)
+from block operations. The [flat instruction runner](compiler/README.md#flat-layout)
+preserves the structured request tree in both directions up to timeout.
+The [file interpreter](compiler/README.md#decoded-file-execution) reaches
+the same completed event lists and return words from emitted text.
+Typed service replies exclude model faults at the i32 entry. Native LLVM
+execution and deployed runtime refinement remain open.
 
 [Gnosis.Cli](libraries/cli/README.md) lets applications declare
 commands, options and named operands together. Both utilities generate
 `--usage`, `--help` and argument checks from their declarations. The
 [nested command example](tests/integration/Commands.impl) shows how
-to dispatch on a selected path. Lean checks the option controller
-and reference parser. [Invocation checks](libraries/cli/README.md#checking-a-selector)
-connect the generated selector to the copy proof for a given argument
-vector. They can also cover all filenames of the same count after
-`--`. General dispatch, the option loop and native Linux startup
-still need refinement proofs.
+to dispatch on a selected path. [Gnosis link proofs](docs/linked-proofs.md)
+connect the reviewed grammar to the linked option loop for all
+successful leaf invocations within the argument bounds. The copy
+client also proves selection and execution through its driver for
+every admitted copy session in range. [Command exits](docs/cli-exits.md)
+check display and rejection through nested dispatch with independent
+byte failures. [Successful dispatch](docs/cli-exits.md#successful-dispatch)
+reaches named operand slices. [Argument adapter](runtime/README.md#argument-adapter)
+proofs cover selection and byte reads under explicit startup assumptions.
+
+Run `make retry` for a [finite protocol](docs/protocol-loops.md)
+whose invariant is written in Gnosis. It covers unboundedly many
+finite retries and checks every declared reply at each request.
+Run `make refusals` for an unbounded logical count represented by an
+i32, calls to linked helpers and a checked buffer lifetime.
+Run `make tallies` for [equations on independent counts](docs/protocol-loops.md#compare-counts-at-a-join)
+and a live buffer across output retries. Run `make frames` for
+[one helper proved once and used by two callers](docs/helper-contracts.md)
+with different handle arguments and retained buffers.
+Run `make relay drain` for [successive calls and input](docs/helper-input.md).
+Relay counts failed byte requests. Drain reads until EOF or error and
+releases the buffer on either exit.
+Run `make copy` for [ordered byte output](docs/byte-windows.md).
+A short read uses a byte helper. A partial write retries the unsent
+suffix. The Gnosis proof checks every payload and the accepted bytes
+on success and error. In the [file interpreter](compiler/README.md#decoded-file-execution)
+with the modeled services, every completed copy trace follows the
+checked protocol. It releases all buffers. The [converse proof](docs/byte-windows.md#starting-from-the-file)
+also establishes that completed runs exist. Native execution and
+external delivery still require separate evidence.
 
 The second utility, `wc`, uses the [buffered scan rule](docs/byte-scans.md)
 to prove newline, word and byte counts across arbitrary read boundaries.
-The binding covers the reader loop. Driver behavior and native output
-remain tested separately.
+The entry proof covers implicit stdin and one dash for every admitted
+flag combination, including read and output failures. Allocation
+refusal covers every admitted operand list. The [ordered fold](docs/stream-fold.md)
+checks every nonempty suffix in range, including file errors, repeated
+stdin, output failures, descriptor cleanup and modular totals.
+Run `make pairs` for an [independent binary counter](examples/pairs/)
+using the same induction rules. Native refinement remains open.
 
 The [roadmap](docs/roadmap.md) plans two user-facing logical levels.
 The linear specification logic describes resources and operations.
@@ -120,7 +166,7 @@ sources and imports before emitting LLVM IR.
 | [prover](prover/) | Standalone replay and interactive proof construction | Logic provides replay. Initial Prover modules build. The interactive executable is planned |
 | [language](language/) | SML-inspired language with operational semantics defined in the logic | Typed ML subset, SL API traces and stream statement agreement |
 | [verifier](verifier/) | Deductive verifier connecting programs to the logic | Buffered copy proof for admitted sessions. General verification open |
-| [compiler](compiler/) | Verified compilation to LLVM IR | Structured stream lowering checked. LLVM preservation open |
+| [compiler](compiler/) | Verified compilation to LLVM IR | Emitted subset interpreter checked. LLVM preservation open |
 | [runtime](runtime/) | Runtime implementations of logical APIs, including explicit memory management | Linux runtime archive, unverified |
 | [libraries](libraries/) | Reusable theories, data structures and logical APIs | Positive SL clause library, memory, RNG and stdout acceptance checked |
 

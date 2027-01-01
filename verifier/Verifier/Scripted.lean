@@ -75,6 +75,73 @@ def Rejected (rest : Calls) (msg : String) :=
   Not (rest = []) /\ exists op args, (receive op args).run {remainingCalls := rest} =
     (.error msg, {remainingCalls := rest})
 
+/-- At a failure, either no replacement suffix changes the failure or
+one particular receive explains every rejected replacement. -/
+def Site {A : Type} (m : Eval A) (used rest : Calls) (msg : String) :=
+  (forall tail, m.run {remainingCalls := used ++ tail} =
+    (.error msg, {remainingCalls := tail})) \/
+  exists op args, (receive op args).run {remainingCalls := rest} =
+    (.error msg, {remainingCalls := rest}) /\
+    forall tail reason, (receive op args).run {remainingCalls := tail} =
+      (.error reason, {remainingCalls := tail}) ->
+      m.run {remainingCalls := used ++ tail} = (.error reason, {remainingCalls := tail})
+
+private theorem Site.transport {A B : Type} {m : Eval A} {n : Eval B}
+    {a b rest : Calls} {msg : String} (h : Site m a rest msg)
+    (same : forall tail reason, m.run {remainingCalls := a ++ tail} =
+      (.error reason, {remainingCalls := tail}) ->
+      n.run {remainingCalls := b ++ tail} = (.error reason, {remainingCalls := tail})) :
+    Site n b rest msg := by
+  rcases h with fixed | call
+  . exact .inl (fun tail => same _ _ (fixed tail))
+  . let .intro op (.intro args (.intro failed other)) := call
+    exact .inr (.intro op (.intro args (.intro failed
+      (fun tail reason bad => same _ _ (other tail reason bad)))))
+
+theorem site {A : Type} {m : Eval A} (h : Scripted m) {cs : Calls} {msg : String}
+    {last : RuntimeState} (run : m.run {remainingCalls := cs} = (.error msg, last)) :
+    exists used, cs = used ++ last.remainingCalls /\
+      last = {remainingCalls := last.remainingCalls} /\ Site m used last.remainingCalls msg := by
+  induction h generalizing cs with
+  | pureValue => cases run
+  | fail text =>
+    change ((Except.error text : Except String _), ({remainingCalls := cs} : RuntimeState)) = _ at run
+    cases run
+    exact .intro [] (.intro rfl (.intro rfl (.inl (fun _ => rfl))))
+  | response op args =>
+    have same := receiveFailure run
+    subst last
+    exact .intro [] (.intro rfl (.intro rfl (.inr (.intro op
+      (.intro args (.intro run (fun _ _ bad => bad)))))))
+  | @bind A B first next shape _ left right =>
+    rw [runBind] at run
+    generalize hit : first.run {remainingCalls := cs} = pair at run
+    cases pair with
+    | mk result mid =>
+      cases result with
+      | error err =>
+        cases run
+        let .intro a (.intro split (.intro frame failure)) := left hit
+        refine .intro a (.intro split (.intro frame (failure.transport ?_)))
+        intro tail reason stop
+        rw [runBind, stop]
+      | ok v =>
+        let .intro a (.intro split head) := shape.replay hit
+        have frame : mid = {remainingCalls := mid.remainingCalls} := by
+          have original := head mid.remainingCalls
+          rw [<- split] at original
+          exact (Prod.mk.inj (hit.symm.trans original)).2
+        change (next v).run mid = _ at run
+        rw [frame] at run
+        let .intro b (.intro tail (.intro final failure)) := right v run
+        refine .intro (a ++ b) (.intro (by rw [split, tail, List.append_assoc])
+          (.intro final (failure.transport ?_)))
+        intro extra reason stop
+        have one := head (b ++ extra)
+        unfold Success at one
+        rw [List.append_assoc, runBind, one]
+        exact stop
+
 /-- Retain the consumed effects even when the computation fails. Removing
 an unused suffix either preserves the error or exposes the first request
 whose next record was rejected. -/
@@ -84,46 +151,19 @@ theorem stopped {A : Type} {m : Eval A} (h : Scripted m) {cs : Calls} {msg : Str
       last = {remainingCalls := last.remainingCalls} /\
       m.run {remainingCalls := used} = (.error diagnostic, {}) /\
       (msg = diagnostic \/ Rejected last.remainingCalls msg) := by
-  induction h generalizing cs with
-  | pureValue => cases run
-  | fail text =>
-    change ((Except.error text : Except String _), ({remainingCalls := cs} : RuntimeState)) = _ at run
-    cases run
-    exact .intro [] (.intro msg (.intro rfl (.intro rfl (.intro rfl (.inl rfl)))))
-  | response op args =>
-    have same := receiveFailure run
-    subst last
-    refine .intro [] (.intro s!"missing stream evidence for {op.signature.name}"
-      (.intro rfl (.intro rfl (.intro rfl ?_))))
-    cases cs with
-    | nil => cases run; exact .inl rfl
-    | cons => exact .inr (.intro (by intro h; cases h) (.intro op (.intro args run)))
-  | @bind A B first next shape _ left right =>
-    rw [runBind] at run
-    generalize hit : first.run {remainingCalls := cs} = pair at run
-    cases pair with
-    | mk result mid =>
-      cases result with
-      | error err =>
-        cases run
-        let .intro a (.intro d (.intro split (.intro frame (.intro stop why)))) := left hit
-        exact .intro a (.intro d (.intro split (.intro frame
-          (.intro (by rw [runBind, stop]) why))))
-      | ok v =>
-        let .intro a (.intro split head) := shape.replay hit
-        have frame : mid = {remainingCalls := mid.remainingCalls} := by
-          have original := head mid.remainingCalls
-          rw [<- split] at original
-          exact (Prod.mk.inj (hit.symm.trans original)).2
-        change (next v).run mid = _ at run
-        rw [frame] at run
-        let .intro b (.intro d (.intro tail (.intro final (.intro stop why)))) := right v run
-        refine .intro (a ++ b) (.intro d (.intro (by rw [split, tail, List.append_assoc])
-          (.intro final (.intro ?_ why))))
-        have one := head b
-        unfold Success at one
-        rw [runBind, one]
-        exact stop
+  let .intro used (.intro split (.intro frame why)) := h.site run
+  rcases why with constant | call
+  . have stop := constant []
+    rw [List.append_nil] at stop
+    exact .intro used (.intro msg (.intro split (.intro frame (.intro stop (.inl rfl)))))
+  . let .intro op (.intro args (.intro bad more)) := call
+    have stop := more [] s!"missing stream evidence for {op.signature.name}" rfl
+    rw [List.append_nil] at stop
+    refine .intro used (.intro _ (.intro split (.intro frame (.intro stop ?_))))
+    cases eq : last.remainingCalls with
+    | nil => rw [eq] at bad; cases bad; exact .inl rfl
+    | cons => rw [eq] at bad; exact .inr (.intro (by intro same; cases same)
+        (.intro op (.intro args bad)))
 
 private theorem require (ty : Ty) (v : Value) : Scripted (requireValue ty v) := by
   unfold requireValue

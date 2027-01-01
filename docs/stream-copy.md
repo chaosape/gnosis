@@ -2,21 +2,37 @@
 
 ## What a checked build guarantees
 
-For `cat`, start with [CliCopy.Checked.guarantee](../verifier/Verifier/CliCopy.lean).
-The [Gnosis.Cli](../libraries/cli/README.md) startup function selects
-file operands before the copy entry runs. The [reviewed declaration](../libraries/cli/README.md#reviewed-commands)
-must match the command in the implementation. The command declaration
-also generates help and usage. Display requests and rejected invocations exit
+For `cat`, start with the [Gnosis selection and run proofs](linked-proofs.md)
+and their [shared soundness theorem](../verifier/Verifier/SelectorUniversal.lean).
+These cover every successful leaf invocation within the argument
+bounds and every compatible finite session within the copy limit.
+The Linux entry `gnosis_main` calls the [Gnosis.Cli](../libraries/cli/README.md)
+selector `gnosis_inputs` on the original arguments. It handles help,
+requests the suffix with `selectInputs` and passes its count to `copyInputs`. The [reviewed policy](../libraries/cli/README.md#reviewed-commands)
+in the specification must match the reference behavior of the command.
+The implementation generates help and usage. Display requests and rejected invocations exit
 before copying and are outside this theorem. The checker replays the
 copy proof with the selector and CLI controller in the same function
-table used to generate LLVM. The proof starts at `gnosis_main` with
-the selected operands.
+table used to generate LLVM. The binding names `copyInputs`, whose
+argument counts selected operands. The checker also validates the
+driver calls, branches, arguments and return against the resolved AST.
 
-To include startup for a successful invocation, append `--` and the
+Both utility specifications also require [entry executions](../libraries/cli/README.md#required-entry-executions)
+in ordinary proof checking and builds. The cat cases exercise a
+dash-prefixed filename after `--` with a short write, and allocation
+failure on stdin. The wc cases exercise a word across reads, failed
+output with cleanup and allocation failure. These checks assume the
+non-argument service replies and cover only the listed scripts.
+
+To inspect one particular invocation as well, append `--` and the
 program arguments to [the CLI proof command](../libraries/cli/README.md#checking-a-selector).
 [CliCopy.Checked.operands](../verifier/Verifier/Selector.lean) checks
-the selector in SL against the declared command. The modeled handoff
-gives the same suffix and count to the copy entry. For every admitted
+the selector in SL against the declared command. The
+[driver theorem](../verifier/Verifier/InputDriver.lean) composes its
+reads, the modeled suffix selection and the copy session into a single
+SL execution of `gnosis_main`. The interpreter, structured machine and
+finite-frame block machine follow this same schedule and return the
+copy status with sufficient fuel. For every admitted
 session with the write restrictions below, attempted opens name an
 ordered prefix of the operands. Success visits every position. This
 counts failed opens and repeated names and permits an empty prefix
@@ -25,7 +41,8 @@ on allocation failure. No operands means implicit stdin.
 [Invocation.allOperands](../verifier/Verifier/SelectorOperands.lean)
 covers all NUL-free filenames at one checked count when a leaf
 invocation starts with `--` and every probe reads that argument.
-General classification and refinement of native startup, descriptor
+[Command exits](cli-exits.md) cover help, usage and rejection
+through the input selector and its caller. Native startup, descriptor
 duplication for `-` and file lookup remain open.
 
 [CliCopy.Checked.transfers](../verifier/Verifier/CliCopy.lean) identifies
@@ -262,8 +279,9 @@ conditionals, while loops, integer addition and subtraction, selected
 comparisons and nested comments. Applications use space-separated
 arguments and must supply all parameters. Place consecutive `fun`
 declarations in one file. The entry is `gnosis_main` if declared, otherwise
-the first function. The stream operations are built in. A caller can
-also bind the i32 result of a [qualified writer call](#imported-writer)
+the first function. An earlier local `i32 -> i32` function can be called
+in a `val` binding or in statement or return position. The stream
+operations are built in. A caller can also bind the i32 result of a [qualified writer call](#imported-writer)
 with two i64 arguments. The initial subset has no
 escaping references, higher-order closures, partial application, user
 defined modules or general type inference. It elaborates to the existing
@@ -271,15 +289,15 @@ typed imperative AST. The older example syntax remains supported.
 
 [Core](../language/Language/Core.lean) supplies a single table of stream
 signatures to the parser, type checker and LLVM generator. In the first
-Linux ABI, `gnosis_main : i32 -> i32` takes the number of file arguments
-and returns a process status. An application chooses how to use those
-arguments. For programs with `gnosis_inputs`, the [runtime](../runtime/README.md)
-renumbers the selected arguments and preserves the program name for errors.
+Linux ABI, `gnosis_main : i32 -> i32` takes the raw argument count
+without the program name and returns a process status. Only an explicit
+`selectInputs` call changes the [runtime](../runtime/README.md) view.
 
 | Operation | Meaning |
 | --- | --- |
 | `bufferNew : i64 -> i64` | Allocate a positive capacity. Return a fresh positive token or a negative error |
 | `bufferFree : i64 -> unit` | Retire a live buffer token |
+| `selectInputs : i32 -> i32` | Select a one-based suffix once. Return the new count or -1 on rejection |
 | `openInputArg : i32 -> i32` | Open the file at a one-based argument index. In the selected input view, `-` duplicates stdin |
 | `streamRead : i32 -> i64 -> i64 -> i64` | Read from a descriptor into a buffer up to a positive limit. Return a count, zero for EOF or a negative error |
 | `streamWrite : i32 -> i64 -> i64 -> i64 -> i64` | Borrow the latest read at a checked offset and count. Return the accepted count or a negative error |
@@ -324,11 +342,12 @@ The binding uses fully qualified names.
 ```text
 import Linux.Cat
 
-bind Linux.Cat.cat = Linux.Cat.gnosis_main : i32 -> i32
+bind Linux.Cat.cat = Linux.Cat.copyInputs : i32 -> i32
 ```
 
-The namespace identifies the source function. Its Linux ABI symbol is
-still `gnosis_main`. ML imports the built-in stream operations. The proof
+The namespace identifies the source function. The Linux entry
+`gnosis_main` calls the bound `copyInputs` function on successful selection.
+ML imports the built-in stream operations. The proof
 imports the checked stream theorems. The same built-in namespace provides
 the specification vocabulary. Headerless files retain the bootstrap
 syntax.
@@ -1123,12 +1142,16 @@ Run `make test-utility-blocks` with the utilities in the sibling
 `gnosis-linux-utilities` directory or set `UTILITIES` to its path.
 [StreamBlocks.lean](../tests/integration/StreamBlocks.lean) lowers
 each utility with the shared CLI library. It checks exact request
-words, order and return status on empty argument lists. Cases include
+words, order and return status across the finite block, selected, flat
+and decoded file runners, including empty argument lists and an explicit file. Cases include
 an allocation failure, a refused suffix after a short write, a word
 split across two reads, and a failed final output byte.
 [The invocation test](../tests/integration/copy-selector.sh) also
 checks the copy proof on the selected operands. Adding a probe of a
-filename must block generalization to all filenames of that count.
+filename blocks reuse of a single script across filenames. The R
+link proof still allows different scripts when both branches of the
+probe return the right index. A wrong return on an untested argument
+count fails the link check.
 
 The main `make check` needs no separate client checkout. It exercises
 [branch, register and memory cases](../compiler/Tests/Blocks.lean)
@@ -1137,19 +1160,37 @@ These examples supplement the theorems above.
 
 ### Boundary with LLVM
 
-The block table and the LLVM text are two outputs from the structured
-model. The executable currently emits the text through the existing
-printers. There is no checked decoding of that text into this table.
-The block model uses logical slot numbers, one result per operation and
-an explicit jump for each live continuation. The printer can inline
-constants, reserve separate stack locations for disjoint scopes and
-omit a jump into a continuation that is already in the current block.
-A proof relating them must account for these differences.
+The [scalar emitter](../compiler/README.md#scalar-emission) consumes
+the same numbered operations as the block evaluator. Its proof maps
+block results to inline literals, named results and conceptual void
+replies. [Scalar.ordered](../compiler/Compiler/ScalarOrder.lean) checks
+definition order, operand types and fresh names before execution. It covers the typed instructions used to produce the actual
+lines. [Named cells](../compiler/Compiler/ScalarFrame.lean) preserve
+initialized live slots under extension, assignment and scope exit.
 
-In particular, the finite array models private local storage only.
-It does not specify addressable stack objects, pointer provenance,
-alignment, stack exhaustion, cross-slot access or LLVM undefined
-behavior. The service model still supplies all external buffer effects.
+[Whole-program selection](../compiler/README.md#whole-program-instruction-selection)
+now preserves the interaction tree at every fuel value. The module
+contains the actual selected scalar chunks and named storage cells.
+It prints the agreed IR. [Target safety](../compiler/Compiler/NamedSafety.lean)
+also excludes execution faults for the i32 entry with typed service
+answers. This includes initialized local loads and the actual linked
+call signatures. The model still permits timeout.
+
+The [flat execution proof](../compiler/README.md#flat-layout) follows
+the printed branch labels, private frame slots and calls. It proves
+agreement on observable prefixes in both directions and equality of
+the sets of completed scripts. The two runners can time out at
+different budgets. Protocol loop builds now carry each exact execution
+through both models.
+
+The [decoded file theorem](../compiler/README.md#decoded-file-execution)
+also reaches the actual text of the checked module. The reader parses
+the instructions and the service declarations. The file interpreter
+has the same completed traces as the input machine for an i32 entry.
+The [C header](../runtime/README.md#stream-interface) agrees on each
+stream call. Actual stack placement, pointer provenance, stack
+exhaustion, cross-slot access and LLVM undefined behavior remain open.
+The service model still supplies all external buffer effects.
 The result does not establish execution of the LLVM text, conformance
 of the OS or runtime, or delivery of accepted output.
 

@@ -50,7 +50,12 @@ theorem resolvedStmt (h : checkStmt p ty env s = .ok ()) : Resolved p s := by
     . contradiction
     rename_i eq
     simp at eq
-    exact .intro eq (jh (pair h).2)
+    refine .intro eq ?_
+    split at h
+    . split at h
+      . contradiction
+      . exact jh (pair h).2
+    . exact jh (pair h).2
   case seq ih jh => exact .intro (ih (pair h).1) (jh (pair h).2)
   case unresolved => contradiction
   case ite ih jh =>

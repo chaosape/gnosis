@@ -1,0 +1,4 @@
+namespace Examples.Retry
+
+bind example = gnosis_main : i32 -> i32
+bind retries = gnosis_main : i32 -> i32

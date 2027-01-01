@@ -1,0 +1,4 @@
+namespace Examples.Initial
+
+bind output = gnosis_main : i32 -> i32
+bind empty = gnosis_main : i32 -> i32

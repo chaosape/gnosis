@@ -12,6 +12,15 @@ int main(void) {
     assert(b > 0 && c > 0 && b != c);
     assert(gnosis_buffer_byte(b, 0) == -1);
     assert(gnosis_buffer_new(-1) == -1);
+    assert(gnosis_buffer_new(0) == -1);
+    /* Unlink a middle node. Both neighbors must remain addressable. */
+    int64_t head = gnosis_buffer_new(2);
+    assert(head > c);
+    gnosis_buffer_free(c);
+    assert(gnosis_stream_read(pipes[0], c, 1) == -1);
+    assert(write(pipes[1], "H", 1) == 1);
+    assert(gnosis_stream_read(pipes[0], head, 1) == 1);
+    assert(gnosis_buffer_byte(head, 0) == 'H');
     assert(gnosis_stream_write(pipes[1], b, 0, 1) == -1);
     assert(write(pipes[1], "abcdX", 5) == 5);
     assert(gnosis_stream_read(pipes[0], b, 5) == -1);
@@ -35,12 +44,14 @@ int main(void) {
     assert(gnosis_stream_write(pipes[1], b, 0, 1) == -1);
     assert(gnosis_stream_read(pipes[0], b, 1) == -1);
     int64_t fresh = gnosis_buffer_new(4);
-    assert(fresh > c);
+    assert(fresh > head);
+    assert(gnosis_stream_write(pipes[1], c, 0, 1) == -1);
     assert(gnosis_stream_write(pipes[1], fresh, 0, 1) == -1);
     char result[3];
     assert(read(pipes[0], result, sizeof(result)) == 3);
     assert(result[0] == 'b' && result[1] == 'c' && result[2] == 'X');
-    gnosis_buffer_free(c);
+    assert(gnosis_buffer_byte(head, 0) == 'H');
+    gnosis_buffer_free(head);
     gnosis_buffer_free(fresh);
     assert(gnosis_stream_put_byte(pipes[1], 256) == -1);
     assert(gnosis_stream_put_byte(pipes[1], 255) == 0);
