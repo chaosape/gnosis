@@ -9,18 +9,18 @@ def maxDigits : Nat := 10
 
 -- Parse only the tree shape here. The checked decoders still decide
 -- exact syntax, expected types, proof obligations and complete consumption.
-private def budget (s : String) : IO Unit := do
+def checkBudget (s : String) : Except String Unit := do
   let mut count := 0
   let mut pending : List Nat := [0]
   for part in s.splitOn " " do
     count := count + 1
-    if count > maxTokens then throw (IO.userError "token limit exceeded")
+    if count > maxTokens then throw "token limit exceeded"
     let atom := part.trimAsciiEnd
-    if atom.utf8ByteSize > maxDigits then throw (IO.userError "decimal token limit exceeded")
+    if atom.utf8ByteSize > maxDigits then throw "decimal token limit exceeded"
     match pending with
     | [] => pure ()
     | h :: t =>
-      if h > maxDepth then throw (IO.userError "tree depth limit exceeded")
+      if h > maxDepth then throw "tree depth limit exceeded"
       pending := if atom == "0".toSlice then (h+1) :: (h+1) :: t else t
 
 def readBounded (path : System.FilePath) (wire : Bool) : IO String :=
@@ -32,7 +32,8 @@ def readBounded (path : System.FilePath) (wire : Bool) : IO String :=
       if data.size + chunk.size > maxBytes then throw (IO.userError "file size limit exceeded")
       data := data ++ chunk
     let some s := String.fromUTF8? data | throw (IO.userError "invalid UTF-8")
-    if wire then budget s
+    if wire then
+      if let .error msg := checkBudget s then throw (IO.userError msg)
     return s
 
 end Logic.Certificate.Input

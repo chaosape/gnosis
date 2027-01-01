@@ -193,6 +193,12 @@ commands. The important distinction is what each checker can confirm.
   in a separate process. [Receipt.artifact and Receipt.transfers](../verifier/Verifier/Release.lean)
   connect the exact file to the compiler and conditional file theorem.
   This still depends on the workflow libraries and supplied providers.
+- [Application exports](proof-sessions.md#export-an-application-proof-section)
+  carry all execution or memory goals as R trees with their selected
+  premise names. The standalone checker verifies each conditional
+  conclusion. Program replay checks the actual premises again, including
+  the exact IR. The utility tests replace complete execution sections
+  with the exported evidence and recheck both releases.
 - [Protocol proofs](protocol-loops.md#what-the-induction-checks) use
   named local bindings in any order. Guard expressions must be proved
   true at every step source and false at the exit, preserving every
@@ -237,8 +243,8 @@ commands. The important distinction is what each checker can confirm.
 For items 11-14, generalize the invariant and transition proofs beyond
 the supported reader and driver layouts. Keep progress, reply coverage
 and all existing negative tests. For item 15, extend the program link
-to SL definitions and shared operations. For 21, 22 and 24, export the application premises as
-well as their R composition, and support replayable rewriting and
+to SL definitions and shared operations. For 21, 22 and 24, export standalone evidence for
+the referenced application premises, and support replayable rewriting and
 typed diagnostics with deterministic resource limits.
 
 ## D. Native refinement

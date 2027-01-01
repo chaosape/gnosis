@@ -12,6 +12,20 @@ replay() {
 for app in wc cat; do
     p=$client/$app/$app
     replay "$client/review/$app.json" "$p.impl" "$p.proof" "$client/build/$app.ll"
+    # Replace just the execution section. Every selected execution must
+    # still be established from reviewed inputs and the actual program.
+    replay --section "$client/review/$app.json" "$p.impl" "$p.proof" "$client/build/$app.ll" >"$work/section"
+    sed -e '/^executions$/r '"$work/section" -e '/^executions$/,/^end$/d' "$p.proof" >"$work/export.proof"
+    replay "$client/review/$app.json" "$p.impl" "$work/export.proof" "$client/build/$app.ll"
+    replay --section "$client/review/$app.json" "$p.impl" "$work/export.proof" "$client/build/$app.ll" >"$work/second"
+    cmp "$work/section" "$work/second"
+    for key in $(awk '$1 == "show" {print $2}' "$work/section"); do
+        replay --claim "$key" "$client/review/$app.json" "$p.impl" "$p.proof" "$client/build/$app.ll" >"$work/goal"
+        replay --proof "$key" "$client/review/$app.json" "$p.impl" "$work/export.proof" "$client/build/$app.ll" >"$work/tree"
+        "$bin/logic-check" --reasoning "$work/goal" "$work/tree" | grep -qx accepted
+    done
+    if replay --proof missing "$client/review/$app.json" "$p.impl" "$p.proof" "$client/build/$app.ll" >"$work/log" 2>&1; then exit 1; fi
+    grep -q 'unknown claim' "$work/log"
     if replay "$client/review/$app.json" "$p.impl" "$p.proof" "$client/build/$app.o" >"$work/log" 2>&1; then exit 1; fi
 done
 p=$client/wc/wc

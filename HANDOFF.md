@@ -40,6 +40,10 @@ finite provider simulation from external conformance. The
 [program link](docs/logical-apis.md#check-a-program-against-a-device)
 checks selected schedules and all finite paths of established loops
 against one device or [several independent devices](docs/logical-apis.md#compose-independent-devices).
+Use [application proof exports](docs/proof-sessions.md#export-an-application-proof-section)
+to replay the R part of a memory or execution claim. The generated
+section names the selected premises. Program replay still needs the
+actual reviewed inputs and implementation to check those facts.
 Use [views](examples/views/) for straight-line memory calls in common ML.
 [Emit](examples/emit/) checks a loop under a [mixed schedule](docs/memory.md#mixing-memory-and-streams)
 with a heap counter and stream replies. Run `make test-heap` to build

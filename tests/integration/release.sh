@@ -307,6 +307,29 @@ expect 1 "$wf" --memory "$work/frames.impl" "$p.spec" "$work/helper.bind" "$p.pr
 grep -q 'type i64' "$work/log"
 echo 'PASS binding selection across nested ML helpers, call frames, shared heap and stream replies'
 
+# Exported trees have no access to the original proof terms. The
+# verifier reconstructs the required goal and checks every premise.
+heap_replay() { "$check" --memory "$p.impl" "$p.spec" "$p.bind" "$1" build/emit.ll; }
+"$check" --section --memory "$p.impl" "$p.spec" "$p.bind" "$p.proof" build/emit.ll >"$work/section"
+{ head -1 "$p.proof"; cat "$work/section"; } >"$work/tree.proof"
+heap_replay "$work/tree.proof"
+for part in claim proof; do
+    "$check" "--$part" results --memory "$p.impl" "$p.spec" "$p.bind" "$work/tree.proof" build/emit.ll >"$work/$part"
+done
+"$bin/logic-check" --reasoning "$work/claim" "$work/proof" | grep -qx accepted
+sed 's/empty, sent, refused/empty, refused, sent/' "$work/tree.proof" >"$work/wrong.proof"
+expect 1 heap_replay "$work/wrong.proof"
+grep -q 'R rejected' "$work/log"
+sed 's/replay "/replay "12345678901 /' "$work/tree.proof" >"$work/large.proof"
+expect 3 heap_replay "$work/large.proof"
+grep -q 'decimal token limit' "$work/log"
+sed 's/"$/ 1"/' "$work/tree.proof" >"$work/trailing.proof"
+expect 1 heap_replay "$work/trailing.proof"
+sed 's/returns 1 clean/returns 0 clean/' "$p.spec" >"$work/false.spec"
+expect 1 "$check" --memory "$p.impl" "$work/false.spec" "$p.bind" "$work/tree.proof" build/emit.ll
+grep -q 'expected 0' "$work/log"
+echo 'PASS R section export, independent replay, premise order, oracle and transport limits'
+
 # Two different allocation spaces can be live at once. Restoring only
 # one does not establish the scheduled clean postcondition.
 sed '/val p = malloc 8/a\    val other = bufferNew 8
@@ -318,6 +341,7 @@ sed 's/runs 0 \[\]/runs 0 [bufferNew 8 = 1, bufferFree 1]/
 sed '/^end/i\  show conditional by intro h left empty' "$p.proof" >"$work/shared.proof"
 shared() { "$wf" --memory "$1" "$2" "$p.bind" "$work/shared.proof"; }
 shared "$work/shared.impl" "$work/shared.spec" >"$work/log"
+"$wf" --memory "$work/shared.impl" "$work/shared.spec" "$p.bind" "$work/shared.proof" --emit "$work/shared.ll"
 grep -q 'memory claim conditional' "$work/log"
 sed '/val _ = bufferFree other/d' "$work/shared.impl" >"$work/buffer-leak.impl"
 sed 's/, bufferFree 1//g' "$work/shared.spec" >"$work/buffer-leak.spec"

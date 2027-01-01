@@ -1,3 +1,4 @@
+import Verifier.HeapBuild
 import Verifier.Release
 
 open Gnosis.Verifier
@@ -11,9 +12,27 @@ private def libraries (lib : Library) : List String -> IO Library
     | .error m => throw (IO.userError m)
   | _ => throw (IO.userError "expected --lemmas SPEC PROOF")
 
-private def run (args : List String) (depth : Nat) : IO UInt32 := do
+private def report : Except String String -> IO UInt32
+  | .ok text => do IO.println text; return 0
+  | .error m => do IO.eprintln s!"gnosis-replay: {m}"; return Limits.status m
+
+private def run (args : List String) (depth : Nat) (out : Option Ground.Output := none) : IO UInt32 := do
+  if let "--memory" :: rest := args then
+    let [impl,spec,binding,proof,ir] := rest | do
+      IO.eprintln "usage: gnosis-replay --memory IMPL SPEC BIND PROOF IR"
+      return 2
+    if depth != Limits.depth then
+      IO.eprintln "custom fuel is unsupported for memory replay"
+      return 2
+    match MemoryWorkflow.Build.build (<- Limits.read impl) (<- Limits.read spec)
+        (<- Limits.read binding) (<- Limits.read proof) (some (<- Limits.read ir)) with
+    | .error m => return <- report (.error m)
+    | .ok (.mk _ a) =>
+      if let some req := out then return <- report (a.certificate.output "memory" req)
+      return <- report (.ok "accepted memory claims and exact emitted IR")
   let review :: impl :: proof :: ir :: opts := args | do
-    IO.eprintln "usage: gnosis-replay [--fuel N] REVIEW IMPL PROOF IR [--cli IMPL SPEC BIND PROOF] [--lemmas SPEC PROOF]..."
+    IO.eprintln "usage: gnosis-replay [--fuel N] [--section | --claim KEY | --proof KEY] REVIEW IMPL PROOF IR [--cli IMPL SPEC BIND PROOF] [--lemmas SPEC PROOF]..."
+    IO.eprintln "       gnosis-replay [--section | --claim KEY | --proof KEY] --memory IMPL SPEC BIND PROOF IR"
     return 2
   let (provider,rest) <- match opts with
     | "--cli" :: i :: s :: b :: p :: more => do
@@ -24,12 +43,16 @@ private def run (args : List String) (depth : Nat) : IO UInt32 := do
   let lib <- libraries [] rest
   match Release.check (<- Limits.read review) (<- Limits.read impl) (<- Limits.read proof)
       (<- Limits.read ir) provider lib depth with
-  | .ok _ =>
-    IO.println "accepted reviewed claims and exact emitted IR"
-    return 0
-  | .error m =>
-    IO.eprintln s!"gnosis-replay: {m}"
-    return Limits.status m
+  | .ok r =>
+    if let some req := out then return <- report (r.evidence.exportExecutions req)
+    report (.ok "accepted reviewed claims and exact emitted IR")
+  | .error m => report (.error m)
+
+private def options (depth : Nat) : List String -> IO UInt32
+  | "--section" :: rest => run rest depth (some .sectionText)
+  | "--claim" :: key :: rest => run rest depth (some (.expected key))
+  | "--proof" :: key :: rest => run rest depth (some (.evidence key))
+  | args => run args depth
 
 def main (args : List String) : IO UInt32 := do
   try
@@ -38,10 +61,10 @@ def main (args : List String) : IO UInt32 := do
     | "--fuel" :: value :: rest =>
       if value.length <= 5 then
         if let some n := value.toNat? then
-          if 0 < n && n <= Limits.depth then return <- run rest n
+          if 0 < n && n <= Limits.depth then return <- options n rest
       IO.eprintln s!"expected fuel in 1..{Limits.depth}"
       return 2
-    | _ => run args Limits.depth
+    | _ => options Limits.depth args
   catch e =>
     IO.eprintln s!"gnosis-replay: {e}"
     return Limits.status e.toString

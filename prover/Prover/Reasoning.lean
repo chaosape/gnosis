@@ -96,6 +96,9 @@ def Pattern.args (p : Pattern) (name : String) (args : List Form) :
   return fun n => args[n]?.getD .bottom
 
 inductive Term where
+  /-- Complete evidence for one closed export. It cannot supply a
+  schematic builder or be instantiated as a lemma. -/
+  | certificate (raw : Wire.Raw)
   | use (name : String) (args : List Form)
   | intro (x : String) (body : Term)
   | pair (a b : Term)
@@ -130,6 +133,7 @@ private structure Result where
 
 private def elaborate (lib : Library) (ctx : Context) (goal : Option Form) :
     Term -> Except String Result
+  | .certificate _ => throw "expected a complete exported claim for a certificate"
   | .use x args => do
     if let some a := ctx.lookup x then
       if !args.isEmpty then throw s!"premise '{x}' takes no arguments"

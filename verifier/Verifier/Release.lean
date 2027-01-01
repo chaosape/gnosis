@@ -1,3 +1,4 @@
+import Prover.Sections
 import Verifier.Review
 import Verifier.ServiceInclusion
 
@@ -57,6 +58,16 @@ def Evidence.executions {i : Inputs} {p : Program} {snapshot : String} :
   | .scan _ v => some v.examples.theory
   | .command _ v => some v.contract.examples
   | .copy _ v _ => some v.examples.theory
+
+open Gnosis.Prover.Reasoning.Ground (Output) in
+def Evidence.exportExecutions {i : Inputs} {p : Program} {snapshot : String}
+    (e : Evidence i impl proof p snapshot) (out : Output) : Except String String :=
+  match e with
+  | .buffer _ => .error "no executions section"
+  | .execution v => v.evidence.output "executions" out
+  | .scan _ v => v.examples.derivation.output "executions" out
+  | .command _ v => v.cases.output "executions" out
+  | .copy _ v _ => v.examples.derivation.output "executions" out
 
 theorem Evidence.lifetime {i : Inputs} {p : Program} {snapshot : String} {t : EntryCase.Theory}
     (e : Evidence i impl proof p snapshot) (exec : e.executions = some t)

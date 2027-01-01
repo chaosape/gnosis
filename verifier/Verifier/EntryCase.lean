@@ -1,3 +1,5 @@
+import Logic.Certificate.BoundedInput
+import Prover.Portable
 import Verifier.ReasoningProof
 import Prover.Ground
 import Language.CliCommand
@@ -158,6 +160,21 @@ def statements : Parser Theory := do
   if !(goals.map Prod.fst).Nodup then throw "duplicate execution claim"
   return t
 
+/-- The enclosing specification supplies the goal and the oracle
+reestablishes its selected premises. Never read a goal from the tree. -/
+private def proofBody (symbols : List String) : Parser Term := do
+  if let "replay" :: quoted :: tail := <- get then
+    if quoted.startsWith "\"" then
+      set tail
+      let text := ((quoted.drop 1).dropEnd 1).toString
+      if let .error msg := Logic.Certificate.Input.checkBudget text then throw msg
+      let some tokens := Logic.Reasoning.Higher.Wire.readTokens text
+        | throw "malformed R certificate tokens"
+      let some (.pair (.num 0) (.pair (.num 0) raw)) := Logic.Reasoning.Higher.Wire.decode tokens
+        | throw "expected a direct R certificate"
+      return .certificate raw
+  ReasoningProof.term symbols
+
 def proofSection (symbols : List String) (sectionName : String := "executions") : Parser Ground.Outline := do
   if symbols.isEmpty then return .mk [] (.mk [] [])
   expect sectionName
@@ -167,7 +184,7 @@ def proofSection (symbols : List String) (sectionName : String := "executions") 
   let terms <- declarations "show" (do
     let key <- identifier
     expect "by"
-    return (key, <- ReasoningProof.term symbols))
+    return (key, <- proofBody symbols))
   expect "end"
   return .mk selected (.mk helpers terms)
 

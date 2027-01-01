@@ -27,7 +27,10 @@ against [independent devices](logical-apis.md#compose-independent-devices)
 and the emitted IR. Changing the read dispatch from two assignments to
 nested branches also preserves the wc proof. A [supplied invariant](byte-scans.md#supplying-a-reader-invariant)
 can now express which control flags are allowed before each read.
-Next generalize this to SL contexts and export application premises.
+[Execution and memory exports](proof-sessions.md#export-an-application-proof-section)
+carry ordered premise names and direct R trees. Replay reestablishes
+the premises for the submitted program. Next generalize invariants to
+SL contexts and export standalone evidence for the premises themselves.
 
 **D.** Close the native execution gap. [C02](#9-connect-compiler-and-runtime)
 now reaches an independent interpreter of the emitted LLVM subset.

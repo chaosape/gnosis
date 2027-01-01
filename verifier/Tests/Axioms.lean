@@ -667,6 +667,11 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Prover.Reasoning.LoopRule.apply
 #print axioms Gnosis.Prover.Reasoning.LoopRule.check
 #print axioms Gnosis.Prover.Reasoning.Replayed.portable
+#print axioms Gnosis.Prover.Reasoning.Ground.Trees.transfer
+#print axioms Gnosis.Prover.Reasoning.Ground.Trees.exactClaims
+#print axioms Gnosis.Prover.Reasoning.Ground.Item.standalone
+#print axioms Gnosis.Prover.Reasoning.Ground.Certified.trees
+#print axioms Gnosis.Prover.Reasoning.Ground.Certified.output
 #print axioms Gnosis.Verifier.Stream.Executions.Verified.loopClaims
 #print axioms Gnosis.Verifier.Stream.Executions.Verified.conclusions
 #print axioms Gnosis.Verifier.Stream.Executions.Verified.realized
@@ -1148,6 +1153,7 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Verifier.ApiTheory.loopFile
 #print axioms Gnosis.Verifier.ApiTheory.certifyLoops
 #print axioms Gnosis.Verifier.ApiTheory.checkProgramLink
+#print axioms Gnosis.Verifier.Release.Evidence.exportExecutions
 #print axioms Gnosis.Verifier.MemoryWorkflow.Build.Holds.agreement
 #print axioms Gnosis.Verifier.MemoryWorkflow.Build.checkCase
 #print axioms Gnosis.Verifier.MemoryWorkflow.Build.Artifact.guarantee
@@ -2143,6 +2149,11 @@ open Lean in
       ``Gnosis.Verifier.Stream.ProtocolLoop.Certified.composition,
       ``Gnosis.Prover.Reasoning.LoopRule.apply,
       ``Gnosis.Prover.Reasoning.Replayed.portable,
+      ``Gnosis.Prover.Reasoning.Ground.Trees.transfer,
+      ``Gnosis.Prover.Reasoning.Ground.Trees.exactClaims,
+      ``Gnosis.Prover.Reasoning.Ground.Item.standalone,
+      ``Gnosis.Prover.Reasoning.Ground.Certified.trees,
+      ``Gnosis.Prover.Reasoning.Ground.Certified.output,
       ``Gnosis.Prover.Reasoning.LoopRule.check,
       ``Gnosis.Verifier.Stream.Executions.Verified.loopClaims,
       ``Gnosis.Verifier.Stream.Executions.Verified.conclusions,
@@ -2625,6 +2636,7 @@ open Lean in
       ``Gnosis.Verifier.ApiTheory.loopFile,
       ``Gnosis.Verifier.ApiTheory.certifyLoops,
       ``Gnosis.Verifier.ApiTheory.checkProgramLink,
+      ``Gnosis.Verifier.Release.Evidence.exportExecutions,
       ``Gnosis.Verifier.MemoryWorkflow.Build.Holds.agreement,
       ``Gnosis.Verifier.MemoryWorkflow.Build.checkCase,
       ``Gnosis.Verifier.MemoryWorkflow.Build.Artifact.guarantee,

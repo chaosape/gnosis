@@ -22,6 +22,7 @@ closed R derivations to facts discharged by evidence-producing checks.
 | [Quantified files](../docs/indexed-replay.md#quantified-files) | `logic-check --quantified` replays claims with finite signature prefixes |
 | [R theories](../libraries/reasoning/) | `gnosis-workflow --reason` checks definitions and proofs. `--r-claim` and `--r-proof` export independent checker inputs |
 | [Interactive construction](ProveMain.lean) | R and SL goals, scripted and interactive tactics, undo, saved sessions and checked export |
+| [Application sections](../docs/proof-sessions.md#export-an-application-proof-section) | Export ordered premise names and all direct R trees, then verify the selected program facts again on import |
 | Joint generated-data R replay | Planned |
 
 The existing typed checkers and proofs live in [Logic](../logic/).

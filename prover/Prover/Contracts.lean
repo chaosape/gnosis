@@ -28,6 +28,7 @@ def obligations (es : List Export) (gs : Context) : List Export :=
 
 def elaborateExport (e : Export) (lib : Library) (terms : Submission) : Except String Raw := do
   let some t := terms.items.lookup e.name | throw s!"missing proof '{e.name}'"
+  if let .certificate raw := t then return raw
   encode (terms.helpers ++ lib) e.rules e.goal t
 
 structure Evidence (e : Export) (lib : Library) (terms : Submission) where

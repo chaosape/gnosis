@@ -42,6 +42,7 @@ build/heap-test: runtime/testing/heap.c build/heap.o
 	$(CC) $(CPPFLAGS) $(RUNTIME_FLAGS) -UNDEBUG $^ $(LDFLAGS) -o $@
 
 test-heap: $(HEAP_CLIENTS) build/heap-test
+	$(CHECK_LEAN) --run verifier/Tests/HeapIR.lean
 	CC="$(CC)" sh tests/integration/heap.sh
 
 # Small independent clients share the same four-role proof workflow.

@@ -145,3 +145,54 @@ Only zero means acceptance. Classification currently uses diagnostics.
 These limits do not bound total memory, conversion time, or proof size
 after elaboration. Separate wire depth and token limits apply to
 encoded claims and proof files.
+
+## Export an application proof section
+
+A proof section has two parts. The `establish` list selects premises
+by name from the specification. The R proof trees derive the named
+conclusions from those premises. Use the ordinary proof terms when
+writing a proof. Use a generated section when another process needs
+to check the trees without the original proof terms or local lemmas.
+
+    make tools emit
+    bin=.lake/build/bin
+    p=examples/emit/emit
+    work=$(mktemp -d)
+    set -- --memory "$p.impl" "$p.spec" "$p.bind" "$p.proof" build/emit.ll
+    "$bin/gnosis-replay" --claim results "$@" >"$work/claim"
+    "$bin/gnosis-replay" --proof results "$@" >"$work/tree"
+    "$bin/logic-check" --reasoning "$work/claim" "$work/tree"
+    "$bin/gnosis-replay" --section "$@" >"$work/section"
+    { head -1 "$p.proof"; cat "$work/section"; } >"$work/export.proof"
+    "$bin/gnosis-replay" --memory "$p.impl" "$p.spec" "$p.bind" "$work/export.proof" build/emit.ll
+
+Here the first line of the original proof contains the namespace.
+The generated section retains the three premises empty, sent and
+refused, followed by the tree for results. A generated `show` line
+uses `by replay` followed by a quoted direct R certificate. Its content
+is the same space-separated token sequence as the standalone proof.
+File, token, decimal and depth limits also apply to inline evidence.
+
+The same flags before the review path select the `executions` section
+of a supported stream release. Keep the other sections and the original
+review inputs. See the [cat and wc regression](../tests/integration/utility-replay.sh)
+for the complete commands with provider and library arguments.
+A release without execution claims has no such export.
+
+[Sections](../prover/Prover/Sections.lean) checks the list of claims
+in order. Each exported item has a standalone R tree. The expected
+claim is the goal under the ordered premises, with each premise made
+an explicit antecedent. `Trees.transfer` proves the conclusions for
+any interpretation that satisfies the premises. `logic-check` checks
+this conditional theorem. The meaning of each slot comes from the
+application specification and cannot be recovered from its number.
+Check the expected claim against the intended specification.
+
+For an application guarantee, run `gnosis-replay` on the exported
+section in its enclosing proof. It reestablishes the listed facts for
+the actual program, reconstructs each expected goal, checks every tree
+and compares the emitted file. An old tree alone cannot certify a
+changed operation, return value or environment. The package contains
+premise references. Replaying the program facts still requires the
+verifier and the appropriate provider inputs. The other sections,
+including general loop invariants, need their existing evidence.
