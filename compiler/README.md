@@ -1,5 +1,16 @@
 # Compiler
 
+[IntegerModel](Compiler/IntegerModel.lean) proves that the decoded
+scalar evaluator agrees with arithmetic on unbounded magnitudes,
+including two's complement interpretation and modular overflow. The
+i32 and i64 frame encodings agree with the language's typed memory
+views. The model treats pointers as abstract tokens.
+
+Run `make check-all` to [rebuild and compare](check-link.sh) both
+utilities from the IR, local objects and runtime archive. This checks
+reproducibility with the host toolchain. See the [native proof
+boundary](../docs/review-milestones.md#d-native-refinement).
+
 For Linux applications, [the stream workflow](../docs/stream-copy.md)
 uses one typed ML-style entry point and a static runtime archive.
 The compiler checks the bootstrap entry signature and emits direct

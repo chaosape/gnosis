@@ -1,3 +1,4 @@
+import Compiler.IntegerModel
 import Compiler.IRSafety
 import Compiler.IRAgreement
 import Compiler.Render

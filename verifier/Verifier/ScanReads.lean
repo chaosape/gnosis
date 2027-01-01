@@ -1,3 +1,4 @@
+import Verifier.FrameExchange
 import Verifier.ByteScan
 import Verifier.MachineAgreement
 
@@ -18,12 +19,12 @@ structure Input where
   buffer : outer.lookup? "buffer" = some (.i64 handle)
   size : outer.lookup? "capacity" = some (.i64 (Int64.ofNat capacity))
 
-def Input.base (i : Input) (active failed : Bool) : List (Prod String Value) :=
-  ("reading", .bool active) :: ("readError", .bool failed) :: i.outer.locals
+def Input.base (i : Input) (n : Names) (active failed : Bool) : List (Prod String Value) :=
+  (n.active, .bool active) :: ("readError", .bool failed) :: i.outer.locals
 
 def Input.env (i : Input) (n : Names) (c : Counts) (active failed : Bool) : EvalEnv :=
   .mk ((n.flag, .bool c.flag) :: (n.z, .i64 (Int64.ofNat c.z)) ::
-    (n.y, .i64 (Int64.ofNat c.y)) :: (n.x, .i64 (Int64.ofNat c.x)) :: i.base active failed)
+    (n.y, .i64 (Int64.ofNat c.y)) :: (n.x, .i64 (Int64.ofNat c.x)) :: i.base n active failed)
 
 def Input.reply (i : Input) (v : Int64) : StreamCall :=
   .mk .read [.i32 i.fd, .i64 i.handle, .i64 (Int64.ofNat i.capacity)] (.i64 v)
@@ -37,7 +38,7 @@ inductive Reads (i : Input) : Calls -> List UInt8 -> Bool -> Prop where
     Reads i (i.reply (Int64.ofNat bs.length) :: (loads i.handle 0 bs ++ cs)) (bs ++ xs) err
 
 def Names.safe (n : Names) :=
-  (n.slots ++ ["reading","readError","input","buffer","capacity"]).Nodup
+  (n.slots ++ [n.active,"readError","input","buffer","capacity"]).Nodup
 
 def readExpr := Expr.stream .read [.var "input", .var "block", .var "capacity"]
 
@@ -45,11 +46,11 @@ def readerBody (n : Names) (a : Action) : Stmt :=
   .bind "block" (.var "buffer")
     (.local "remaining" .i64 readExpr
       (.local "offset" .i64 (.i64Lit 0)
-        (.seq (.assign "reading" guard)
+        (.seq (.assign n.active guard)
           (.seq (.assign "readError" (.unary .i64SltZero (.var "remaining"))) (loop n a)))))
 
 def reader (n : Names) (a : Action) : Stmt :=
-  .whileDo (.var "reading") (readerBody n a) (.discard .unit)
+  .whileDo (.var n.active) (readerBody n a) (.discard .unit)
 
 variable {n : Names} {p : Program} {s : Spec} {a : Action} {rows : Table}
   {cs rest : Calls} {i : Input}
@@ -58,7 +59,7 @@ theorem Names.distinct (h : n.safe) : n.slots.Nodup :=
   (List.nodup_append.mp h).1
 
 private theorem activeTest (h : n.safe) (c : Counts) (active failed : Bool) :
-    Calculates (.var "reading") (i.env n c active failed) cs (.bool active) cs := by
+    Calculates (.var n.active) (i.env n c active failed) cs (.bool active) cs := by
   apply Calculates.var
   simp [Names.safe, Names.slots] at h
   simp [Input.env, Input.base, EvalEnv.lookup?, h]
@@ -88,7 +89,7 @@ private theorem readBody (h : n.safe) (c out : Counts) {v : Int64} {active faile
     (inner : Runs p (loop n a) (i.window n c active failed v) cs (.continued last) rest) :
     Runs p (readerBody n a) (i.env n c true false) (i.reply v :: cs)
       (.continued (i.env n out active failed)) rest := by
-  have setActive : Runs p (.assign "reading" guard) (i.window n c true false v) cs
+  have setActive : Runs p (.assign n.active guard) (i.window n c true false v) cs
       (.continued (i.window n c active false v)) cs := by
     apply Runs.assign (Calculates.gt64 (.var rfl) positive)
     simp [Names.safe, Names.slots] at h
@@ -150,7 +151,7 @@ theorem reads {xs : List UInt8} {err : Bool} (valid : s.names.safe)
     have head : (before ++ bs).length < 2^63 := by
       rw [List.length_append] at small; omega
     have process := chunk (p := p) (cs := cs ++ rest) (Names.distinct valid) ok i.handle
-      (i.base true false) before bs head
+      (i.base s.names true false) before bs head
     rw [List.cons_append, List.append_assoc, <- List.append_assoc before]
     exact Iterates.step (activeTest valid _ true false)
       (readBody valid (s.result before) (s.result (before ++ bs)) positive negative _ rfl process)
@@ -185,20 +186,23 @@ theorem supported (p : Program) (n : Names) (a : Action) :
     Fragment, StreamOnly, StreamArgs, Linking.Resolved, inner]
 
 def Simulated (p : Program) (s : Spec) (a : Action) (i : Input) (cs rest : Calls)
-    (xs : List UInt8) (err : Bool) :=
-    let start := i.env s.names (.start s.initial) true false
-    let stop := EvalResult.continued (i.env s.names (s.result xs) false err)
+    (xs : List UInt8) (err : Bool) (layout : List Nat := []) :=
+    let start := Exchange.arrange layout (i.env s.names (.start s.initial) true false)
+    let stop := EvalResult.continued (Exchange.arrange layout (i.env s.names (s.result xs) false err))
     Statement.Finishes .i32 (reader s.names a) start (cs ++ rest) stop rest /\
     Lowering.Preserved p (reader s.names a) start
       {remainingCalls := cs ++ rest} stop {remainingCalls := rest}
 
 theorem target {xs : List UInt8} {err : Bool} (valid : s.names.safe)
     (ok : accepts s a rows = true) (path : Reads i cs xs err) (small : xs.length < 2^63)
-    (typed : checkProgram p = .ok ()) (rest : Calls) : Simulated p s a i cs rest xs err := by
-  have checked := scan_correct (p := p) (rest := rest) valid ok path small
-  let .intro k enough := checked.2
+    (typed : checkProgram p = .ok ()) (rest : Calls) (layout : List Nat := [])
+    (legal : Exchange.allowed layout (i.env s.names (.start s.initial) true false).locals := by rfl) :
+    Simulated p s a i cs rest xs err layout := by
+  have checked := Exchange.transport (js := layout) legal
+    (scan_correct (p := p) (rest := rest) valid ok path small).1
+  let .intro k enough := checked.sound
   have scope := supported p s.names a
-  exact .intro ((Runs.statement scope.1 p ..).mp checked.1)
+  exact .intro ((Runs.statement scope.1 p ..).mp checked)
     (Lowering.preserve typed scope.1 scope.2 (.intro k enough))
 
 end Gnosis.Verifier.Stream.Scan

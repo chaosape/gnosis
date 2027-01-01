@@ -103,7 +103,7 @@ def parseSpec := parseAll (do
   let (y, b) <- counter cls flag values
   let (z, c) <- counter cls flag values
   expect "end"
-  let names := Names.mk x y z flag
+  let names := Names.mk x y z flag ""
   if names.slots.contains cls then throw "class conflicts with a register"
   let paths <- Paths.parse key names
   return Contract.mk h.ns key (.mk names start values a b c) paths (<- Fold.parse key names paths) (<- Exits.parse))
@@ -113,7 +113,15 @@ def parseBinding (c : Contract) := parseAll (do
   if (<- qualified) != c.ns then throw "binding namespace differs"
   expect "bind"
   expect c.key
-  expectWords "= gnosis_main : i32 -> i32 loop reading")
+  expectWords "= gnosis_main : i32 -> i32 loop"
+  identifier)
+
+/-- The loop selector is an implementation name supplied by the binding.
+It cannot alter the meaning of the counter predicates. -/
+def resolve (text binding : String) : Except String Contract := do
+  let c <- parseSpec text
+  let key <- parseBinding c binding
+  return {c with spec.names.active := key}
 
 private def bump (n : Names) : Parser String := do
   let k <- identifier
@@ -188,23 +196,23 @@ private def recover (n : Names) : Stmt -> Option Action
 
 abbrev Scope := List (Prod String Expr)
 
-def sites (scope : Scope) : Stmt -> List (Prod Scope Stmt)
-  | .bind x e k | .local x _ e k => sites ((x,e) :: scope) k
-  | .invoke _ _ _ x _ k => sites ((x,.unit) :: scope) k
-  | .effect _ k => sites scope k
-  | .ite _ a b | .seq a b => sites scope a ++ sites scope b
+def sites (active : String) (scope : Scope) : Stmt -> List (Prod Scope Stmt)
+  | .bind x e k | .local x _ e k => sites active ((x,e) :: scope) k
+  | .invoke _ _ _ x _ k => sites active ((x,.unit) :: scope) k
+  | .effect _ k => sites active scope k
+  | .ite _ a b | .seq a b => sites active scope a ++ sites active scope b
   | .whileDo c a b =>
-    let more := sites scope a ++ sites scope b
-    if c == .var "reading" then (scope.take 6, .whileDo c a b) :: more else more
+    let more := sites active scope a ++ sites active scope b
+    if c == .var active then (scope.take 6, .whileDo c a b) :: more else more
   | _ => []
 
 def seeds (s : Spec) : Scope :=
   [(s.names.flag, .boolLit s.initial), (s.names.z, .i64Lit 0), (s.names.y, .i64Lit 0),
-   (s.names.x, .i64Lit 0), ("reading", .boolLit true), ("readError", .boolLit false)]
+   (s.names.x, .i64Lit 0), (s.names.active, .boolLit true), ("readError", .boolLit false)]
 
-def selected (p : Program) : List (Prod Scope Stmt) :=
+def selected (active : String) (p : Program) : List (Prod Scope Stmt) :=
   match lookupFunction p "gnosis_main" with
-  | some (.mk _ [(_, .i32)] .i32 body) => sites [] body
+  | some (.mk _ [(_, .i32)] .i32 body) => sites active [] body
   | _ => []
 
 def ParserLinked (provider : Option Cli.Library) (p : Program) (command : Option Cli.Command) :=
@@ -230,8 +238,8 @@ structure Verified (impl spec binding proof : String) (provider : Option Cli.Lib
   parsed : Cli.parseProgram provider impl = .ok source
   typed : checkProgram source = .ok ()
   coverage : Statement.covers source = true
-  audited : parseSpec spec = .ok contract
-  bound : parseBinding contract binding = .ok ()
+  audited : resolve spec binding = .ok contract
+  bound : parseBinding contract binding = .ok contract.spec.names.active
   named : source.moduleName = contract.ns /\ source.entry = "gnosis_main"
   outline : Gnosis.Prover.Reasoning.Ground.Outline
   inductionProof : Option Fold.Outline
@@ -241,7 +249,10 @@ structure Verified (impl spec binding proof : String) (provider : Option Cli.Lib
   fold : Fold.Checked source contract.spec spec provider command contract.fold inductionProof
   paths : Paths.Checked source contract.spec spec outline provider command contract.paths
   safe : contract.spec.names.safe
-  exactLoop : selected source = [(seeds contract.spec, reader contract.spec.names action)]
+  layout : List Nat
+  allowed : Exchange.allowed layout (seeds contract.spec)
+  exactLoop : selected contract.spec.names.active source =
+    [(Exchange.reorder layout (seeds contract.spec), reader contract.spec.names action)]
   steps : accepts contract.spec action table = true
   examples : EntryCase.Checked spec source proof
   proofs : LinkProof.Checked (Gnosis.Verifier.Cli.Grammar.claims spec) proof
@@ -257,9 +268,19 @@ private def checked {A : Type} (name : String) (x : Except String A) :
 instance (n : Names) : Decidable n.safe := by unfold Names.safe; infer_instance
 
 def verify (impl spec binding proof : String) (provider : Option Cli.Library := none)
-    (lib : Gnosis.Prover.Reasoning.Library := []) : Except String (Verified impl spec binding proof provider) := do
-  let .mk c audit <- checked "spec" (parseSpec spec)
-  let .mk () bound <- checked "bind" (parseBinding c binding)
+    (lib : Gnosis.Prover.Reasoning.Library := [])
+    (depth : Nat := Limits.depth) : Except String (Verified impl spec binding proof provider) := do
+  let .mk c audit <- checked "interface" (resolve spec binding)
+  have linkedGuard : parseBinding c binding = .ok c.spec.names.active := by
+    unfold resolve at audit
+    simp only [bind, Except.bind, pure, Except.pure] at audit
+    split at audit
+    . contradiction
+    . split at audit
+      . contradiction
+      . rename_i base key eq
+        cases audit
+        exact eq
   let .mk (rows, outline, inductionProof, exitProof) evidence <- checked "proof" (parseEvidence c proof (Gnosis.Verifier.Cli.Grammar.executionNames spec))
   let .mk (p, command) expanded <- checked "impl" (Cli.detailed provider impl)
   let .up reviewed <- Gnosis.Verifier.Cli.Grammar.check spec command
@@ -271,17 +292,19 @@ def verify (impl spec binding proof : String) (provider : Option Cli.Library := 
   if named : p.moduleName = c.ns /\ p.entry = "gnosis_main" then
     let n := c.spec.names
     if safe : n.safe then
-      let [(_, code)] := selected p | throw "expected one reading loop in gnosis_main"
+      let [(scope, code)] := selected n.active p | throw s!"bind: expected one loop guarded by {n.active} in gnosis_main"
       let some a := recover n code | throw "cannot decode byte scan"
-      if attached : selected p = [(seeds c.spec, reader n a)] then
+      let layout := Exchange.plan (seeds c.spec) scope
+      if attached : Exchange.allowed layout (seeds c.spec) = true /\
+          selected n.active p = [(Exchange.reorder layout (seeds c.spec), reader n a)] then
         if ok : accepts c.spec a rows = true then
           let .up linked <- checkParser p command provider
-          let examples <- EntryCase.check spec typed 10000 proof lib
+          let examples <- EntryCase.check spec typed depth proof lib
           let paths <- Paths.check typed coverage safe ok lib outline c.paths provider command reviewed proofs
           let fold <- Fold.check typed coverage safe ok lib inductionProof c.fold provider command reviewed proofs
           let exits <- Exits.check typed coverage lib exitProof c.exits provider command reviewed
           return .mk p c a rows command expanded reviewed declared (Cli.projected expanded)
-            typed coverage audit bound named outline inductionProof exitProof exits evidence fold paths safe attached ok examples proofs linked
+            typed coverage audit linkedGuard named outline inductionProof exitProof exits evidence fold paths safe layout attached.1 attached.2 ok examples proofs linked
         else throw "step case missing or differs from the counter predicates or implementation"
       else throw "reader, initial values or counter updates differ from proof"
     else throw "duplicate or reserved scan register"
@@ -310,16 +333,45 @@ theorem Verified.correspondence (v : Verified impl spec binding proof provider) 
     Statement.Corresponds v.source :=
   Statement.coveredEntry v.coverage
 
+/-- The actual selected scope is a permutation of the initialized
+bindings. Each value stays paired with its name. -/
+theorem Verified.selection (v : Verified impl spec binding proof provider) :
+    exists scope, selected v.contract.spec.names.active v.source =
+      [(scope, reader v.contract.spec.names v.action)] /\ scope.Perm (seeds v.contract.spec) :=
+  .intro _ (.intro v.exactLoop (Exchange.reorder_perm ..))
+
+theorem Verified.legal (v : Verified impl spec binding proof provider) (i : Input) :
+    let s := v.contract.spec
+    Exchange.allowed v.layout (i.env s.names (.start s.initial) true false).locals = true := by
+  let initial : Expr -> Value := fun e => match e with
+    | .boolLit b => .bool b
+    | .i64Lit n => .i64 n
+    | _ => .unit
+  exact (Exchange.lift v.allowed initial i.outer.locals).1
+
+/-- Transfer the reader derivation to the exact declaration order
+found in the program, including the output frame on failure. -/
+theorem Verified.run (v : Verified impl spec binding proof provider)
+    {i : Input} {cs : Calls} {xs : List UInt8} {err : Bool}
+    (path : Reads i cs xs err) (small : xs.length < 2^63) (rest : Calls) :
+    let s := v.contract.spec
+    Runs v.source (reader s.names v.action)
+      (Exchange.arrange v.layout (i.env s.names (.start s.initial) true false)) (cs ++ rest)
+      (.continued (Exchange.arrange v.layout (i.env s.names (s.result xs) false err))) rest := by
+  exact Exchange.transport (env := i.env v.contract.spec.names (.start v.contract.spec.initial) true false)
+    (js := v.layout) (v.legal i) (scan_correct v.safe v.steps path small).1
+
 /-- The three signed output registers match the independent counts
 of positions. This is a claim about the reader selected by the binding,
 assuming a valid initial frame and the specified input service. -/
 def Correct (p : Program) (s : Spec) :=
-  exists code, selected p = [(seeds s, code)] /\
+  exists code layout, Exchange.allowed layout (seeds s) = true /\
+    selected s.names.active p = [(Exchange.reorder layout (seeds s), code)] /\
   forall (i : Input) (cs rest : Calls) (xs : List UInt8) (err : Bool),
     Reads i cs xs err -> xs.length < 2^63 ->
-    let start := i.env s.names (.start s.initial) true false
+    let start := Exchange.arrange layout (i.env s.names (.start s.initial) true false)
     let out := s.result xs
-    let stop := EvalResult.continued (i.env s.names out false err)
+    let stop := EvalResult.continued (Exchange.arrange layout (i.env s.names out false err))
     Runs p code start (cs ++ rest) stop rest /\
     Evaluates p code start (cs ++ rest) stop rest /\
     (Int64.ofNat out.x).toInt = count s.classOf s.first s.initial xs /\
@@ -328,14 +380,15 @@ def Correct (p : Program) (s : Spec) :=
 
 theorem Verified.guarantee (v : Verified impl spec binding proof provider) :
     Cli.parseProgram provider impl = .ok v.source /\ checkProgram v.source = .ok () /\
-    parseSpec spec = .ok v.contract /\ parseBinding v.contract binding = .ok () /\
+    resolve spec binding = .ok v.contract /\
+    parseBinding v.contract binding = .ok v.contract.spec.names.active /\
     parseProof v.contract proof (Gnosis.Verifier.Cli.Grammar.executionNames spec) = .ok v.table /\ Correct v.source v.contract.spec := by
   refine .intro v.parsed (.intro v.typed (.intro v.audited (.intro v.bound
-    (.intro (by rw [parseProof, v.evidence]; rfl) (.intro _ (.intro v.exactLoop ?_))))))
+    (.intro (by rw [parseProof, v.evidence]; rfl) (.intro _ (.intro v.layout (.intro v.allowed (.intro v.exactLoop ?_))))))))
   intro i cs rest xs err path small
   let s := v.contract.spec
-  have both := scan_correct (p := v.source) (rest := rest) v.safe v.steps path small
-  refine .intro both.1 (.intro both.2 ?_)
+  have run := v.run path small rest
+  refine .intro run (.intro run.sound ?_)
   have eq := s.meaning xs (.start s.initial)
   simp only [Counts.start, Nat.zero_add] at eq
   have bounded := s.noOverflow xs small
@@ -355,12 +408,13 @@ theorem Emitted.guarantee {v : Verified impl spec binding proof provider} (e : E
     Compiler.compileProgram v.source = .ok e.ir /\
     Compiler.Machine.render (Compiler.Machine.lower v.source) = .ok e.ir /\
     Correct v.source v.contract.spec /\
-    selected v.source = [(seeds v.contract.spec, reader v.contract.spec.names v.action)] /\
+    selected v.contract.spec.names.active v.source =
+      [(Exchange.reorder v.layout (seeds v.contract.spec), reader v.contract.spec.names v.action)] /\
     forall i cs rest xs err, Reads i cs xs err -> xs.length < 2^63 ->
-      Simulated v.source v.contract.spec v.action i cs rest xs err := by
+      Simulated v.source v.contract.spec v.action i cs rest xs err v.layout := by
   have both := Compiler.Machine.checked_ok e.emitted
   exact .intro both.1 (.intro both.2 (.intro v.guarantee.2.2.2.2.2
-    (.intro v.exactLoop (fun _ _ rest _ _ path small => target v.safe v.steps path small v.typed rest))))
+    (.intro v.exactLoop (fun _ _ rest _ _ path small => target v.safe v.steps path small v.typed rest v.layout (v.legal _)))))
 
 /-- The exact program sent for emission satisfies the submitted R entry
 claims. Each path atom quantifies over the linked library, parser result,

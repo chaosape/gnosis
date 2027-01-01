@@ -1,0 +1,6 @@
+namespace Examples.Views
+
+memory
+  establish [positive, negative]
+  show both by pair positive negative
+end

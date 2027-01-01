@@ -11,6 +11,7 @@ loops
   invariant second  [running = true,  phase = i32 1]
   invariant newline [running = true,  phase = i32 2]
   invariant done    [running = false, phase = i32 2]
+  by mp (mp frame input) (mp induct (pair step exit))
   cases
     establish [writes]
     show retries by writes

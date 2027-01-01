@@ -152,6 +152,19 @@ reused. [registry.h](platforms/posix/registry.h) checks the 64-bit
 Linux layout at compile time. The allocation guard covers the 56-byte
 header, the requested payload and the signed token limit.
 
+[PhysicalWitness](../verifier/Verifier/PhysicalWitness.lean) constructs
+an address layout for every accepted finite schedule. For an arbitrary
+legal sequence with disjoint allocation grants, the same proof works
+with the supplied layout. [PointerLinks](../verifier/Verifier/PointerLinks.lean)
+models id and next fields at those addresses, plus the separate head
+variable. On a successful free, searching by token updates one incoming
+link and removes the header. All other readable ranges survive. The
+generated header checks that next starts at offset 0, id at offset 8
+and the struct alignment is 8. [RegistryBytes](../verifier/Verifier/RegistryBytes.lean)
+tracks the little-endian link and id bytes across the memory calls of
+each accepted schedule. Payloads have a separate model. Conformance of
+the C code, compiler and native allocator remains open.
+
 [Runtime.Transfer](Runtime/Transfer.lean) generates the retry loops
 in [transfer.h](platforms/posix/transfer.h). They retry only negative
 results with EINTR. [TransferLoop](../verifier/Verifier/TransferLoop.lean)

@@ -9,7 +9,7 @@ all: logic tools linux-runtime
 
 tools:
 	$(LAKE) build GnosisLibraries GnosisRuntime GnosisLanguage GnosisVerifier GnosisCompiler Prover \
-		gnosis-compile gnosis-workflow gnosis-run gnosis-verify
+		gnosis-compile gnosis-workflow gnosis-run gnosis-verify gnosis-prove gnosis-replay
 
 # Linux applications provide gnosis_main in their compiled object. Archive
 # extraction keeps this entry point out of programs with their own main.
@@ -88,9 +88,13 @@ logic:
 check: ascii all test audit
 
 .PHONY: check-all check-pinned
+LINK_CHECK = CLANG="$(CLANG)" LDLIBS="$(LDLIBS)" sh compiler/check-link.sh
 check-all: check
 	$(MAKE) test-utility-blocks
 	$(MAKE) -C "$(UTILITIES)" GNOSIS="$(CURDIR)" check
+	sh tests/integration/utility-replay.sh "$(UTILITIES)"
+	$(LINK_CHECK) "$(UTILITIES)/build/wc" build $(CC) $(LDFLAGS)
+	$(LINK_CHECK) "$(UTILITIES)/build/cat" build $(CC) $(LDFLAGS)
 
 # Use the exact client tree in a disposable directory, leaving the
 # utilities working tree (including uncommitted changes) untouched.
@@ -118,7 +122,7 @@ test-utility-blocks:
 	sh tests/integration/copy-selector.sh "$(UTILITIES)"
 	LAKE="$(LAKE)" sh tests/integration/utility-mutants.sh "$(UTILITIES)"
 
-test: all test-streams pairs $(PROTOCOL_CLIENTS)
+test: all test-streams buffers pairs $(PROTOCOL_CLIENTS)
 	$(CHECK_LEAN) libraries/Tests/Regression.lean
 	$(CHECK_LEAN) libraries/Tests/Memory.lean
 	$(CHECK_LEAN) language/Tests/Memory.lean
@@ -139,6 +143,10 @@ test: all test-streams pairs $(PROTOCOL_CLIENTS)
 	$(CHECK_LEAN) verifier/Tests/Cli.lean
 	$(CHECK_LEAN) logic/Tests/Regression.lean
 	sh logic/Tests/CLI.sh
+	sh prover/Tests/Interactive.sh
+	sh tests/integration/release.sh
+	$(LINK_CHECK) build/copy build $(CC) $(LDFLAGS)
+	CLANG="$(CLANG)" sh tests/integration/link.sh
 	sh tests/integration/explicit-input.sh
 	sh tests/integration/review.sh
 	sh tests/integration/imported-writer.sh

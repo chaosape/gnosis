@@ -179,3 +179,63 @@ Run `make check` at the repository root. The focused regressions are in
 [libraries](../libraries/Tests/Memory.lean) and
 [language](../language/Tests/Memory.lean). Both components print and
 bound the dependencies of their principal theorems.
+
+## Checking source memory functions
+
+Run the following from the root.
+
+    make tools
+    p=examples/views/views
+    .lake/build/bin/gnosis-workflow --memory "$p.impl" "$p.spec" "$p.bind" "$p.proof"
+
+The [implementation](../examples/views/views.impl) takes a signed i64.
+It reads the upper four bytes through an alias, writes them into the
+upper half of a zeroed allocation, frees the first allocation and
+resizes the second. It overwrites the low two bytes with [1, 2], reads
+an i64, frees the resized allocation and returns the result. The low
+four bytes represent 513. The [specification](../examples/views/views.spec)
+requires exact results and cleanup at two inputs. The
+[binding](../examples/views/views.bind) selects the implementation by
+qualified name and signature. The [proof](../examples/views/views.proof)
+requires both cases.
+
+Use `import Gnosis.Memory` to enable memory calls and local annotations
+such as `val p : ptr = malloc 8` and `val b : bytes = readBytes p 2`.
+The latter read requires two initialized bytes. A `val _` binding
+executes its operation without introducing a local name.
+
+[MemorySource](../language/Language/MemorySource.lean) uses the common
+ML parser and type checker. It accepts one straight-line function of
+type `i64 -> i64` and checks that rebuilding the projected operations
+recovers the exact ML statement tree. The workflow starts on an empty heap.
+Bindings may refer to previous values. Sizes and offsets are literals.
+Use `offset p n` to make another address into the same allocation.
+Creating that address grants no permission. Access checks happen on
+the actual read or write. A store through one view changes subsequent
+loads through every alias. No allocation identity can be forged from
+an integer. Operations include malloc, calloc, realloc, free, readBytes,
+writeBytes, load32, store32, load64 and store64. The signed views use
+the common little-endian layout. Unaligned views are modeled bytewise.
+
+`Source.agreement` compares the fragment interpreter on ML statements
+with evaluation of the projected operations. For any starting heap and
+local environment they agree on rejection, result, heap and ordered
+events. Both use the same operation semantics. The general stream
+interpreter and LLVM compiler explicitly reject these memory calls.
+
+A successful evaluation produces an SL allocator trace. For every
+accepted `runs X returns Y clean` atom, the actual parsed function at
+X returns Y, the same trace is a finite-context path for every exchange
+of the endpoint contexts, and every allocation lookup at return is
+empty. The frontier and retired identifiers may remain. The
+[workflow theorem](../verifier/Verifier/MemoryWorkflow.lean)
+`Verified.program` ties the R conclusions to the parsed and typed ML
+body, the selected binding and at least one realized case. A proof
+of a disjunction need only establish one alternative.
+
+The spec limit bounds each allocation. The checker also limits the
+number of bindings and the sum of explicit allocation and read sizes.
+Invalid requests and ill-typed operands cannot establish a successful
+execution. There is no proof here for unlisted inputs, native allocation
+failures or LLVM execution. This function fragment uses its own entry
+point, separate from the stream program compiler.

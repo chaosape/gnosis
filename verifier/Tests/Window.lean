@@ -1,3 +1,4 @@
+import Verifier.RegistryBytes
 import Verifier.FileInclusion
 
 /-! Executable registry regressions. The driver supplies bytes and
@@ -116,3 +117,66 @@ open Gnosis.Language
 #guard !release (.mk .read [.i32 0, .i64 1, .i64 2] (.i64 0))
 
 end Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.Tests
+
+namespace Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Tests
+open Gnosis.Runtime.Registry
+
+-- Deliberately use addresses in a different order from token issuance.
+private def layout : Layout
+  | 1 => 256
+  | 2 => 64
+  | _ => 512
+
+private def nodes : Chain := [(3,freshBlock 4),(2,freshBlock 2),(1,freshBlock 1)]
+private def cells := encode layout none 0 nodes
+
+private def remove (i : Nat) (m : Store) : Store :=
+  match find m i 3 none with
+  | some u => u.commit m
+  | none => m
+
+#guard remove 3 cells none == some (0,64)
+#guard remove 3 cells (some 512) == none
+#guard remove 2 cells (some 512) == some (3,256)
+#guard remove 2 cells (some 64) == none
+#guard remove 2 cells (some 256) == some (1,0)
+#guard remove 1 cells (some 64) == some (2,0)
+#guard remove 1 cells (some 256) == none
+#guard (find (remove 2 cells) 2 3 none).isNone
+#guard (find cells 1 2 none).isNone
+#guard remove 1 (remove 3 (remove 2 cells)) none == some (0,0)
+
+-- Test actual offsets, byte order and the different size of the
+-- head object. A short object may contain both words but is invalid.
+#guard Bytes.load none [0,1,0,0,0,0,0,0] == some (0,256)
+#guard Bytes.load none (List.replicate 7 0) == none
+#guard Bytes.load (some 64) (List.replicate 55 0) == none
+#guard Bytes.load (some 64) ([0,2,0,0,0,0,0,0,3,1] ++ List.replicate 46 0) == some (259,512)
+
+private def image : Bytes.Image := fun loc =>
+  if loc = some 512 then (Bytes.initial layout nodes loc).map (fun bs => bs ++ [37,0,255])
+  else Bytes.initial layout nodes loc
+
+private def bytesTest : Bool := Id.run do
+  let some (u,out) := Bytes.release image 2 3 | return false
+  let some predecessor := out (some 512) | return false
+  let some (_,last) := Bytes.release out 3 2 | return false
+  return u.link == some 512 && u.victim == 64 && (out (some 64)).isNone &&
+    predecessor.take 8 == [0,1,0,0,0,0,0,0] && predecessor.drop 56 == [37,0,255] &&
+    Bytes.inspect out (some 512) == some (3,256) && out (some 256) == image (some 256) &&
+    (Bytes.release out 2 10).isNone && last none == some [0,1,0,0,0,0,0,0] &&
+    (Bytes.release last 1 1).isSome
+
+#guard bytesTest
+
+private def reuseTest : Bool := Id.run do
+  let some image1 := Bytes.install (Bytes.initial layout []) 256 1 | return false
+  let some image2 := Bytes.install image1 64 2 | return false
+  let some (_,retired) := Bytes.release image2 1 2 | return false
+  let some image3 := Bytes.install retired 256 3 | return false
+  return (Bytes.release image3 1 2).isNone && Bytes.inspect image3 (some 256) == some (3,64) &&
+    Bytes.inspect image3 (some 64) == some (2,0)
+
+#guard reuseTest
+
+end Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Tests

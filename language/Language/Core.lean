@@ -56,6 +56,51 @@ inductive BinOp where
   | i64Eq
   deriving Repr, DecidableEq
 
+/-- Typed operations of the byte allocator. Sizes are unsigned bit
+patterns in an i64 operand. Octet literals carry their arity. -/
+inductive MemoryOp where
+  | malloc | calloc | realloc | free | offset
+  | store32 | store64 | load32 | load64 | writeBytes | readBytes
+  | octets (count : Nat)
+  deriving Repr, DecidableEq
+
+namespace MemoryOp
+
+def operations : List MemoryOp :=
+  [.malloc,.calloc,.realloc,.free,.offset,.store32,.store64,.load32,.load64,.writeBytes,.readBytes]
+
+def name : MemoryOp -> String
+  | .malloc => "malloc"
+  | .calloc => "calloc"
+  | .realloc => "realloc"
+  | .free => "free"
+  | .offset => "offset"
+  | .store32 => "store32"
+  | .store64 => "store64"
+  | .load32 => "load32"
+  | .load64 => "load64"
+  | .writeBytes => "writeBytes"
+  | .readBytes => "readBytes"
+  | .octets _ => "octets"
+
+def args : MemoryOp -> List Ty
+  | .malloc => [.i64]
+  | .calloc => [.i64,.i64]
+  | .realloc | .offset | .readBytes | .store64 => [.ptr,.i64]
+  | .free | .load32 | .load64 => [.ptr]
+  | .store32 => [.ptr,.i32]
+  | .writeBytes => [.ptr,.bytes]
+  | .octets n => List.replicate n .i32
+
+def result : MemoryOp -> Ty
+  | .malloc | .calloc | .realloc | .offset => .ptr
+  | .load32 => .i32
+  | .load64 => .i64
+  | .readBytes | .octets _ => .bytes
+  | .free | .store32 | .store64 | .writeBytes => .unit
+
+end MemoryOp
+
 inductive Builtin where
   | rngOpen
   | rngDraw
@@ -72,6 +117,7 @@ inductive Builtin where
   | bytesLength
   | bytesDrop
   | stdoutWrite
+  | memory (op : MemoryOp)
   deriving Repr, DecidableEq
 
 /-- Synchronous buffer and descriptor calls. Source programs select
@@ -227,6 +273,7 @@ def argTypes : Builtin -> List Ty
   | .bytesLength => [.bytes]
   | .bytesDrop => [.bytes, .i64]
   | .stdoutWrite => [.bytes]
+  | .memory op => op.args
 
 def resultType : Builtin -> Ty
   | .rngOpen => .i32
@@ -244,6 +291,7 @@ def resultType : Builtin -> Ty
   | .bytesLength => .i64
   | .bytesDrop => .bytes
   | .stdoutWrite => .i64
+  | .memory op => op.result
 
 end Builtin
 

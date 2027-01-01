@@ -1,0 +1,19 @@
+namespace Examples.Retry
+import Gnosis.Stream
+
+(* Remaining bytes include the current byte until the service accepts it. *)
+fun gnosis_main (argc : i32) : i32 =
+  let
+    val remaining = ref 3
+  in
+    while !remaining > 0 do (
+      if (!remaining - 3) = 0 then (
+        if streamPutByte 1 79 < 0 then () else remaining := !remaining - 1
+      ) else if (!remaining - 2) = 0 then (
+        if streamPutByte 1 75 < 0 then () else remaining := !remaining - 1
+      ) else (
+        if streamPutByte 1 10 < 0 then () else remaining := !remaining - 1
+      )
+    );
+    0
+  end

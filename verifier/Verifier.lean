@@ -1,3 +1,10 @@
+import Verifier.SharedContext
+import Verifier.RegistryBytes
+import Verifier.PhysicalWitness
+import Verifier.MemoryWorkflow
+import Verifier.Physical
+import Verifier.ApiLoop
+import Verifier.Release
 import Verifier.ServiceContext
 import Verifier.ServiceInclusion
 import Verifier.CommandArguments

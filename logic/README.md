@@ -16,8 +16,8 @@ lake exe logic-check --help
 
 `Logic.lean` is the entry module, `Logic/` holds the source modules,
 `Tests/` holds regressions and dependency audits, and `Examples/` holds
-certificate fixtures. The interactive prover lives in the planned `prover/`
-component. Reusable application theories and APIs will live in `libraries/`.
+certificate fixtures. The [interactive prover](../prover/) produces evidence
+for these checkers. Reusable application theories and APIs live in `libraries/`.
 
 The [context investigation](../docs/context-shape.md) includes the checked
 [height theorem](../docs/two-level-logic.md#first-reference-theorem),

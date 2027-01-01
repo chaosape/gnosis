@@ -47,9 +47,9 @@ def summary (s : Spec) (a : Action) (c : Channel) (err : Bool) : Summary :=
   let n := s.names
   .mk (reader n a)
     [(n.flag, .lit (.bool s.initial)), (n.z, .lit (.i64 0)), (n.y, .lit (.i64 0)),
-     (n.x, .lit (.i64 0)), ("reading", .lit (.bool true)), ("readError", .lit (.bool false))]
+     (n.x, .lit (.i64 0)), (n.active, .lit (.bool true)), ("readError", .lit (.bool false))]
     [(n.flag, .bit n.flag), (n.z, .long n.z), (n.y, .long n.y),
-     (n.x, .long n.x), ("reading", .lit (.bool false)), ("readError", .lit (.bool err))]
+     (n.x, .long n.x), (n.active, .lit (.bool false)), ("readError", .lit (.bool err))]
     c.needs []
 
 def resultWorld (s : Spec) (xs : List UInt8) (cs : Calls) : World :=

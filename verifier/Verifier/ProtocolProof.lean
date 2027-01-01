@@ -1,3 +1,4 @@
+import Prover.Portable
 import Verifier.HelperSource
 
 namespace Gnosis.Verifier.Stream.ProtocolLoop
@@ -153,7 +154,9 @@ def parse (helpers : List Helpers.Contract) : Parser (Option Contract) := do
   return some theory
 
 structure Outline where
+  selector : Option String
   invariant : Invariant
+  composition : Gnosis.Prover.Reasoning.Term
   proof : Ground.Outline
 
 private def term : Parser Cell := do
@@ -170,7 +173,7 @@ private def term : Parser Cell := do
 def parseProof (plan : Option Contract) : Parser (Option Outline) := do
   let some d := plan | return none
   expectWords "loops induction"
-  let guard <- identifier
+  let selector <- if <- accept "while" then pure none else some <$> identifier
   let inv <- declarations "invariant" (do
     let key <- identifier
     let cells <- EntryCase.items (do
@@ -202,22 +205,23 @@ def parseProof (plan : Option Contract) : Parser (Option Outline) := do
       return (lhs, <- EntryCase.number 64))
     else pure []
     if !decide (offsets.map Prod.fst).Nodup then throw "duplicate offset"
-    return (key,cells,stage,offsets,slots,views,pending))
+    return (key,cells.mergeSort (fun l r => l.1 <= r.1),stage,offsets,slots,views,pending))
   if !(inv.map Prod.fst).Nodup then throw "duplicate loop state"
   let order <- if <- accept "rank" then EntryCase.items identifier else pure []
   if !decide order.Nodup then throw "duplicate state in rank"
   if !order.isEmpty && !decide (order.Perm (inv.map Prod.fst)) then
     throw "rank must list each invariant state exactly once"
   if !order.isEmpty && !d.atoms.any (fun e => e.2.progress.isSome) then throw "unused rank"
+  let composition <- if <- accept "by" then ReasoningProof.term LoopRule.symbols else pure LoopRule.direct
   let evidence <- EntryCase.proofSection (d.atoms.map Prod.fst) "cases"
   expect "end"
-  let layout : Invariant := .mk guard (inv.map (fun r => (r.1,r.2.1)))
+  let layout : Invariant := .mk (inv.map (fun r => (r.1,r.2.1)))
     (inv.filterMap (fun r => r.2.2.1.map (fun stage => (r.1,stage))))
     (inv.map (fun r => (r.1,r.2.2.2.1)))
     (inv.filterMap (fun r => r.2.2.2.2.1.map (fun shape => (r.1,shape))))
     (inv.filterMap (fun r => if r.2.2.2.2.2.1.isEmpty then none else some (r.1,r.2.2.2.2.2.1)))
     (inv.filterMap (fun r => r.2.2.2.2.2.2.map (fun debt => (r.1,debt)))) order
-  return some (.mk layout evidence)
+  return some (.mk selector layout composition evidence)
 
 inductive Certified (p : Program) : Option Contract -> Option Outline -> Type where
   | empty : Certified p none none
@@ -225,7 +229,16 @@ inductive Certified (p : Program) : Option Contract -> Option Outline -> Type wh
     d.positiveClaim = true ->
     (exists name body, lookupFunction p p.entry =
       some (.mk p.entry [(name,.i32)] .i32 body)) ->
-    Ground.Certified d (Holds p) o.proof -> Certified p (some d) (some o)
+    LoopRule.Proof o.composition -> Ground.Certified d (Holds p) o.proof -> Certified p (some d) (some o)
+
+open Logic.Reasoning.Higher.Wire in
+/-- Export the exact R composition tree used in this application.
+Its open premises are discharged separately by the program verifier. -/
+def Certified.composition {p : Program} {c : Option Contract} {o : Option Outline} :
+    Certified p c o -> Option {tokens : List Nat //
+      checkTokens (emit (claim LoopRule.obligation.rules LoopRule.obligation.goal).encode []) tokens = true}
+  | .empty => none
+  | .proved _ _ cert _ => some (.mk (portable cert.raw) cert.replay.portable)
 
 def certify {p : Program} (typed : checkProgram p = .ok ()) (lib : Library) (rules : Helpers.Rules p) :
     (plan : Option Contract) -> (outline : Option Outline) ->
@@ -236,8 +249,10 @@ def certify {p : Program} (typed : checkProgram p = .ok ()) (lib : Library) (rul
     if pos : d.positiveClaim then
       let some (.mk _ [(x,.i32)] .i32 s) := lookupFunction p p.entry | throw "expected i32 entry"
       if entry : lookupFunction p p.entry = some (.mk p.entry [(x,.i32)] .i32 s) then
-        let proof <- Ground.check d (fun spec => check typed covered entry spec o.invariant rules) o.proof lib
-        return .proved pos (.intro x (.intro s entry)) proof
+        let cert <- LoopRule.check o.composition
+        let proof <- Ground.check d (fun spec =>
+          check cert typed covered entry spec o.selector o.invariant rules) o.proof lib
+        return .proved pos (.intro x (.intro s entry)) cert proof
       throw "invalid entry name"
     throw "expected positive loop conclusion"
   | _, _ => .error "missing loop induction"

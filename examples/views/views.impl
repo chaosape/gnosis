@@ -1,0 +1,18 @@
+namespace Examples.Views
+import Gnosis.Memory
+
+fun replaceLow (x : i64) : i64 =
+  let
+    val p = malloc 8
+    val high = offset p 4
+    val _ = store64 p x
+    val upper = load32 high
+    val q = calloc 2 4
+    val alias = offset q 4
+    val _ = store32 alias upper
+    val _ = free p
+    val r = realloc q 10
+    val _ = writeBytes r [1, 2]
+    val answer = load64 r
+    val _ = free r
+  in answer end

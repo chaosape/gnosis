@@ -12,6 +12,7 @@ structure Names where
   y : String
   z : String
   flag : String
+  active : String
   deriving DecidableEq
 
 def Names.slots (n : Names) :=

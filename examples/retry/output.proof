@@ -1,0 +1,5 @@
+namespace Examples.Retry.Output
+api
+  establish [delayed]
+  show possible by delayed
+end

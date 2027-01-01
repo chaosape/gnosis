@@ -1,3 +1,4 @@
+import Verifier.FrameExchange
 import Verifier.SymbolicExpression
 
 /-! The budget bounds proof construction around a block. A certified
@@ -37,35 +38,53 @@ structure Proof (p : Program) (base : Cells) (d : Summary) (g : Cells) (t : Trac
 
 variable {p : Program} {base g : Cells} {d : Summary} {t : Trace} {s : Stmt}
 
+def Block.arrange (b : Block) (js : List Nat) : Block :=
+  {b with before := Exchange.reorder js b.before, after := Exchange.reorder js b.after}
+
+/-- Apply a local proof in a different scope order. The caller keeps
+its exact tail, and the same exchanges apply to inputs and outputs. -/
+theorem Block.Valid.exchange {b : Block} {js : List Nat} {w : World} {cs : Calls}
+    (h : b.Valid p w cs) (pre : Exchange.allowed js b.before)
+    (post : Exchange.allowed js b.after) : (b.arrange js).Valid p w cs := by
+  intro tail rest ok
+  have first := Exchange.lift pre (fun v => v.val w) tail.locals
+  have path := Exchange.transport (env := extend w tail b.before) (js := js) first.1 (h tail rest ok)
+  have eq {xs : Cells} (good : Exchange.allowed js xs) :
+      Exchange.arrange js (extend w tail xs) = extend w tail (Exchange.reorder js xs) :=
+    congrArg EvalEnv.mk (Exchange.lift good (fun v => v.val w) tail.locals).2
+  rw [eq pre, eq post] at path
+  exact path
+
+private def applySummary (p : Program) (base : Cells) (d : Summary) (g : Cells)
+    (b : Block) (all rest : Trace) (segment : World -> Calls)
+    (split : forall w, calls w all = segment w ++ calls w rest)
+    (valid : forall w, d.Valid p w -> b.Valid p w (segment w)) :
+    Except String (Proof p base d g all b.code) := do
+  let tail := g.drop b.before.length
+  let js := Exchange.plan b.before (g.take b.before.length)
+  if shape : Exchange.allowed js b.before = true /\ Exchange.allowed js b.after = true /\
+      g = (b.arrange js).before ++ tail then
+    if ok : Meets tail b.needs then
+      return .mk (.next ((b.arrange js).after ++ tail)) rest (by
+        intro w _ good
+        have matchBlock := (valid w good).exchange shape.1 shape.2.1
+        have path := matchBlock (frame w tail) (calls w rest) (meets w ok)
+        rw [<- frame_append, <- frame_append, <- shape.2.2, <- split] at path
+        exact path)
+    throw "block inputs do not match the live frame"
+  throw "block precondition fails"
+
 private def useBlock (p : Program) (base : Cells) (d : Summary) (g : Cells) :
     (t : Trace) -> Except String (Proof p base d g t d.code)
-  | .block :: t =>
-    let tail := g.drop d.before.length
-    if eq : g = d.before ++ tail then
-      if hit : Meets tail d.needs then
-        .ok (.mk (.next (d.after ++ tail)) t (by
-          intro w _ valid
-          have path := valid.1 (frame w tail) (calls w t) (meets w hit)
-          simp only [Summary.main] at path
-          rw [<- frame_append, <- frame_append, <- eq] at path
-          exact path))
-      else .error "block inputs do not match the live frame"
-    else .error "block precondition fails"
+  | .block :: t => applySummary p base d g d.main (.block :: t) t World.segment
+      (fun _ => rfl) (fun _ h => h.1)
   | _ => .error "missing block application"
 
 private def usePart (p : Program) (base : Cells) (d : Summary) (g : Cells)
     (i : Nat) (b : Block) (hit : d.parts[i]? = some b) (t : Trace) :
-    Except String (Proof p base d g (.part i :: t) b.code) := do
-  let tail := g.drop b.before.length
-  if eq : g = b.before ++ tail then
-    if ok : Meets tail b.needs then
-      return .mk (.next (b.after ++ tail)) t (by
-        intro w _ valid
-        have path := valid.2 i b hit (frame w tail) (calls w t) (meets w ok)
-        rw [<- frame_append, <- frame_append, <- eq] at path
-        exact path)
-    throw "block inputs do not match the live frame"
-  throw "block precondition fails"
+    Except String (Proof p base d g (.part i :: t) b.code) :=
+  applySummary p base d g b (.part i :: t) t (fun w => w.extra i)
+    (fun _ => rfl) (fun _ h => h.2 i b hit)
 
 private def repeatStep {c : Expr} {r : Trace}
     (test : forall w, Assumes base w ->

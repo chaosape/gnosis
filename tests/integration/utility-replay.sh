@@ -1,0 +1,55 @@
+#!/bin/sh
+set -eu
+client=$1
+bin=.lake/build/bin
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+replay() {
+    "$bin"/gnosis-replay "$@" --cli libraries/cli/Cli.impl libraries/cli/Cli.spec \
+        libraries/cli/Cli.bind libraries/cli/Cli.proof --lemmas \
+        libraries/reasoning/Flow.spec libraries/reasoning/Flow.proof
+}
+for app in wc cat; do
+    p=$client/$app/$app
+    replay "$client/review/$app.json" "$p.impl" "$p.proof" "$client/build/$app.ll"
+    if replay "$client/review/$app.json" "$p.impl" "$p.proof" "$client/build/$app.o" >"$work/log" 2>&1; then exit 1; fi
+done
+p=$client/wc/wc
+sed 's/reading/scanning/g' "$p.impl" >"$work/changed.impl"
+sed 's/reading/scanning/g' "$p.bind" >"$work/changed.bind"
+"$bin/gnosis-workflow" --interface "$p.spec" "$work/changed.bind" >"$work/changed.json"
+"$bin/gnosis-workflow" --build "$work/changed.impl" "$p.spec" "$work/changed.bind" "$p.proof" "$work/changed.ll" \
+    --cli libraries/cli/Cli.impl libraries/cli/Cli.spec libraries/cli/Cli.bind libraries/cli/Cli.proof \
+    --lemmas libraries/reasoning/Flow.spec libraries/reasoning/Flow.proof --against "$work/changed.json" > "$work/log"
+grep -q 'scanning loop' "$work/log"
+replay "$work/changed.json" "$work/changed.impl" "$p.proof" "$work/changed.ll"
+if replay "$client/review/wc.json" "$work/changed.impl" "$p.proof" "$work/changed.ll" > "$work/log" 2>&1; then exit 1; fi
+grep -q 'expected one loop guarded by reading' "$work/log"
+echo 'PASS release replay on both utilities and a renamed scan guard with exact binding selection'
+
+# Reverse all six declarations in the reader. Keep the contract,
+# binding, review and proof byte for byte unchanged.
+awk '
+  /val readError = ref false/ { record = 1 }
+  record {
+    row[++n] = $0
+    if (/val gap = ref true/) {
+      for (i = n; i; --i) print row[i]
+      record = 0
+    }
+    next
+  }
+  { print }
+  END { if (record || n != 6) exit 1 }
+' "$p.impl" >"$work/layout.impl"
+build_layout() {
+    "$bin/gnosis-workflow" --build "$1" "$p.spec" "$p.bind" "$p.proof" "$work/layout.ll" \
+        --cli libraries/cli/Cli.impl libraries/cli/Cli.spec libraries/cli/Cli.bind libraries/cli/Cli.proof \
+        --lemmas libraries/reasoning/Flow.spec libraries/reasoning/Flow.proof --against "$client/review/wc.json"
+}
+build_layout "$work/layout.impl" >"$work/log"
+replay "$client/review/wc.json" "$work/layout.impl" "$p.proof" "$work/layout.ll"
+sed 's/val words : i64 ref = ref 0/val words : i64 ref = ref 1/' "$work/layout.impl" >"$work/bad.impl"
+if build_layout "$work/bad.impl" >"$work/log" 2>&1; then exit 1; fi
+grep -q 'initial values' "$work/log"
+echo 'PASS same wc proof for reversed declarations and rejection of a changed counter'

@@ -124,9 +124,39 @@ private partial def expression (env : Locals) (hint : Option Ty := none) : Parse
   | _, _, _ => throw "unsupported comparison in the initial ML fragment"
 end
 
+private def memoryModule := "Gnosis.Memory"
+
+private def octet : Parser Expr := do
+  let some n := (<- nextToken).toNat? | throw "expected a byte"
+  if n > 255 then throw "byte outside 0..255"
+  return .i32Lit (.ofNat n)
+
+private def octets : Parser Expr := do
+  let mut items := []
+  if !(<- accept "]") then
+    items := [<- octet]
+    while <- accept "," do items := (<- octet) :: items
+    expect "]"
+  return .builtin (.memory (.octets items.length)) items.reverse
+
+/-- Size operands preserve the unsigned 64-bit pattern. Scalar stores
+use the ordinary signed literal rules. -/
+private def memoryCall (env : Locals) (op : MemoryOp) : Parser Typed := do
+  let args <- op.args.mapM fun ty => do
+    if ty == .bytes && (<- accept "[") then return <- octets
+    if ty == .i64 && op != .store64 then
+      let some n := (<- nextToken).toNat? | throw "expected a byte count"
+      if n >= 2^64 then throw "size outside u64"
+      return .i64Lit (.ofNat n)
+    let (v,t) <- atom env (some ty)
+    if ty != t then throw s!"expected {ty} for {op.name}, got {t}"
+    return v
+  return (.builtin (.memory op) args,op.result)
+
 private structure Callees where
   imports : List Target
   previous : List Function
+  memory : Bool
 
 /-- Only earlier definitions can be called. This keeps the resolved
 body tree finite. A local binding shadows an earlier function. -/
@@ -156,6 +186,45 @@ private partial def statement (targets : Callees) (env : Locals) : Parser Stmt :
     let body <- sequence targets env
     expect ")"
     return body
+  if <- accept "case" then
+    let (subject, ty) <- expression env
+    expect "of"
+    if ty == .bool then
+      let first <- nextToken
+      if !["true","false"].contains first then throw "expected boolean pattern"
+      expectWords "= >"
+      let a <- statement targets env
+      expect "|"
+      let other <- nextToken
+      if other != "_" && other != (if first == "true" then "false" else "true") then
+        throw "expected complementary boolean pattern"
+      expectWords "= >"
+      let b <- statement targets env
+      return if first == "true" then .ite subject a b else .ite subject b a
+    if ty != .i32 && ty != .i64 then throw "expected bool, i32 or i64 case subject"
+    -- Bind once even when the subject calls an effectful operation.
+    let slot := ".case" ++ toString env.length
+    let scope := (slot, ty, false) :: env
+    let mut arms := []
+    let mut seen := []
+    repeat
+      let neg <- accept "~"
+      let some n := (<- nextToken).toNat? | throw "expected integer pattern"
+      let k := if neg then -(Int.ofNat n) else Int.ofNat n
+      if seen.contains k then throw "duplicate integer pattern"
+      seen := k :: seen
+      let size := if ty == .i32 then 2^31 else 2^63
+      if n > size || (!neg && n == size) then throw "pattern out of range"
+      let test := if ty == .i32 then
+          Expr.unary .i32EqZero (.binary .i32Sub (.var slot) (.i32Lit (Int32.ofInt k)))
+        else Expr.binary .i64Eq (.var slot) (.i64Lit (Int64.ofInt k))
+      expectWords "= >"
+      arms := (test, <- statement targets scope) :: arms
+      expect "|"
+      if <- accept "_" then break
+    expectWords "= >"
+    let fallback <- statement targets scope
+    return .local slot ty subject (arms.foldl (fun rest (test,body) => .ite test body rest) fallback)
   if <- accept "if" then
     if <- accept "argEquals" then
       let (index, ty) <- atom env (some .i32)
@@ -203,7 +272,13 @@ private partial def declarations (targets : Callees) (env : Locals) : Parser Stm
   expect "val"
   let name <- identifier
   let hint <- if <- accept ":" then do
-      let ty <- typeName
+      let ty <- if targets.memory && (<- peek) == "ptr" then do
+          expect "ptr"
+          pure Ty.ptr
+        else if targets.memory && (<- peek) == "bytes" then do
+          expect "bytes"
+          pure Ty.bytes
+        else typeName
       let isRef <- accept "ref"
       pure (some (ty, isRef))
     else pure none
@@ -220,6 +295,14 @@ private partial def declarations (targets : Callees) (env : Locals) : Parser Stm
   if let some call <- localCall targets env then
     if hint.isSome && hint != some (.i32, false) then throw s!"expected i32 result for '{name}'"
     return call name (<- declarations targets ((name, .i32, false) :: env))
+  if targets.memory then
+    let key <- peek
+    if let some op := MemoryOp.operations.find? (fun op => op.name == key) then
+      discard nextToken
+      let (value,ty) <- memoryCall env op
+      if hint.isSome && hint != some (ty,false) then throw s!"incorrect type annotation for '{name}'"
+      if name == "_" then return .effect value (<- declarations targets env)
+      return .bind name value (<- declarations targets ((name,ty,false) :: env))
   let isRef <- accept "ref"
   let (value, ty) <- expression env (hint.map Prod.fst)
   if hint.isSome && hint != some (ty, isRef) then throw s!"incorrect type annotation for '{name}'"
@@ -234,12 +317,13 @@ private def tailResult : Stmt -> Stmt
   | .invoke fn a b x f k => .invoke fn a b x f (tailResult k)
   | .discard e => .return e
   | .bind x e body => .bind x e (tailResult body)
+  | .effect e body => .effect e (tailResult body)
   | .local x t e body => .local x t e (tailResult body)
   | .ite e yes no => .ite e (tailResult yes) (tailResult no)
   | .seq head tail => .seq head (tailResult tail)
   | stmt => .seq stmt (.return .unit)
 
-def function (targets : List Target) (previous : List Function := []) : Parser Function := do
+def function (targets : List Target) (previous : List Function := []) (memory : Bool := false) : Parser Function := do
   let name <- identifier
   if nativeReserved name then throw s!"reserved native symbol '{name}'"
   let mut params := []
@@ -254,14 +338,15 @@ def function (targets : List Target) (previous : List Function := []) : Parser F
   expect ":"
   let result <- typeName
   expect "="
-  let body <- statement (.mk targets previous) env
+  let body <- statement (.mk targets previous memory) env
   return { name, params := params.reverse, result, body := tailResult body }
 
 private def moduleBody (targets : List Target) (h : Header) : Parser Program := do
   let modules := targets.map (fun t => namespaceOf t.name)
-  h.checkUses (streamModule :: modules)
+  h.checkUses (streamModule :: memoryModule :: modules)
+  let memory := h.imports.contains memoryModule
   for m in modules do
-    if m.isEmpty || m == streamModule || !h.imports.contains m then
+    if m.isEmpty || m == streamModule || m == memoryModule || !h.imports.contains m then
       throw s!"missing or invalid import '{m}'"
   if duplicateName (targets.map Target.name) then throw "ambiguous imported function"
   if !h.ns.isEmpty && !h.imports.contains streamModule then
@@ -269,10 +354,10 @@ private def moduleBody (targets : List Target) (h : Header) : Parser Program := 
       if ["argEquals","streamPutText"].contains token || StreamOp.all.any (fun op => op.signature.name == token) then
         throw s!"'{token}' requires import {streamModule}"
   expect "fun"
-  let first <- function targets
+  let first <- function targets [] memory
   let mut prior := [first]
   while <- accept "fun" do
-    prior := (<- function targets prior) :: prior
+    prior := (<- function targets prior memory) :: prior
   let functions := prior.reverse
   let entry := if functions.any (fun f => f.name == "gnosis_main") then "gnosis_main"
                else first.name

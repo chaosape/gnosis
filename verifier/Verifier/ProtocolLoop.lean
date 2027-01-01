@@ -1,9 +1,11 @@
+import Prover.LoopRule
 import Verifier.ProtocolWindow
 import Verifier.ProtocolFlow
 
 namespace Gnosis.Verifier.Stream.ProtocolLoop
 open Gnosis.Language Symbolic
-variable {p : Program} {d : Spec} {inv : Invariant} {body : Stmt}
+open Gnosis.Prover.Reasoning
+variable {p : Program} {d : Spec} {inv : Invariant} {site : LoopSite}
 
 private def fixedSafety (d : Spec) (inv : Invariant) (rules : Helpers.Rules p)
     (noView : d.windows = none) : Except String (PLift (PoolSafety d)) := do
@@ -70,52 +72,43 @@ open Silent
 def frameAt (w : World) (inv : Invariant) (env : EvalEnv) (x : String) :=
   extend w env (inv.atState x)
 
-def Guard (inv : Invariant) (x : String) (b : Bool) :=
-  get (inv.atState x) inv.guard = some (.lit (.bool b))
+def Checked (p : Program) (d : Spec) (inv : Invariant) (site : LoopSite) (e : Edge) :=
+  LoopGuard (inv.atState e.src) site.guard true /\
+  Change p skip site.body (inv.atState e.src) (row (inv.layout e.dst) (fun k => counter k (d.counts e.calls k))) (d.events e)
 
-theorem test (w : World) {x : String} {b : Bool} (h : Guard inv x b) (env : EvalEnv) (cs : Calls) :
-    Calculates (.var inv.guard) (frameAt w inv env x) cs (.bool b) cs := by
-  apply Calculates.var
-  rw [frameAt,<- fixed _ w env [],get_eq,h]
-  rfl
+def loop (site : LoopSite) : Stmt :=
+  .whileDo site.guard site.body (.discard .unit)
 
-def Checked (p : Program) (d : Spec) (inv : Invariant) (body : Stmt) (e : Edge) :=
-  Guard inv e.src true /\
-  Change p skip body (inv.atState e.src) (row (inv.layout e.dst) (fun k => counter k (d.counts e.calls k))) (d.events e)
+def summary (d : Spec) (inv : Invariant) (site : LoopSite) : Summary :=
+  .mk (loop site) (row (inv.layout d.start) (fun _ => .lit (.i32 0))) (inv.atState d.stop) [] []
 
-def loop (inv : Invariant) (body : Stmt) : Stmt :=
-  .whileDo (.var inv.guard) body (.discard .unit)
-
-def summary (d : Spec) (inv : Invariant) (body : Stmt) : Summary :=
-  .mk (loop inv body) (row (inv.layout d.start) (fun _ => .lit (.i32 0))) (inv.atState d.stop) [] []
-
-theorem iterations (all : Every d.edges (Checked p d inv body))
-    (stop : Guard inv d.stop false) {x : String} {cs : Calls} (run : Path d x cs d.stop)
+theorem iterations (all : Every d.edges (Checked p d inv site))
+    (stop : LoopGuard (inv.atState d.stop) site.guard false) {x : String} {cs : Calls} (run : Path d x cs d.stop)
     (w : World) (tail : EvalEnv) (n : Counts) (rest : Calls) :
-    Iterates p (.var inv.guard) body (frameAt (bindCount w n) inv tail x) (cs ++ rest)
+    Iterates p site.guard site.body (frameAt (bindCount w n) inv tail x) (cs ++ rest)
       (frameAt (bindCount w (fun k => n k + d.counts cs k)) inv tail d.stop) rest := by
   generalize last : d.stop = z at run
   induction run generalizing n with
   | done =>
     rw [last] at stop
-    simpa [Spec.counts,totals_nil,last] using Iterates.done (p := p) (s := body)
-      (test (bindCount w n) stop tail rest)
+    simpa [Spec.counts,totals_nil,last,frameAt] using Iterates.done (p := p) (s := site.body)
+      (stop (bindCount w n) tail rest)
   | @more a b c cs more step _ ih =>
     have h := all _ step
     simp only [List.append_assoc, Spec.counts, totals_append, <- Nat.add_assoc]
-    refine Iterates.step (test (bindCount w n) h.1 _ _) ?_ (ih (fun k => n k + d.counts cs k) last)
+    refine Iterates.step (h.1 (bindCount w n) _ _) ?_ (ih (fun k => n k + d.counts cs k) last)
     have call := h.2 (localWorld (bindCount w n) tail (more ++ rest)) (empty ..)
     simp only [Spec.events_calls, fixed] at call
     rw [shift w tail (inv.layout b) n (d.counts cs)] at call
     exact call
 
-theorem valid (all : Every d.edges (Checked p d inv body))
-    (stop : Guard inv d.stop false)
+theorem valid (all : Every d.edges (Checked p d inv site))
+    (stop : LoopGuard (inv.atState d.stop) site.guard false)
     {cs : Calls} (run : Path d d.start cs d.stop) (w : World) (seg : w.segment = cs) :
-    (summary d inv body).Valid p (bindCount w (d.counts cs)) := by
+    (summary d inv site).Valid p (bindCount w (d.counts cs)) := by
   refine .intro ?_ (by intro _ _ h; simp [summary] at h)
   intro tail rest _
-  change Runs p (loop inv body) _ (w.segment ++ rest) _ _
+  change Runs p (loop site) _ (w.segment ++ rest) _ _
   simp only [Summary.main,summary,seg,zero]
   have it := iterations all stop run w tail (fun _ => 0) rest
   simp only [Nat.zero_add] at it
@@ -123,14 +116,15 @@ theorem valid (all : Every d.edges (Checked p d inv body))
 
 def script (d : Spec) := trace d.before ++ .block :: trace d.after
 
-theorem sound {s : Stmt} {name : String} (typed : checkProgram p = .ok ())
+theorem sound {t : Gnosis.Prover.Reasoning.Term} (cert : LoopRule.Proof t)
+    {s : Stmt} {name : String} (typed : checkProgram p = .ok ())
     (covered : Statement.covers p)
     (entry : lookupFunction p p.entry = some (.mk p.entry [(name,.i32)] .i32 s))
     (ready : Live d) (resources : Lifetime d) (pool : PoolSafety d)
     (equations : Balanced d) (bytes : CompleteCopy d) (progress : Progress d)
-    (all : Every d.edges (Checked p d inv body))
-    (stop : Guard inv d.stop false)
-    (outer : WordReturns p [(name,argc)] (summary d inv body) s (script d) d.status.expected) : Holds p d := by
+    (all : Every d.edges (Checked p d inv site))
+    (stop : LoopGuard (inv.atState d.stop) site.guard false)
+    (outer : WordReturns p [(name,argc)] (summary d inv site) s (script d) d.status.expected) : Holds p d := by
   refine .mk ready resources pool equations bytes progress ?_
   intro argv cs size path
   let env := EvalEnv.mk [(name, .i32 (Int32.ofNat argv.words.length))]
@@ -145,7 +139,8 @@ theorem sound {s : Stmt} {name : String} (typed : checkProgram p = .ok ())
     cases mem with
     | head => simp [w,env,EvalEnv.lookup?,bindCount,argc,Term.val,parameter,ok]
     | tail _ m => cases m
-  have run := outer _ arg (valid all stop path w rfl)
+  have run := LoopRule.apply cert arg all stop
+    (fun edges h => valid edges h path w rfl) (outer _)
   rw [script,append, literal,calls,literal, <- List.append_assoc, Spec.counts, Result.word] at run
   let row := EntryCase.mk argv (d.before ++ cs ++ d.after) (d.status.code cs)
   have scope := (Statement.covers_iff p).mp covered _ (List.mem_of_find?_eq_some entry)
@@ -153,18 +148,21 @@ theorem sound {s : Stmt} {name : String} (typed : checkProgram p = .ok ())
   exact EntryCase.exactScript (row := row) (cs := []) (fuel := n) (s := {}) typed entry scope
     ((Statement.application (args := row.args) entry rfl _ _ _ {}).mpr (later n (Nat.le_refl _))) rfl
 
-def checkEdge (p : Program) (rules : Helpers.Rules p) (d : Spec) (inv : Invariant) (body : Stmt) (e : Edge) :
-    Except String (PLift (Checked p d inv body e)) := do
-  if ok : get (inv.atState e.src) inv.guard = some (.lit (.bool true)) then
-    let .up step <- (change p skip body (inv.atState e.src) (row (inv.layout e.dst) (fun k => counter k (d.counts e.calls k))) (d.events e) (rules.map Helpers.Rule.call)).mapError
-      (fun msg => s!"edge {e.src} to {e.dst}: {msg}")
-    return .up (.intro ok step)
-  throw s!"guard must hold in state {e.src}"
+def checkEdge (p : Program) (rules : Helpers.Rules p) (d : Spec) (inv : Invariant) (site : LoopSite) (e : Edge) :
+    Except String (PLift (Checked p d inv site e)) := do
+  let .up ok <- (checkGuard (inv.atState e.src) site.guard true).mapError
+    (fun msg => s!"guard must hold in state {e.src}: {msg}")
+  let .up step <- (change p skip site.body (inv.atState e.src)
+    (row (inv.layout e.dst) (fun k => counter k (d.counts e.calls k))) (d.events e)
+    (rules.map Helpers.Rule.call)).mapError (fun msg => s!"edge {e.src} to {e.dst}: {msg}")
+  return .up (.intro ok step)
 
-def check (typed : checkProgram p = .ok ()) (covered : Statement.covers p)
+def check {t : Gnosis.Prover.Reasoning.Term} (cert : LoopRule.Proof t)
+    (typed : checkProgram p = .ok ()) (covered : Statement.covers p)
     {name : String} {s : Stmt}
     (entry : lookupFunction p p.entry = some (.mk p.entry [(name,.i32)] .i32 s))
-    (d : Spec) (inv : Invariant) (rules : Helpers.Rules p) : Except String (PLift (Holds p d)) := do
+    (d : Spec) (selector : Option String) (inv : Invariant) (rules : Helpers.Rules p) :
+    Except String (PLift (Holds p d)) := do
   if d.capacity.isNone && !inv.ownership.isEmpty then
     throw "owns requires a buffer declaration"
   for (state,cs) in inv.states do
@@ -176,17 +174,17 @@ def check (typed : checkProgram p = .ok ()) (covered : Statement.covers p)
   for (_,offsets) in inv.offsets do
     for (key,_) in offsets do
       if !d.balances.any (fun b => b.lhs == key) then throw s!"offset for unknown balance {key}"
-  let some b := findLoop inv.guard s | throw "unknown loop guard"
+  let site <- selectLoop selector s
   let .up ready <- live d
-  if stop : get (inv.atState d.stop) inv.guard = some (.lit (.bool false)) then
-    let .up resources <- lifetime d inv
-    let .up pool <- poolSafety d inv rules
-    let .up equations <- balance d inv
-    let .up bytes <- flow d inv
-    let .up progress <- checkProgress d inv
-    let .up all <- checkAll (checkEdge p rules d inv b) d.edges
-    let .up outer <- checkWord p [(name,argc)] (summary d inv b) s (script d) d.status (rules.map Helpers.Rule.call)
-    return .up (sound typed covered entry ready resources pool equations bytes progress all stop outer)
-  throw "guard must be false at the final state"
+  let .up stop <- (checkGuard (inv.atState d.stop) site.guard false).mapError
+    (fun msg => s!"guard must be false at the final state: {msg}")
+  let .up resources <- lifetime d inv
+  let .up pool <- poolSafety d inv rules
+  let .up equations <- balance d inv
+  let .up bytes <- flow d inv
+  let .up progress <- checkProgress d inv
+  let .up all <- checkAll (checkEdge p rules d inv site) d.edges
+  let .up outer <- checkWord p [(name,argc)] (summary d inv site) s (script d) d.status (rules.map Helpers.Rule.call)
+  return .up (sound cert typed covered entry ready resources pool equations bytes progress all stop outer)
 
 end Gnosis.Verifier.Stream.ProtocolLoop

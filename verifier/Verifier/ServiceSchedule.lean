@@ -1,3 +1,4 @@
+import Verifier.Limits
 import Verifier.ChainRegistry
 import Verifier.ServiceTrace
 
@@ -63,7 +64,7 @@ private def hints (i : Int64) : Calls -> List (Prod Nat UInt8)
   | _ :: cs => hints i cs
 
 -- Bound concrete replay storage before materializing any block.
-def budget : Nat := 1048576
+def budget : Nat := Limits.payload
 
 private def command (tail : Calls) : StreamCall -> Except String Command
   | .mk .newBuffer [.i64 n] (.i64 r) => do
@@ -109,21 +110,51 @@ private def outputs : (cs : Calls) -> Except String (PLift (OutputTrace.Valid cs
         | tail _ h => exact tail _ h)
     throw "invalid output request or reply"
 
-def check (argc : Nat) (cs : Calls) : Except String (PLift (Legal argc cs)) := do
+/-- The finite replay checker can supply a 64-bit address witness.
+Keep this separate from legality for unrestricted model executions. -/
+def small : Command -> Bool
+  | .alloc n => decide (n <= budget)
+  | _ => true
+
+def Representable (cs : Calls) :=
+  exists xs t, Linked.run ceiling {} xs = some (cs.filter memory,t) /\ t.nodes = [] /\
+    xs.length < 2^32 - 1 /\ xs.all small = true
+
+def checkSized (argc : Nat) (cs : Calls) :
+    Except String (PLift (Legal argc cs /\ Representable cs)) := do
   let .up out <- outputs cs
   match h : cs.foldlM handle {count := argc} with
   | none => throw "invalid descriptor or argument view transition"
   | some endState =>
     if clean : endState.inputs = [] then
       let cmds <- commands cs
-      match run : Linked.run ceiling {} cmds with
-      | none => throw "invalid memory transition in execution schedule"
-      | some (events,t) =>
-        if ok : events = cs.filter memory /\ t.nodes = [] then
-          return .up (.intro (.intro _ (.intro h clean)) (.intro out.guarantee
-            (.intro cmds (.intro t (.intro (by rw [<- ok.1]; exact run) ok.2)))))
-        throw "impossible buffer reply or live buffer at return"
+      if size : cmds.length < 2^32 - 1 /\ cmds.all small = true then
+        match run : Linked.run ceiling {} cmds with
+        | none => throw "invalid memory transition in execution schedule"
+        | some (events,t) =>
+          if ok : events = cs.filter memory /\ t.nodes = [] then
+            have path : Linked.run ceiling {} cmds = some (cs.filter memory,t) := by
+              rw [<- ok.1]; exact run
+            return .up (.intro
+              (.intro (.intro _ (.intro h clean)) (.intro out.guarantee
+                (.intro cmds (.intro t (.intro path ok.2)))))
+              (.intro cmds (.intro t (.intro path (.intro ok.2 size)))))
+          throw "impossible buffer reply or live buffer at return"
+      throw "memory replay address budget exceeded"
     throw "open descriptor at return"
+
+def check (argc : Nat) (cs : Calls) : Except String (PLift (Legal argc cs)) :=
+  match checkSized argc cs with
+  | .error e => .error e
+  | .ok p => .ok (.up p.down.1)
+
+theorem checkedSize {argc : Nat} {cs : Calls} {ok : PLift (Legal argc cs)}
+    (pass : check argc cs = .ok ok) : Representable cs := by
+  unfold check at pass
+  split at pass
+  . contradiction
+  . rename_i p _
+    exact p.down.2
 
 theorem Legal.resources {argc : Nat} {cs : Calls} (ok : Legal argc cs) :
     exists dev, ServiceTrace.Buffer ceiling cs dev /\

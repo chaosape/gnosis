@@ -1,3 +1,4 @@
+import Verifier.Limits
 import Verifier.SelectorOperands
 
 /-! Propose a concrete read script using the structured machine.
@@ -36,7 +37,7 @@ def report {li ls lb lp : String} (v : Verified li ls lb lp) (src : String)
   let p := inputs.attach core
   checkProgram p
   let .mk argv _ <- fromWords (args.map (fun a => a.toUTF8.data.toList))
-  let e <- certify v inputs p argv 10000
+  let e <- certify v inputs p argv Gnosis.Verifier.Limits.depth
   return summary e
 
 end Gnosis.Verifier.Cli.Selector

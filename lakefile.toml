@@ -71,3 +71,15 @@ name = "gnosis-workflow"
 root = "WorkflowMain"
 srcDir = "verifier"
 leanOptions = { autoImplicit = false, warningAsError = true }
+
+[[lean_exe]]
+name = "gnosis-prove"
+root = "ProveMain"
+srcDir = "prover"
+leanOptions = { autoImplicit = false, warningAsError = true }
+
+[[lean_exe]]
+name = "gnosis-replay"
+root = "ReplayMain"
+srcDir = "verifier"
+leanOptions = { autoImplicit = false, warningAsError = true }

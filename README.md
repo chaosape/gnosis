@@ -13,6 +13,19 @@ for the interface review, the scope of the emitted file proofs and the
 assumptions behind native execution. The Linux builds use Clang and
 GNU binutils.
 
+[Review milestones A through E](docs/review-milestones.md#review-index)
+track the 30 review issues. Run `make tools` for the
+[interactive prover and standalone release replay](docs/proof-sessions.md).
+The [request theory](libraries/devices/Request.spec) illustrates
+user-defined device transitions. [API bindings](docs/logical-apis.md#finite-api-bindings)
+check finite provider traces. The
+[program link](docs/logical-apis.md#check-a-program-against-a-device)
+checks a program's established call sequences against a device contract
+and the exact emitted file. Native conformance remains an assumption.
+The [memory function](examples/views/) uses typed ML calls to access
+overlapping views. Its [proof](docs/memory.md#checking-source-memory-functions)
+covers results and cleanup in the memory interpreter at two inputs.
+
 Write [R theories and program proofs](docs/reasoning-programs.md) in
 Gnosis. [Initial](examples/initial/) checks the output request and
 return status of an ML entry for every argument matching the specified
@@ -133,8 +146,8 @@ propositional and first-order SL files and
 `--quantified`. It also accepts [higher-order
 reasoning proofs](docs/higher-reasoning.md) with `--reasoning`. This
 separate R judgment includes generic names and mutually inductive and
-coinductive definitions. The [Prover plan](prover/README.md) adds
-proof export and interactive construction.
+coinductive definitions. Use [proof sessions](docs/proof-sessions.md) to construct
+proofs and export evidence for independent checking.
 
 ## Build and check
 
@@ -170,7 +183,7 @@ sources and imports before emitting LLVM IR.
 | Directory | Responsibility | Status |
 | --- | --- | --- |
 | [logic](logic/) | Calculi, models and metatheory in Lean 4 | Specification reference, typed certificates and reasoning core checked. Internal specification proofs in progress |
-| [prover](prover/) | Standalone replay and interactive proof construction | Logic provides replay. Initial Prover modules build. The interactive executable is planned |
+| [prover](prover/) | Standalone replay and interactive proof construction | gnosis-prove exports R and quantified SL trees for logic-check |
 | [language](language/) | SML-inspired language with operational semantics defined in the logic | Typed ML subset, SL API traces and stream statement agreement |
 | [verifier](verifier/) | Deductive verifier connecting programs to the logic | Buffered copy proof for admitted sessions. General verification open |
 | [compiler](compiler/) | Verified compilation to LLVM IR | Emitted subset interpreter checked. LLVM preservation open |

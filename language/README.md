@@ -7,6 +7,18 @@ logical API framework.
 
 The [ML front end](Language/ML.lean) supports multiple typed functions,
 local references, loops, branches and fully applied stream calls.
+A `case` can match a bool, i32 or i64 subject. For example,
+`case n of ~1 => 1 | 0 => 2 | _ => 0` evaluates n once. Boolean
+patterns may appear in either order. An integer match must end with
+a wildcard. Patterns must be distinct and fit the subject type.
+
+With `import Gnosis.Memory`, the same front end accepts typed heap
+operations and local `ptr` and `bytes` annotations. The
+[memory workflow](../docs/memory.md#checking-source-memory-functions)
+checks one straight-line i64 function using the SL allocator, aliasing
+and overlapping views. Mixed stream and memory evaluation and native
+lowering of these calls remain open.
+
 Use `#"x"` for a printable ASCII character code. The forms
 `if argEquals index "--name" then ... else ...` and
 `streamPutText 1 "literal"` expand to typed calls to `argByte` and

@@ -89,7 +89,7 @@ private def parseBinOp : String -> Except String BinOp
   | "i64Eq" => .ok .i64Eq
   | name => .error s!"unknown binary operation {name}"
 
-private def parseBuiltin : String -> Except String Builtin
+private def parseBuiltin (arity : Nat) : String -> Except String Builtin
   | "rngOpen" => .ok .rngOpen
   | "rngDraw" => .ok .rngDraw
   | "drawIsOk" => .ok .drawIsOk
@@ -105,7 +105,10 @@ private def parseBuiltin : String -> Except String Builtin
   | "bytesLength" => .ok .bytesLength
   | "bytesDrop" => .ok .bytesDrop
   | "stdoutWrite" => .ok .stdoutWrite
-  | name => .error s!"unknown builtin {name}"
+  | "octets" => .ok (.memory (.octets arity))
+  | name => match MemoryOp.operations.find? (fun op => op.name == name) with
+    | some op => .ok (.memory op)
+    | none => .error s!"unknown builtin {name}"
 
 def parseInt32 (text : String) : Except String Int32 :=
   match text.toInt? with
@@ -171,7 +174,7 @@ partial def elaborateExprForm (source : SExpr) : Except String Expr := do
       let elaborated <- elaborateExprList arguments
       match StreamOp.all.find? (fun op => op.signature.name == operation) with
       | some op => pure (.stream op elaborated)
-      | none => return .builtin (<- parseBuiltin operation) elaborated
+      | none => return .builtin (<- parseBuiltin elaborated.length operation) elaborated
   | [] => .error "empty expression form"
   | _ => .error "malformed expression form"
 
@@ -323,6 +326,7 @@ private def formatBuiltin : Builtin -> String
   | .bytesLength => "bytesLength"
   | .bytesDrop => "bytesDrop"
   | .stdoutWrite => "stdoutWrite"
+  | .memory op => op.name
 
 private def parenthesize (items : List String) : String :=
   "(" ++ String.intercalate " " items ++ ")"

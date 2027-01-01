@@ -66,7 +66,8 @@ structure Checked (v : Cli.Verified li ls lb lp) (impl spec mapping proof : Stri
     Copy.Discharged (inputs.attach core.source) core.contracts core.certificates b
 
 def verify (v : Cli.Verified li ls lb lp) (i : Copy.Interface spec mapping deps)
-    (impl proof : String) (lib : Gnosis.Prover.Reasoning.Library := []) :
+    (impl proof : String) (lib : Gnosis.Prover.Reasoning.Library := [])
+    (depth : Nat := Limits.depth) :
     Except String (Checked v impl spec mapping proof deps) := do
   let .mk inputs split <- Copy.Interface.parse "impl" (splitInputs v.lib impl)
   let .up reviewed <- Cli.Grammar.check spec inputs.command
@@ -83,7 +84,7 @@ def verify (v : Cli.Verified li ls lb lp) (i : Copy.Interface spec mapping deps)
     if installed : Installed v.lib p then
       let .up checked <- Copy.checkBindings p core.contracts core.eligible core.certificates core.bindings
       if bound : (core.bindings.map Binding.entry).contains core.source.entry then
-        let examples <- EntryCase.check spec launched 10000 proof lib
+        let examples <- EntryCase.check spec launched depth proof lib
         let .up first <- Cli.OptionCode.checkFirst v.lib p inputs.command
         let exits <- Exits.checkDriver v route launched coverage spec proof inputs.command reviewed lib
         return .mk inputs split reviewed declared core typed launched examples exits proofs first route

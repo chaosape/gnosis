@@ -1,0 +1,12 @@
+namespace Devices.Request
+provider Devices.Poller
+
+bind submit = enqueue
+bind poll = check
+bind collect = take
+
+state free = idle
+state queued = pending
+state working = pending
+state done = ready
+state error = failed

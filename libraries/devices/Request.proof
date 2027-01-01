@@ -1,0 +1,5 @@
+namespace Devices.Request
+api
+  establish [safe, success, failure]
+  show lifecycle by pair safe (pair success failure)
+end

@@ -125,7 +125,7 @@ theorem evalDecr (e : RExpr) :
 
 def isService : Builtin -> Bool
   | .rngOpen | .rngDraw | .rngClose | .allocNode | .releaseNode | .loadValue
-  | .storeValue | .loadNext | .storeNext | .stdoutWrite => true
+  | .storeValue | .loadNext | .storeNext | .stdoutWrite | .memory _ => true
   | _ => false
 
 /- An external call cannot skip the service step by taking the pure
@@ -135,5 +135,7 @@ theorem serviceNotPure (op : Builtin) (args : List RExpr) (service : isService o
     Not (EvalAt (.builtin op args) env v) := by
   reduce_eval
   cases op <;> simp_all [isService]
+  rename_i memory
+  cases memory <;> simp_all
 
 end Gnosis.Language.ProgramMachine

@@ -282,6 +282,7 @@ def genBuiltin : Builtin -> List Operand -> Gen Operand
       let result <- freshTemp
       emit s!"  {result} = call i64 @gnosis_stdout_write(ptr {pointer}, i64 {length})"
       pure { ty := .i64, value := result }
+  | .memory _, _ => throw "byte allocator operations have no native lowering"
   | op, _ => throw s!"cannot lower builtin {repr op} with these operands"
 
 def genStmt (locals : List (Prod String Local)) : Stmt -> Gen Bool

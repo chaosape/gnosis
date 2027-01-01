@@ -1,4 +1,4 @@
-# Review milestones A and B
+# Review milestones A through E
 
 ## What a checked build establishes
 
@@ -62,6 +62,8 @@ An established `runs` fact uses a nonempty collection of inhabited
 argument patterns. For each matching vector the initial argument probes
 are checked against its immutable bytes. The remaining calls must satisfy
 [Schedule.Legal](../verifier/Verifier/ServiceSchedule.lean).
+The finite replay check also requires fewer than 2^32 - 1 memory
+commands so the placement witness below fits in 64 bits.
 
 - The argument view can be selected once. Opens must use an in-range
   index. A successful open yields a new live descriptor above 2. Reads
@@ -84,6 +86,31 @@ are checked against its immutable bytes. The remaining calls must satisfy
   every intermediate state, including freshly acquired resources.
   Disjoint endpoints alone would permit a collision during a call.
 
+### Read shares and aliases
+
+[Shares](../libraries/Libraries/Api/Shares.lean) partitions a key into
+labeled pieces. For instance, use two Boolean labels for two readers.
+A resource is a partial map from a key and a label to a value. All
+pieces of the same key must agree. The partial commutative monoid
+forbids copying a piece. Any nonempty piece permits observation and
+prevents an independent resource from owning the full key. Recombining
+the two parts of a partition gives the original resource. The
+`whole_iff` theorem preserves and reflects the old exclusive join
+for any inhabited label type.
+
+[SharedContext](../verifier/Verifier/SharedContext.lean) lifts every
+legal schedule to this model with the same calls, history and cleanup.
+For a successful linked buffer load, `borrowedLoad` constructs two
+readers of the same allocation. Both see exactly the byte returned by
+that operation. Neither receives an extra history or a fresh buffer
+identity. A framed step owning the full key cannot simultaneously
+leave a reader of that key in its frame.
+
+This result supports splitting, observing and recombining around a
+modeled operation. The lifted service steps still use full resources.
+Program rules for concurrent readers, nested calls with outstanding
+loans, interference and atomic ownership transfer remain open.
+
 ### Loops and progress
 
 For `conserves` a successful modeled copy requires EOF on the declared
@@ -95,7 +122,8 @@ edges against the actual status calculation.
 
 The optional [progress proof](protocol-loops.md#conditional-progress)
 excludes infinite paths when the named events occur only finitely
-often. It does not force a service to reply. Outside this proof, finite
+often. A maximal finite path reaches the declared exit. These claims
+are about the permitted transition graph. It does not force a service to reply. Outside this proof, finite
 path induction alone gives no termination guarantee.
 
 ### Transfer to the emitted file
@@ -136,3 +164,165 @@ Open obligations include refinement of the C operations and physical
 storage, agreement of the file interpreter with LLVM, and coverage of
 external interactions beyond the declared policies. No delivery,
 fairness or unconditional liveness result follows from these checks.
+
+## Review index
+
+The numbers below refer to the 30-issue review. These lettered groups
+are separate from the older roadmap task IDs such as C05.
+
+| Group | Review items | Acceptance boundary |
+| --- | --- | --- |
+| A | 1, 3, 5, 6, 23, 25, 28, 30 | Implemented for the closed Linux builds, reviewed snapshots and input formats above. Human approval remains external. |
+| B | 2, 4, 7, 16, 17, 18, 20, 29 | Implemented for declared schedules, compatible frames, success criteria and conditional file behavior. General interference and arbitrary environment behavior remain open. |
+| C | 11-15, 21, 22, 24 | In progress. General proof sessions, application replay and finite device theories work. Several program rules still inspect implementation structure. |
+| D | 8-10, 19 | In progress. Integer and allocation models have checked results. Native binaries have reproducibility tests. The native refinement theorem remains open. |
+| E | 26, 27 | In progress. The common ML front end supports scalar patterns and typed memory calls. General ML and native heap operations remain open. |
+
+## C. Application reasoning and replay
+
+Use the [proof session guide](proof-sessions.md) for examples and
+commands. The important distinction is what each checker can confirm.
+
+- `gnosis-prove` constructs ordinary R and quantified SL evidence
+  against a separate claim. `logic-check` can check that evidence
+  without the tactics. This includes typed higher-order terms, shared
+  generic names, predicate substitution, and mutual induction
+  obligations. These sessions do not automatically extend the program
+  specification parser or establish new program verification rules.
+- `gnosis-replay` checks supported releases including both utilities
+  in a separate process. [Receipt.artifact and Receipt.transfers](../verifier/Verifier/Release.lean)
+  connect the exact file to the compiler and conditional file theorem.
+  This still depends on the workflow libraries and supplied providers.
+- [Protocol proofs](protocol-loops.md#what-the-induction-checks) use
+  named local bindings in any order. Guard expressions must be proved
+  true at every step source and false at the exit, preserving every
+  service suffix. The original retry program and the countdown program
+  share one specification and binding. Their R proofs compose the
+  checked transitions, exit test and enclosing context. Both export
+  the R composition to `logic-check`. This is a propositional R
+  implication over premises justified by the verifier. Arbitrary
+  user-defined R predicates over SL execution contexts remain open.
+- [Frame exchange](../verifier/Verifier/FrameExchange.lean) justifies
+  reordering live bindings in block summaries. It preserves the exact
+  local values, calls and returned frame order under the chosen swaps.
+  The [utility regression](../tests/integration/utility-replay.sh)
+  reverses all six wc reader declarations and replays the same proof
+  under the original review. Changing a counter seed still fails. A
+  scan binding must name exactly one Boolean guard. The scanner still
+  checks the six roles, the reader shape and the classifier. The copy
+  driver still uses a specialized control check.
+- [Finite API bindings](logical-apis.md#finite-api-bindings) check a
+  complete signature mapping. Each provider transition needs a matching
+  contract step under the state and operation maps. The provider may
+  omit allowed behaviors, including progress. The poller example uses
+  two provider states for one pending request state. An external binding
+  to a stream operation requires an explicit conformance assumption.
+  [Program linking](logical-apis.md#check-a-program-against-a-device)
+  checks complete service paths for the execution facts used by the
+  program proof, including at least one actual invocation in the source
+  and file models. A [checked simulation](logical-apis.md#check-every-finite-path-through-a-loop)
+  covers every finite path to exit for established loop facts. The
+  proof requires one matching device path per protocol path. Native
+  behavior remains an external assumption.
+
+For items 11-14, the next target is a source proof that changes the
+control structure inside a utility reader while preserving its reviewed
+specification. Replace the reader template with a supplied invariant
+and transition proof. Keep progress, reply coverage, and all existing
+negative tests. For item 15, extend the program link to multiple devices
+and SL definitions. For 21, 22 and 24, export the application premises as
+well as their R composition, and support replayable rewriting and
+typed diagnostics with deterministic resource limits.
+
+## D. Native refinement
+
+[IntegerModel](../compiler/Compiler/IntegerModel.lean) interprets all
+15 decoded operations over unbounded magnitudes and mathematical
+integers. It checks modular addition and subtraction, signed and unsigned
+comparisons, equality, sign extension and one-bit xor. A loaded pair of
+operands produces exactly the specified result in the IR interpreter.
+For i32 and i64 the compiler frame and typed heap encoders agree byte
+for byte. Pointer equality compares abstract tokens. LLVM provenance,
+poison, real stack lifetimes, calling conventions and optimizations
+remain outside this theorem.
+
+[Physical](../verifier/Verifier/Physical.lean) assigns addresses to
+live registry nodes. The required storage has a 56-byte header, an
+aligned nonzero base, room in the 64-bit address space, a valid readable
+prefix and disjoint live ranges. The load theorem identifies the
+modeled byte at its address. Freeing a node removes its readable bytes
+and preserves all readable bytes outside that range, even for a node
+in the middle of the list. The proof supports reuse after retirement.
+
+[PointerLinks](../verifier/Verifier/PointerLinks.lean) gives the head
+variable its own location. It stores an identifier and next pointer
+at each physical node address. Every placed chain has such a store.
+The executable search takes a token and follows pointer fields with
+bounded fuel. It never receives the abstract list. For any consistent
+store and a successful modeled free, the length of the list suffices.
+The update changes the head or one predecessor's next pointer, retires
+the target header and preserves all unrelated locations. The post-state
+represents exactly the list after removal. The payload theorem uses
+the same layout. The [generated C assertions](../runtime/platforms/posix/registry.h)
+check header size, alignment and offsets.
+
+[PointerBytes](../verifier/Verifier/PointerBytes.lean) represents the
+head and each header by separate byte arrays. The first eight bytes
+encode a little-endian pointer. The next eight bytes of a node encode
+its token. Unlinking rewrites the incoming pointer, preserves the rest
+of that array and removes the victim. A second release of that token
+in the resulting image fails at every search budget.
+
+[Schedule.checkedRegistry](../verifier/Verifier/RegistryBytes.lean)
+constructs a single run for every accepted finite schedule. It starts
+and ends with a null head. Each allocation installs a header and each
+free searches the image left by the preceding steps. The memory calls
+and history agree with the SL transfer. The proof models payloads
+separately and leaves other header fields opaque. It gives one possible
+layout and does not interpret C expressions or pointer provenance.
+
+There are two different placement results.
+
+- `Legal.physical` works for any layout satisfying the allocation grants
+  along a legal execution.
+- [checkedPlacement](../verifier/Verifier/PhysicalWitness.lean)
+  constructs a witness for every successful finite schedule check.
+  A token i gets base i times 2^32. The checker bounds command count
+  and successful allocation sizes. The witness supplies all required
+  grants and connects the same memory projection and history to SL.
+  It leaves no nodes on return. This sparse construction proves existence.
+  It is independent of how the native allocator chooses addresses.
+
+[check-link.sh](../compiler/check-link.sh) recompiles the file, compares
+the application object, checks the runtime archive members against the
+local runtime objects, relinks and compares the executable bytes. It
+also checks the two entry symbols. A different toolchain or
+nondeterministic linker can fail this reproducibility check. The host
+tools, local runtime objects and execution environment remain trusted.
+There is no checked general linker for independently compiled modules.
+
+Next interpret the C loads, stores and free against the byte model.
+Relate the byte representation of next pointers to live C allocations
+and prove that no freed pointer is read. Connect the POSIX calls and
+their errors to the attempt model. Separately establish the LLVM
+correspondence and compose the entry, link, service and file theorems
+before claiming native trace inclusion.
+
+## E. Source language and heap
+
+[ML](../language/Language/ML.lean) accepts case analysis of booleans
+and signed i32 and i64 expressions. A boolean case covers both values.
+Integer cases require a final wildcard. Repeated and out-of-range
+patterns fail. A temporary holds an effectful integer subject, so the
+branches do not repeat the call. Existing program checking and emission
+use the resulting typed statements.
+
+[Typed memory functions](memory.md#checking-source-memory-functions)
+use the same ML parser, program tree and type checker as stream programs.
+The memory workflow checks exact reconstruction of a straight-line
+function and proves agreement with its fragment interpreter, including
+rejection. Its R claims cover the parsed function at the declared inputs.
+Next combine memory and stream effects under control flow and prove
+preservation of the memory path through native lowering. ADTs, general pattern
+matching, inference, polymorphism, recursion, higher-order functions,
+first-class references and modules still need implementation.

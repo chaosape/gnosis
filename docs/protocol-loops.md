@@ -9,6 +9,9 @@ continuation that can finish. The environment can still refuse forever.
 Run `make retry` and `./build/retry`. The [program](../examples/retry/retry.impl)
 writes OK and a newline, retrying only the current byte. The application
 has four Gnosis files and needs no application theorem in Lean.
+An optional [device contract](logical-apis.md#check-every-finite-path-through-a-loop)
+checks every finite path against the same output service, including
+the retry edges that a successful run never visits.
 
 ## Specify the protocol
 
@@ -54,6 +57,7 @@ loops
   invariant second  [running = true,  phase = i32 1]
   invariant newline [running = true,  phase = i32 2]
   invariant done    [running = false, phase = i32 2]
+  by mp (mp frame input) (mp induct (pair step exit))
   cases
     establish [writes]
     show retries by writes
@@ -61,16 +65,74 @@ loops
 end
 ```
 
-The induction names a Boolean guard variable. Each row gives the
-local frame in innermost-first order. Supported values are booleans,
-i32 and i64 literals, the symbolic argument count `argc` and the
-accumulated event `count` for a counted contract, or `measure name`
-for an additional count. The guard
-is true at every step source and false at the exit. Every edge must
-execute the actual body and leave the destination frame. The outer
-proof checks entry, initialization, the loop summary, subsequent calls
-and return. Other locals and the remaining script must survive each
-iteration. R checks how the proven facts imply the claims.
+Use `induction running` for a unique loop with a named Boolean guard.
+Use `induction while` for the only loop in the entry when the guard is
+an expression. A helper's loops belong to the helper. An ambiguous
+selection fails. Each row lists the live local bindings being tracked.
+The order may differ across rows and from the ML declarations. Supply
+each name once. Supported values include booleans, i32 and i64 literals,
+the symbolic argument count `argc`, the accumulated event count `count`
+and additional counts written as `measure name`.
+
+### What the induction checks
+
+1. The outer proof checks entry, initialization, use of the summary,
+   any calls after the loop and the return. An invariant with the
+   wrong starting value fails here.
+2. For each edge, the actual guard must evaluate to true at its
+   source. The actual body must consume exactly the listed calls and
+   establish the destination row. This includes failure and retry
+   edges. The guard must evaluate to false at the final row. Guard
+   evaluation must preserve every possible suffix of service replies.
+3. The [exchange proof](../verifier/Verifier/FrameExchange.lean)
+   permits adjacent, differently named bindings to change places
+   together with their values. The checker applies the same exchanges
+   to the initial and final rows. This preserves assignments, scope
+   exit, the caller's remaining locals and the exact service suffix.
+   No exchange of shadowing occurrences of the same name is allowed.
+
+The optional `by` line is an R derivation. Its [rule](../prover/Prover/LoopRule.lean)
+has the following premises, instantiated for each finite path.
+
+    input    the entry satisfies its argument assumptions
+    step     every edge has a true guard and a checked body transition
+    exit     the final guard is false
+    induct   (step and exit) -> summary
+    frame    input -> summary -> result
+
+`pair step exit` supplies the two premises for induction. Applying `frame`
+to the input and summary yields the execution of the enclosing
+program. Omitting `by` elaborates the same direct term shown above.
+Both forms undergo R replay. Lean justifies the induction implication
+by path induction and the frame implication by symbolic execution.
+The R term composes the premises. It cannot supply a missing transition.
+The `cases` section then proves the named contract conclusions.
+
+### Two programs under one contract
+
+The [countdown implementation](../examples/retry/countdown.impl)
+uses a single counter. It tests `!remaining > 0` and decrements the
+counter only on success. Its [proof](../examples/retry/countdown.proof)
+uses `induction while` with remaining values 3, 2, 1 and 0. It shares
+the original specification and binding. Run from the repository root.
+
+    make tools
+    bin=.lake/build/bin
+    p=examples/retry/retry
+    other=examples/retry/countdown
+    "$bin/gnosis-workflow" --prove "$other.impl" "$p.spec" "$p.bind" "$other.proof"
+
+To replay the R composition alone, run the following after `make logic`.
+
+    work=$(mktemp -d)
+    "$bin/gnosis-workflow" --loop-claim > "$work/claim"
+    "$bin/gnosis-workflow" --loop-proof "$other.impl" "$p.spec" "$p.bind" "$other.proof" > "$work/tree"
+    "$bin/logic-check" --reasoning "$work/claim" "$work/tree"
+
+This export checks the implication from the five premises. The
+[application replay](proof-sessions.md#replay-a-checked-program) checks
+the premises against the program and protocol. The R composition
+certificate alone cannot identify or verify an executable.
 
 ## Count events across helper calls
 

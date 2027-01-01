@@ -1,3 +1,4 @@
+import Language.MemorySource
 import Lean.Elab.Command
 import Language.ApiLogic
 import Language.ApiResources
@@ -16,6 +17,12 @@ import Language.ProgramCalls
 #print axioms Gnosis.Language.Memory.service_separate
 #print axioms Gnosis.Language.Memory.transition_iff
 #print axioms Gnosis.Language.Memory.path_iff
+#print axioms Gnosis.Language.Memory.Source.trace
+#print axioms Gnosis.Language.Memory.Source.cleanup
+#print axioms Gnosis.Language.Memory.Source.execution
+#print axioms Gnosis.Language.Memory.Source.agreement
+#print axioms Gnosis.Language.Memory.Source.Checked.agreement
+#print axioms Gnosis.Language.Memory.Source.check
 #print axioms Gnosis.Language.Memory.unique_streams
 #print axioms Gnosis.Language.Memory.send_iff
 #print axioms Gnosis.Language.Memory.Send.frame
@@ -467,6 +474,12 @@ open Lean in
     [``Gnosis.Language.Memory.service_separate,
      ``Gnosis.Language.Memory.transition_iff,
      ``Gnosis.Language.Memory.path_iff,
+     ``Gnosis.Language.Memory.Source.trace,
+     ``Gnosis.Language.Memory.Source.cleanup,
+     ``Gnosis.Language.Memory.Source.execution,
+     ``Gnosis.Language.Memory.Source.agreement,
+     ``Gnosis.Language.Memory.Source.Checked.agreement,
+     ``Gnosis.Language.Memory.Source.check,
      ``Gnosis.Language.Memory.unique_streams,
      ``Gnosis.Language.Memory.send_iff,
      ``Gnosis.Language.Memory.Send.frame,

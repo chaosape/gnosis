@@ -196,7 +196,7 @@ theorem Verified.loopBuild {impl spec mapping proof ir : String}
   rw [declared] at ready
   generalize v.inductionProof = o at ready
   cases ready with
-  | proved pos entry cert =>
+  | proved pos entry _ cert =>
     let .intro x (.intro s lookup) := entry
     let .intro m (.intro printed (.intro name (.intro agree (.intro safe (.intro sim (.intro flatSafe validEntry)))))) :=
       Named.Flat.safeEntry out lookup

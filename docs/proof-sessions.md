@@ -1,0 +1,141 @@
+# Proof sessions and independent replay
+
+A session produces a proof of one supplied claim. Its authority comes
+from replay against the original claim. Review the formula, scope, mode
+and assumptions before accepting a certificate. An open assumption is
+still a premise. A proof does not establish that the selected claim
+captures a particular program.
+
+## Construct and check a proof
+
+Run `make tools` at the root. In a fresh directory for scratch files,
+use the binaries in `.lake/build/bin`. For example, from the root run
+
+    bin=$PWD/.lake/build/bin
+    work=$(mktemp -d)
+    cd "$work"
+    echo 'sl free [] [p q p] (q ** (p ** p))' > reorder.spec
+    "$bin/gnosis-prove" --claim reorder.spec reorder.claim
+    "$bin/gnosis-prove" reorder.spec
+
+Enter these commands, one per line.
+
+    split [1]
+    id
+    split [0]
+    id
+    id
+    save reorder.proof
+    export reorder.cert
+    quit
+
+Replay the exported tree in a fresh process.
+
+    "$bin/logic-check" --quantified reorder.claim reorder.cert
+
+To rebuild it from a script, run
+
+    "$bin/gnosis-prove" reorder.spec reorder.proof rebuilt.cert
+    cmp reorder.cert rebuilt.cert
+
+The two copies of p start at different positions. The first split sends
+only position 1 to the left. The remaining branch renumbers the two
+copies from zero. Exchange is recorded in the certificate. Choosing the
+same position twice fails. A tensor split can also specify reusable
+positions in a second list. For example, `split [] [0]` shares the first
+assumption by explicit contraction when the rule allows it. A bare
+`split` at additive conjunction uses the full context in each premise.
+
+## Commands and scope
+
+- `goals`, `undo`, `save FILE`, `load FILE`, `export FILE` and `quit`
+  manage a session. Loading replays the script from the original claim.
+  Outputs require new paths. Holes prevent export. A script is editable
+  tactic input. A certificate is a complete proof tree.
+- `--open sl CLAIM` or `--open r CLAIM` opens a previously encoded
+  expected claim. Pass `--lemma key FILE` before positional arguments
+  to make a direct certificate available to `use key`. The certificate
+  has to check at the current goal. Supply it again when reloading the
+  script. An exported tree contains the evidence and needs no script
+  or lemma files.
+- Write one claim per file. Its fields are level, mode, declarations,
+  assumptions and conclusion. Use `free` for cut-free proofs and `full`
+  to allow cut. Bracketed lists are space separated. A line beginning
+  with # in a proof is a comment.
+- In SL, `intro` introduces implication, term or predicate universals.
+  `witness X`, `instantiate I X` and `cases I` handle the corresponding
+  quantifiers. Replacement formulas see their formal arguments before
+  captured variables. Use `open [I ...]` to open a generic goal and all
+  selected resources under one fresh name. Use `openLeft [I ...]` for
+  generic resources alone. Declarations such as `(name 0)` permit a
+  nominal type. `(var 0)` and `(fresh 0)` extend the shared history.
+- `apply I [J ...]` selects a linear implication and the resources for
+  its argument. `cut A [J ...]` proves A from selected occurrences,
+  then adds A to the remaining context. Other commands include `id`,
+  `one`, `top`, `left`, `right`, `first I`, `second I`, `exchange [I ...]`,
+  `promote`, `derelict I`, `weaken I` and `contract I`.
+- In R, use `intro NAME` for implication, `intro` for universal or
+  generic quantification, `apply NAME`, `cases NAME`, `exact NAME`,
+  `assumption`, `reflexivity`, `witness X` and `instantiate NAME X`.
+  A hypothesis can be used repeatedly. R has typed terms of sorts
+  name, obj, code and arrows. Its relations and positive block
+  definitions have separate syntax from SL predicate variables.
+
+For a quantified R example, put this claim on one line.
+
+    r free [] [] (all obj (nabla (ex obj (eq obj v0 v2))))
+
+Use the following proof and replay with `logic-check --reasoning`.
+
+    intro
+    intro
+    witness v1
+    reflexivity
+
+After the first two introductions, v0 is fresh and v1 is the original
+object. The existential binder in the displayed claim shifts both
+indices again. See the [executable sessions](../prover/Tests/Interactive.sh)
+for higher-order terms, mutual induction and shared generic blocks.
+An induction claim elaborates to the consequent of the selected law.
+Applying that law creates the family of invariant obligations. The
+session cannot finish after checking just one slot.
+
+The [tactics](../prover/Prover/Tactics.lean) implement a subset of
+the checker rules. General equality rewriting, arbitrary context
+predicates in program specifications and automatic conversion between
+R and SL remain open. Some internal fixed point forms display raw
+trees. Review the separately supplied claim in its original notation.
+
+## Replay a checked program
+
+`gnosis-replay` reads the reviewed interface, implementation, proof
+and emitted IR. It rechecks the supported source workflow and compares
+the entire file with the checked compiler result. It does not invoke
+the workflow executable or Clang. For example, from the repository root
+
+    make tools copy
+    bin=.lake/build/bin
+    p=examples/copy/copy
+    work=$(mktemp -d)
+    "$bin/gnosis-workflow" --interface "$p.spec" "$p.bind" > "$work/review.json"
+    "$bin/gnosis-replay" "$work/review.json" "$p.impl" "$p.proof" build/copy.ll
+
+Here the snapshot is generated for demonstration. For a release use
+an independently reviewed snapshot. Review imported dependencies too.
+[Both utilities](../tests/integration/utility-replay.sh) supply their
+CLI implementation and evidence plus the Flow lemmas. This is source
+replay with the existing verifier libraries. [Protocol induction](protocol-loops.md#two-programs-under-one-contract)
+also exports the R composition with `--loop-claim` and `--loop-proof`.
+The application premises still need the program verifier. Exporting
+a complete application as a single logic-check tree remains open.
+
+Use `--limits` to inspect the workflow or replay defaults.
+`gnosis-replay --fuel N ...` lowers the entry evaluation budget.
+The tools read at most 8 MiB per input file. The default entry fuel
+is 10000. Finite service replay limits individual materialized buffers
+and input payloads to 1 MiB. Exit status 3 reports recognized budget
+errors. Unsupported input or usage can give 2. Other failures give 1.
+Only zero means acceptance. Classification currently uses diagnostics.
+These limits do not bound total memory, conversion time, or proof size
+after elaboration. Separate wire depth and token limits apply to
+encoded claims and proof files.

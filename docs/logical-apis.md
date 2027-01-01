@@ -32,6 +32,159 @@ checks generic conditions and counterexamples. Relating internal transition
 definitions and the chosen resource interpretation to that theorem is
 [proposed work](roadmap.md#6-define-execution-and-prove-a-termination-example).
 
+## Finite API bindings
+
+A [finite API theory](../verifier/Verifier/ApiTheory.lean) declares
+typed operations, ground events, states and allowed transitions. The
+[request contract](../libraries/devices/Request.spec) has an exclusive
+state per device. It admits submission failure, arbitrary polling,
+successful completion and failed completion. The R proof checks a
+state invariant and two possible paths. The paths are examples. They
+give no deadline for completion.
+
+### Check a finite provider
+
+The [binding](../libraries/devices/Request.bind) associates the
+contract with a second [model](../libraries/devices/Poller.spec).
+Run from the repository root after `make tools`.
+
+    wf=.lake/build/bin/gnosis-workflow
+    a=libraries/devices/Request
+    b=libraries/devices/Poller
+    "$wf" --api "$a.spec" "$a.bind" "$a.proof" --provider "$b.spec" "$b.proof"
+
+Each `bind` line maps an API operation to a provider operation. Each
+`state` line maps a provider state to an API state. The two directions
+let the provider have a more detailed state space. For example, the
+provider's `queued` and `working` states both mean `pending`.
+
+[Refines.initial](../verifier/Verifier/ApiBinding.lean) covers every
+finite provider path from the provider's starting state. The mapped
+path starts at the contract's initial state, preserves the arguments,
+reply and order of every event, and ends in the mapped state. The check
+requires complete matching signatures and a corresponding contract step
+for every provider step, including ones outside the example paths.
+`Refines.safe` transfers any established state invariant along this
+map. `Refines.framed` preserves an arbitrary disjoint device store.
+
+The provider can omit allowed behaviors. In particular, trace inclusion
+alone allows a stalled provider. It does not transfer existential path
+claims from the contract to the provider. The provider proof establishes
+its own success and failure examples. Both models are finite transition
+tables. No code is emitted or run by this check.
+
+### Check an external stream binding
+
+    a=libraries/devices/Indicator
+    .lake/build/bin/gnosis-workflow --api "$a.spec" "$a.bind" "$a.proof"
+
+The [indicator binding](../libraries/devices/Indicator.bind) explicitly
+selects `external Gnosis.Stream`. The checker looks up the real stream
+operation, checks argument order, widths and return type, and reports
+its runtime symbol. The example describes writing byte 65 to handle 1
+and includes a refusal followed by a retry. It makes no prediction about
+which reply the operating system will supply.
+
+`External.trace` requires a relation between the concrete and abstract
+states. The initial states must be related and every concrete call from
+a related state must have a matching modeled step with the same
+arguments and result, preserving the relation. This is an **external
+assumption**. In this example it limits the caller to the modeled
+request and requires the declared reply behavior. Matching a signature
+does not prove this premise. The check neither installs an implementation
+nor proves the native operation correct.
+
+### Check a program against a device
+
+The [initial program](../examples/initial/initial.impl) asks to write
+the first byte of its last argument. Its execution proof covers both
+acceptance and refusal for prefixes starting with A. Check that these
+calls follow the indicator contract and that the emitted file matches.
+Run from the root after `make tools`.
+
+    wf=.lake/build/bin/gnosis-workflow
+    a=libraries/devices/Indicator
+    p=examples/initial/initial
+    mkdir -p build
+    "$wf" --build "$p.impl" "$p.spec" "$p.bind" "$p.proof" build/initial.ll
+    "$wf" --api "$a.spec" "$a.bind" "$a.proof" --program \
+      "$p.impl" "$p.spec" "$p.bind" "$p.proof" build/initial.ll
+
+For each fact selected by `establish`, the entire service schedule
+must follow a path from the device's initial state. Initial argument
+probes have a separate check against the immutable argument vector.
+Every subsequent call must match the operation, arguments, reply and
+position in the path. For example, changing the indicator's refusal
+code to -2 still permits the indicator's own retry proof. It breaks the
+program link because the program's refusal case uses -1.
+
+[External.accepts_iff](../verifier/Verifier/ApiExecution.lean) proves
+that the matcher accepts exactly the schedules with such a path. It
+works backwards from the last call and keeps every possible prior state.
+This handles nondeterminism even when the first matching edge reaches
+a dead end. A separate work limit can reject a large search before it
+starts. With c calls, n edges and k bound operations, the checker
+requires `c * (n + 1) * (n + k + 1) <= 1048576` per schedule.
+
+`ProgramLink.claims` reuses the submitted R proof with the source
+execution, file behavior and device path proved for the same facts.
+For each established case the result covers every matching argument
+vector under the stated replies. `ProgramLink.invoked` gives at least
+one nonempty device trace with the same probes and calls in the source
+and interpreted file. A proof of an argument-only case cannot establish
+device use, even if unused definitions mention the device.
+
+### Check every finite path through a loop
+
+The [retry program](../examples/retry/retry.impl) writes OK and a
+newline. Its [device model](../examples/retry/output.spec) advances
+only when a byte is accepted. A refusal permits a retry of the same
+byte. Use the same command with the program's loop proof.
+
+    make retry
+    a=examples/retry/output
+    p=examples/retry/retry
+    .lake/build/bin/gnosis-workflow --api "$a.spec" "$a.bind" "$a.proof" \
+      --program "$p.impl" "$p.spec" "$p.bind" "$p.proof" build/retry.ll
+
+For each established loop, the verifier computes a relation between
+protocol states and device states. The names can differ. It starts
+with all candidate pairs and removes pairs that fail either condition.
+
+1. At a protocol exit, the device must allow the calls after the loop.
+2. For every outgoing protocol edge, the device must have a path with
+   exactly those calls and replies to another related pair.
+
+The checker rechecks both conditions on the final relation. The calls
+before the loop must lead from the initial device state to a state
+related to the loop entry. [Simulation.sound](../verifier/Verifier/ApiLoop.lean)
+then covers every finite path to exit, including any finite number of
+refusals. The simulation requires a suitable device path for each edge.
+It permits other device behavior. Finding a simulation is sufficient
+for this inclusion. Failure to find one does not refute inclusion.
+
+`checkProgramLink` checks both the execution and loop sections against
+the same device binding, program and IR file. It preserves the R
+conclusions. At each established loop fact, the source and interpreted
+file have the specified calls and return status for every in-range
+argument vector and every finite protocol path to exit. The calls
+also form an allowed device trace. This says nothing about eventual
+success when the environment can refuse forever.
+
+The [regression](../tests/integration/release.sh) repeats the check
+with a countdown implementation. Changing the device to reset after
+refusal of the newline still permits its own example and the program's
+successful example. It fails the loop check because the device could
+then reject the next newline request.
+
+The command accepts the standalone `executions` workflow with optional
+loop proofs and one external stream binding. It limits simulation
+work using the numbers of candidate pairs, edges, calls and operations.
+The bound limits checking cost. It places no bound on the number of
+loop iterations in the theorem. Unlisted replies, arbitrary SL device
+definitions, composition of multiple devices, concurrent requests and
+native refinement remain open.
+
 ## Established architectural decisions
 
 These are decisions about the intended architecture, not checked theorems.

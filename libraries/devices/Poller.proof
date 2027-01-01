@@ -1,0 +1,5 @@
+namespace Devices.Poller
+api
+  establish [ok, fault]
+  show both by pair ok fault
+end

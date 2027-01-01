@@ -1,15 +1,33 @@
 # Gnosis roadmap
 
-**Review milestones A and B.** [Build, review and execution
+**Review milestones A through E.** The [review index](review-milestones.md#review-index)
+maps all 30 issues to the five groups. Their letters are independent
+of older task IDs below.
+
+**A and B.** [Build, review and execution
 guarantees](review-milestones.md) describes the checked scope and
 remaining assumptions. Run `make check-all` with the matching utilities.
 A covers entry ownership, publication, exact claim reporting, checked
 inputs and reproducible review. B covers legal finite schedules, joint
 resource paths and frames, EOF on successful copy, conditional progress,
-file interpretation and runtime regressions. Runtime checks supply test
-evidence. Human approval and native refinement are separate obligations.
+file interpretation and runtime regressions. [Read shares](review-milestones.md#read-shares-and-aliases)
+now lift every legal service path and recover the same byte for two
+readers. General concurrent interference remains open. Runtime checks
+supply test evidence. Human approval and native refinement are separate obligations.
 
-**Active task.** Close the native execution gap. [C02](#9-connect-compiler-and-runtime)
+**C.** [Proof sessions](proof-sessions.md) now support typed R and
+quantified SL goals and independent tree replay. Application replay
+includes the two utilities. [Two retry implementations](protocol-loops.md#two-programs-under-one-contract)
+share a contract and replay their R induction compositions. Reordering
+the wc reader declarations needs no proof or review change.
+[Finite API bindings](logical-apis.md#finite-api-bindings) check model
+trace inclusion. The [program link](logical-apis.md#check-a-program-against-a-device)
+checks established schedules and [finite loop paths](logical-apis.md#check-every-finite-path-through-a-loop)
+against a device and the emitted IR. Next
+replace a utility reader template with user-defined invariants over SL
+steps, export application premises, and compose multiple devices.
+
+**D.** Close the native execution gap. [C02](#9-connect-compiler-and-runtime)
 now reaches an independent interpreter of the emitted LLVM subset.
 [Readable windows and byte conservation](byte-windows.md) reach the
 same file, the [C declaration table](../runtime/README.md#stream-interface)
@@ -17,8 +35,18 @@ and a model of the live token list with interrupted transfers.
 [C06](#9-connect-compiler-and-runtime) now covers completed file traces
 and [prefixes between calls](byte-windows.md#prefixes-between-calls)
 with modeled buffer and single-byte services for eligible protocols.
-Next check conformance of physical storage and POSIX calls
-to these models. Relate the file interpreter to LLVM semantics separately.
+[Registry execution](../verifier/Verifier/RegistryBytes.lean) now tracks
+the head, links and token bytes across each accepted finite schedule,
+ending with an empty list. The [integer model](../compiler/Compiler/IntegerModel.lean)
+checks decoded scalar operations. Next check actual C pointer updates
+and POSIX calls and relate the file interpreter to LLVM semantics.
+
+**E.** ML now supports scalar case analysis and typed memory calls.
+The [memory workflow](memory.md#checking-source-memory-functions)
+checks one straight-line ML function against SL allocator paths and
+cleanup at declared inputs. Its interpreter agrees with the projected
+operations even on rejection. Next combine heap and stream effects
+under control flow, then prove preservation through native lowering.
 
 ## Language first
 
@@ -560,7 +588,7 @@ reading the historical proof archive or entire audit file to start.
 | 3c | [T10-T14](roadmap-tensor.md#t10-build-the-internal-proof-library) after T09 | Checked | Closed R proofs for arbitrary splits, with and without the original bound |
 | 4a | [Q01-Q08](roadmap-quantified.md#q01-fix-the-target-and-representation) after T14 | All 37 tags checked in R | Retain malformed-index regressions. Height inversion and binding transport are separate |
 | 4b | [Q09-Q10](roadmap-quantified.md#q09-establish-correspondence-and-demonstrate-reuse) after Q08 | Q09, internal binder proofs and Q10 core transfers checked | Connect source elaboration and certificate export to R queries |
-| 5 | [L01-L07, M01-M05, I01-I05](#5-deliver-proof-checking-and-the-interactive-prover) | R19 replay, quantified SL token and file replay, initial Prover modules | Finish file audits, export concrete tensor files and build the interactive executable |
+| 5 | [L01-L07, M01-M05, I01-I05](#5-deliver-proof-checking-and-the-interactive-prover) | R19 replay, quantified SL token and file replay, interactive R and SL sessions | Finish file audits, general rewriting and application certificate export |
 | 6 | [E01-E07](#6-define-execution-and-prove-a-termination-example) | Open | Operational adequacy and termination for every permitted choice |
 | 7 | [V01-V08](#7-connect-language-libraries-and-verifier) | Stream write certificates, prefix safety and conditional progress checked | Check imported calls and generalize loop proofs |
 | 8 | [S01-S09](#8-deliver-the-audited-source-workflow) | Multiple bindings and a separately checked writer | Preserve the link guarantee across more imported signatures and persistent evidence |
@@ -846,8 +874,11 @@ Restrict each bridge to the fragment with proved correspondence.
 
 #### 5c. Interactive theorem prover
 
-Implement one interface for both levels after batch replay works for
-their supported fragments. The [Prover plan](../prover/README.md)
+Use [gnosis-prove](proof-sessions.md) for both levels. I01, I02 and
+I05 have working examples, including explicit sharing and certificate
+import. I03 supports instantiation and fresh binders. I04 supports cases
+and induction. Rewriting, generalization and context automation remain
+open. The [Prover plan](../prover/README.md)
 describes the user workflow.
 
 1. **I01.** Show goals, scoped declarations, assumptions, mode and holes.
@@ -1215,12 +1246,15 @@ source guarantee and the linked runtime implements the declared calls.
    [TransferLoop](../verifier/Verifier/TransferLoop.lean) checks the
    literal retry header, erases interrupts from accepted runs and
    preserves outcomes when arbitrary finite retries are inserted.
-   Next prove the C list operations preserve live objects and byte
-   ranges. Start with a relation between disjoint live C objects and
-   `Runtime.Registry.Chain`. Prove that unlinking an interior node
-   changes exactly one predecessor link, retires that allocation and
-   leaves every other readable prefix unchanged. The current proof of
-   `Linked.change` only edits a mathematical list. Reproduce the native
+   [Physical](../verifier/Verifier/Physical.lean) now relates the list
+   to disjoint ranges. It proves interior bypass and preservation of all
+   other readable bytes. [PointerLinks](../verifier/Verifier/PointerLinks.lean)
+   checks the field-level search and single incoming link update, including
+   removal of the head. [PointerBytes](../verifier/Verifier/PointerBytes.lean)
+   checks little-endian link updates and rejection of a second free.
+   [Schedule.checkedRegistry](../verifier/Verifier/RegistryBytes.lean)
+   carries the byte image through all memory calls. Next connect actual
+   C loads, stores and pointer lifetimes to that model. Reproduce the native
    case with `make test-streams`. Check actual read and write calls against the attempt model,
    including errno, partial results and failures. C execution, the OS
    and delivery remain trusted.

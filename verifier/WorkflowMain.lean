@@ -1,3 +1,6 @@
+import Verifier.MemoryWorkflow
+import Verifier.ApiLoop
+import Verifier.Review
 import Verifier.CommandWorkflow
 import Verifier.ExecutionWorkflow
 import Verifier.FileInclusion
@@ -11,13 +14,13 @@ import Verifier.StreamReplay
 import Compiler
 import Compiler.Publish
 
-open Gnosis.Verifier
+open Gnosis.Verifier Gnosis.Verifier.Review
 
 open Gnosis.Compiler (publish separateOutput)
 
 private def failWith (message : String) (code : UInt32 := 1) : IO UInt32 := do
   IO.eprintln s!"gnosis-workflow: {message}"
-  return code
+  return if code == 1 then Limits.status message else code
 
 private def reportContracts {impl spec mapping proof : String} {deps : List String}
     (result : Stream.Copy.Verified impl spec mapping proof deps) : IO UInt32 := do
@@ -29,30 +32,6 @@ private def reportContracts {impl spec mapping proof : String} {deps : List Stri
     for claim in contract.claims do
       IO.println s!"  checked {claim.name}"
   return 0
-
-private def scanSnapshot (spec binding : String) (c : Stream.Scan.Contract) : String :=
-  let inputs := Stream.Copy.Interface.Inputs.mk spec binding []
-  (Lean.Json.mkObj [("format", Lean.toJson "gnosis-scan-interface-1"),
-    ("contract", Lean.toJson (c.ns ++ "." ++ c.key)),
-    ("scope", Lean.toJson (["reading loop of gnosis_main", "declared execution and CLI claims"] ++
-      (if c.paths.isSome then ["declared entry paths"] else []) ++
-      (if c.fold.isSome then ["operand fold claims"] else []) ++
-      (if c.exits.isSome then ["CLI exits"] else []))),
-    ("inputs", Lean.toJson inputs)]).pretty ++ "\n"
-
-private def bufferSnapshot (spec binding : String) (c : Stream.BufferSource.Spec) : String :=
-  let inputs := Stream.Copy.Interface.Inputs.mk spec binding []
-  (Lean.Json.mkObj [("format", Lean.toJson "gnosis-buffer-interface-1"),
-    ("contract", Lean.toJson (c.ns ++ "." ++ c.name)),
-    ("scope", Lean.toJson "gnosis_main, all i32 arguments, buffer safety and partial correctness"),
-    ("inputs", Lean.toJson inputs)]).pretty ++ "\n"
-
-private def commandSnapshot (spec binding : String) (c : Stream.Commands.Contract) : String :=
-  let inputs := Stream.Copy.Interface.Inputs.mk spec binding []
-  (Lean.Json.mkObj [("format", Lean.toJson "gnosis-command-interface-1"),
-    ("namespace", Lean.toJson c.ns),
-    ("scope", Lean.toJson "CLI tree, terminal requests and declared executions of gnosis_main"),
-    ("inputs", Lean.toJson inputs)]).pretty ++ "\n"
 
 open Gnosis.Prover.Reasoning
 
@@ -71,15 +50,6 @@ private def reportExits (t : Stream.Exits.Contract) : IO Unit := do
   reportTheory "CLI exit claim" t
   IO.println "  exit atoms use in-range arguments and independent byte replies"
   IO.println "  covers requests and status. Excludes delivery and native conformance."
-
-private def executionSnapshot (spec binding : String) (c : Stream.Executions.Contract) : String :=
-  let inputs := Stream.Copy.Interface.Inputs.mk spec binding []
-  (Lean.Json.mkObj [("format", Lean.toJson "gnosis-executions-interface-1"),
-    ("namespace", Lean.toJson c.ns),
-    ("scope", Lean.toJson (if c.loops.isSome then
-        "gnosis_main, argument patterns and all complete paths of the declared transition systems"
-      else "gnosis_main, argument patterns and schedules with checked modeled resources")),
-    ("inputs", Lean.toJson inputs)]).pretty ++ "\n"
 
 private def reportClaims (t : Stream.EntryCase.Theory) : IO Unit := do
   if !t.claims.isEmpty then
@@ -147,11 +117,11 @@ private def proveStreams (implementation specification binding proof : String)
         if let .error msg := Stream.Copy.Interface.compareSnapshot (.mk specification binding [])
             (bufferSnapshot specification binding contract) text then return <- failWith msg
     match Stream.BufferSource.verify implementation specification binding proof lemmas with
-    | .error msg => IO.eprintln s!"gnosis-workflow: {msg}"; return 1
+    | .error msg => return <- failWith msg
     | .ok v =>
       if let some file := output then
         match v.emit with
-        | .error msg => IO.eprintln s!"gnosis-workflow: {msg}"; return 1
+        | .error msg => return <- failWith msg
         | .ok ir => publish file ir
       IO.println s!"proved {v.policy.ns}.{v.policy.name} for gnosis_main on all i32 arguments"
       IO.println s!"  safety and exact return pairs under every allocator limit >= {v.policy.limit}"
@@ -162,17 +132,17 @@ private def proveStreams (implementation specification binding proof : String)
       IO.eprintln "gnosis-workflow: scans do not support external imports"
       return 2
     if let some text := review then
-      match Stream.Scan.parseSpec specification with
+      match Stream.Scan.resolve specification binding with
       | .error msg => return <- failWith msg
       | .ok contract =>
         if let .error msg := Stream.Copy.Interface.compareSnapshot (.mk specification binding [])
             (scanSnapshot specification binding contract) text then return <- failWith msg
     match Stream.Scan.verify implementation specification binding proof provider lemmas with
-    | .error msg => IO.eprintln s!"gnosis-workflow: {msg}"; return 1
+    | .error msg => return <- failWith msg
     | .ok v =>
       if let some file := output then
         match v.emit with
-        | .error msg => IO.eprintln s!"gnosis-workflow: {msg}"; return 1
+        | .error msg => return <- failWith msg
         | .ok artifact => publish file artifact.ir
       if provider.isSome then IO.println "  checked the reference argument grammar against the specification"
       if !v.proofs.terms.isEmpty then
@@ -180,7 +150,7 @@ private def proveStreams (implementation specification binding proof : String)
         IO.println "  covers the option loop exit, cursor and slots. Later use of flags is outside this claim."
       reportExamples v.examples.rows
       reportClaims v.examples.theory
-      IO.println s!"proved {v.contract.ns}.{v.contract.key} for the reading loop of gnosis_main"
+      IO.println s!"proved {v.contract.ns}.{v.contract.key} for the {v.contract.spec.names.active} loop of gnosis_main"
       IO.println "  all read partitions below 2^63 bytes, including EOF and read failure"
       if let some plan := v.contract.paths then
         reportTheory "entry path claim" plan.theory
@@ -222,7 +192,7 @@ private def options (args : List String) : Option (Prod (Option String) (List St
   | _ => (imports args).map (fun files => (none, files))
 
 private def reviewText : Option String -> IO (Option String)
-  | some file => return some (<- IO.FS.readFile file)
+  | some file => return some (<- Limits.read file)
   | none => return none
 
 open Gnosis.Prover.Reasoning in
@@ -230,7 +200,7 @@ private def withLemmas (args : List String)
     (act : Library -> List String -> IO UInt32) (lib : Library := []) : IO UInt32 := do
   match args with
   | "--lemmas" :: spec :: proof :: rest =>
-    match ReasoningProof.load (<- IO.FS.readFile spec) (<- IO.FS.readFile proof) lib with
+    match ReasoningProof.load (<- Limits.read spec) (<- Limits.read proof) lib with
     | .error msg => failWith s!"{spec}, {proof}: {msg}"
     | .ok next => withLemmas rest act next
   | _ => act lib args
@@ -240,14 +210,14 @@ private def withLemmas (args : List String)
 open Logic.Reasoning.Higher.Wire Gnosis.Prover.Reasoning in
 private def reason (spec : String) (proof key : Option String)
     (args : List String) : IO UInt32 := do
-  match ReasoningProof.readTheory (<- IO.FS.readFile spec) with
+  match ReasoningProof.readTheory (<- Limits.read spec) with
   | .error msg => failWith s!"{spec}: {msg}"
   | .ok t =>
     withLemmas args fun lib rest => do
       if !rest.isEmpty then return <- failWith "expected --lemmas SPEC PROOF" 2
       let mut db := []
       if let some file := proof then
-        match t.check (<- IO.FS.readFile file) lib with
+        match t.check (<- Limits.read file) lib with
         | .error msg => return <- failWith s!"{file}: {msg}"
         | .ok results => db := results
       if let some name := key then
@@ -265,9 +235,9 @@ private def withReview (spec bind ws wb : String) (args : List String)
     (act : {a : Inputs} -> Review a -> IO UInt32) : IO UInt32 := do
   let some (snapshot, files) := options args
     | return <- failWith "expected optional --against FILE followed by --import FILE for each library" 2
-  let inputs : Inputs := .mk (.mk (<- IO.FS.readFile spec) (<- IO.FS.readFile bind)
-    (<- files.mapM (fun file : String => IO.FS.readFile file)))
-    (<- IO.FS.readFile ws) (<- IO.FS.readFile wb)
+  let inputs : Inputs := .mk (.mk (<- Limits.read spec) (<- Limits.read bind)
+    (<- files.mapM (fun file : String => Limits.read file)))
+    (<- Limits.read ws) (<- Limits.read wb)
   match review inputs with
   | .error msg => failWith msg
   | .ok resolved =>
@@ -282,13 +252,13 @@ private def linkedStreams (impl spec bind proof wi ws wb wp : String)
     if !(<- separateOutput dest ([impl,spec,bind,proof,wi,ws,wb,wp] ++ args)) then
       return <- failWith "expected a separate output file" 2
   withReview spec bind ws wb args fun r => do
-    match r.verify (<- IO.FS.readFile impl) (<- IO.FS.readFile proof)
-        (<- IO.FS.readFile wi) (<- IO.FS.readFile wp) with
+    match r.verify (<- Limits.read impl) (<- Limits.read proof)
+        (<- Limits.read wi) (<- Limits.read wp) with
     | .error msg => failWith msg
     | .ok checked =>
       if let some (left, right) := units then
         match Stream.Copy.Writer.Imported.checkUnits checked.closed
-            (<- IO.FS.readFile left) (<- IO.FS.readFile right) with
+            (<- Limits.read left) (<- Limits.read right) with
         | .error msg => return <- failWith msg
         | .ok _ => IO.println "checked both LLVM modules against the linked source definitions"
       if let some file := output then
@@ -303,14 +273,14 @@ private def linkedStreams (impl spec bind proof wi ws wb wp : String)
 
 private def emitUnit (caller : Bool) (impl ws wb output : String) : IO UInt32 := do
   if !(<- separateOutput output [impl,ws,wb]) then return <- failWith "expected a separate output file" 2
-  let spec <- IO.FS.readFile ws
-  let bind <- IO.FS.readFile wb
+  let spec <- Limits.read ws
+  let bind <- Limits.read wb
   match Stream.Copy.Writer.Imported.resolve spec bind with
   | .error msg => failWith msg
   | .ok w =>
     let build := if caller then Stream.Copy.Writer.Imported.emitCaller w
                  else Stream.Copy.Writer.Imported.emitWriter w
-    match build (<- IO.FS.readFile impl) with
+    match build (<- Limits.read impl) with
     | .error msg => failWith msg
     | .ok ir => publish output ir; return 0
 
@@ -328,8 +298,8 @@ private def replayLinked (src inputs replies wi ws wb wp : String) : Except Stri
 
 private def withCli (impl spec bind proof : String)
     (act : {li ls lb lp : String} -> Cli.Verified li ls lb lp -> IO UInt32) : IO UInt32 := do
-  match Cli.verify (<- IO.FS.readFile impl) (<- IO.FS.readFile spec)
-      (<- IO.FS.readFile bind) (<- IO.FS.readFile proof) with
+  match Cli.verify (<- Limits.read impl) (<- Limits.read spec)
+      (<- Limits.read bind) (<- Limits.read proof) with
   | .error msg => failWith msg
   | .ok checked =>
     IO.println "proved Gnosis.Cli.Advance for every event and lookahead (controller only)"
@@ -348,11 +318,11 @@ private def cliBuild (impl spec bind proof li ls lb lp : String)
     if output.isSome && !requested.isEmpty then
       return <- failWith "use --prove for an invocation check" 2
     withCli li ls lb lp fun v => do
-      let src <- IO.FS.readFile impl
-      let contract <- IO.FS.readFile spec
-      let mapping <- IO.FS.readFile bind
-      let evidence <- IO.FS.readFile proof
-      let deps <- files.mapM (fun path : String => IO.FS.readFile path)
+      let src <- Limits.read impl
+      let contract <- Limits.read spec
+      let mapping <- Limits.read bind
+      let evidence <- Limits.read proof
+      let deps <- files.mapM (fun path : String => Limits.read path)
       let snapshot <- reviewText review
       if Stream.Commands.recognizes contract then
         if !requested.isEmpty || !deps.isEmpty then return <- failWith "unexpected command dependency or arguments" 2
@@ -393,7 +363,7 @@ private def cliBuild (impl spec bind proof li ls lb lp : String)
         reportExamples c.examples.rows
         reportClaims c.examples.theory
         if let "--" :: args := requested then
-          match c.invocation (args.map (fun a => a.toUTF8.data.toList)) 10000 with
+          match c.invocation (args.map (fun a => a.toUTF8.data.toList)) Limits.depth with
           | .error msg => return <- failWith msg
           | .ok inv =>
             IO.println (Cli.Selector.summary inv.selected)
@@ -426,10 +396,102 @@ where
     if !c.children.isEmpty then throw "presentation review requires a leaf command"
     return String.intercalate "\n" (c.help [c.name]) ++ "\n"
 
-def main (args : List String) : IO UInt32 := do
+-- This is only the R composition rule. Program verification supplies
+-- the meanings of its premises and proves the program-specific facts.
+open Logic.Reasoning.Higher.Wire Gnosis.Prover.Reasoning in
+private def loopEvidence (args : List String) : IO UInt32 := do
   match args with
+  | [] =>
+    IO.println (render (emit (claim LoopRule.obligation.rules LoopRule.obligation.goal).encode []))
+    return 0
+  | impl :: spec :: binding :: proof :: more =>
+    withLemmas more fun lib rest => do
+      if !rest.isEmpty then return <- failWith "expected --lemmas SPEC PROOF" 2
+      match Stream.Executions.verify (<- Limits.read impl) (<- Limits.read spec)
+          (<- Limits.read binding) (<- Limits.read proof) lib with
+      | .error msg => failWith msg
+      | .ok v =>
+        let some tree := v.loops.composition | return <- failWith "no protocol induction"
+        IO.println (render tree.val)
+        return 0
+  | _ => failWith "expected IMPL SPEC BIND PROOF" 2
+
+private def runWorkflow (args : List String) : IO UInt32 := do
+  match args with
+  | ["--loop-claim"] => loopEvidence []
+  | "--loop-proof" :: impl :: rest => loopEvidence (impl :: rest)
+  | ["--memory",impl,spec,binding,proof] =>
+    match MemoryWorkflow.verify (<- Limits.read impl) (<- Limits.read spec)
+        (<- Limits.read binding) (<- Limits.read proof) with
+    | .error msg => failWith msg
+    | .ok v =>
+      reportTheory "memory claim" v.contract.theory
+      IO.println s!"  {v.source.fn.name}, checked ML, allocator limit {v.contract.limit}, modeled cases only"
+      return 0
+  | ["--api",spec,binding,proof,"--program",impl,claims,mapping,derivation,file] =>
+    match ApiTheory.verify (<- Limits.read spec) (<- Limits.read proof) with
+    | .error msg => failWith msg
+    | .ok api =>
+      match ApiTheory.external api.contract (<- Limits.read binding) with
+      | .error msg => failWith msg
+      | .ok link =>
+        match Stream.Executions.verify (<- Limits.read impl) (<- Limits.read claims)
+            (<- Limits.read mapping) (<- Limits.read derivation) with
+        | .error msg => failWith msg
+        | .ok program =>
+          let ir <- Limits.read file
+          match h : program.emit with
+          | .error msg => failWith msg
+          | .ok text =>
+            if same : text = ir then
+              match ApiTheory.checkProgramLink program link ir (h.trans (congrArg Except.ok same)) with
+              | .error msg => failWith msg
+              | .ok _ =>
+                reportTheory "API claim" api.contract.theory
+                reportTheory "execution claim" program.contract.theory
+                IO.println s!"  {program.contract.ns} matches {api.contract.ns} on established execution schedules and exact emitted IR"
+                if let some plan := program.contract.loops then
+                  reportTheory "loop claim" plan
+                  IO.println "  includes every finite path to exit under established loop protocols"
+                IO.println "  initial argument probes are separate. Excludes other replies, liveness and native conformance."
+                return 0
+            else failWith "supplied IR differs from checked program"
+  | ["--api",spec,binding,proof,"--provider",model,evidence] =>
+    match ApiTheory.verify (<- Limits.read spec) (<- Limits.read proof) with
+    | .error msg => failWith msg
+    | .ok api =>
+      match ApiTheory.verify (<- Limits.read model) (<- Limits.read evidence) with
+      | .error msg => failWith s!"provider: {msg}"
+      | .ok provider =>
+        match ApiTheory.link api.contract provider.contract (<- Limits.read binding) with
+        | .error msg => failWith msg
+        | .ok _ =>
+          reportTheory "API claim" api.contract.theory
+          reportTheory "provider claim" provider.contract.theory
+          IO.println s!"  {provider.contract.ns} refines {api.contract.ns} for finite modeled traces"
+          IO.println "  excludes progress, availability and native conformance"
+          return 0
+  | ["--api",spec,binding,proof] =>
+    match ApiTheory.verify (<- Limits.read spec) (<- Limits.read proof) with
+    | .error msg => failWith msg
+    | .ok api =>
+      match ApiTheory.external api.contract (<- Limits.read binding) with
+      | .error msg => failWith msg
+      | .ok link =>
+        reportTheory "API claim" api.contract.theory
+        for (key,target) in link.table do
+          IO.println s!"  {key} = {target.signature.name} ({target.signature.symbol})"
+        IO.println "  checked stream signatures only. External behavior is assumed."
+        return 0
+  | ["--api",spec,proof] =>
+    match ApiTheory.verify (<- Limits.read spec) (<- Limits.read proof) with
+    | .error msg => failWith msg
+    | .ok v =>
+      reportTheory "API claim" v.contract.theory
+      IO.println "  covers the declared transition relation. Runtime conformance is external."
+      return 0
   | ["--pages",impl,"--cli",provider] =>
-    match pages (<- IO.FS.readFile impl) (<- IO.FS.readFile provider) with
+    match pages (<- Limits.read impl) (<- Limits.read provider) with
     | .error msg => failWith msg
     | .ok text => IO.print text; return 0
   | "--reason" :: spec :: proof :: rest => reason spec (some proof) none rest
@@ -437,7 +499,7 @@ def main (args : List String) : IO UInt32 := do
   | "--r-proof" :: spec :: proof :: name :: rest => reason spec (some proof) (some name) rest
   | "--check-selector" :: impl :: "--cli" :: li :: ls :: lb :: lp :: "--" :: argv =>
     withCli li ls lb lp fun v => do
-      match Cli.Selector.report v (<- IO.FS.readFile impl) argv with
+      match Cli.Selector.report v (<- Limits.read impl) argv with
       | .error msg => failWith msg
       | .ok summary => IO.println summary; return 0
   | ["--check-cli", li, ls, lb, lp] => withCli li ls lb lp fun _ => pure 0
@@ -447,8 +509,8 @@ def main (args : List String) : IO UInt32 := do
     cliBuild impl spec bind proof li ls lb lp rest (some out)
   | ["--replay-streams", impl, cases, replies, "--cli", li, ls, lb, lp] =>
     withCli li ls lb lp fun v => do
-      match replayInputs v.lib (<- IO.FS.readFile impl) (<- IO.FS.readFile cases)
-          (<- IO.FS.readFile replies) with
+      match replayInputs v.lib (<- Limits.read impl) (<- Limits.read cases)
+          (<- Limits.read replies) with
       | .error msg => failWith msg
       | .ok n => IO.println s!"PASS {n} stream replay tests on selected operands"; return 0
   | ["--emit-caller", impl, ws, wb, output] => emitUnit true impl ws wb output
@@ -459,18 +521,18 @@ def main (args : List String) : IO UInt32 := do
   | "--interface" :: spec :: bind :: "--writer" :: ws :: wb :: rest =>
     withReview spec bind ws wb rest fun r => do IO.print r.render; return 0
   | ["--check-writer", wi, ws, wb, wp] =>
-    let spec <- IO.FS.readFile ws
-    let bind <- IO.FS.readFile wb
+    let spec <- Limits.read ws
+    let bind <- Limits.read wb
     match Stream.Copy.Writer.Imported.resolve spec bind with
     | .error msg => failWith msg
     | .ok w =>
-      match Stream.Copy.Writer.Imported.provide w (<- IO.FS.readFile wi) (<- IO.FS.readFile wp) with
+      match Stream.Copy.Writer.Imported.provide w (<- Limits.read wi) (<- Limits.read wp) with
       | .error msg => failWith msg
       | .ok _ => IO.println s!"proved {w.name} for {w.symbol}"; return 0
   | "--check-caller" :: impl :: spec :: bind :: proof :: "--writer" :: ws :: wb :: rest =>
     withReview spec bind ws wb rest fun r => do
       match Stream.Copy.Writer.Imported.checkCaller r.caller r.writer
-          (<- IO.FS.readFile impl) (<- IO.FS.readFile proof) with
+          (<- Limits.read impl) (<- Limits.read proof) with
       | .error msg => failWith msg
       | .ok _ =>
         IO.println s!"checked open caller, requires {r.writer.name} for {r.writer.symbol}"
@@ -482,8 +544,8 @@ def main (args : List String) : IO UInt32 := do
   | "--interface" :: spec :: bind :: rest =>
     let some files := imports rest
       | IO.eprintln "expected --import FILE for each library"; return 2
-    let specification <- IO.FS.readFile spec
-    let mapping <- IO.FS.readFile bind
+    let specification <- Limits.read spec
+    let mapping <- Limits.read bind
     if Stream.Commands.recognizes specification then
       if !files.isEmpty then return <- failWith "unexpected command dependency" 2
       match Stream.Commands.parseSpec specification with
@@ -510,14 +572,13 @@ def main (args : List String) : IO UInt32 := do
         return 0
     if Stream.Scan.isScan specification then
       if !files.isEmpty then return <- failWith "scans do not support external imports" 2
-      match Stream.Scan.parseSpec specification with
+      match Stream.Scan.resolve specification mapping with
       | .error msg => return <- failWith msg
       | .ok c =>
-        if let .error msg := Stream.Scan.parseBinding c mapping then return <- failWith msg
         IO.print (scanSnapshot specification mapping c)
         return 0
     match Stream.Copy.Interface.resolve specification mapping
-        (<- files.mapM (fun file : String => IO.FS.readFile file)) with
+        (<- files.mapM (fun file : String => Limits.read file)) with
     | .ok checked => IO.print checked.render; return 0
     | .error message => IO.eprintln s!"gnosis-workflow: {message}"; return 1
   | "--build" :: impl :: spec :: bind :: proof :: output :: rest =>
@@ -526,24 +587,24 @@ def main (args : List String) : IO UInt32 := do
     withLemmas rest fun lemmas flags => do
       let some (review, files) := options flags
         | return <- failWith "expected optional --against FILE and --import FILE entries" 2
-      proveStreams (<- IO.FS.readFile impl) (<- IO.FS.readFile spec)
-        (<- IO.FS.readFile bind) (<- IO.FS.readFile proof)
-        (<- files.mapM (fun file : String => IO.FS.readFile file)) (some output) (<- reviewText review) none lemmas
+      proveStreams (<- Limits.read impl) (<- Limits.read spec)
+        (<- Limits.read bind) (<- Limits.read proof)
+        (<- files.mapM (fun file : String => Limits.read file)) (some output) (<- reviewText review) none lemmas
   | "--prove" :: impl :: spec :: bind :: proof :: rest =>
     withLemmas rest fun lemmas flags => do
       let some (review, files) := options flags
         | return <- failWith "expected optional --against FILE and --import FILE entries" 2
-      proveStreams (<- IO.FS.readFile impl) (<- IO.FS.readFile spec)
-        (<- IO.FS.readFile bind) (<- IO.FS.readFile proof)
-        (<- files.mapM (fun file : String => IO.FS.readFile file)) none (<- reviewText review) none lemmas
+      proveStreams (<- Limits.read impl) (<- Limits.read spec)
+        (<- Limits.read bind) (<- Limits.read proof)
+        (<- files.mapM (fun file : String => Limits.read file)) none (<- reviewText review) none lemmas
   | ["--replay-streams", impl, inputs, replies, "--writer", wi, ws, wb, wp] =>
-    match replayLinked (<- IO.FS.readFile impl) (<- IO.FS.readFile inputs) (<- IO.FS.readFile replies)
-        (<- IO.FS.readFile wi) (<- IO.FS.readFile ws) (<- IO.FS.readFile wb) (<- IO.FS.readFile wp) with
+    match replayLinked (<- Limits.read impl) (<- Limits.read inputs) (<- Limits.read replies)
+        (<- Limits.read wi) (<- Limits.read ws) (<- Limits.read wb) (<- Limits.read wp) with
     | .error msg => failWith msg
     | .ok n => IO.println s!"PASS {n} linked stream replay tests"; return 0
   | ["--replay-streams", implementation, inputs, replies] =>
-    match Stream.Replay.verify (<- IO.FS.readFile implementation)
-        (<- IO.FS.readFile inputs) (<- IO.FS.readFile replies) with
+    match Stream.Replay.verify (<- Limits.read implementation)
+        (<- Limits.read inputs) (<- Limits.read replies) with
     | .error message =>
       IO.eprintln s!"gnosis-workflow: {message}"
       return 1
@@ -551,11 +612,17 @@ def main (args : List String) : IO UInt32 := do
       IO.println s!"PASS {result.spec.cases.length} stream replay tests"
       return 0
   | [implementation, specification, binding, proof] =>
-    proveStreams (<- IO.FS.readFile implementation) (<- IO.FS.readFile specification)
-      (<- IO.FS.readFile binding) (<- IO.FS.readFile proof)
+    proveStreams (<- Limits.read implementation) (<- Limits.read specification)
+      (<- Limits.read binding) (<- Limits.read proof)
   | _ =>
     IO.eprintln "usage: gnosis-workflow --reason SPEC PROOF [--lemmas SPEC PROOF]..."
     IO.eprintln "       gnosis-workflow --r-claim SPEC NAME"
+    IO.eprintln "       gnosis-workflow --loop-claim"
+    IO.eprintln "       gnosis-workflow --loop-proof IMPL SPEC BIND PROOF [--lemmas SPEC PROOF]..."
+    IO.eprintln "       gnosis-workflow --api SPEC PROOF"
+    IO.eprintln "       gnosis-workflow --api SPEC BIND PROOF --program IMPL SPEC BIND PROOF FILE.ll"
+    IO.eprintln "       gnosis-workflow --api SPEC BIND PROOF [--provider SPEC PROOF]"
+    IO.eprintln "       gnosis-workflow --memory IMPL SPEC BIND PROOF"
     IO.eprintln "       gnosis-workflow --pages IMPL --cli CLI.impl"
     IO.eprintln "       gnosis-workflow --r-proof SPEC PROOF NAME [--lemmas SPEC PROOF]..."
     IO.eprintln "       --prove and --build accept --lemmas SPEC PROOF after --cli and before --against"
@@ -574,3 +641,11 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln "       gnosis-workflow --check-selector IMPL --cli IMPL SPEC BIND PROOF -- [ARG ...]"
     IO.eprintln "       gnosis-workflow --replay-streams IMPL INPUTS REPLIES [--writer IMPL SPEC BIND PROOF | --cli IMPL SPEC BIND PROOF]"
     pure 2
+
+def main (args : List String) : IO UInt32 := do
+  try
+    if args == ["--limits"] then IO.println Limits.describe; return 0
+    runWorkflow args
+  catch e =>
+    IO.eprintln s!"gnosis-workflow: {e}"
+    return Limits.status e.toString

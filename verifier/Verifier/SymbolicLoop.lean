@@ -75,10 +75,44 @@ theorem Chain.loop {S : Type} {step : S -> Calls -> S -> Prop}
     let .intro guard body := edge s cs u (tail ++ rest) h
     exact .step guard body (ih stop)
 
-def findLoop (key : String) : Stmt -> Option Stmt
-  | .local _ _ _ t | .bind _ _ t | .effect _ t => findLoop key t
-  | .seq a b | .ite _ a b => (findLoop key a).or (findLoop key b)
-  | .whileDo (.var x) b (.discard .unit) => if x == key then some b else findLoop key b
-  | _ => none
+/-- A pure loop test must leave every possible service suffix
+intact, for every valuation and every caller frame. -/
+def LoopGuard (g : Cells) (c : Expr) (b : Bool) :=
+  forall (w : World) (env : EvalEnv) (cs : Calls),
+    Calculates c (extend w env g) cs (.bool b) cs
+
+def checkGuard (g : Cells) (c : Expr) (b : Bool) : Except String (PLift (LoopGuard g c b)) := do
+  let .mk (.lit (.bool v)) [.suffix] sound <- calculate [] g [.suffix] c
+    | throw "expected a pure Boolean test determined by the invariant"
+  if same : v = b then
+    return .up (by
+      intro w env cs
+      have h := sound (Silent.localWorld w env cs) (fun _ m => nomatch m)
+      rw [Silent.fixed, calls, calls, List.append_nil] at h
+      subst v
+      exact h)
+  throw s!"test evaluates to {v}"
+
+/-- The entry owns only loops in its own continuation. A helper's
+body belongs to the helper. Selection never skips a second match. -/
+structure LoopSite where
+  guard : Expr
+  body : Stmt
+
+def loopSites : Stmt -> List LoopSite
+  | .local _ _ _ t | .bind _ _ t | .effect _ t | .invoke _ _ _ _ _ t => loopSites t
+  | .seq a b | .ite _ a b => loopSites a ++ loopSites b
+  | .whileDo c b t => .mk c b :: (loopSites b ++ loopSites t)
+  | _ => []
+
+def selectLoop (key : Option String) (s : Stmt) : Except String LoopSite :=
+  let found := (loopSites s).filter fun site => key.all fun k => site.guard == .var k
+  match found with
+  | [site] => .ok site
+  | [] => .error "unknown loop guard"
+  | _ => .error "ambiguous loop selection"
+
+def findLoop (key : String) (s : Stmt) : Option Stmt :=
+  (selectLoop (some key) s).toOption.map LoopSite.body
 
 end Gnosis.Verifier.Stream.Symbolic

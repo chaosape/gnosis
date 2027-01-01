@@ -167,6 +167,8 @@ def builtinTag : SourceBuiltin -> Nat
   | .bytesLength => 12
   | .bytesDrop => 13
   | .stdoutWrite => 14
+  | .memory (.octets n) => n + 26
+  | .memory op => op.ctorIdx + 15
 
 def tyTag : SourceTy -> Nat
   | .unit => 0

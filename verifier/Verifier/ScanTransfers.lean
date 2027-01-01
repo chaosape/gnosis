@@ -17,12 +17,12 @@ theorem Verified.transfers {impl spec binding proof : String} {provider : Option
     (ready : Ready s id i.capacity) (small : xs.length < 2^63) (rest : Calls) (limit : Nat) :
     let a := v.contract.spec
     exists t, Statement.IO.Runs limit s t .i32 (reader a.names v.action)
-      (i.env a.names (.start a.initial) true false) (cs ++ rest)
-      (.continued (i.env a.names (a.result xs) false err)) rest /\
+      (Exchange.arrange v.layout (i.env a.names (.start a.initial) true false)) (cs ++ rest)
+      (.continued (Exchange.arrange v.layout (i.env a.names (a.result xs) false err))) rest /\
       Ready t id i.capacity /\ view id t.history = [] /\
       received t.history = received s.history ++ xs /\ accepted t.history = accepted s.history := by
   let .intro t (.intro steps result) := trace.replay (limit := limit) codes same handle ready
-  have source := (target v.safe v.steps trace small v.typed rest).1
+  have source := (target v.safe v.steps trace small v.typed rest v.layout (v.legal i)).1
   exact .intro t (.intro ((Statement.IO.path ..).mpr
     (.intro source (.intro cs (.intro rfl steps)))) result)
 

@@ -1,0 +1,5 @@
+namespace Devices.Indicator
+api
+  establish [retry]
+  show possible by retry
+end

@@ -30,6 +30,7 @@ reject() {
 }
 reject proof 's/second  \[running = true,  phase = i32 1/second  [running = true,  phase = i32 0/' 'invariant mismatch'
 reject proof 's/done    \[running = false/done    [running = true/' 'guard must be false'
+reject proof 's/pair step exit/pair step step/' "R rejected induction 'loop'"
 reject proof '/^loops$/,$d' 'unexpected end of source'
 reject spec 's/after \[\] returns 0/after [] returns 1/' 'expected status 1'
 reject spec '/finish done/i\    step hidden [] to done' 'unreachable state hidden'
@@ -75,3 +76,49 @@ if "$wf" --prove "$tmp/retry.impl" "$tmp/retry.spec" "$tmp/retry.bind" "$tmp/ret
 fi
 grep -q 'reviewed specification, binding or dependency text has changed' "$tmp/log"
 echo 'PASS reviewed loop policy rejects a provable restriction of the permitted replies'
+
+# The same reviewed protocol has a second implementation. Its one
+# counter replaces both the stage and the Boolean control flag.
+other=examples/retry/countdown
+"$wf" --build "$other.impl" "$src.spec" "$src.bind" "$other.proof" "$tmp/other.ll" \
+    --against "$tmp/review.json" >"$tmp/claims"
+grep -Fq 'R checked loop induction retries = writes' "$tmp/claims"
+.lake/build/bin/gnosis-replay "$tmp/review.json" "$other.impl" "$other.proof" "$tmp/other.ll"
+reset_client
+cp "$other.proof" "$tmp/retry.proof"
+# The positive schedule misses the broken error case.
+sed 's/79 < 0 then ()/79 < 0 then remaining := 2/' "$other.impl" >"$tmp/retry.impl"
+if prove >"$tmp/log" 2>&1; then exit 1; fi
+grep -Fq 'edge first to first' "$tmp/log"
+# An extra, unreachable loop is still an ambiguous induction target.
+sed '/while !remaining/i\    while false do ();' "$other.impl" >"$tmp/retry.impl"
+if prove >"$tmp/log" 2>&1; then exit 1; fi
+grep -Fq 'ambiguous loop selection' "$tmp/log"
+cp "$other.impl" "$tmp/retry.impl"
+sed 's/done    \[remaining = i32 0/done    [remaining = i32 1/' "$other.proof" >"$tmp/retry.proof"
+if prove >"$tmp/log" 2>&1; then exit 1; fi
+grep -Fq 'guard must be false' "$tmp/log"
+echo 'PASS countdown induction under the original review and guard, selection and failure checks'
+
+# Rows can be written in any order. Reordering a single row does
+# not change the invariant. Dropping a cell or duplicating it does.
+reset_client
+sed 's/running = true,  phase = i32 1/phase = i32 1, running = true/' "$src.proof" >"$tmp/retry.proof"
+prove >"$tmp/log"
+reject proof 's/running = true,  phase = i32 1/phase = i32 1, phase = i32 1/' 'duplicate loop variable'
+reject proof 's/running = true,  phase = i32 1/running = true/' 'invariant mismatch'
+echo 'PASS invariant rows preserve exactly the named bindings'
+
+# Only the open R rule is portable without the program verifier.
+# Each accepted application supplies an actual replayable derivation.
+"$wf" --loop-claim >"$tmp/rule"
+for program in "$src" "$other"; do
+    "$wf" --loop-proof "$program.impl" "$src.spec" "$src.bind" "$program.proof" >"$tmp/tree"
+    .lake/build/bin/logic-check --reasoning "$tmp/rule" "$tmp/tree" | grep -qx accepted
+done
+sed 's/pair step exit/pair step step/' "$src.proof" >"$tmp/bad.proof"
+if "$wf" --loop-proof "$src.impl" "$src.spec" "$src.bind" "$tmp/bad.proof" \
+    >"$tmp/tree" 2>"$tmp/log"; then exit 1; fi
+test ! -s "$tmp/tree"
+grep -Fq 'R rejected induction' "$tmp/log"
+echo 'PASS exported R induction compositions replay under one open rule'

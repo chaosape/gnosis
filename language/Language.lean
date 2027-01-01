@@ -8,6 +8,7 @@ import Language.ApiReplay
 import Language.Interpreter
 import Language.MemoryNodes
 import Language.MemoryAllocator
+import Language.MemorySource
 import Language.MemoryIO
 import Language.Operational
 import Language.ProgramLogic

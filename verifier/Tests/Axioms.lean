@@ -1,3 +1,11 @@
+import Verifier.SharedContext
+import Verifier.RegistryBytes
+import Verifier.PhysicalWitness
+import Compiler.IntegerModel
+import Verifier.MemoryWorkflow
+import Verifier.Physical
+import Verifier.ApiLoop
+import Verifier.Release
 import Verifier.ServiceContext
 import Verifier.ServiceInclusion
 import Compiler.IRAgreement
@@ -650,6 +658,10 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Verifier.Stream.ProtocolLoop.sound
 #print axioms Gnosis.Verifier.Stream.ProtocolLoop.check
 #print axioms Gnosis.Verifier.Stream.ProtocolLoop.certify
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Certified.composition
+#print axioms Gnosis.Prover.Reasoning.LoopRule.apply
+#print axioms Gnosis.Prover.Reasoning.LoopRule.check
+#print axioms Gnosis.Prover.Reasoning.Replayed.portable
 #print axioms Gnosis.Verifier.Stream.Executions.Verified.loopClaims
 #print axioms Gnosis.Verifier.Stream.Executions.Verified.conclusions
 #print axioms Gnosis.Verifier.Stream.Executions.Verified.realized
@@ -880,6 +892,15 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Compiler.Machine.Named.Flat.checked
 #print axioms Gnosis.Compiler.Machine.Named.Flat.safeEntry
 #print axioms Gnosis.Compiler.Machine.IR.validated
+#print axioms Gnosis.Compiler.Machine.IR.IntegerModel.signedValue
+#print axioms Gnosis.Compiler.Machine.IR.IntegerModel.agreement
+#print axioms Gnosis.Compiler.Machine.IR.IntegerModel.operation
+#print axioms Gnosis.Compiler.Machine.IR.IntegerModel.storage
+#print axioms Gnosis.Compiler.Machine.IR.IntegerModel.word32
+#print axioms Gnosis.Compiler.Machine.IR.IntegerModel.word64
+#print axioms Gnosis.Verifier.MemoryWorkflow.Verified.claims
+#print axioms Gnosis.Verifier.MemoryWorkflow.Verified.inhabited
+#print axioms Gnosis.Verifier.MemoryWorkflow.Verified.program
 #print axioms Gnosis.Compiler.Machine.IR.Tracks.step
 #print axioms Gnosis.Compiler.Machine.IR.scopeAt
 #print axioms Gnosis.Compiler.Machine.IR.validity
@@ -1025,6 +1046,23 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Verifier.Stream.Schedule.close_owns
 #print axioms Gnosis.Verifier.Stream.Schedule.Legal.resources
 #print axioms Gnosis.Verifier.Stream.Schedule.Legal.linear
+#print axioms Gnosis.Verifier.Stream.Exchange.run
+#print axioms Gnosis.Verifier.Stream.Exchange.reorder_perm
+#print axioms Gnosis.Verifier.Stream.Exchange.lift
+#print axioms Gnosis.Verifier.Stream.Exchange.transport
+#print axioms Gnosis.Verifier.Stream.Symbolic.Block.Valid.exchange
+#print axioms Gnosis.Verifier.Stream.Symbolic.checkGuard
+#print axioms Gnosis.Verifier.Stream.Scan.Verified.selection
+#print axioms Gnosis.Verifier.Stream.Scan.Verified.legal
+#print axioms Gnosis.Verifier.Stream.Scan.Verified.run
+#print axioms Gnosis.Verifier.Stream.Schedule.shareStep
+#print axioms Gnosis.Verifier.Stream.Schedule.sharePath
+#print axioms Gnosis.Verifier.Stream.Schedule.Legal.shared
+#print axioms Gnosis.Verifier.Stream.Schedule.agreeByte
+#print axioms Gnosis.Verifier.Stream.Schedule.observeLoad
+#print axioms Gnosis.Verifier.Stream.Schedule.borrow
+#print axioms Gnosis.Verifier.Stream.Schedule.noBorrow
+#print axioms Gnosis.Verifier.Stream.Schedule.borrowedLoad
 #print axioms Gnosis.Verifier.Stream.Schedule.frame
 #print axioms Gnosis.Verifier.Stream.Schedule.framePath
 #print axioms Gnosis.Verifier.Stream.File.compatibleSelf
@@ -1032,6 +1070,63 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Verifier.Stream.File.transfer
 #print axioms Gnosis.Verifier.Stream.File.Transfers.realizes
 #print axioms Gnosis.Verifier.Stream.File.Transfers.family
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.address
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.unique
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.bypass
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.release
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.freed
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.allocate
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.overwrite
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.preserve
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.load
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.placedRun
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.refinement
+#print axioms Gnosis.Verifier.Stream.Schedule.Legal.physical
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.grants
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.encode_ok
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.splice
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.initialStore
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.free
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.present
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.roundTrip
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.initialModels
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.loadBound
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.storeLoad
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.commit_agrees
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.free
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.Released.noRepeat
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.insert
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.advance
+#print axioms Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.execute
+#print axioms Gnosis.Verifier.Stream.Schedule.checkedRegistry
+#print axioms Gnosis.Verifier.Stream.Schedule.checkedSize
+#print axioms Gnosis.Verifier.Stream.Schedule.checkedPlacement
+#print axioms Gnosis.Verifier.ApiTheory.typed
+#print axioms Gnosis.Verifier.ApiTheory.frame
+#print axioms Gnosis.Verifier.ApiTheory.invariant
+#print axioms Gnosis.Verifier.ApiTheory.follows.trace
+#print axioms Gnosis.Verifier.ApiTheory.Verified.claims
+#print axioms Gnosis.Verifier.ApiTheory.Refines.trace
+#print axioms Gnosis.Verifier.ApiTheory.Refines.initial
+#print axioms Gnosis.Verifier.ApiTheory.Refines.safe
+#print axioms Gnosis.Verifier.ApiTheory.Refines.framed
+#print axioms Gnosis.Verifier.ApiTheory.link
+#print axioms Gnosis.Verifier.ApiTheory.external
+#print axioms Gnosis.Verifier.ApiTheory.External.typed
+#print axioms Gnosis.Verifier.ApiTheory.External.trace
+#print axioms Gnosis.Verifier.ApiTheory.External.accepts_iff
+#print axioms Gnosis.Verifier.ApiTheory.ProgramLink.claims
+#print axioms Gnosis.Verifier.ApiTheory.ProgramLink.usedFamily
+#print axioms Gnosis.Verifier.ApiTheory.connect
+#print axioms Gnosis.Verifier.ApiTheory.ProgramLink.invoked
+#print axioms Gnosis.Verifier.ApiTheory.External.pre_iff
+#print axioms Gnosis.Verifier.ApiTheory.External.prepend
+#print axioms Gnosis.Verifier.ApiTheory.Simulation.sound
+#print axioms Gnosis.Verifier.ApiTheory.loopFile
+#print axioms Gnosis.Verifier.ApiTheory.certifyLoops
+#print axioms Gnosis.Verifier.ApiTheory.checkProgramLink
+#print axioms Gnosis.Verifier.Release.Receipt.artifact
+#print axioms Gnosis.Verifier.Release.Receipt.transfers
 #print axioms Gnosis.Verifier.Stream.File.Transfers.both
 #print axioms Gnosis.Verifier.Stream.Scan.Emitted.filePaths
 #print axioms Gnosis.Verifier.Stream.Scan.Emitted.fileFold
@@ -1982,6 +2077,10 @@ open Lean in
       ``Gnosis.Verifier.Stream.ProtocolLoop.sound,
       ``Gnosis.Verifier.Stream.ProtocolLoop.check,
       ``Gnosis.Verifier.Stream.ProtocolLoop.certify,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Certified.composition,
+      ``Gnosis.Prover.Reasoning.LoopRule.apply,
+      ``Gnosis.Prover.Reasoning.Replayed.portable,
+      ``Gnosis.Prover.Reasoning.LoopRule.check,
       ``Gnosis.Verifier.Stream.Executions.Verified.loopClaims,
       ``Gnosis.Verifier.Stream.Executions.Verified.conclusions,
       ``Gnosis.Verifier.Stream.Executions.Verified.realized,
@@ -2212,6 +2311,15 @@ open Lean in
       ``Gnosis.Compiler.Machine.Named.Flat.checked,
       ``Gnosis.Compiler.Machine.Named.Flat.safeEntry,
       ``Gnosis.Compiler.Machine.IR.validated,
+      ``Gnosis.Compiler.Machine.IR.IntegerModel.signedValue,
+      ``Gnosis.Compiler.Machine.IR.IntegerModel.agreement,
+      ``Gnosis.Compiler.Machine.IR.IntegerModel.operation,
+      ``Gnosis.Compiler.Machine.IR.IntegerModel.storage,
+      ``Gnosis.Compiler.Machine.IR.IntegerModel.word32,
+      ``Gnosis.Compiler.Machine.IR.IntegerModel.word64,
+      ``Gnosis.Verifier.MemoryWorkflow.Verified.claims,
+      ``Gnosis.Verifier.MemoryWorkflow.Verified.inhabited,
+      ``Gnosis.Verifier.MemoryWorkflow.Verified.program,
       ``Gnosis.Compiler.Machine.IR.Tracks.step,
       ``Gnosis.Compiler.Machine.IR.scopeAt,
       ``Gnosis.Compiler.Machine.IR.validity,
@@ -2357,6 +2465,23 @@ open Lean in
       ``Gnosis.Verifier.Stream.Schedule.close_owns,
       ``Gnosis.Verifier.Stream.Schedule.Legal.resources,
       ``Gnosis.Verifier.Stream.Schedule.Legal.linear,
+      ``Gnosis.Verifier.Stream.Exchange.run,
+      ``Gnosis.Verifier.Stream.Exchange.reorder_perm,
+      ``Gnosis.Verifier.Stream.Exchange.lift,
+      ``Gnosis.Verifier.Stream.Exchange.transport,
+      ``Gnosis.Verifier.Stream.Symbolic.Block.Valid.exchange,
+      ``Gnosis.Verifier.Stream.Symbolic.checkGuard,
+      ``Gnosis.Verifier.Stream.Scan.Verified.selection,
+      ``Gnosis.Verifier.Stream.Scan.Verified.legal,
+      ``Gnosis.Verifier.Stream.Scan.Verified.run,
+      ``Gnosis.Verifier.Stream.Schedule.shareStep,
+      ``Gnosis.Verifier.Stream.Schedule.sharePath,
+      ``Gnosis.Verifier.Stream.Schedule.Legal.shared,
+      ``Gnosis.Verifier.Stream.Schedule.agreeByte,
+      ``Gnosis.Verifier.Stream.Schedule.observeLoad,
+      ``Gnosis.Verifier.Stream.Schedule.borrow,
+      ``Gnosis.Verifier.Stream.Schedule.noBorrow,
+      ``Gnosis.Verifier.Stream.Schedule.borrowedLoad,
       ``Gnosis.Verifier.Stream.Schedule.frame,
       ``Gnosis.Verifier.Stream.Schedule.framePath,
       ``Gnosis.Verifier.Stream.File.compatibleSelf,
@@ -2364,6 +2489,63 @@ open Lean in
       ``Gnosis.Verifier.Stream.File.transfer,
       ``Gnosis.Verifier.Stream.File.Transfers.realizes,
       ``Gnosis.Verifier.Stream.File.Transfers.family,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.address,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.unique,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.bypass,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.release,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.freed,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.allocate,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.overwrite,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.preserve,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.load,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.placedRun,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.refinement,
+      ``Gnosis.Verifier.Stream.Schedule.Legal.physical,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.grants,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.encode_ok,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.splice,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.initialStore,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.free,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.present,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.roundTrip,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.initialModels,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.loadBound,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.storeLoad,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.commit_agrees,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.free,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.Released.noRepeat,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.insert,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.advance,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Linked.Physical.Links.Bytes.execute,
+      ``Gnosis.Verifier.Stream.Schedule.checkedRegistry,
+      ``Gnosis.Verifier.Stream.Schedule.checkedSize,
+      ``Gnosis.Verifier.Stream.Schedule.checkedPlacement,
+      ``Gnosis.Verifier.ApiTheory.typed,
+      ``Gnosis.Verifier.ApiTheory.frame,
+      ``Gnosis.Verifier.ApiTheory.invariant,
+      ``Gnosis.Verifier.ApiTheory.follows.trace,
+      ``Gnosis.Verifier.ApiTheory.Verified.claims,
+      ``Gnosis.Verifier.ApiTheory.Refines.trace,
+      ``Gnosis.Verifier.ApiTheory.Refines.initial,
+      ``Gnosis.Verifier.ApiTheory.Refines.safe,
+      ``Gnosis.Verifier.ApiTheory.Refines.framed,
+      ``Gnosis.Verifier.ApiTheory.link,
+      ``Gnosis.Verifier.ApiTheory.external,
+      ``Gnosis.Verifier.ApiTheory.External.typed,
+      ``Gnosis.Verifier.ApiTheory.External.trace,
+      ``Gnosis.Verifier.ApiTheory.External.accepts_iff,
+      ``Gnosis.Verifier.ApiTheory.ProgramLink.claims,
+      ``Gnosis.Verifier.ApiTheory.ProgramLink.usedFamily,
+      ``Gnosis.Verifier.ApiTheory.connect,
+      ``Gnosis.Verifier.ApiTheory.ProgramLink.invoked,
+      ``Gnosis.Verifier.ApiTheory.External.pre_iff,
+      ``Gnosis.Verifier.ApiTheory.External.prepend,
+      ``Gnosis.Verifier.ApiTheory.Simulation.sound,
+      ``Gnosis.Verifier.ApiTheory.loopFile,
+      ``Gnosis.Verifier.ApiTheory.certifyLoops,
+      ``Gnosis.Verifier.ApiTheory.checkProgramLink,
+      ``Gnosis.Verifier.Release.Receipt.artifact,
+      ``Gnosis.Verifier.Release.Receipt.transfers,
       ``Gnosis.Verifier.Stream.File.Transfers.both,
       ``Gnosis.Verifier.Stream.Scan.Emitted.filePaths,
       ``Gnosis.Verifier.Stream.Scan.Emitted.fileFold,
@@ -2712,7 +2894,12 @@ open Lean Gnosis.Verifier.Stream.Copy in
     for name in [``Gnosis.Verifier.Cli.Selector.propose, ``Gnosis.Verifier.Stream.EntryCase.realize] do
       if used.contains name then throwError "{root} uses concrete execution from {name}"
   let loops <- collect ``Gnosis.Verifier.Stream.ProtocolLoop.certify
-  for name in [``Gnosis.Verifier.Stream.ProtocolLoop.iterations,
+  for name in [``Gnosis.Prover.Reasoning.LoopRule.apply,
+      ``Gnosis.Prover.Reasoning.LoopRule.check,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.iterations,
+      ``Gnosis.Verifier.Stream.Symbolic.checkGuard,
+      ``Gnosis.Verifier.Stream.Symbolic.Block.Valid.exchange,
+      ``Gnosis.Verifier.Stream.Exchange.transport,
       ``Gnosis.Verifier.Stream.ProtocolLoop.lifetime,
       ``Gnosis.Verifier.Stream.ProtocolLoop.poolPath,
       ``Gnosis.Verifier.Stream.Pool.clean,
@@ -3030,7 +3217,8 @@ open Lean Gnosis.Verifier.Stream.Copy in
     if evaluation.contains name then throwError "target uses source execution via {name}"
   logInfo "Checked caller, writer and symbol dispatch dependency separation."
   let scan <- collect ``Gnosis.Verifier.Stream.Scan.Emitted.guarantee
-  for name in [``Gnosis.Verifier.Stream.Scan.Verified.guarantee, ``Gnosis.Verifier.Stream.Scan.reads,
+  for name in [``Gnosis.Verifier.Stream.Scan.Verified.run, ``Gnosis.Verifier.Stream.Exchange.transport,
+      ``Gnosis.Verifier.Stream.Scan.Verified.guarantee, ``Gnosis.Verifier.Stream.Scan.reads,
       ``Gnosis.Verifier.Stream.Scan.transition, ``Gnosis.Verifier.Stream.Scan.Action.runs,
       ``Gnosis.Verifier.Stream.Scan.Spec.noOverflow, ``Gnosis.Verifier.Stream.Scan.target,
       ``Gnosis.Verifier.Stream.Lowering.statement, ``Gnosis.Verifier.Stream.Runs.sound] do

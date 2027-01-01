@@ -175,6 +175,13 @@ import Libraries
 #print axioms Gnosis.Libraries.Api.World.withClaims
 #print axioms Gnosis.Libraries.Api.World.tokenConsequence
 #print axioms Gnosis.Libraries.Api.Store.pcm
+#print axioms Gnosis.Libraries.Api.Shares.pcm
+#print axioms Gnosis.Libraries.Api.Shares.whole_iff
+#print axioms Gnosis.Libraries.Api.Shares.partition
+#print axioms Gnosis.Libraries.Api.Shares.agree
+#print axioms Gnosis.Libraries.Api.Shares.exclusive
+#print axioms Gnosis.Libraries.Api.Shares.noCopy
+#print axioms Gnosis.Libraries.Api.Shares.stable
 #print axioms Gnosis.Libraries.Api.Store.exclusive
 #print axioms Gnosis.Libraries.Api.Store.noCopy
 #print axioms Gnosis.Libraries.Api.Store.noDiscard
@@ -221,6 +228,13 @@ open Lean in
      ``Gnosis.Libraries.Api.World.atUnit,
      ``Gnosis.Libraries.Api.World.tokenConsequence,
      ``Gnosis.Libraries.Api.Store.pcm,
+     ``Gnosis.Libraries.Api.Shares.pcm,
+     ``Gnosis.Libraries.Api.Shares.whole_iff,
+     ``Gnosis.Libraries.Api.Shares.partition,
+     ``Gnosis.Libraries.Api.Shares.agree,
+     ``Gnosis.Libraries.Api.Shares.exclusive,
+     ``Gnosis.Libraries.Api.Shares.noCopy,
+     ``Gnosis.Libraries.Api.Shares.stable,
      ``Gnosis.Libraries.Api.Store.noCopy,
      ``Gnosis.Libraries.Api.Store.noDiscard,
      ``Gnosis.Libraries.Services.append_iff,

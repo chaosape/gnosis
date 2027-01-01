@@ -421,7 +421,6 @@ def live (d : Spec) : Except String (PLift (Live d)) := do
   return .up (.intro inhabited (.intro all covered))
 
 structure Invariant where
-  guard : String
   states : List (Prod String Row)
   ownership : List (Prod String Resource.Stage)
   offsets : List (Prod String (List (Prod String Int)))

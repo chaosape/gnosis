@@ -75,7 +75,7 @@ def declarations {A : Type} (keyword : String) (body : Parser A) : Parser (List 
 def identifier : Parser String := do
   let name <- nextToken
   if !(name.toList.head?.any (fun c => c.isAlpha || c == '_')) ||
-      ["namespace","import","val","fun","ref","in","end","let","if","then","else","while","do",
+      ["namespace","import","val","fun","ref","in","end","let","if","then","else","while","do","case","of",
        "true","false","argEquals","streamPutText"].contains name || StreamOp.all.any (fun op => op.signature.name == name) then
     throw s!"invalid or reserved name '{name}'"
   return name

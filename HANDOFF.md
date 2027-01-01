@@ -2,7 +2,8 @@
 
 ## Current plan
 
-Start with [review milestones A and B](docs/review-milestones.md).
+Start with the [review index](docs/review-milestones.md#review-index).
+The current work is C through E. Preserve the A and B regression gates.
 Run `make check-all` from this directory with the utilities checkout
 alongside it. The linked path, fold and exit claims now reach the file
 interpreter. Keep application claims and their proofs in Gnosis.
@@ -12,10 +13,29 @@ Leave reviewed utility inputs unchanged unless a human approves them.
 Run `make copy test-streams`. Read
 [the file execution guarantee](docs/byte-windows.md#starting-from-the-file).
 The program proof is in Gnosis. Lean checks the general bridge to file
-execution with modeled buffer and byte services. Next relate the live
-list to disjoint physical allocations, starting with unlinking one
-interior node while preserving the other readable ranges. An actual
-C execution model and LLVM conformance remain open.
+execution with modeled buffer and byte services. [PhysicalWitness](verifier/Verifier/PhysicalWitness.lean)
+now supplies a disjoint layout for accepted schedules. Free preserves
+other readable ranges. [Schedule.checkedRegistry](verifier/Verifier/RegistryBytes.lean)
+tracks the link and token bytes from a null head back to a null head.
+Next connect C loads, stores and pointer lifetimes to this model.
+[IntegerModel](compiler/Compiler/IntegerModel.lean)
+checks scalar arithmetic. LLVM and native conformance remain open.
+
+**Program reasoning and language.** Read [proof sessions](docs/proof-sessions.md).
+Use `gnosis-replay` for release checks and `gnosis-prove` for direct
+R or SL certificates. [Retry and countdown](docs/protocol-loops.md#two-programs-under-one-contract)
+share one contract. The same wc proof now accepts reordered reader
+declarations. Next remove the specialized reader body check. For
+[device bindings](docs/logical-apis.md#finite-api-bindings), distinguish
+finite provider simulation from external conformance. The
+[program link](docs/logical-apis.md#check-a-program-against-a-device)
+checks selected schedules and all finite paths of established loops
+against one device. See the [retry test](docs/logical-apis.md#check-every-finite-path-through-a-loop).
+Composition of several device models remains open. Use
+[views](examples/views/) for typed memory calls in common ML.
+[Verified.program](verifier/Verifier/MemoryWorkflow.lean) reaches the
+straight-line fragment interpreter. Combine stream and memory operations
+under control flow before extending native compilation.
 
 **Related work in [V02c and V06-V08](docs/roadmap.md#language-first).**
 Run `make buffers`. Read [the four-file client](docs/buffer-workflow.md)
@@ -199,7 +219,7 @@ all exported stream contracts across fully checked replacements.
 inline client with an abstract borrowing writer. The standalone
 [provider](verifier/Verifier/WriterModule.lean) and
 [call site](verifier/Verifier/WriterCall.lean) are checked separately.
-Handle 1 and the read loop's frame layout are specific to this model.
+Handle 1 and the read loop's register roles are specific to this model.
 See the [tests](verifier/Tests/Streams.lean) for both ML implementations.
 [Writer.relink](verifier/Verifier/WriterReuse.lean) reuses the checked
 client proof in memory for a replacement inline writer. The tests check
@@ -322,8 +342,7 @@ from the end sequent. Never populate the R declaration list with a
 checker verdict or a prevalidated proof.
 
 The `logic-check --quantified` command now accepts a finite signature
-presentation. Prover has library modules and no interactive executable
-yet. See G3 for the exact replay tests and G4 for the program tasks.
+presentation. The interactive frontend is `gnosis-prove`. See G3 for the exact replay tests and G4 for the program tasks.
 
 Use the live roadmap if it has advanced. Only the current section of this
 handoff is needed to begin. The later proof history is for reference.
@@ -467,7 +486,7 @@ Lean 4 proves facts about Logic. Logic has its own formulas and proof rules.
 | Component | Role |
 | --- | --- |
 | Logic | Logic, models, proofs and checking foundations; the only implemented component |
-| Prover | Future interactive prover and proof checker |
+| Prover | Interactive construction and certificate export |
 | Language | Future SML-like language with Hindley-Milner typing, recursion, mutable references and explicit memory management |
 | Verifier | Future program verifier using Logic |
 | Compiler | Future verified compiler to LLVM IR |

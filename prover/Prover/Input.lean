@@ -38,9 +38,9 @@ def decimal (s : String) : Result Nat := do
 def Arg.nat (x : Arg) : Result Nat := do decimal (<- x.word)
 
 def command (line : String) : Result (List Arg) := do
-  let line := (line.splitOn "#").headD ""
   require (line.length <= 65536 && line.toList.all fun c => c.toNat < 128)
     "commands must be ASCII and at most 65536 characters"
+  let line := (line.splitOn "#").headD ""
   let spaced := ["(", ")", "[", "]"].foldl (fun s t => s.replace t (" " ++ t ++ " ")) line
   let mut stack : List (Prod String (List Arg)) := []
   let mut now : List Arg := []

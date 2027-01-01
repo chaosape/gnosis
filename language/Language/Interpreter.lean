@@ -300,6 +300,7 @@ def evalBuiltin (script : Script) : Builtin -> List Value -> Eval Value
         let updated <- get
         set { updated with writeCount := updated.writeCount + 1 }
         pure (.i64 returned)
+  | .memory _, _ => failEval "use the checked memory interpreter"
   | op, _ => failEval s!"arguments do not match builtin {repr op}"
 
 end

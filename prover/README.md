@@ -1,7 +1,8 @@
 # Prover
 
-Plan for one interactive theorem prover (ITP) and a standalone proof
-checker. An AI agent can produce evidence directly. A person or agent
+Use `gnosis-prove` to build a proof and `logic-check` to check it.
+See [proof sessions and independent replay](../docs/proof-sessions.md)
+for a complete example. An AI agent can produce evidence directly. A person or agent
 can also build it interactively. Both workflows end with the same check
 against an independently supplied claim.
 
@@ -20,7 +21,7 @@ closed R derivations to facts discharged by evidence-producing checks.
 | [Higher-order R](../docs/higher-reasoning.md) | `logic-check --reasoning` checks typed evidence, induction and coinduction, and references to earlier theorems |
 | [Quantified files](../docs/indexed-replay.md#quantified-files) | `logic-check --quantified` replays claims with finite signature prefixes |
 | [R theories](../libraries/reasoning/) | `gnosis-workflow --reason` checks definitions and proofs. `--r-claim` and `--r-proof` export independent checker inputs |
-| [Interactive construction](Prover/) | Initial Lean library modules. No interactive executable yet |
+| [Interactive construction](ProveMain.lean) | R and SL goals, scripted and interactive tactics, undo, saved sessions and checked export |
 | Joint generated-data R replay | Planned |
 
 The existing typed checkers and proofs live in [Logic](../logic/).
@@ -110,6 +111,6 @@ or implementation changes.
 | A proved theorem applied at its declared level | A wrong level, missing premise, circular reference or unproved assumption |
 | Fresh replay of complete evidence without tactics | A hole, altered goal, stale import or changed audited contract |
 
-See the [roadmap](../docs/roadmap.md) for dependencies. No interactive
-frontend, reasoning kernel or general Gnosis file reader is implemented
-in this directory yet.
+See the [roadmap](../docs/roadmap.md) for remaining work.
+The [session tests](Tests/Interactive.sh) replay exported proofs in a
+separate process. The reasoning kernel remains in Logic.

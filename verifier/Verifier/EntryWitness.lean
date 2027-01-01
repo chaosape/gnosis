@@ -139,6 +139,9 @@ def verifyPattern (typed : checkProgram p = .ok ()) (row : EntryCase) (depth : N
               have same : v.words.length = row.argv.words.length := covers.1
               simpa only [args, count, same] using run)
           else throw "entry witness has incorrect status or unused service calls"
+        | (.failed message,_) =>
+          if message.contains "fuel exhausted" then throw "entry witness evaluation fuel exhausted"
+          throw s!"entry witness failed to execute the reviewed service script: {message}"
         | _ => throw "entry witness failed to execute the reviewed service script"
       else throw "unsupported entry for witness"
     else throw "wrong entry for witness"

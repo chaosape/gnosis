@@ -68,7 +68,8 @@ structure Verified (lib : Gnosis.Verifier.Cli.Verified li ls lb lp)
   exits : Ground.Certified contract.exits (Exits.Outcomes source source spec command id) outline
 
 def verify (v : Gnosis.Verifier.Cli.Verified li ls lb lp)
-    (impl spec mapping proof : String) (lib : Library := []) :
+    (impl spec mapping proof : String) (lib : Library := [])
+    (depth : Nat := Limits.depth) :
     Except String (Verified v impl spec mapping proof) := do
   let .mk c audit <- Copy.Interface.parse "spec" (parseSpec spec)
   let .mk () bound <- Copy.Interface.parse "bind" (parseBind c mapping)
@@ -79,7 +80,7 @@ def verify (v : Gnosis.Verifier.Cli.Verified li ls lb lp)
   let .mk () typed <- Copy.Interface.parse "types" (checkProgram p)
   let .up covered <- Statement.checkCoverage p
   if named : p.moduleName = c.ns /\ p.entry = "gnosis_main" then
-    let cases <- Ground.check c.examples (EntryCase.validate typed 10000) examples lib
+    let cases <- Ground.check c.examples (EntryCase.validate typed depth) examples lib
     let exits <- Ground.check c.exits (Exits.direct v typed covered reviewed) outline lib
     if required : c.exits.positiveClaim then
       return .mk p cmd c examples outline parsed reviewed audit bound submitted named typed covered required cases exits

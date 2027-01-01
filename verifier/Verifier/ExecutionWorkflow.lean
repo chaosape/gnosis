@@ -79,7 +79,8 @@ structure Verified (impl spec mapping proof : String) where
   required : contract.theory.positiveClaim = true
   evidence : Ground.Certified contract.theory (EntryCase.Family.Holds source) outline
 
-def verify (impl spec mapping proof : String) (lib : Library := []) :
+def verify (impl spec mapping proof : String) (lib : Library := [])
+    (depth : Nat := Limits.depth) :
     Except String (Verified impl spec mapping proof) := do
   let .mk c audit <- Copy.Interface.parse "spec" (parseSpec spec)
   let .mk bs bound <- Copy.Interface.parse "bind" (parseBind c mapping)
@@ -90,7 +91,7 @@ def verify (impl spec mapping proof : String) (lib : Library := []) :
     if pos : c.theory.positiveClaim then
       let helpers <- Ground.check (Helpers.theory c.helpers) (Helpers.verify p bs) ho lib
       let loops <- ProtocolLoop.certify typed lib (Helpers.rules helpers) c.loops inductionProof
-      let checked <- Ground.check c.theory (EntryCase.validate typed 10000) o lib
+      let checked <- Ground.check c.theory (EntryCase.validate typed depth) o lib
       match found : lookupFunction p p.entry with
       | some (.mk fn [(arg,.i32)] .i32 body) =>
         if same : fn = p.entry then
@@ -142,6 +143,6 @@ theorem Verified.loopClaims {ir : String} (out : v.emit = .ok ir) {plan : Protoc
   rw [declared] at h
   generalize v.inductionProof = o at h
   cases h with
-  | proved _ _ cert => exact .intro ok.1 (.intro ok.2 cert.sound)
+  | proved _ _ _ cert => exact .intro ok.1 (.intro ok.2 cert.sound)
 
 end Gnosis.Verifier.Stream.Executions

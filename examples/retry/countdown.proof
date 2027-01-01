@@ -1,0 +1,20 @@
+namespace Examples.Retry
+
+executions
+  establish [once]
+  show example by once
+end
+
+loops
+  induction while
+  invariant first   [remaining = i32 3]
+  invariant second  [remaining = i32 2]
+  invariant newline [remaining = i32 1]
+  invariant done    [remaining = i32 0]
+  by let path = mp induct (pair step exit) in
+       mp (mp frame input) path
+  cases
+    establish [writes]
+    show retries by writes
+  end
+end
