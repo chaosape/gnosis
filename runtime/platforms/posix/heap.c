@@ -96,8 +96,11 @@ int64_t gnosis_heap_malloc(int64_t n) {
 }
 
 int64_t gnosis_heap_calloc(int64_t count, int64_t width) {
-    require(count >= 0 && width >= 0 && (!width || (uint64_t)count <= arena.limit / width));
-    int64_t p = gnosis_heap_malloc(count * width);
+    /* Sizes use the unsigned bit pattern of each ABI word. Check the
+       product before multiplying, including either zero factor. */
+    uint64_t c = (uint64_t)count, w = (uint64_t)width;
+    require(!w || c <= arena.limit / w);
+    int64_t p = gnosis_heap_malloc((int64_t)(c * w));
     struct block *b = live(p);
     memset(b->initialized, 1, b->size);
     return p;

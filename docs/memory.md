@@ -372,6 +372,11 @@ table. Reallocation retires the original identity. The byte-vector
 table is separate. Reads snapshot bytes and writes require a complete
 vector. Typed accesses allow unaligned little-endian views.
 
+Allocation sizes use unsigned 64-bit bit patterns. For calloc either
+zero factor yields a zero-sized allocation, even if the other factor
+has its high bit set. The runtime checks the product against the
+limit before multiplication to avoid wraparound.
+
 The lowering accepts per-block limits up to 1048576 bytes and charges
 a separate 1048576-byte total for new block sizes, reads and writes.
 This budget does not account for metadata, execution time or the
@@ -383,3 +388,22 @@ inject a refused write. Conformance of the C code, Clang, LLVM, linker,
 launcher, stream services and operating system remains unproved.
 The proof concerns the Gnosis interpretation of the emitted subset.
 It gives no general translation theorem for arbitrary source inputs.
+
+### Comparing native calls
+
+`make test-heap` also compares the Linux ABI boundary to the file
+machine on all five selected cases. The [test adapter](../tests/integration/HeapTrace.lean)
+generates C observers from the service signatures. The test relinks
+the compiled application object with these observers and compares
+each service name, signed argument, reply and the final return value
+against the decoded run. This includes the temporary vector operations
+that disappear from the abstract history. The refusal test fails
+the second stdout write inside the real stream implementation.
+
+For the uninstrumented executables, [check-link.sh](../compiler/check-link.sh)
+recompiles the emitted module, checks the sole application export,
+checks the runtime archive members and relinks against the local
+launcher and heap objects. The test compares the reproduced bytes.
+The observers, system toolchain and local runtime objects remain
+trusted for these comparisons. Matching these runs leaves all other
+inputs, schedules and deployed environments unchecked.

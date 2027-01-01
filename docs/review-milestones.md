@@ -337,6 +337,10 @@ local runtime objects, relinks and compares the executable bytes. It
 also checks the two entry symbols. A different toolchain or
 nondeterministic linker can fail this reproducibility check. The host
 tools, local runtime objects and execution environment remain trusted.
+For unary [heap programs](memory.md#comparing-native-calls), the
+same test localizes all helpers except gnosis_heap_main and relinks
+with the heap launcher. Instrumented builds also check each native
+service call and reply against decoded IR on the example cases.
 There is no checked general linker for independently compiled modules.
 
 Next relate the interpreted instructions to their C rendering,

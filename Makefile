@@ -43,7 +43,9 @@ build/heap-test: runtime/testing/heap.c build/heap.o
 
 test-heap: $(HEAP_CLIENTS) build/heap-test
 	$(CHECK_LEAN) --run verifier/Tests/HeapIR.lean
-	CC="$(CC)" sh tests/integration/heap.sh
+	CLANG="$(CLANG)" LAKE="$(LAKE)" CC="$(CC)" sh tests/integration/heap.sh
+	$(LINK_CHECK) --heap build/views build $(CC) $(LDFLAGS)
+	$(LINK_CHECK) --heap build/emit build $(CC) $(LDFLAGS)
 
 # Small independent clients share the same four-role proof workflow.
 PROTOCOL_CLIENTS := retry refusals tallies frames relay drain copy
