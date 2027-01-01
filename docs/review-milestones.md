@@ -47,9 +47,12 @@ the toolchain, launcher, runtime, OS and environment.
 - Run `make check-all` with the utilities alongside the toolkit, or set
   `UTILITIES=/path/to/gnosis-linux-utilities`. It runs the toolkit tests
   and axiom audits, the cross-repository block checks, and the utilities'
-  proof and native suites. Each CI configuration selects a specific
-  revision of the other repository. These pins reproduce source inputs.
-  The host toolchain and generated binaries are outside that guarantee.
+  proof and native suites. Use `make check-pinned` to test the exact
+  client revision in [UTILITIES_REVISION](../ci/UTILITIES_REVISION).
+  It reads the local Git object into a temporary directory and leaves the
+  client working tree untouched. Each repository includes an inactive
+  CI template at `ci/verify.yml`. The host toolchain and generated
+  binaries are outside the source pin.
 
 ## B. Legal executions and file behavior
 

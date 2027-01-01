@@ -7,7 +7,8 @@ memory management while keeping the programming language independent of the proo
 ## Current direction
 
 Run `make check-all` with `../gnosis-linux-utilities` to check both
-repositories. See [the build and execution guarantees](docs/review-milestones.md)
+repositories. Use `make check-pinned` to test the specific utility
+commit recorded by this toolkit. See [the build and execution guarantees](docs/review-milestones.md)
 for the interface review, the scope of the emitted file proofs and the
 assumptions behind native execution. The Linux builds use Clang and
 GNU binutils.

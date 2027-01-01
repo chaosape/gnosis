@@ -87,10 +87,18 @@ logic:
 
 check: ascii all test audit
 
-.PHONY: check-all
+.PHONY: check-all check-pinned
 check-all: check
 	$(MAKE) test-utility-blocks
 	$(MAKE) -C "$(UTILITIES)" GNOSIS="$(CURDIR)" check
+
+# Use the exact client tree in a disposable directory, leaving the
+# utilities working tree (including uncommitted changes) untouched.
+check-pinned: ci/UTILITIES_REVISION
+	@set -eu; tmp=$$(mktemp -d); trap 'rm -rf -- "$$tmp"' EXIT; \
+	  git -C "$(UTILITIES)" archive --format=tar "$$(cat $<)" > "$$tmp/client.tar"; \
+	  mkdir "$$tmp/client"; tar -xf "$$tmp/client.tar" -C "$$tmp/client"; \
+	  $(MAKE) check-all UTILITIES="$$tmp/client"
 
 ascii:
 	@LC_ALL=C find . \( -name .lake -o -name .git \) -prune -o \
