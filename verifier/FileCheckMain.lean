@@ -1,4 +1,4 @@
-import Verifier.FileReader
+import Verifier.ReaderReplacement
 import Verifier.LoopService
 import Verifier.FileReplacement
 
@@ -30,11 +30,30 @@ private def link {A D : Type} {t : Ground.Theory A} {rel : A -> D -> Prop} {pkt 
   have _ := result.guarantee
   return ()
 
-private def run (mode spec ir cert : String) (fuel : Nat) (other alternate : Option String) (ds : List Device) :
-    Except String String := do
-  if alternate.isSome && (other.isNone || (mode != "--loops" && mode != "--scan")) then
-    throw "--using requires --compare with --loops or --scan"
+private def run (mode spec ir cert : String) (fuel : Nat) (other alternate : Option String) (ds : List Device)
+    (argv : Option (List String)) : Except String String := do
+  if argv.isSome && mode != "--scan-cli" then throw "--argv requires --scan-cli"
+  if alternate.isSome && (other.isNone || !["--loops","--scan","--scan-cli"].contains mode) then
+    throw "--using requires --compare with --loops, --scan or --scan-cli"
   let (label,goals) <- match mode with
+    | "--scan-cli" => do
+      if !ds.isEmpty then throw "scan replay does not support --api"
+      let query := match argv with
+        | some args => FileProof.Reader.Query.input (args.map fun x => x.toUTF8.data.toList)
+        | none => FileProof.Reader.Query.combinations
+      let c <- FileProof.Reader.checkCommands spec ir cert fuel query
+      if let some file := other then
+        let r <- FileProof.Reader.checkCommands spec file (alternate.getD cert) fuel query
+        if eq : c.core.packet.claims.premises = r.core.packet.claims.premises then
+          have _ := c.replacement r eq
+        else throw "scan premise mismatch"
+      let scope := match argv with
+        | some args => s!"requested argv {repr args}"
+        | none => s!"long, short and applicable clustered forms per selected operand domain ({2^c.core.plan.switches.length} flag sets)"
+      pure ("scan",describe c.core.plan.theory ++
+        (if other.isSome then "\nCompared buffer and output outcomes after initial argument reads." else "") ++
+        "\nEmpty argv plus " ++ scope ++ ". Every read partition below 2^63 bytes and every declared output choice." ++
+        "\nChecked argument replies, framed cleanup and modeled output for EOF or error -1. Other argv excluded.")
     | "--scan" => do
       if !ds.isEmpty then throw "scan replay does not support --api"
       let c <- FileProof.Reader.check spec ir cert fuel
@@ -118,10 +137,14 @@ def main (args : List String) : IO UInt32 := do
         IO.eprintln s!"gnosis-file-check: {m}"
         return Limits.status m
       | .ok data => pure data
-    let [mode,spec,ir,cert] := paths | do
-      IO.eprintln "usage: gnosis-file-check [--fuel N] [--compare OTHER_IR [--using OTHER_CERT]] [--api SPEC BIND PROOF]... (--executions | --loops | --scan | --memory) SPEC IR CERT"
+    let mode :: spec :: ir :: cert :: rest := paths | do
+      IO.eprintln "usage: gnosis-file-check [--fuel N] [--compare OTHER_IR [--using OTHER_CERT]] [--api SPEC BIND PROOF]... (--executions | --loops | --scan | --scan-cli | --memory) SPEC IR CERT [--argv ARG...]"
       return 2
-    match run mode (<- Limits.read spec) (<- Limits.read ir) (<- Limits.read cert) fuel other alternate ds with
+    let argv <- match rest with
+      | [] => pure none
+      | "--argv" :: args => pure (some args)
+      | _ => IO.eprintln "expected --argv after the certificate"; return 2
+    match run mode (<- Limits.read spec) (<- Limits.read ir) (<- Limits.read cert) fuel other alternate ds argv with
     | .ok msg => IO.println msg; return 0
     | .error msg => IO.eprintln s!"gnosis-file-check: {msg}"; return Limits.status msg
   catch e =>

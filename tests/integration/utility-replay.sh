@@ -45,6 +45,30 @@ check_scan() {
     "$bin/gnosis-file-check" --scan "$p.spec" "$1" "$2"
 }
 check_scan "$wc_ir" "$work/wc.scan"
+"$bin/gnosis-file-check" --scan-cli "$p.spec" "$wc_ir" "$work/wc.scan" >"$work/flags"
+grep -q '8 flag sets' "$work/flags"
+reject_invocation() {
+    why=$1
+    contract=$2
+    program=$3
+    shift 3
+    if "$bin/gnosis-file-check" --scan-cli "$contract" "$program" "$work/wc.scan" \
+            --argv "$@" >"$work/log" 2>&1; then
+        echo "unexpected acceptance of $program $*" >&2
+        exit 1
+    fi
+    grep -Fq "$why" "$work/log" || { cat "$work/log"; exit 1; }
+}
+reject_invocation 'not admitted' "$p.spec" "$wc_ir" --not-found
+reject_invocation 'outside selected operand domains' "$p.spec" "$wc_ir" source.txt
+# Changing the short spelling does not affect the empty invocation.
+sed '/icmp eq i64 .* 108$/s/, 108$/, 107/' "$wc_ir" >"$work/short.ll"
+check_scan "$work/short.ll" "$work/wc.scan"
+reject_invocation 'wrong request' "$p.spec" "$work/short.ll" -l
+sed '/^paths$/,/^end$/s/argByte cursor 1 = ~1/argByte cursor 1 = ~2/g' \
+    "$p.spec" >"$work/operand.spec"
+reject_invocation 'invalid argument reply' "$work/operand.spec" "$wc_ir" -
+echo 'PASS scan CLI checks all flag sets, selected domains and argument replies'
 reject_scan() {
     if check_scan "$1" "$2" >"$work/log" 2>&1; then
         echo "unexpected acceptance of $1 and $2" >&2
@@ -121,6 +145,9 @@ build_layout "$work/layout.impl" >"$work/log"
     "$client/build/wc.ll" "$work/wc.file"
 replay "$client/review/wc.json" "$work/layout.impl" "$p.proof" "$work/layout.ll"
 compare_scan "$work/layout.impl"
+"$bin/gnosis-file-check" --compare "$work/layout.ll" --using "$work/layout.scan" \
+    --scan-cli "$p.spec" "$wc_ir" "$work/wc.scan" --argv -lwc --words -- - >"$work/mixed"
+grep -q 'Compared buffer and output outcomes' "$work/mixed"
 sed 's/val words : i64 ref = ref 0/val words : i64 ref = ref 1/' "$work/layout.impl" >"$work/bad.impl"
 if build_layout "$work/bad.impl" >"$work/log" 2>&1; then exit 1; fi
 grep -q 'initial values' "$work/log"

@@ -36,11 +36,12 @@ open Gnosis.Compiler.Machine Gnosis.Verifier.Stream Gnosis.Verifier.Cli.OptionCo
 open Scan (Input Spec Reads)
 open Symbolic.Resource (Accounted WithFrame)
 
-def Effects (i : Input) (cs : Calls) (err : Bool) (actual : Calls) (data : List UInt8) :=
-  Valid argv actual /\ OutputTrace.Guarantee actual /\
+def Effects (i : Input) (cs : Calls) (err : Bool) (actual : Calls) (data : List UInt8)
+    (view : Gnosis.Libraries.Arguments.View := argv) :=
+  Valid view actual /\ OutputTrace.Guarantee actual /\
   forall limit, i.capacity <= limit -> (err = true -> Scan.Canonical i cs) ->
     Accounted limit actual data /\ WithFrame limit actual data /\
-    ServiceTrace.Complete argv limit actual data
+    ServiceTrace.Complete view limit actual data
 
 def noProbes : Symbolic.Event -> Bool
   | .block => true
@@ -71,17 +72,24 @@ theorem valid {i : Input} {cs : Calls} {xs : List UInt8} {err : Bool}
         simp [noProbes,kind] at h
       | tail _ h => exact ih no.2 _ h kind
 
+theorem servicePath {i : Input} {cs : Calls} {xs : List UInt8} {err : Bool}
+    {view : Gnosis.Libraries.Arguments.View} {params : Params}
+    (path : Reads i cs xs err) (s : Spec) {t : Symbolic.Trace}
+    (args : Valid view (Symbolic.calls (world s xs cs params) t))
+    (first : i.handle = 1) (safe : Symbolic.Resource.Safe i.capacity .empty t) :
+    Effects i cs err (Symbolic.calls (world s xs cs params) t) (Symbolic.Resource.data xs t) view := by
+  have output := safe.output (world s xs cs params) (path.preserve []).1
+  refine .intro args (.intro output ?_)
+  intro limit room codes
+  have used := safe.accounted (w := world s xs cs params) i.positive i.small room
+    (path.segment first codes limit)
+  exact .intro used (.intro used.framed (ServiceTrace.complete
+    (safe.routed (world s xs cs params) (path.preserve []).1) args output used))
+
 theorem services {i : Input} {cs : Calls} {xs : List UInt8} {err : Bool}
     (path : Reads i cs xs err) (s : Spec) {t : Symbolic.Trace} (no : t.all noProbes)
     (first : i.handle = 1) (safe : Symbolic.Resource.Safe i.capacity .empty t) :
     Effects i cs err (Symbolic.calls (world s xs cs) t) (Symbolic.Resource.data xs t) := by
-  have args := valid path s no
-  have output := safe.output (world s xs cs) (path.preserve []).1
-  refine .intro args (.intro output ?_)
-  intro limit room codes
-  have used := safe.accounted (w := world s xs cs) i.positive i.small room
-    (path.segment first codes limit)
-  exact .intro used (.intro used.framed (ServiceTrace.complete
-    (safe.routed (world s xs cs) (path.preserve []).1) args output used))
+  exact servicePath path s (valid path s no) first safe
 
 end Gnosis.Verifier.FileProof.Reader

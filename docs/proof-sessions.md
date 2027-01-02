@@ -370,10 +370,47 @@ A file that classifies byte 14 in place of byte 13 passes the example
 runs and fails the induction. The [second scanner](../tests/integration/byte-scan.sh)
 uses a two-byte buffer, counts overlapping matches and has no example runs.
 
-This mode does not establish CLI parsing, nonempty argument behavior,
-the operand fold, arbitrary user control invariants or native behavior.
-Use source replay for the broader driver proofs. The `--api` option
-is unavailable in scan mode.
+### Check argument-dependent scans
+
+Use the same certificate and reviewed spec. Both commands also check
+the original empty argument case.
+
+    "$bin/gnosis-file-check" --scan-cli "$p.spec" "$u/build/wc.ll" "$work/wc.scan"
+    "$bin/gnosis-file-check" --scan-cli "$p.spec" "$u/build/wc.ll" "$work/wc.scan" \
+      --argv -lwc --words -- -
+
+The first checks each subset of the declared switches against each
+operand domain of every selected premise. For wc this means eight
+flag sets, including the default counts. The counted premise exercises
+both implicit stdin and an explicit dash. The [vector generator](../verifier/Verifier/ReaderCoverage.lean)
+uses long options followed by `--`, separate short options in reverse
+order, and a cluster for two or more switches without required values.
+Short forms use a terminator before an option-like operand. A required
+value is the single byte `x`. The operand count is the declared count
+or the grammar minimum. Each operand repeats the specified first word
+or the empty word. Identical vectors are checked once per case. These
+are concrete representatives. An unbounded domain still has only
+these representatives in this mode.
+
+The second checks one additional vector. Everything after `--argv`
+belongs to the program. The reference grammar must accept the vector
+and every selected premise must have at least one matching domain.
+All matching domains must pass. For example, the wc counted path for
+stdin cannot justify reading an arbitrary named input file.
+
+Both commands check the behavior selected by the parse. They do not
+require an implementation to compute or store the reference parser's
+internal state. See the [file theorem](byte-scans.md#argument-dependent-paths)
+for the quantifiers. Put `--compare OTHER_IR --using OTHER_CERT` before
+`--scan-cli` to compare two implementations under the same query.
+The checker allows up to ten independent reply choices per premise
+and, in combination mode, at most fourteen switches and choices
+together. Argument counts and local replay steps must fit the fuel.
+
+Neither command proves the parser for all possible argument vectors,
+the repeated operand fold, arbitrary user control invariants or native
+behavior. Use source replay for the broader driver proofs. Neither
+scan mode accepts `--api`.
 
 ### Check a replacement for a finite schedule
 

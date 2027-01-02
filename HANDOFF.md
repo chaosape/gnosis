@@ -55,7 +55,10 @@ for different frame invariants under one loop specification.
 uses `--file-proof --scan` and `--scan` for the empty argument paths.
 Start at [Reader.Checked.guarantee](verifier/Verifier/FileReader.lean).
 Preserve the supplied R invariant, nonvacuous scan premise, linear
-frames and cleanup. Extend argument and operand coverage next. Add
+frames and cleanup. [CLI replay](docs/proof-sessions.md#check-argument-dependent-scans)
+checks all flag sets on concrete representatives or a requested vector
+with the same certificate. Read [Commands.replacement](verifier/Verifier/ReaderReplacement.lean).
+Next generalize to arbitrary admitted arguments and repeated operands. Add
 [`--api` groups](docs/proof-sessions.md#check-service-paths-against-device-theories)
 for the device paths. For eligible copy protocols, the file theorem
 also covers completed interactions and continuations in the modeled

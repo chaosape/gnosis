@@ -1,3 +1,4 @@
+import Verifier.ReaderReplacement
 import Verifier.ReaderExport
 import Verifier.LoopService
 import Verifier.LoopDevice
@@ -678,6 +679,7 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Prover.Reasoning.Ground.Established.support
 #print axioms Gnosis.Prover.Reasoning.Ground.Receipt.sound
 #print axioms Gnosis.Prover.Reasoning.Ground.checkPacket
+#print axioms Gnosis.Prover.Reasoning.Ground.Receipt.extend
 #print axioms Gnosis.Prover.Reasoning.Ground.Established.combine
 #print axioms Gnosis.Prover.Reasoning.Ground.Receipt.combine
 #print axioms Gnosis.Prover.Reasoning.Ground.Trees.transfer
@@ -1188,6 +1190,31 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Verifier.ApiTheory.loopFile
 #print axioms Gnosis.Verifier.ApiTheory.certifyLoops
 #print axioms Gnosis.Verifier.ApiTheory.checkProgramLink
+#print axioms Gnosis.Verifier.FileProof.Reader.servicePath
+#print axioms Gnosis.Verifier.FileProof.Reader.selectedReader
+#print axioms Gnosis.Verifier.FileProof.Reader.collect
+#print axioms Gnosis.Verifier.FileProof.Reader.accurateCalls
+#print axioms Gnosis.Verifier.FileProof.Reader.constantValue
+#print axioms Gnosis.Verifier.FileProof.Reader.splice
+#print axioms Gnosis.Verifier.FileProof.Reader.prepare
+#print axioms Gnosis.Verifier.FileProof.Reader.interaction
+#print axioms Gnosis.Verifier.FileProof.Reader.selectedOutcome
+#print axioms Gnosis.Verifier.FileProof.Reader.satisfies
+#print axioms Gnosis.Verifier.FileProof.Reader.replayAt
+#print axioms Gnosis.Verifier.FileProof.Reader.resolve
+#print axioms Gnosis.Verifier.FileProof.Reader.applies_iff
+#print axioms Gnosis.Verifier.FileProof.Reader.caseCheck
+#print axioms Gnosis.Verifier.FileProof.Reader.checkExamples
+#print axioms Gnosis.Verifier.FileProof.Reader.checkCoverage
+#print axioms Gnosis.Verifier.FileProof.Reader.checkCommands
+#print axioms Gnosis.Verifier.FileProof.Reader.Commands.guarantee
+#print axioms Gnosis.Verifier.FileProof.Reader.Commands.paired
+#print axioms Gnosis.Verifier.FileProof.Reader.supportedOf
+#print axioms Gnosis.Verifier.FileProof.Reader.Match.same
+#print axioms Gnosis.Verifier.FileProof.Reader.Match.parsed
+#print axioms Gnosis.Verifier.FileProof.Reader.together
+#print axioms Gnosis.Verifier.FileProof.Reader.equivalent
+#print axioms Gnosis.Verifier.FileProof.Reader.Commands.replacement
 #print axioms Gnosis.Verifier.FileProof.Reader.checkDispatch
 #print axioms Gnosis.Verifier.FileProof.Reader.checkState
 #print axioms Gnosis.Verifier.FileProof.Reader.selectedJob
@@ -2293,6 +2320,7 @@ open Lean in
       ``Gnosis.Prover.Reasoning.Ground.Established.support,
       ``Gnosis.Prover.Reasoning.Ground.Receipt.sound,
       ``Gnosis.Prover.Reasoning.Ground.checkPacket,
+      ``Gnosis.Prover.Reasoning.Ground.Receipt.extend,
       ``Gnosis.Prover.Reasoning.Ground.Established.combine,
       ``Gnosis.Prover.Reasoning.Ground.Receipt.combine,
       ``Gnosis.Prover.Reasoning.Ground.Trees.transfer,
@@ -2804,6 +2832,31 @@ open Lean in
       ``Gnosis.Verifier.ApiTheory.loopFile,
       ``Gnosis.Verifier.ApiTheory.certifyLoops,
       ``Gnosis.Verifier.ApiTheory.checkProgramLink,
+      ``Gnosis.Verifier.FileProof.Reader.servicePath,
+      ``Gnosis.Verifier.FileProof.Reader.selectedReader,
+      ``Gnosis.Verifier.FileProof.Reader.collect,
+      ``Gnosis.Verifier.FileProof.Reader.accurateCalls,
+      ``Gnosis.Verifier.FileProof.Reader.constantValue,
+      ``Gnosis.Verifier.FileProof.Reader.splice,
+      ``Gnosis.Verifier.FileProof.Reader.prepare,
+      ``Gnosis.Verifier.FileProof.Reader.interaction,
+      ``Gnosis.Verifier.FileProof.Reader.selectedOutcome,
+      ``Gnosis.Verifier.FileProof.Reader.satisfies,
+      ``Gnosis.Verifier.FileProof.Reader.replayAt,
+      ``Gnosis.Verifier.FileProof.Reader.resolve,
+      ``Gnosis.Verifier.FileProof.Reader.applies_iff,
+      ``Gnosis.Verifier.FileProof.Reader.caseCheck,
+      ``Gnosis.Verifier.FileProof.Reader.checkExamples,
+      ``Gnosis.Verifier.FileProof.Reader.checkCoverage,
+      ``Gnosis.Verifier.FileProof.Reader.checkCommands,
+      ``Gnosis.Verifier.FileProof.Reader.Commands.guarantee,
+      ``Gnosis.Verifier.FileProof.Reader.Commands.paired,
+      ``Gnosis.Verifier.FileProof.Reader.supportedOf,
+      ``Gnosis.Verifier.FileProof.Reader.Match.same,
+      ``Gnosis.Verifier.FileProof.Reader.Match.parsed,
+      ``Gnosis.Verifier.FileProof.Reader.together,
+      ``Gnosis.Verifier.FileProof.Reader.equivalent,
+      ``Gnosis.Verifier.FileProof.Reader.Commands.replacement,
       ``Gnosis.Verifier.FileProof.Reader.checkDispatch,
       ``Gnosis.Verifier.FileProof.Reader.checkState,
       ``Gnosis.Verifier.FileProof.Reader.selectedJob,
@@ -3767,6 +3820,20 @@ open Lean Gnosis.Verifier.Stream.Copy in
         ``Gnosis.Compiler.HeapIR.play, ``Gnosis.Language.Effects.run,
         ``Gnosis.Language.executeWithFuel, ``Gnosis.Language.ML.parseProgram] do
       if deps.contains name then throwError "{root} depends on {name}"
+  let commands <- collect ``Gnosis.Verifier.FileProof.Reader.checkCommands
+  for name in [``Gnosis.Verifier.FileProof.Reader.checkCoverage,
+      ``Gnosis.Verifier.FileProof.Reader.collect, ``Gnosis.Verifier.FileProof.Reader.interaction,
+      ``Gnosis.Verifier.FileProof.Reader.splice, ``Gnosis.Verifier.FileProof.Reader.servicePath,
+      ``Gnosis.Prover.Reasoning.Ground.Receipt.extend, ``Logic.Reasoning.Higher.Wire.replay,
+      ``Gnosis.Verifier.Cli.Grammar.run, ``Gnosis.Compiler.Machine.IR.Pattern.slice,
+      ``Gnosis.Verifier.FileProof.Reader.accurateCalls] do
+    unless commands.contains name do throwError "argument replay bypassed {name}"
+  for name in [``Gnosis.Verifier.Release.check, ``Gnosis.Verifier.FileProof.Export.scan,
+      ``Gnosis.Verifier.Stream.Scan.verify, ``Gnosis.Verifier.Stream.Scan.scan_correct,
+      ``Gnosis.Prover.Reasoning.Ground.check, ``Gnosis.Prover.Reasoning.encode,
+      ``Gnosis.Compiler.Machine.IR.checked, ``Gnosis.Compiler.compileProgram,
+      ``Gnosis.Language.executeWithFuel, ``Gnosis.Language.ML.parseProgram] do
+    if commands.contains name then throwError "argument replay depends on {name}"
   let readerReplay <- collect ``Gnosis.Verifier.FileProof.Reader.check
   for name in [``Gnosis.Prover.Reasoning.Ground.checkPacket, ``Logic.Reasoning.Higher.Wire.replay,
       ``Gnosis.Compiler.Machine.IR.Pattern.slice, ``Gnosis.Compiler.Machine.IR.decodeWith,

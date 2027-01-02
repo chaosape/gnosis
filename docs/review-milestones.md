@@ -174,7 +174,7 @@ are separate from the older roadmap task IDs such as C05.
 | --- | --- | --- |
 | A | 1, 3, 5, 6, 23, 25, 28, 30 | Implemented for the closed Linux builds, reviewed snapshots and input formats above. Human approval remains external. |
 | B | 2, 4, 7, 16, 17, 18, 20, 29 | Implemented for declared schedules, compatible frames, success criteria and conditional file behavior. General interference and arbitrary environment behavior remain open. |
-| C | 11-15, 21, 22, 24 | In progress. Proof sessions, file certificates for executions, memory, loops and empty argument scans, and finite device theories work. Several program rules still inspect implementation structure. |
+| C | 11-15, 21, 22, 24 | In progress. Proof sessions, file certificates for executions, memory, loops and scans on selected argument vectors, and finite device theories work. Several program rules still inspect implementation structure. |
 | D | 8-10, 19 | In progress. Integer and allocation models have checked results. Native binaries have reproducibility tests. The native refinement theorem remains open. |
 | E | 26, 27 | In progress. The common ML front end supports scalar patterns and typed memory calls. Heap cases reach decoded IR. General ML and native refinement remain open. |
 
@@ -240,6 +240,10 @@ commands. The important distinction is what each checker can confirm.
   proves a general frame rule through buffer lifetimes. It checks
   initial compatibility and freshness of new allocation keys.
   A proof of resource accounting still needs the stated service model.
+  [Argument replay](byte-scans.md#argument-dependent-paths) extends
+  these obligations to representative vectors for each flag set and
+  operand domain or a specific vector. Replacement preserves the set
+  of modeled service outcomes even when initial probes differ.
 - [Frame exchange](../verifier/Verifier/FrameExchange.lean) justifies
   reordering live bindings in block summaries. It preserves the exact
   local values, calls and returned frame order under the chosen swaps.
@@ -276,7 +280,7 @@ For items 11-14, generalize the invariant and transition proofs beyond
 the supported reader and driver layouts. Keep progress, reply coverage
 and all existing negative tests. For item 15, extend the program link
 to SL definitions and shared operations. For 21, 22 and 24, extend
-standalone evidence to nonempty command lines, repeated operands
+standalone evidence to all admitted command lines, repeated operands
 and the copy driver. Replace diagnostic string matching with typed
 errors. Input limits still leave
 the cost of elaboration and conversion open.

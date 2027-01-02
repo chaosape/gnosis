@@ -47,5 +47,6 @@ import Verifier.ExecutionWorkflow
 import Verifier.HeapBuild
 import Verifier.FileExport
 import Verifier.FileReader
+import Verifier.ReaderReplacement
 import Verifier.ReaderExport
 import Verifier.FileReplacement

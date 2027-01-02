@@ -135,4 +135,12 @@ def Receipt.combine {q : A -> D -> Prop} (r : Receipt t rel pkt) (s : Receipt t 
     Receipt t (fun x d => rel x d /\ q x d) pkt :=
   .mk r.ctx (r.selected.combine s.selected) r.trees r.submitted r.positive
 
+/-- Strengthen each established premise under an additional interpretation.
+The new evidence must use exactly the selected names and arguments. The
+original R trees and positive goal are retained without a second replay. -/
+def Receipt.extend {q : A -> D -> Prop} (r : Receipt t rel pkt) (check : Check q) :
+    Except String (Receipt t (fun x d => rel x d /\ q x d) pkt) := do
+  let .mk _ extra <- establishEvidence t check pkt.premises
+  return .mk r.ctx (r.selected.combine extra) r.trees r.submitted r.positive
+
 end Gnosis.Prover.Reasoning.Ground

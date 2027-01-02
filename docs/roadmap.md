@@ -44,8 +44,12 @@ it preserves completed modeled interactions in both directions.
 now check supplied control invariants and nested byte and read induction
 on decoded IR. Empty argument paths reach the declared calls and return.
 [Linear frames](byte-scans.md#checking-a-decoded-file) survive every
-buffer operation with explicit freshness at allocation. Next check
-option parsing and operand folds directly on the file, generalize driver
+buffer operation with explicit freshness at allocation.
+[CLI scan replay](proof-sessions.md#check-argument-dependent-scans)
+checks concrete vectors for each flag set and operand domain, or a
+specified invocation. Two files can use different initial argument
+probes and still agree on modeled outcomes. Next prove the parser for
+arbitrary admitted vectors and repeated operand folds on decoded IR, generalize driver
 invariants to predicates over SL contexts and replace text-based
 diagnostics with typed errors.
 

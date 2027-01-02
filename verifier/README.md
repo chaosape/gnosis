@@ -108,6 +108,9 @@ counters under explicit entry and read-service assumptions.
 
 [FileReader](Verifier/FileReader.lean) independently checks a reader's
 empty argument paths using the supplied IR, spec and induction evidence.
+[FileCommand](Verifier/FileCommand.lean) extends those R premises to
+selected argument vectors. [ReaderReplacement](Verifier/ReaderReplacement.lean)
+compares the modeled outcomes of two files even if initial probes differ.
 [ReaderServices](Verifier/ReaderServices.lean) connects the same calls
 to SL service paths and cleanup under compatible linear frames.
 See [scan replay](../docs/proof-sessions.md#replay-a-buffered-reader-from-ir)

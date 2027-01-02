@@ -102,6 +102,36 @@ General predicates relating the driver's locals to the entire SL
 context, arbitrary command lines and native service refinement remain
 open.
 
+### Argument-dependent paths
+
+For [scan CLI replay](proof-sessions.md#check-argument-dependent-scans),
+[Commands.guarantee](../verifier/Verifier/FileCommand.lean) strengthens
+the interpretation of each selected R premise. It keeps the original
+empty invocation and the same ordered premises and proof trees.
+The reference leaf grammar comes from the spec. Its switch keys must
+match the path plan. [Coverage](../verifier/Verifier/ReaderCoverage.lean)
+records exactly which vectors and domains are quantified. A premise
+that always ran the reader in the empty case must still run it on
+every one of its checked branches.
+
+For each such invocation, the argument count and every argument byte
+reply refer to one immutable byte vector. The decoded file determines
+which coordinates to probe. The [entry and return proof](../verifier/Verifier/ReaderInvocation.lean)
+checks the initial probes, any argument reads inside the path and
+the specified calls and return value. For each vector the proof still
+covers all declared reply choices, both read outcomes and all legal
+partitions below the byte bound. The same service assumptions and
+linear frame conditions apply.
+
+[Commands.replacement](../verifier/Verifier/ReaderReplacement.lean)
+checks the same reference parse and expected row for both files. For
+the same bytes, partition and replies they have the same status and
+same calls following their respective initial argument probes. Under
+the service assumptions above, the sets of permitted final buffer
+states and output records of the full traces coincide and are
+nonempty. This permits different initial probes. It gives no equality
+of native executions or delivery times.
+
 ## Interface
 
 The four-file commands are `gnosis-workflow --prove IMPL SPEC BIND PROOF`

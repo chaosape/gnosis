@@ -150,6 +150,9 @@ grep -q "R checked entry path claim result" "$tmp/paths"
     "$tmp/client.proof" "$tmp/client.ll" --cli libraries/cli/Cli.impl libraries/cli/Cli.spec \
     libraries/cli/Cli.bind libraries/cli/Cli.proof >"$tmp/client.scan"
 .lake/build/bin/gnosis-file-check --scan "$tmp/client.spec" "$tmp/client.ll" "$tmp/client.scan"
+.lake/build/bin/gnosis-file-check --scan-cli "$tmp/client.spec" "$tmp/client.ll" "$tmp/client.scan"
+.lake/build/bin/gnosis-file-check --scan-cli "$tmp/client.spec" "$tmp/client.ll" "$tmp/client.scan" \
+    --argv -pp --pairs
 echo 'PASS direct IR scan proof for a binary reader without example scripts'
 reject_path() {
     sed "$1" "$tmp/client.spec" >"$tmp/incorrect.spec"

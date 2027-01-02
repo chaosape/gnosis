@@ -58,9 +58,9 @@ def Live (p : Scan.Paths.Plan) (f : Symbolic.Family) :=
   forall (choose : String -> Bool) err,
     (f.trace (Scan.Paths.conditions p [] (f.choices.filter choose) err)).contains .block = true
 
-theorem live {p : Scan.Paths.Plan} {rel : Symbolic.Family -> Unit -> Prop} {xs ctx}
+theorem selectedReader {p : Scan.Paths.Plan} {rel : Symbolic.Family -> Unit -> Prop} {xs ctx}
     (known : Ground.Established p.theory rel xs ctx) (hit : xs.any (fun e => scans p e.1)) :
-    exists e, List.Mem e p.theory.atoms /\ List.Mem (e.1,()) xs /\ rel e.2 () /\ Live p e.2 := by
+    exists e, List.Mem e p.theory.atoms /\ List.Mem (e.1,()) xs /\ rel e.2 () /\ (jobs p e.2).all (fun j => j.trace.contains .block) := by
   induction known with
   | nil => contradiction
   | @cons i name f u rest ctx idx found ok _ ih =>
@@ -71,9 +71,14 @@ theorem live {p : Scan.Paths.Plan} {rel : Symbolic.Family -> Unit -> Prop} {xs c
       exact .intro e (.intro h (.intro (.tail _ m) facts))
     | inl head =>
       simp only [scans,idx,found] at head
-      refine .intro (name,f) (.intro (List.mem_of_getElem? found) (.intro (.head _) (.intro ok ?_)))
-      intro choose err
-      exact List.all_eq_true.mp head _ (selectedJob p f choose err)
+      exact .intro (name,f) (.intro (List.mem_of_getElem? found) (.intro (.head _) (.intro ok head)))
+
+theorem live {p : Scan.Paths.Plan} {rel : Symbolic.Family -> Unit -> Prop} {xs ctx}
+    (known : Ground.Established p.theory rel xs ctx) (hit : xs.any (fun e => scans p e.1)) :
+    exists e, List.Mem e p.theory.atoms /\ List.Mem (e.1,()) xs /\ rel e.2 () /\ Live p e.2 := by
+  let .intro e (.intro h (.intro m (.intro ok all))) := selectedReader known hit
+  exact .intro e (.intro h (.intro m (.intro ok (fun choose err =>
+    List.all_eq_true.mp all _ (selectedJob p e.2 choose err)))))
 
 structure Checked (spec ir cert : String) where
   contract : Scan.Contract
