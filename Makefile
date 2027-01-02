@@ -7,15 +7,24 @@ RUNTIME_FLAGS = -std=c11 -Wall -Wextra -Werror -Iruntime $(CFLAGS)
 
 all: logic tools linux-runtime
 
-tools:
+# Lake schedules parallel work within a build. Two Lake processes
+# writing the same module can lose its .olean during a parallel check.
+ifneq ($(filter all test check check-all audit logic,$(or $(MAKECMDGOALS),all)),)
+compiler-tools: | logic
+endif
+
+.PHONY: compiler-tools
+compiler-tools:
+	$(LAKE) build gnosis-compile gnosis-workflow
+
+tools: compiler-tools
 	$(LAKE) build GnosisLibraries GnosisRuntime GnosisLanguage GnosisVerifier GnosisCompiler Prover \
-		gnosis-compile gnosis-workflow gnosis-run gnosis-verify gnosis-prove gnosis-replay gnosis-file-check
+		gnosis-run gnosis-verify gnosis-prove gnosis-replay gnosis-file-check
 
 # Linux applications provide gnosis_main in their compiled object. Archive
 # extraction keeps this entry point out of programs with their own main.
 .PHONY: linux-runtime linux-tools test-streams
-linux-tools: linux-runtime
-	$(LAKE) build gnosis-compile gnosis-workflow
+linux-tools: linux-runtime compiler-tools
 
 linux-runtime: build/libgnosis-linux.a
 
