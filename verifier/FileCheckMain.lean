@@ -1,7 +1,10 @@
+import Verifier.CommandLine
 import Verifier.ReaderReplacement
 import Verifier.LoopService
 import Verifier.FileReplacement
 
+/-! Check a portable proof against the supplied specification and IR.
+The checker receives no implementation, binding or compiler receipt. -/
 open Gnosis.Verifier Gnosis.Verifier.FileProof Gnosis.Prover.Reasoning
 
 private def describe {A : Type} (t : Ground.Theory A) : String :=
@@ -10,17 +13,6 @@ private def describe {A : Type} (t : Ground.Theory A) : String :=
     "  " ++ key ++ " = " ++ Ground.conclusion names g)
 
 open ApiTheory.Product (Device)
-
-private def devices : List String -> IO (Except String (Prod (List Device) (List String)))
-  | "--api" :: spec :: binding :: proof :: rest => do
-    match ApiTheory.Product.device (<- Limits.read spec) (<- Limits.read binding) (<- Limits.read proof) with
-    | .error m => return .error m
-    | .ok d =>
-      let tail <- devices rest
-      return (do
-        let (ds,files) <- tail
-        return (d :: ds,files))
-  | files => return .ok ([],files)
 
 private def link {A D : Type} {t : Ground.Theory A} {rel : A -> D -> Prop} {pkt : Ground.Packet D}
     (ds : List Device) (r : Ground.Receipt t rel pkt) (calls : A -> Stream.Calls)
@@ -114,39 +106,38 @@ private def run (mode spec ir cert : String) (fuel : Nat) (other alternate : Opt
   return "accepted " ++ label ++ " claims for " ++ subject ++ "\n" ++ goals ++ api ++
     "\nOnly the named section and declared schedules. Excludes source, other sections and native execution."
 
+private def usage := "usage: gnosis-file-check [--fuel N] [--compare OTHER_IR [--using OTHER_CERT]] [--api SPEC BIND PROOF]... (--executions | --loops | --scan | --scan-cli | --memory) SPEC IR CERT [--argv ARG...]"
+
+private def options (fuel : Nat) (args : List String) : IO UInt32 := do
+  let mut files := args
+  let mut other := none
+  if let "--compare" :: path :: rest := files then
+    other := some (<- Limits.read path)
+    files := rest
+  let mut alternate := none
+  if let "--using" :: path :: rest := files then
+    alternate := some (<- Limits.read path)
+    files := rest
+  let (ds,paths) <- match <- CommandLine.readDevices files with
+    | .error m => do
+      IO.eprintln s!"gnosis-file-check: {m}"
+      return Limits.status m
+    | .ok data => pure data
+  let mode :: spec :: ir :: cert :: rest := paths | do
+    IO.eprintln usage
+    return 2
+  let argv <- match rest with
+    | [] => pure none
+    | "--argv" :: args => pure (some args)
+    | _ => IO.eprintln "expected --argv after the certificate"; return 2
+  match run mode (<- Limits.read spec) (<- Limits.read ir) (<- Limits.read cert) fuel other alternate ds argv with
+  | .ok msg => IO.println msg; return 0
+  | .error msg => IO.eprintln s!"gnosis-file-check: {msg}"; return Limits.status msg
+
 def main (args : List String) : IO UInt32 := do
   try
-    let mut fuel := Limits.depth
-    let mut files := args
-    if let "--fuel" :: value :: rest := args then
-      if value.length > 5 || value.toNat?.getD 0 == 0 || value.toNat?.getD 0 > Limits.depth then
-        IO.eprintln s!"expected fuel in 1..{Limits.depth}"
-        return 2
-      fuel := value.toNat?.getD 0
-      files := rest
-    let mut other := none
-    if let "--compare" :: path :: rest := files then
-      other := some (<- Limits.read path)
-      files := rest
-    let mut alternate := none
-    if let "--using" :: path :: rest := files then
-      alternate := some (<- Limits.read path)
-      files := rest
-    let (ds,paths) <- match <- devices files with
-      | .error m => do
-        IO.eprintln s!"gnosis-file-check: {m}"
-        return Limits.status m
-      | .ok data => pure data
-    let mode :: spec :: ir :: cert :: rest := paths | do
-      IO.eprintln "usage: gnosis-file-check [--fuel N] [--compare OTHER_IR [--using OTHER_CERT]] [--api SPEC BIND PROOF]... (--executions | --loops | --scan | --scan-cli | --memory) SPEC IR CERT [--argv ARG...]"
-      return 2
-    let argv <- match rest with
-      | [] => pure none
-      | "--argv" :: args => pure (some args)
-      | _ => IO.eprintln "expected --argv after the certificate"; return 2
-    match run mode (<- Limits.read spec) (<- Limits.read ir) (<- Limits.read cert) fuel other alternate ds argv with
-    | .ok msg => IO.println msg; return 0
-    | .error msg => IO.eprintln s!"gnosis-file-check: {msg}"; return Limits.status msg
+    if args == ["--help"] then IO.println usage; return 0
+    CommandLine.withFuel args options
   catch e =>
     IO.eprintln s!"gnosis-file-check: {e}"
     return Limits.status e.toString

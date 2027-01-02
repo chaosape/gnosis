@@ -17,6 +17,21 @@ expect_exit() {
     fi
 }
 
+# Every installed tool can describe its input format without opening files.
+for tool in logic-check gnosis-prove gnosis-run gnosis-compile gnosis-verify \
+            gnosis-workflow gnosis-replay gnosis-file-check; do
+    expect_exit 0 "$bin/$tool" --help
+    grep -q "^usage: $tool " "$work/log"
+done
+
+# Both replay front ends parse the same bounded decimal option.
+for tool in gnosis-replay gnosis-file-check; do
+    for bad in 0 10001 000001 bad; do
+        expect_exit 2 "$bin/$tool" --fuel "$bad"
+        grep -q 'expected fuel in 1..10000' "$work/log"
+    done
+done
+
 expect_exit 2 "$bin/gnosis-compile" "$work/missing.ll"
 test ! -e "$work/missing.ll"
 expect_exit 2 "$bin/gnosis-run" 3

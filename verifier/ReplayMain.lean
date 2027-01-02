@@ -2,18 +2,20 @@ import Verifier.DriverReplacement
 import Verifier.ReaderExport
 import Verifier.FileExport
 import Verifier.HeapBuild
-import Verifier.Release
+import Verifier.CommandLine
 
+/-! Replay a reviewed release against its implementation, evidence and
+emitted IR. File-only checks use the separate gnosis-file-check entry. -/
 open Gnosis.Verifier
 open Gnosis.Prover.Reasoning
 
-private def libraries (lib : Library) : List String -> IO Library
-  | [] => pure lib
-  | "--lemmas" :: spec :: proof :: rest => do
-    match ReasoningProof.load (<- Limits.read spec) (<- Limits.read proof) lib with
-    | .ok next => libraries next rest
-    | .error m => throw (IO.userError m)
-  | _ => throw (IO.userError "expected --lemmas SPEC PROOF")
+private def usage := String.intercalate "\n" [
+  "usage: gnosis-replay [--fuel N] [MODE] REVIEW IMPL PROOF IR",
+  "                     [--cli IMPL SPEC BIND PROOF] [--lemmas SPEC PROOF]...",
+  "       gnosis-replay [EXPORT] --memory IMPL SPEC BIND PROOF IR",
+  "       MODE   = EXPORT | --file-proof [--loops | --scan] | --driver [--compare IMPL PROOF IR]",
+  "       EXPORT = --file-proof | --section | --claim KEY | --proof KEY",
+  "       gnosis-replay --limits"]
 
 private def report : Except String String -> IO UInt32
   | .ok text => do IO.println text; return 0
@@ -28,7 +30,7 @@ private def run (args : List String) (depth : Nat) (out : Option Ground.Output :
   if let "--memory" :: rest := args then
     if mode == .loops || mode == .scan || mode == .driver then return 2
     let [impl,spec,binding,proof,ir] := rest | do
-      IO.eprintln "usage: gnosis-replay --memory IMPL SPEC BIND PROOF IR"
+      IO.eprintln usage
       return 2
     if depth != Limits.depth then
       IO.eprintln "custom fuel is unsupported for memory replay"
@@ -41,8 +43,7 @@ private def run (args : List String) (depth : Nat) (out : Option Ground.Output :
       if let some req := out then return <- report (a.certificate.output "memory" req)
       return <- report (.ok "accepted memory claims and exact emitted IR")
   let review :: impl :: proof :: ir :: opts := args | do
-    IO.eprintln "usage: gnosis-replay [--fuel N] [--driver [--compare IMPL PROOF IR] | --file-proof [--loops | --scan] | --section | --claim KEY | --proof KEY] REVIEW IMPL PROOF IR [--cli IMPL SPEC BIND PROOF] [--lemmas SPEC PROOF]..."
-    IO.eprintln "       gnosis-replay [--file-proof | --section | --claim KEY | --proof KEY] --memory IMPL SPEC BIND PROOF IR"
+    IO.eprintln usage
     return 2
   let (provider,rest) <- match opts with
     | "--cli" :: i :: s :: b :: p :: more => do
@@ -50,7 +51,10 @@ private def run (args : List String) (depth : Nat) (out : Option Ground.Output :
         (<- Limits.read b) (<- Limits.read p)
       pure (some files,more)
     | _ => pure (none,opts)
-  let lib <- libraries [] rest
+  let lib <- match <- CommandLine.readLemmas rest with
+    | .error msg => return <- report (.error msg)
+    | .ok (lib, []) => pure lib
+    | .ok (_, _ :: _) => return <- report (.error "expected --lemmas SPEC PROOF")
   let reviewed <- Limits.read review
   match Release.check reviewed (<- Limits.read impl) (<- Limits.read proof)
       (<- Limits.read ir) provider lib depth with
@@ -83,15 +87,9 @@ private def options (depth : Nat) : List String -> IO UInt32
 
 def main (args : List String) : IO UInt32 := do
   try
-    match args with
-    | ["--limits"] => IO.println Limits.describe; return 0
-    | "--fuel" :: value :: rest =>
-      if value.length <= 5 then
-        if let some n := value.toNat? then
-          if 0 < n && n <= Limits.depth then return <- options n rest
-      IO.eprintln s!"expected fuel in 1..{Limits.depth}"
-      return 2
-    | _ => options Limits.depth args
+    if args == ["--help"] then IO.println usage; return 0
+    if args == ["--limits"] then IO.println Limits.describe; return 0
+    CommandLine.withFuel args options
   catch e =>
     IO.eprintln s!"gnosis-replay: {e}"
     return Limits.status e.toString

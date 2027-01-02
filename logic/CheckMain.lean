@@ -3,6 +3,8 @@ import Logic.Certificate.BoundedInput
 import Logic.Certificate.Format
 import Logic.FirstOrder.Certificate.Format
 
+/-! The mode selects both the claim decoder and the proof checker.
+Read the expected sequent independently before examining any evidence. -/
 open Logic.Certificate
 
 private def usage : String :=

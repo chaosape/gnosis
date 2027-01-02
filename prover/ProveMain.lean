@@ -1,7 +1,11 @@
 import Prover.Session
 
+/-! One goal per session. The interactive shell and batch driver share
+the same replay and export checks. Keep the expected claim separate. -/
 open Prover
 open Logic.Certificate.Input
+
+private def usage := "usage: gnosis-prove [--lemma NAME CERT]... SPEC [PROOF [CERT]] | --claim SPEC CLAIM | --open r|sl CLAIM"
 
 private def getResult {A : Type} (r : Result A) : IO A :=
   match r with
@@ -38,6 +42,7 @@ private def inputs (lib : Evidence) : List String -> IO (Prod Evidence (List Str
   | args => return (lib,args)
 
 def main (args : List String) : IO UInt32 := do
+  if args == ["--help"] then IO.println usage; return 0
   try
     let (lib,args) <- inputs [] args
     match args with
@@ -54,7 +59,7 @@ def main (args : List String) : IO UInt32 := do
       if let some out := args[2]? then fresh out evidence
       IO.println "accepted"
     | _ =>
-      IO.eprintln "usage: gnosis-prove [--lemma NAME CERT]... SPEC [PROOF [CERT]] | --claim SPEC CLAIM | --open r|sl CLAIM"
+      IO.eprintln usage
       return 2
     return 0
   catch e =>

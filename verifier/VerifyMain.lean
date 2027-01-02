@@ -1,6 +1,8 @@
 import Verifier.Execution
 import Language.Source
 
+/-! Check one scripted run against caller-supplied expectations.
+This command makes no claim about other inputs or service schedules. -/
 open Gnosis.Language
 open Gnosis.Verifier
 
@@ -18,6 +20,7 @@ private def reject (msg : String) (code : UInt32) : IO UInt32 := do
   return code
 
 def main (args : List String) : IO UInt32 := do
+  if args == ["--help"] then IO.println usage; return 0
   let "--impl" :: path :: count :: exitCode :: rest := args | return <- reject usage 2
   let (output, draws) <- match rest with
     | "--stdout" :: file :: more => pure (some file, more)
