@@ -26,18 +26,6 @@ private theorem rename_lift_weaken_evidence {V W : List Kind}
   intro current entry
   rfl
 
-private theorem subst_consEvidence {V W : List Kind} (sigma : Sub sig V W)
-    (head : Expr V item) (tail : Expr V ctx) :
-    Term.subst sigma (cons head tail) =
-      cons (Term.subst sigma head) (Term.subst sigma tail) := by
-  unfold cons
-  rw [Term.subst]
-  congr 1
-  funext index
-  match index with
-  | Fin.mk 0 _ => rfl
-  | Fin.mk 1 _ => rfl
-
 theorem subst_permEvidence {V W : List Kind} (sigma : Sub sig V W)
     (left right : Expr V ctx) :
     Form.subst sigma (perm left right) =
@@ -402,21 +390,6 @@ private def selectionAppendMotive {V : List Kind}
   | .data .context => .all ctx (selectionAppendBody selected right)
   | sort =>
       .eq (.var (.head (V := V) sort)) (.var (.head (V := V) sort))
-
-private theorem open_selectionAppendResidual {V : List Kind}
-    (selected : Expr V item) (right : Expr V ctx)
-    (residual : Expr (ctx :: V) ctx) :
-    Form.openBinder residual
-        (selectionAppendBody selected right) =
-      let current : Expr (ctx :: V) ctx := .var (.head (V := V) ctx)
-      let selected' := Term.rename (Ren.weaken ctx) selected
-      let right' := Term.rename (Ren.weaken ctx) right
-      .imp (select selected' (appendExpr current right') residual)
-        (selectAppend selected' current right' residual) := by
-  unfold selectionAppendBody Form.openBinder
-  simp only [Form.subst, subst_selectFree, subst_selectAppend,
-    subst_appendEvidence, Term.subst, Sub.head,
-    subst_head_rename_weaken_evidence]
 
 private theorem rename_selectionAppendMotive {V W : List Kind}
     (rho : Ren V W) (selected : Expr V item) (right : Expr V ctx) :
@@ -1039,32 +1012,6 @@ private theorem eqConsEvidence {mode : RMode} {V : List Kind}
           (Term.rename (Ren.weaken ctx) head) = head
         exact subst_head_rename_weaken_evidence tail head
     | Fin.mk 1 _ => rfl
-  simpa only [opened left, opened right] using transported
-
-private theorem eqConsHeadEvidence {mode : RMode} {V : List Kind}
-    {H : List (Form sig V)} (tail : Expr V ctx)
-    {left right : Expr V item}
-    (same : JointDerives evidenceFamily mode H (.eq left right)) :
-    JointDerives evidenceFamily mode H
-      (.eq (cons left tail) (cons right tail)) := by
-  let context : Term sig (item :: V) ctx :=
-    cons (.var (.head (V := V) item))
-      (Term.rename (Ren.weaken item) tail)
-  have transported := JointDerives.eqCongr
-    (family := evidenceFamily) (mode := mode) context same
-  have opened : forall head : Expr V item,
-      Term.openBinder head context = cons head tail := by
-    intro head
-    unfold context cons Term.openBinder
-    rw [Term.subst]
-    congr 1
-    funext index
-    match index with
-    | Fin.mk 0 _ => rfl
-    | Fin.mk 1 _ =>
-        change Term.subst (Sub.head item head)
-          (Term.rename (Ren.weaken item) tail) = tail
-        exact subst_head_rename_weaken_evidence head tail
   simpa only [opened left, opened right] using transported
 
 private theorem pullbackIdentityCase {V : List Kind}
@@ -3270,12 +3217,6 @@ private theorem subst_lift_partMiddle {V : List Kind}
     Term.subst (Sub.lift ctx (Sub.head ctx first))
       (.var (.head (V := ctx :: V) ctx)) =
       (.var (.head (V := V) ctx)) := by
-  rfl
-
-private theorem subst_head_partNew {V : List Kind}
-    (second : Expr V ctx) :
-    Term.subst (Sub.head ctx second)
-      (.var (.head (V := V) ctx)) = second := by
   rfl
 
 private theorem open_splitPartOuter {V : List Kind}

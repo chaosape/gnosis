@@ -95,12 +95,6 @@ private def Principal {G : List Ty} (hist : History N G) (Gamma : Context N G) (
   forall {H : List Ty} {target : History N H} (sigma : Substitution G H),
     Admissible hist target sigma -> PrincipalAt target (substituteContext sigma Gamma) (substituteFormula sigma A)
 
-private theorem atomPrincipal {G : List Ty} {hist : History N G} {Gamma : Context N G}
-    {p : PredicateSymbol} {args : (i : Fin p.arity) -> Term G (p.domain i)} :
-    Principal hist Gamma (.atom p args) := by
-  intro H target sigma legal
-  trivial
-
 private theorem topPrincipal {G : List Ty} {hist : History N G} (Gamma : Context N G) :
     Principal hist Gamma (Formula.top : Formula N G) := by
   intro H target sigma legal
@@ -111,12 +105,6 @@ private theorem oneRightPrincipal {G : List Ty} {hist : History N G} :
   intro H target sigma legal
   intro D C e
   exact e
-
-private theorem zeroLeftPrincipal {G : List Ty} {hist : History N G} (Gamma : Context N G) :
-    Principal hist (Formula.zero :: Gamma) (Formula.zero : Formula N G) := by
-  intro H target sigma legal
-  intro D C
-  exact .zeroL
 
 private theorem cutsBelowSubstitution {G H : List Ty} (sigma : Substitution G H)
     {A : Formula N G} (smaller : CutsBelow N (formulaSize A)) :

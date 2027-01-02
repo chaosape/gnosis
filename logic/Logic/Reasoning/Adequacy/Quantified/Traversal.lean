@@ -110,27 +110,6 @@ def ReplacementRealizes {P Q : List (List (Ty S.arity))}
     (i : _root_.Logic.HigherOrder.Nominal.Inductive.Kernel.Predicate.Slot P J),
     Eval (select r (data J) (data i)) (data (rho i))
 
-private def weakenMany : (P : List (Ty S.arity)) -> {H : List (Ty S.arity)} ->
-    {A : Ty S.arity} -> Logic.HigherOrder.Term S H A ->
-      Logic.HigherOrder.Term S (P ++ H) A
-  | [], _, _, t => t
-  | a :: P, _, _, t => Logic.HigherOrder.weaken a (weakenMany P t)
-
-private def shiftVarMany : (P : List (Ty S.arity)) -> {H : List (Ty S.arity)} ->
-    {A : Ty S.arity} -> Logic.HigherOrder.Var H A ->
-      Logic.HigherOrder.Var (P ++ H) A
-  | [], _, _, v => v
-  | _ :: P, _, _, v => .there (shiftVarMany P v)
-
-private theorem weakenMany_var (P : List (Ty S.arity)) {H : List (Ty S.arity)}
-    {A : Ty S.arity} (v : Logic.HigherOrder.Var H A) :
-    weakenMany P (.var v) = .var (shiftVarMany P v) := by
-  induction P with
-  | nil => rfl
-  | cons a P ih =>
-      simp only [weakenMany, shiftVarMany, Logic.HigherOrder.weaken,
-        Logic.HigherOrder.rename, ih]
-
 private def shiftVarBits : List (Ty S.arity) -> Bits -> Bits
   | [], i => i
   | _ :: P, i => up (shiftVarBits P i)
@@ -138,25 +117,6 @@ private def shiftVarBits : List (Ty S.arity) -> Bits -> Bits
 private def prefixBits : List (Ty S.arity) -> Bits
   | [] => leaf 0
   | _ :: P => up (prefixBits P)
-
-private theorem prefixBits_append_single (P : List (Ty S.arity)) (s : Ty S.arity) :
-    prefixBits (P ++ [s]) = up (prefixBits P) := by
-  induction P with
-  | nil => rfl
-  | cons a P ih =>
-      change up (prefixBits (P ++ [s])) = up (up (prefixBits P))
-      rw [ih]
-
-private theorem putVar_shiftVarMany (P : List (Ty S.arity))
-    {H : List (Ty S.arity)} {A : Ty S.arity} (v : Logic.HigherOrder.Var H A) :
-    tree (putVar (shiftVarMany P v)) = shiftVarBits P (tree (putVar v)) := by
-  induction P with
-  | nil => rfl
-  | cons a P ih =>
-      change fork (leaf 1) (tree (putVar (shiftVarMany P v))) =
-        up (shiftVarBits P (tree (putVar v)))
-      rw [ih]
-      rfl
 
 private theorem shiftVarBits_zero (P : List (Ty S.arity)) :
     shiftVarBits P (leaf 0) = prefixBits P := by
@@ -193,38 +153,6 @@ private theorem tree_shiftCode (P : List (Ty S.arity)) (c : Code) :
       change fork (leaf 1) (tree (shiftCode P c)) = up (shiftVarBits P (tree c))
       rw [ih]
       rfl
-
-private theorem putVar_shiftVarMany_code (P : List (Ty S.arity))
-    {H : List (Ty S.arity)} {A : Ty S.arity} (v : Logic.HigherOrder.Var H A) :
-    putVar (shiftVarMany P v) = shiftCode P (putVar v) := by
-  induction P with
-  | nil => rfl
-  | cons a P ih =>
-      change Code.pair (Code.nat 1) (putVar (shiftVarMany P v)) =
-        Code.pair (Code.nat 1) (shiftCode P (putVar v))
-      rw [ih]
-
-private theorem putTerm_weakenMany_var (P : List (Ty S.arity))
-    {H : List (Ty S.arity)} {A : Ty S.arity} (v : Logic.HigherOrder.Var H A) :
-    putTerm (weakenMany P (.var v)) =
-      .pair (.nat 0) (shiftCode P (putVar v)) := by
-  induction P with
-  | nil => rfl
-  | cons a P ih =>
-      rw [weakenMany_var]
-      change Code.pair (Code.nat 0)
-          (Code.pair (Code.nat 1) (putVar (shiftVarMany P v))) =
-        Code.pair (Code.nat 0)
-          (Code.pair (Code.nat 1) (shiftCode P (putVar v)))
-      rw [putVar_shiftVarMany_code]
-
-private theorem tree_putTerm_weakenMany (P : List (Ty S.arity))
-    {H : List (Ty S.arity)} {A : Ty S.arity} (v : Logic.HigherOrder.Var H A) :
-    tree (putTerm (weakenMany P (.var v))) =
-      fork (leaf 0) (shiftVarBits P (tree (putVar v))) := by
-  rw [putTerm_weakenMany_var]
-  change fork (leaf 0) (tree (shiftCode P (putVar v))) = _
-  rw [tree_shiftCode]
 
 private theorem shiftCode_step (P : List (Ty S.arity)) (s : Ty S.arity) (c : Code) :
     shiftCode P (Code.pair (Code.nat 1) c) = shiftCode (s :: P) c := by

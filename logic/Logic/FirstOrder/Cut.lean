@@ -110,12 +110,6 @@ private def Principal {G : List Ty} (Gamma : Context G) (A : Formula G) : Prop :
   forall {H : List Ty} (sigma : Substitution G H),
     PrincipalAt (substituteContext sigma Gamma) (substituteFormula sigma A)
 
-private theorem atomPrincipal {G : List Ty} {Gamma : Context G}
-    {p : PredicateSymbol} {args : (i : Fin p.arity) -> Term G (p.domain i)} :
-    Principal Gamma (.atom p args) := by
-  intro H sigma
-  trivial
-
 private theorem topPrincipal {G : List Ty} (Gamma : Context G) :
     Principal Gamma (Formula.top : Formula G) := by
   intro H sigma
@@ -126,12 +120,6 @@ private theorem oneRightPrincipal {G : List Ty} :
   intro H sigma
   intro D C e
   exact e
-
-private theorem zeroLeftPrincipal {G : List Ty} (Gamma : Context G) :
-    Principal (Formula.zero :: Gamma) (Formula.zero : Formula G) := by
-  intro H sigma
-  intro D C
-  exact .zeroL
 
 private theorem cutsBelowSubstitution {G H : List Ty} (sigma : Substitution G H)
     {A : Formula G} (smaller : CutsBelow (formulaSize A)) :

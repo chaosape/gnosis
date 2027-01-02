@@ -28,10 +28,6 @@ open Gnosis.Language.ApiLogic
 open Gnosis.Language.ApiModel
 open Gnosis.Language.ApiCode
 
-private def noPredicateValuation :
-    Inductive.Kernel.Predicate.Valuation objectBooleanModel relations :=
-  fun {K} _ => Map.constant (objectBooleanModel.toModel.envSpace K) truthAssertion
-
 private def noParameterValuation :
     Inductive.Kernel.Predicate.Valuation objectBooleanModel [] :=
   fun index => nomatch index
@@ -70,10 +66,6 @@ private def observedAssertion (property : Data -> Prop) (data : Data) :
   stable := by
     intro _ _ _ _ _ value
     exact value
-
-private def allocationAssertion (data : Data) :
-    objectBooleanModel.action.Assertion :=
-  observedAssertion AllocShape data
 
 private def truthMapFor (K : List (Ty ApiLogic.signature.arity)) :
     Map (objectBooleanModel.toModel.envSpace K)

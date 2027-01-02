@@ -131,12 +131,6 @@ private theorem oneRightPrincipal {G : List Ty} {hist : World N G} :
   intro D C e
   exact e
 
-private theorem zeroLeftPrincipal {G : List Ty} {hist : World N G} (Gamma : Scoped.Context N G) :
-    Principal hist (Scoped.Formula.zero :: Gamma) (Scoped.Formula.zero : Scoped.Formula N G) := by
-  intro H target sigma legal
-  intro D C
-  exact .zeroL
-
 private theorem cutsBelowSubstitution {G H : List Ty} (sigma : Substitution G H)
     {A : Scoped.Formula N G} (smaller : CutsBelow N (Scoped.formulaSize A)) :
     CutsBelow N (Scoped.formulaSize (Scoped.substituteFormula sigma A)) := by

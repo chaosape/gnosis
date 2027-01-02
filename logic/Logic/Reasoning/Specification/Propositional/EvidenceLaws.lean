@@ -378,19 +378,6 @@ private theorem contextConsTail_eq {mode : RMode} {V : List Kind}
     (fun | Fin.mk 0 _ => right | Fin.mk 1 _ => rightTail)
     same
 
-private theorem contextNil_ne_cons {mode : RMode} {V : List Kind}
-    {H : List (Form sig V)} (head : Expr V item) (tail : Expr V ctx)
-    (same : JointDerives evidenceFamily mode H
-      (.eq (nil (V := V)) (cons head tail))) :
-    JointDerives evidenceFamily mode H (.false (V := V)) :=
-  JointDerives.constructorClash
-    (family := evidenceFamily) (mode := mode) (H := H)
-    (Node.original .contextNil) (Node.original .contextCons)
-    (by intro equal; cases equal) rfl
-    (fun index => nomatch index)
-    (fun | Fin.mk 0 _ => head | Fin.mk 1 _ => tail)
-    same
-
 private theorem eqLabelSucc {mode : RMode} {V : List Kind}
     {H : List (Form sig V)} {left right : Expr V (Kind.data .label)}
     (same : JointDerives evidenceFamily mode H (.eq left right)) :
@@ -667,17 +654,6 @@ private theorem evidenceAppendConsAt {mode : RMode} {V : List Kind}
   liftContextJoint
     (jointAppendConsAt (mode := mode)
       (H := H) (V := V) head tail suffix)
-
-private theorem evidenceRotateHeadAt {V : List Kind}
-    {H : List (Form sig V)} (head : Expr V item)
-    (suffix left : Expr V ctx) :
-    JointDerives evidenceFamily .free H
-      (perm (appendExpr left (cons head suffix))
-        (cons head (appendExpr left suffix))) := by
-  have base := liftContextJoint (rotateHead (V := V) head suffix left)
-  induction H with
-  | nil => exact base
-  | cons formula rest induction => exact induction.weaken
 
 private theorem evidenceSwapAppendHeadAt {V : List Kind}
     {H : List (Form sig V)} (head : Expr V item)

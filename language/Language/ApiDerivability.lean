@@ -109,27 +109,6 @@ private theorem closed_equal_substitute {G H : List (Ty ApiLogic.signature.arity
     Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Induction.Family.Deep.embed,
     Formula.substitute, Logic.HigherOrder.Nominal.Inductive.Positive.substituteFormula]
 
-private theorem fixed_equal_substitute {G H : List (Ty ApiLogic.signature.arity)}
-    (sigma : Substitution ApiLogic.signature G H)
-    (t u : Term ApiLogic.signature G ApiLogic.U) :
-    (Formula.fixed (P := ApiLogic.relations) (N := [])
-      (Logic.HigherOrder.Nominal.Inductive.Positive.Formula.equal t u)).substitute sigma =
-      Formula.fixed (P := ApiLogic.relations) (N := [])
-        (Logic.HigherOrder.Nominal.Inductive.Positive.Formula.equal
-          (subst sigma t) (subst sigma u)) := by
-  simp [Formula.substitute, Logic.HigherOrder.Nominal.Inductive.Positive.substituteFormula]
-
-private theorem fixed_equal_instantiateTerm {G : List (Ty ApiLogic.signature.arity)}
-    (t u : Term ApiLogic.signature (ApiLogic.U :: G) ApiLogic.U)
-    (w : Term ApiLogic.signature G ApiLogic.U) :
-    (Formula.fixed (P := ApiLogic.relations) (N := [])
-      (Logic.HigherOrder.Nominal.Inductive.Positive.Formula.equal t u)).instantiateTerm w =
-      Formula.fixed (P := ApiLogic.relations) (N := [])
-        (Logic.HigherOrder.Nominal.Inductive.Positive.Formula.equal
-          (subst (Substitution.single w) t) (subst (Substitution.single w) u)) := by
-  simp [Formula.instantiateTerm, Formula.substitute,
-    Logic.HigherOrder.Nominal.Inductive.Positive.substituteFormula]
-
 set_option pp.explicit false in
 theorem allocFailureDerivation (state : ApiState) :
     CutFree (PredicateWorld.History.empty (S := ApiLogic.signature) (N := [])) []

@@ -46,14 +46,6 @@ private theorem contextFunction_identifier_lt (index : contextFamily.Index) :
       entryDefinition, entryOfIndex, identifier, appendDefinition,
       lengthDefinition]
 
-private theorem contextFunction_ne {index : contextFamily.Index} {function : Fn}
-    (large : 22 <= identifier function) :
-    (contextFamily.definition index).function = function -> False := by
-  intro equal
-  have small := contextFunction_identifier_lt index
-  have identified := congrArg identifier equal
-  omega
-
 private theorem selectionSource_disjoint (node : Node) :
     (selectionSourceDefinition.function = Fn.inl node) -> False := by
   intro equal

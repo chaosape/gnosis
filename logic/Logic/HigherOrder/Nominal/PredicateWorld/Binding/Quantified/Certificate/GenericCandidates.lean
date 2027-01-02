@@ -239,12 +239,6 @@ private theorem exchangeTerminates_iff {P G} {h : History S N P G} {g d a}
     (p : Tree .full h g a) : Terminates (.exchange e p) <-> Terminates p :=
   (UnarySweep.exchange e).terminates_iff p
 
-private theorem exchange_sweepCutFree {P G} {h : History S N P G} {g d a}
-    (r : Permutation g d) (q : Tree .full h g a) (hq : q.hasCut = false) :
-    (Tree.exchange r q).sweep.val = Tree.exchange r q := by
-  rw [Tree.sweep]
-  exact congrArg (Tree.exchange r) (q.sweepCutFree hq)
-
 private theorem consumerCut_exchange_reflexive_head {P G}
     {h : History S N P G} {g ds a c}
     (p : Tree .full h g a) (q : Tree .full h (a :: ds) c) :

@@ -60,13 +60,6 @@ theorem closedAssignment_apply {G} (h : History S N [] G)
   rw [Formula.substituteIdentity]
   exact replace_empty _ a
 
-private theorem cutFree_retype_eq {G} (h : History S N [] G) {a b : Formula S N [] G}
-    (eq : a = b) :
-    Candidates.cutFreeCandidate h a =
-      Saturated.retype eq.symm (Candidates.cutFreeCandidate h b) := by
-  cases eq
-  rfl
-
 private theorem Tree.retype_symm_retype {m P G} {h : History S N P G}
     {g : Context S N P G} {a b : Formula S N P G} (eq : a = b)
     (p : Tree m h g a) : (p.retype rfl eq).retype rfl eq.symm = p := by

@@ -925,14 +925,6 @@ theorem subst_projectionCall {V W : List Kind} (sigma : Sub sig V W)
   match index with
   | Fin.mk 0 _ => rfl
 
-private theorem rename_nil {V W : List Kind} (rho : Ren V W) :
-    Term.rename rho (nil (V := V)) = nil (V := W) := by
-  unfold nil
-  rw [Term.rename]
-  congr 1
-  funext index
-  exact Fin.elim0 index
-
 private theorem subst_nil {V W : List Kind} (sigma : Sub sig V W) :
     Term.subst sigma (nil (V := V)) = nil (V := W) := by
   unfold nil
@@ -948,17 +940,6 @@ private theorem subst_leaf {V W : List Kind} (sigma : Sub sig V W) :
   congr 1
   funext index
   exact Fin.elim0 index
-
-private theorem rename_empty_closed (formula : Form sig []) :
-    Form.rename (fun sort entry => False.elim (Var.empty sort entry)) formula =
-      formula := by
-  have same :
-      Form.rename (fun sort entry => False.elim (Var.empty sort entry)) formula =
-        Form.rename (Ren.identity []) formula := by
-    apply Form.rename_congr
-    intro sort entry
-    cases entry
-  exact same.trans (Form.rename_identity formula)
 
 private theorem open_perm_head {V : List Kind} (w : Expr V .witness) :
     Form.openBinder w
@@ -2301,48 +2282,6 @@ theorem perm_replace_right {family : DefinitionFamily grammar rank}
       (perm (Term.rename (Ren.weaken ctx) a)
         (.var (.head (V := V) ctx)))) at replaced
   rwa [open_perm_right] at replaced
-
-private theorem weakenClosedAll {mode : RMode} {V : List Kind}
-    {H : List (Form sig V)} {formula : Form sig V}
-    (proof : JointDerives permutationFamily mode [] formula) :
-    JointDerives permutationFamily mode H formula := by
-  induction H with
-  | nil => exact proof
-  | cons formula rest induction =>
-      exact JointDerives.weaken (extra := formula) induction
-
-private theorem jointEmptyPermAt (V : List Kind) :
-    JointDerives permutationFamily .free []
-      (perm (V := V) (nil (V := V)) (nil (V := V))) := by
-  have renamed := JointDerives.rename (family := permutationFamily)
-    (V := []) (W := V)
-    (fun sort entry => False.elim (Var.empty sort entry)) jointEmptyPerm
-  simpa only [Form.renameList, rename_perm, rename_nil] using renamed
-
-/-- If both displayed endpoints of a witness are empty, its validity gives
-the symmetric empty permutation. This also handles witnesses whose pass
-equations fix both endpoints to the empty context. -/
-private theorem symmetricFromNil {V : List Kind}
-    {H : List (Form sig V)} (w : Expr V .witness)
-    (xs ys : Expr V ctx)
-    (sourceNil : JointDerives permutationFamily .free H
-      (.eq (call .source w) nil))
-    (targetNil : JointDerives permutationFamily .free H
-      (.eq (call .target w) nil))
-    (validity : JointDerives permutationFamily .free H (valid w xs ys)) :
-    JointDerives permutationFamily .free H (perm ys xs) := by
-  have sourceEq := JointDerives.conjElimLeft validity
-  have targetEq := JointDerives.conjElimLeft
-    (JointDerives.conjElimRight validity)
-  have xsNil := JointDerives.eqTrans (JointDerives.eqSymm sourceEq) sourceNil
-  have ysNil := JointDerives.eqTrans (JointDerives.eqSymm targetEq) targetNil
-  have base := weakenClosedAll (H := H) (jointEmptyPermAt V)
-  have replacedLeft := perm_replace_left (family := permutationFamily)
-    (mode := .free) (H := H) (JointDerives.eqSymm ysNil) base
-  exact perm_replace_right (family := permutationFamily)
-    (mode := .free) (H := H) (JointDerives.eqSymm xsNil) replacedLeft
-
-
 
 private theorem rename_emptyWitness {V W : List Kind} (rho : Ren V W) :
     Term.rename rho (emptyWitnessTerm V) = emptyWitnessTerm W := by

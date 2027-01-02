@@ -112,12 +112,6 @@ private theorem absurdTransportHEq {P Q G H} {h : History S N P G}
       (g := mapContext m extra) (c := m.apply c) (evidence.world m).val)
   exact p.reindexTreeHEq _
 
-private theorem treeRetypeHEq {mode P G} {h : History S N P G}
-    {g : Context S N P G} {a b : Formula S N P G}
-    (p : Tree mode h g a) (eq : a = b) : HEq (p.retype rfl eq) p := by
-  cases eq
-  rfl
-
 private theorem absurdMappedContext {P Q G H} {h : History S N P G}
     {k : History S N Q H} {fs : List (Equational.Fact S N G)}
     {extra : Context S N P G} (m : WorldMap h k) :

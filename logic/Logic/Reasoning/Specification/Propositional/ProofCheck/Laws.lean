@@ -130,60 +130,6 @@ private theorem instanceSub_inPrefix
     (description.grammar.fields constructor)
     definition.plan.parameterSorts fields parameters index
 
-private theorem instanceSub_under
-    {definition : FunctionDefinition description}
-    (constructor : description.ConstructorAt definition.recursiveSort)
-    {V : List SortCode}
-    (fields : (index : Fin (description.grammar.fields constructor).length) ->
-      Term signature V (description.grammar.fields constructor)[index])
-    (parameters : (parameter : Fin
-      definition.plan.parameterSorts.length) ->
-      Term signature V definition.plan.parameterSorts[parameter])
-    (index : Fin definition.plan.parameterSorts.length) :
-    Term.subst (definition.instanceSub constructor fields parameters)
-      (.var (Var.under (description.grammar.fields constructor)
-        (Var.indexed definition.plan.parameterSorts index))) = parameters index := by
-  unfold FunctionDefinition.instanceSub Term.subst
-  rw [Sub.ofScope_appendTerms_under]
-  exact Sub.ofScope_indexed definition.plan.parameterSorts parameters index
-
-private theorem instanceSub_field
-    {definition : FunctionDefinition description}
-    (constructor : description.ConstructorAt definition.recursiveSort)
-    {V : List SortCode}
-    (fields : (index : Fin (description.grammar.fields constructor).length) ->
-      Term signature V (description.grammar.fields constructor)[index])
-    (parameters : (parameter : Fin
-      definition.plan.parameterSorts.length) ->
-      Term signature V definition.plan.parameterSorts[parameter])
-    (index : Fin (description.grammar.fields constructor).length) :
-    Term.subst (definition.instanceSub constructor fields parameters)
-      (fieldTerm (params := definition.plan.parameterSorts)
-        constructor index) = fields index := by
-  unfold fieldTerm
-  exact instanceSub_inPrefix (definition := definition)
-    constructor fields parameters index
-
-private theorem subst_operationCall {V W : List SortCode}
-    (sigma : Sub signature V W) (operation : Operation)
-    (arguments : (index : Fin (operationFields operation).length) ->
-      Term signature V (operationFields operation)[index]) :
-    Term.subst sigma
-        (Term.apply (signature := signature) (Fn.op operation) arguments) =
-      Term.apply (signature := signature) (Fn.op operation)
-        (fun index => Term.subst sigma (arguments index)) := by
-  rfl
-
-private theorem subst_constructorCall {V W : List SortCode}
-    (sigma : Sub signature V W) (constructor : Constructor)
-    (arguments : (index : Fin (constructorFields constructor).length) ->
-      Term signature V (constructorFields constructor)[index]) :
-    Term.subst sigma
-        (Term.apply (signature := signature) (Fn.ctor constructor) arguments) =
-      Term.apply (signature := signature) (Fn.ctor constructor)
-        (fun index => Term.subst sigma (arguments index)) := by
-  rfl
-
 private theorem subst_verdictAndCall {V W : List SortCode}
     (sigma : Sub signature V W) (left right : Term signature V .verdict) :
     Term.subst sigma (verdictAndCall left right) =
@@ -298,53 +244,6 @@ private theorem subst_proofContextCall {V W : List SortCode}
   congr 1
   funext index
   refine Fin.cases ?_ (fun impossible => nomatch impossible) index
-  rfl
-
-private theorem subst_equationLeft
-    {definition : FunctionDefinition description}
-    (constructor : description.ConstructorAt definition.recursiveSort) {W : List SortCode}
-    (sigma : Sub signature (definition.fieldScope constructor) W)
-    (recursive : Term signature W definition.recursiveSort)
-    (recursiveEq : Term.subst sigma
-      (definition.recursiveArgumentTerm constructor) = recursive) :
-    Term.subst sigma (definition.equationLeft constructor) =
-      definition.plan.callTerm recursive
-        (fun parameter => Term.subst sigma
-          (definition.parameterTerm constructor parameter)) := by
-  unfold FunctionDefinition.equationLeft
-  rw [ArgumentPlan.callTerm_subst, recursiveEq]
-
-private theorem recursiveArgument_subst
-    {definition : FunctionDefinition description}
-    (constructor : description.ConstructorAt definition.recursiveSort)
-    {V : List SortCode}
-    (fields : (index : Fin (description.grammar.fields constructor).length) ->
-      Term signature V (description.grammar.fields constructor)[index])
-    (parameters : (parameter : Fin
-      definition.plan.parameterSorts.length) ->
-      Term signature V definition.plan.parameterSorts[parameter]) :
-    Term.subst (definition.instanceSub constructor fields parameters)
-      (definition.recursiveArgumentTerm constructor) =
-      cast (congrArg (Term signature V) constructor.property)
-        (Term.apply (signature := signature)
-          (description.function constructor.val) fields) := by
-  unfold FunctionDefinition.recursiveArgumentTerm
-  rw [Term.subst_cast]
-  case same => exact constructor.property
-  congr 1
-  unfold Form.constructorTerm
-  simp only [Term.subst]
-  congr 1
-  funext index
-  exact instanceSub_inPrefix (definition := definition)
-    constructor fields parameters index
-
-private theorem proofHeightCall_cast {V : List SortCode}
-    (proof : Term signature V proofHeightDefinition.recursiveSort) :
-    proofHeightCall (proof := proof) =
-      Term.apply (signature := signature) (Fn.op .proofHeight)
-        (at1 (cast (congrArg (Term signature V)
-          (rfl : proofHeightDefinition.recursiveSort = SortCode.proof)) proof)) := by
   rfl
 
 private theorem subst_labelSucc {V W : List SortCode}

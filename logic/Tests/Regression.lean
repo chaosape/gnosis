@@ -7025,9 +7025,6 @@ example : (Interpretation.closedCandidate h (.allPred [] openUnit)).predicate
 
 private def closedUnit : Formula sig [] [] [] := .fixed .one
 private def predicateIdentity : Tree .full h [closedUnit] closedUnit := .id
-private def predicateTest : Candidates.Saturated h closedUnit :=
-  Interpretation.closedCandidate h closedUnit
-
 example : Candidates.Tests
     (Interpretation.closedCandidate h (.allPred [] openUnit)).predicate
     (.allPredL closedUnit predicateIdentity) :=
@@ -9829,9 +9826,6 @@ private def emptyTree : Expr [] .witness :=
 
 private def keepOne (w : Expr [] .witness) : Expr [] .witness :=
   keep (Term.apply (signature := sig) (.inl (.original .formulaOne)) (fun i => nomatch i)) w
-
-private def goodTrans : Expr [] .witness :=
-  trans singleton (keepOne emptyTree) (keepOne emptyTree)
 
 private def badTrans : Expr [] .witness :=
   trans nil (keepOne emptyTree) (keepOne emptyTree)

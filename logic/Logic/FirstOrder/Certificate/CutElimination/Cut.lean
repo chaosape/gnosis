@@ -110,12 +110,6 @@ private def Principal {G : List Ty} (Gamma : Context G) (A : Formula G) : Type :
   forall {H : List Ty} (sigma : Substitution G H),
     PrincipalAt (substituteContext sigma Gamma) (substituteFormula sigma A)
 
-private def atomPrincipal {G : List Ty} {Gamma : Context G}
-    {p : PredicateSymbol} {args : (i : Fin p.arity) -> Term G (p.domain i)} :
-    Principal Gamma (.atom p args) := by
-  intro H sigma
-  exact ()
-
 private def topPrincipal {G : List Ty} (Gamma : Context G) :
     Principal Gamma (Formula.top : Formula G) := by
   intro H sigma
@@ -126,12 +120,6 @@ private def oneRightPrincipal {G : List Ty} :
   intro H sigma
   intro D C e
   exact e
-
-private def zeroLeftPrincipal {G : List Ty} (Gamma : Context G) :
-    Principal (Formula.zero :: Gamma) (Formula.zero : Formula G) := by
-  intro H sigma
-  intro D C
-  exact .zeroL
 
 private def cutsBelowSubstitution {G H : List Ty} (sigma : Substitution G H)
     {A : Formula G} (smaller : CutsBelow (formulaSize A)) :
