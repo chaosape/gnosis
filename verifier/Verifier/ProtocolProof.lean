@@ -170,10 +170,7 @@ private def term : Parser Cell := do
   | "i64" => return .lit (.i64 (.ofInt (<- EntryCase.number 64)))
   | _ => throw "expected count, measure, argc, boolean or typed integer in invariant"
 
-def parseProof (plan : Option Contract) : Parser (Option Outline) := do
-  let some d := plan | return none
-  expectWords "loops induction"
-  let selector <- if <- accept "while" then pure none else some <$> identifier
+def parseInvariant (d : Contract) (positional : Bool := false) : Parser Invariant := do
   let inv <- declarations "invariant" (do
     let key <- identifier
     let cells <- EntryCase.items (do
@@ -205,22 +202,29 @@ def parseProof (plan : Option Contract) : Parser (Option Outline) := do
       return (lhs, <- EntryCase.number 64))
     else pure []
     if !decide (offsets.map Prod.fst).Nodup then throw "duplicate offset"
-    return (key,cells.mergeSort (fun l r => l.1 <= r.1),stage,offsets,slots,views,pending))
+    return (key,(if positional then cells else cells.mergeSort (fun l r => l.1 <= r.1)),stage,offsets,slots,views,pending))
   if !(inv.map Prod.fst).Nodup then throw "duplicate loop state"
   let order <- if <- accept "rank" then EntryCase.items identifier else pure []
   if !decide order.Nodup then throw "duplicate state in rank"
   if !order.isEmpty && !decide (order.Perm (inv.map Prod.fst)) then
     throw "rank must list each invariant state exactly once"
   if !order.isEmpty && !d.atoms.any (fun e => e.2.progress.isSome) then throw "unused rank"
-  let composition <- if <- accept "by" then ReasoningProof.term LoopRule.symbols else pure LoopRule.direct
-  let evidence <- EntryCase.proofSection (d.atoms.map Prod.fst) "cases"
-  expect "end"
   let layout : Invariant := .mk (inv.map (fun r => (r.1,r.2.1)))
     (inv.filterMap (fun r => r.2.2.1.map (fun stage => (r.1,stage))))
     (inv.map (fun r => (r.1,r.2.2.2.1)))
     (inv.filterMap (fun r => r.2.2.2.2.1.map (fun shape => (r.1,shape))))
     (inv.filterMap (fun r => if r.2.2.2.2.2.1.isEmpty then none else some (r.1,r.2.2.2.2.2.1)))
     (inv.filterMap (fun r => r.2.2.2.2.2.2.map (fun debt => (r.1,debt)))) order
+  return layout
+
+def parseProof (plan : Option Contract) : Parser (Option Outline) := do
+  let some d := plan | return none
+  expectWords "loops induction"
+  let selector <- if <- accept "while" then pure none else some <$> identifier
+  let layout <- parseInvariant d
+  let composition <- if <- accept "by" then ReasoningProof.term LoopRule.symbols else pure LoopRule.direct
+  let evidence <- EntryCase.proofSection (d.atoms.map Prod.fst) "cases"
+  expect "end"
   return some (.mk selector layout composition evidence)
 
 inductive Certified (p : Program) : Option Contract -> Option Outline -> Type where

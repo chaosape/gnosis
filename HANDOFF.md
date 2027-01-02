@@ -47,9 +47,14 @@ actual reviewed inputs and implementation to check those facts.
 For the decoded file alone, export `gnosis-replay --file-proof` and
 [check the certificate](docs/proof-sessions.md#standalone-file-certificates)
 with `gnosis-file-check`. Use the independently reviewed spec. Only
-the selected execution or memory section is covered. Add
+the selected section is covered. Use
+[`--file-proof --loops` and `--loops`](docs/proof-sessions.md#replay-a-loop-from-ir)
+to check arbitrary finite paths. Use `--compare OTHER_IR --using OTHER_CERT`
+for different frame invariants under one loop specification. Add
 [`--api` groups](docs/proof-sessions.md#check-service-paths-against-device-theories)
-for the device paths. Loop premises still need separate proofs. Interactive R and SL
+for the device paths. For eligible copy protocols, the file theorem
+also covers completed interactions and continuations in the modeled
+buffer registry. Native conformance remains open. Interactive R and SL
 [rewriting](docs/proof-sessions.md#rewrite-using-equality) produces
 trees for the existing logic checker.
 Use [views](examples/views/) for straight-line memory calls in common ML.

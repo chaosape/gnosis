@@ -6,6 +6,13 @@ including two's complement interpretation and modular overflow. The
 i32 and i64 frame encodings agree with the language's typed memory
 views. The model treats pointers as abstract tokens.
 
+[IRPattern](Compiler/IRPattern.lean) and [IRSlice](Compiler/IRSlice.lean)
+check a decoded segment for all values of its symbolic counters. Each
+successful check proves the effect on the actual IR evaluator up to
+return or the chosen label, retaining enough fuel for a continuation.
+[Loop replay](../docs/proof-sessions.md#replay-a-loop-from-ir) uses this
+result without a compiler certificate.
+
 Run `make check-all` to [rebuild and compare](check-link.sh) both
 utilities from the IR, local objects and runtime archive. This checks
 reproducibility with the host toolchain. See the [native proof

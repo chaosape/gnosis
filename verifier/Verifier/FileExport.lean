@@ -1,3 +1,4 @@
+import Verifier.FileLoop
 import Verifier.FileExecution
 import Verifier.FileHeap
 import Verifier.Release
@@ -79,6 +80,80 @@ def memory {impl spec binding proof ir} (a : MemoryWorkflow.Build.Artifact impl 
     let run <- HeapIR.play Limits.depth s tr
     return [run.tape]
   discard <| Heap.check spec ir text Limits.depth
+  return text
+
+-- Source rows use variable names. Export the mutable locals in stack
+-- order so file replay can forget the names and check actual addresses.
+private def locals : Stmt -> List String
+  | .local x _ _ s => x :: locals s
+  | .bind _ _ s | .effect _ s | .invoke _ _ _ _ _ s => locals s
+  | _ => []
+
+private def term : ProtocolLoop.Cell -> Except String String
+  | .argumentCount => return "argc"
+  | .accumulated k => return if k == "count" then "count" else "measure " ++ k
+  | .lit (.bool b) => return toString b
+  | .lit (.i32 n) => return "i32 " ++ integer n.toInt
+  | .lit (.i64 n) => return "i64 " ++ integer n.toInt
+  | _ => throw "unsupported slot value"
+
+private def invariant (names : List String) (inv : ProtocolLoop.Invariant) (state : String) :
+    Except String String := do
+  let cells <- names.mapM fun name => do
+    let some c := (inv.layout state).lookup name | throw s!"missing local '{name}' in {state}"
+    return name ++ " = " ++ (<- term c)
+  let mut text := "  invariant " ++ state ++ " " ++ bracket cells
+  if let some slots := inv.shapes.lookup state then
+    text := text ++ " owns " ++ bracket (slots.map fun n => (n.map toString).getD "retired")
+  if let some stage := inv.ownership.lookup state then
+    let value <- match stage with
+      | .empty => pure "empty"
+      | .live => pure "live"
+      | .retired => pure "retired"
+      | .consumed => throw "unsupported ownership state"
+    text := text ++ " owns " ++ value
+  if let some views := inv.views.lookup state then
+    text := text ++ " readable " ++ bracket (views.map fun (i,n) => s!"{i} = {n}")
+  if let some (.pending i start len) := inv.pending.lookup state then
+    text := text ++ s!" pending {i} {start} {len}"
+  let offsets := (inv.offsets.lookup state).getD []
+  if !offsets.isEmpty then
+    text := text ++ " offsets " ++ bracket (offsets.map fun (x,n) => x ++ " = " ++ integer n)
+  return text
+
+private def loopBody {p c o} (label : Nat) (cert : ProtocolLoop.Certified p c o) :
+    Except String String :=
+  match cert with
+  | .empty => throw "no loops section"
+  | .proved (o := outline) _ _ compose selected => do
+    let some fn := lookupFunction p p.entry | throw "missing entry"
+    let inv := outline.invariant
+    let rows <- (inv.states.map Prod.fst).mapM (invariant (locals fn.body).reverse inv)
+    let rank := if inv.ranking.isEmpty then [] else ["  rank " ++ bracket inv.ranking]
+    let tree <- Ground.bounded (portable compose.raw)
+    let facts := selected.ctx.map (fun e => "  premise " ++ e.1)
+    let goals <- (<- selected.trees).items.mapM fun e => do
+      return "  show " ++ e.name ++ " by replay \"" ++ (<- Ground.bounded e.evidence) ++ "\""
+    let text := String.intercalate "\n" ([s!"file loops label {label}"] ++ rows ++ rank ++ [
+      "  compose by replay \"" ++ tree ++ "\""] ++ facts ++ goals ++ ["end"])
+    if text.utf8ByteSize + 1 > Logic.Certificate.Input.maxBytes then throw "file size limit exceeded"
+    return text
+
+private def renderLoop {i impl proof p snapshot} (label : Nat)
+    (e : Release.Evidence i impl proof p snapshot) : Except String String :=
+  match e with
+  | .execution v => loopBody label v.loops
+  | _ => throw "no loops section"
+
+def loops {review impl proof ir} (r : Release.Receipt review impl proof ir)
+    (fuel : Nat) : Except String String := do
+  let some m := IR.decode ir | throw "invalid stream IR"
+  let some fn := IR.lookup m Loops.entry | throw "no entry"
+  let some label := fn.layout.code.findSome? (fun line => match line with
+    | .jump i => some i
+    | _ => none) | throw "missing loop jump"
+  let text <- renderLoop label r.evidence
+  discard <| Loops.check r.inputs.specification ir text fuel
   return text
 
 end Gnosis.Verifier.FileProof.Export

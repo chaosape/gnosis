@@ -72,7 +72,7 @@ private def observed (cap : Nat) (d : Spec) (inv : Invariant) (full : Expanded d
     throw s!"bufferByte at {e.src} exceeds latest readable prefix"
   throw "bufferByte requires a continuation for every supplied byte"
 
-def windowEdge (cap : Nat) (d : Spec) (inv : Invariant) (rules : Helpers.Rules p)
+def windowEdge (cap : Nat) (d : Spec) (inv : Invariant) (chain : Helpers.ChainCheck)
     (full : Expanded d) (e : Edge) (member : List.Mem e d.edges) :
     Except String (PLift (WindowEdge cap d inv e)) := do
   let projected := e.calls.filter memory
@@ -97,7 +97,7 @@ def windowEdge (cap : Nat) (d : Spec) (inv : Invariant) (rules : Helpers.Rules p
                 (.intro (by rw [pathLayout (Pool.plain path),start,shape])
                   ((tracked.path (Pool.plain path)).weaken views)))))))
         | _ => pure ()
-      let .up ok <- frameEdge cap d inv rules e
+      let .up ok <- frameEdge cap d inv chain e
       return .up (by
         refine .mk shape ok.2 ?_
         intro limit room s start tracked src
@@ -133,7 +133,7 @@ theorem replayWindows (all : Every d.edges (WindowEdge cap d inv))
     rw [List.filter_append]
     exact Statement.IO.joinPath run tail
 
-def checkWindows (d : Spec) (inv : Invariant) (rules : Helpers.Rules p)
+def checkWindows (d : Spec) (inv : Invariant) (chain : Helpers.ChainCheck)
     (cap : Nat) (mode : d.windows = some cap) (separate : d.pool = none) :
     Except String (PLift (PoolSafety d)) := do
   let .up full <- expansion d
@@ -141,7 +141,7 @@ def checkWindows (d : Spec) (inv : Invariant) (rules : Helpers.Rules p)
   let initial := (d.before.filter memory).foldl Pool.update []
   if start : (inv.visible d.start).all initial.contains then
     let .up checked <- checkAll (q := fun e => WindowEdge cap d inv e.val)
-      (fun e => windowEdge cap d inv rules full e.val e.property) d.edges.attach
+      (fun e => windowEdge cap d inv chain full e.val e.property) d.edges.attach
     have all : Every d.edges (WindowEdge cap d inv) :=
       fun e m => checked (.mk e m) (List.mem_attach ..)
     let .up replies <- checkAll (fun e : Edge =>

@@ -1,4 +1,4 @@
-import Verifier.FileDevice
+import Verifier.LoopService
 import Verifier.FileReplacement
 
 open Gnosis.Verifier Gnosis.Verifier.FileProof Gnosis.Prover.Reasoning
@@ -29,9 +29,34 @@ private def link {A D : Type} {t : Ground.Theory A} {rel : A -> D -> Prop} {pkt 
   have _ := result.guarantee
   return ()
 
-private def run (mode spec ir cert : String) (fuel : Nat) (other : Option String) (ds : List Device) :
+private def run (mode spec ir cert : String) (fuel : Nat) (other alternate : Option String) (ds : List Device) :
     Except String String := do
+  if alternate.isSome && (other.isNone || mode != "--loops") then
+    throw "--using requires --compare with --loops"
   let (label,goals) <- match mode with
+    | "--loops" => do
+      let c <- Loops.check spec ir cert fuel
+      let mut note := "\nLoop paths have no length bound. Service replies and progress depend on the protocol."
+      if let some file := other then
+        let r <- Loops.check spec file (alternate.getD cert) fuel
+        if eq : c.packet.claims.premises = r.packet.claims.premises then
+          have _ := c.replacement r eq
+          if all : c.theory.atoms.all (fun e => Stream.ProtocolLoop.Inclusion.eligible e.2) then
+            have _ := c.sameService r eq all
+            note := note ++ "\nBoth files admit the same completed interactions with the modeled buffer service."
+          if !ds.isEmpty then
+            let .up linked <- Loops.link (c.paired r eq) ds (Loops.Shared ir file)
+              (fun _ _ h => Loops.shared h.1 h.2)
+            have _ := linked.guarantee (fun _ h => h.1.live)
+        else throw "loop premise mismatch"
+      else
+        if all : c.theory.atoms.all (fun e => Stream.ProtocolLoop.Inclusion.eligible e.2) then
+          have _ := c.services all
+          note := note ++ "\nChecked completed interactions and continuations between calls with the modeled buffer service."
+        if !ds.isEmpty then
+          let .up linked <- Loops.link c.evidence ds (Loops.Fact ir) (fun _ _ h => h)
+          have _ := linked.guarantee (fun _ h => h.live)
+      pure ("loops",describe c.theory ++ note)
     | "--executions" => do
       let c <- Streams.check spec ir cert fuel
       if let some file := other then
@@ -52,7 +77,7 @@ private def run (mode spec ir cert : String) (fuel : Nat) (other : Option String
           (fun _ _ h => Heap.fact h)
       pure ("memory",describe c.contract.theory)
     | _ => throw "unsupported certificate mode"
-  let subject := if other.isSome then "both decoded files with the same evidence" else "decoded IR"
+  let subject := if other.isSome then "both decoded files with the same premises" else "decoded IR"
   let api := if ds.isEmpty then "" else
     "\nChecked service paths for " ++ String.intercalate ", " (ds.map fun d => d.checked.contract.ns)
   return "accepted " ++ label ++ " claims for " ++ subject ++ "\n" ++ goals ++ api ++
@@ -72,15 +97,19 @@ def main (args : List String) : IO UInt32 := do
     if let "--compare" :: path :: rest := files then
       other := some (<- Limits.read path)
       files := rest
+    let mut alternate := none
+    if let "--using" :: path :: rest := files then
+      alternate := some (<- Limits.read path)
+      files := rest
     let (ds,paths) <- match <- devices files with
       | .error m => do
         IO.eprintln s!"gnosis-file-check: {m}"
         return Limits.status m
       | .ok data => pure data
     let [mode,spec,ir,cert] := paths | do
-      IO.eprintln "usage: gnosis-file-check [--fuel N] [--compare OTHER_IR] [--api SPEC BIND PROOF]... (--executions | --memory) SPEC IR CERT"
+      IO.eprintln "usage: gnosis-file-check [--fuel N] [--compare OTHER_IR [--using LOOP_CERT]] [--api SPEC BIND PROOF]... (--executions | --loops | --memory) SPEC IR CERT"
       return 2
-    match run mode (<- Limits.read spec) (<- Limits.read ir) (<- Limits.read cert) fuel other ds with
+    match run mode (<- Limits.read spec) (<- Limits.read ir) (<- Limits.read cert) fuel other alternate ds with
     | .ok msg => IO.println msg; return 0
     | .error msg => IO.eprintln s!"gnosis-file-check: {msg}"; return Limits.status msg
   catch e =>

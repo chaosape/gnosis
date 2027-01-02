@@ -1,5 +1,11 @@
 # Verifier
 
+[Independent loop replay](../docs/proof-sessions.md#replay-a-loop-from-ir)
+checks protocol premises on decoded IR. The
+[file theorem](Verifier/FileLoop.lean) covers finite paths and R claims.
+The [service theorem](Verifier/LoopService.lean) recovers actual modeled
+interactions and checks replacement for eligible buffer protocols.
+
 [Command proofs](../docs/cli-exits.md) cover successful dispatch to the
 selected option frame and named slices, help, usage, rejection and byte
 write failures. [Protocol induction](../docs/protocol-loops.md) checks

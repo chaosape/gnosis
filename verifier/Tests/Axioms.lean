@@ -1,3 +1,5 @@
+import Verifier.LoopService
+import Verifier.LoopDevice
 import Verifier.FileDevice
 import Verifier.FileReplacement
 import Verifier.FileExport
@@ -670,6 +672,8 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Prover.Reasoning.LoopRule.apply
 #print axioms Gnosis.Prover.Reasoning.LoopRule.check
 #print axioms Gnosis.Prover.Reasoning.Replayed.portable
+#print axioms Gnosis.Prover.Reasoning.Ground.Established.supportAt
+#print axioms Gnosis.Prover.Reasoning.Ground.Receipt.soundAt
 #print axioms Gnosis.Prover.Reasoning.Ground.Established.support
 #print axioms Gnosis.Prover.Reasoning.Ground.Receipt.sound
 #print axioms Gnosis.Prover.Reasoning.Ground.checkPacket
@@ -910,6 +914,17 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Compiler.Machine.Named.Flat.checked
 #print axioms Gnosis.Compiler.Machine.Named.Flat.safeEntry
 #print axioms Gnosis.Compiler.Machine.IR.validated
+#print axioms Gnosis.Compiler.Machine.IR.Pattern.Models.putAt
+#print axioms Gnosis.Compiler.Machine.IR.Pattern.Aligned.storeAt
+#print axioms Gnosis.Compiler.Machine.IR.Pattern.Models.writeAt
+#print axioms Gnosis.Compiler.Machine.IR.Pattern.fetch
+#print axioms Gnosis.Compiler.Machine.IR.Pattern.concrete
+#print axioms Gnosis.Compiler.Machine.IR.Pattern.inputs
+#print axioms Gnosis.Compiler.Machine.IR.Pattern.arithmetic
+#print axioms Gnosis.Compiler.Machine.IR.Pattern.position
+#print axioms Gnosis.Compiler.Machine.IR.Pattern.initial
+#print axioms Gnosis.Compiler.Machine.IR.Pattern.bindAfter
+#print axioms Gnosis.Compiler.Machine.IR.Pattern.slice
 #print axioms Gnosis.Compiler.Machine.IR.Extends.toBelow
 #print axioms Gnosis.Compiler.HeapIR.Prefix.tracks
 #print axioms Gnosis.Compiler.HeapIR.Prefix.resources
@@ -1162,6 +1177,43 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Verifier.ApiTheory.loopFile
 #print axioms Gnosis.Verifier.ApiTheory.certifyLoops
 #print axioms Gnosis.Verifier.ApiTheory.checkProgramLink
+#print axioms Gnosis.Verifier.FileProof.Loops.Fact.compatible
+#print axioms Gnosis.Verifier.FileProof.Loops.Fact.recover
+#print axioms Gnosis.Verifier.FileProof.Loops.Fact.included
+#print axioms Gnosis.Verifier.FileProof.Loops.Fact.continuable
+#print axioms Gnosis.Verifier.FileProof.Loops.Fact.inhabited
+#print axioms Gnosis.Verifier.FileProof.Loops.Fact.services
+#print axioms Gnosis.Verifier.FileProof.Loops.Checked.services
+#print axioms Gnosis.Verifier.FileProof.Loops.Fact.transfer
+#print axioms Gnosis.Verifier.FileProof.Loops.Checked.sameService
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.recorded
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.continueWith
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.checkInvariant
+#print axioms Gnosis.Verifier.FileProof.Loops.meaning
+#print axioms Gnosis.Verifier.FileProof.Loops.covers
+#print axioms Gnosis.Verifier.FileProof.Loops.checkVisit
+#print axioms Gnosis.Verifier.FileProof.Loops.code_eq
+#print axioms Gnosis.Verifier.FileProof.Loops.startCheck
+#print axioms Gnosis.Verifier.FileProof.Loops.exitCheck
+#print axioms Gnosis.Verifier.FileProof.Loops.edgeCheck
+#print axioms Gnosis.Verifier.FileProof.Loops.iterate
+#print axioms Gnosis.Verifier.FileProof.Loops.inductionStep
+#print axioms Gnosis.Verifier.FileProof.Loops.attach
+#print axioms Gnosis.Verifier.FileProof.Loops.sound
+#print axioms Gnosis.Verifier.FileProof.Loops.chain
+#print axioms Gnosis.Verifier.FileProof.Loops.proof
+#print axioms Gnosis.Verifier.FileProof.Loops.checkFact
+#print axioms Gnosis.Verifier.FileProof.Loops.Checked.guarantee
+#print axioms Gnosis.Verifier.FileProof.Loops.check
+#print axioms Gnosis.Verifier.FileProof.Loops.shared
+#print axioms Gnosis.Verifier.FileProof.Loops.Checked.paired
+#print axioms Gnosis.Verifier.FileProof.Loops.Checked.replacement
+#print axioms Gnosis.Verifier.FileProof.Loops.invoked
+#print axioms Gnosis.Verifier.FileProof.Loops.Linked.guarantee
+#print axioms Gnosis.Verifier.FileProof.Loops.link
+#print axioms Gnosis.Verifier.FileProof.Devices.route
+#print axioms Gnosis.Verifier.Stream.ProtocolLoop.joinPath
+#print axioms Gnosis.Verifier.ApiTheory.Product.checkLoop
 #print axioms Gnosis.Verifier.FileProof.Streams.Checked.paired
 #print axioms Gnosis.Verifier.FileProof.Heap.Checked.paired
 #print axioms Gnosis.Verifier.ApiTheory.Product.invocation
@@ -2179,6 +2231,8 @@ open Lean in
       ``Gnosis.Verifier.Stream.ProtocolLoop.Certified.composition,
       ``Gnosis.Prover.Reasoning.LoopRule.apply,
       ``Gnosis.Prover.Reasoning.Replayed.portable,
+      ``Gnosis.Prover.Reasoning.Ground.Established.supportAt,
+      ``Gnosis.Prover.Reasoning.Ground.Receipt.soundAt,
       ``Gnosis.Prover.Reasoning.Ground.Established.support,
       ``Gnosis.Prover.Reasoning.Ground.Receipt.sound,
       ``Gnosis.Prover.Reasoning.Ground.checkPacket,
@@ -2420,6 +2474,17 @@ open Lean in
       ``Gnosis.Compiler.Machine.Named.Flat.checked,
       ``Gnosis.Compiler.Machine.Named.Flat.safeEntry,
       ``Gnosis.Compiler.Machine.IR.validated,
+      ``Gnosis.Compiler.Machine.IR.Pattern.Models.putAt,
+      ``Gnosis.Compiler.Machine.IR.Pattern.Aligned.storeAt,
+      ``Gnosis.Compiler.Machine.IR.Pattern.Models.writeAt,
+      ``Gnosis.Compiler.Machine.IR.Pattern.fetch,
+      ``Gnosis.Compiler.Machine.IR.Pattern.concrete,
+      ``Gnosis.Compiler.Machine.IR.Pattern.inputs,
+      ``Gnosis.Compiler.Machine.IR.Pattern.arithmetic,
+      ``Gnosis.Compiler.Machine.IR.Pattern.position,
+      ``Gnosis.Compiler.Machine.IR.Pattern.initial,
+      ``Gnosis.Compiler.Machine.IR.Pattern.bindAfter,
+      ``Gnosis.Compiler.Machine.IR.Pattern.slice,
       ``Gnosis.Compiler.Machine.IR.Extends.toBelow,
       ``Gnosis.Compiler.HeapIR.Prefix.tracks,
       ``Gnosis.Compiler.HeapIR.Prefix.resources,
@@ -2672,6 +2737,43 @@ open Lean in
       ``Gnosis.Verifier.ApiTheory.loopFile,
       ``Gnosis.Verifier.ApiTheory.certifyLoops,
       ``Gnosis.Verifier.ApiTheory.checkProgramLink,
+      ``Gnosis.Verifier.FileProof.Loops.Fact.compatible,
+      ``Gnosis.Verifier.FileProof.Loops.Fact.recover,
+      ``Gnosis.Verifier.FileProof.Loops.Fact.included,
+      ``Gnosis.Verifier.FileProof.Loops.Fact.continuable,
+      ``Gnosis.Verifier.FileProof.Loops.Fact.inhabited,
+      ``Gnosis.Verifier.FileProof.Loops.Fact.services,
+      ``Gnosis.Verifier.FileProof.Loops.Checked.services,
+      ``Gnosis.Verifier.FileProof.Loops.Fact.transfer,
+      ``Gnosis.Verifier.FileProof.Loops.Checked.sameService,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.recorded,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.continueWith,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.checkInvariant,
+      ``Gnosis.Verifier.FileProof.Loops.meaning,
+      ``Gnosis.Verifier.FileProof.Loops.covers,
+      ``Gnosis.Verifier.FileProof.Loops.checkVisit,
+      ``Gnosis.Verifier.FileProof.Loops.code_eq,
+      ``Gnosis.Verifier.FileProof.Loops.startCheck,
+      ``Gnosis.Verifier.FileProof.Loops.exitCheck,
+      ``Gnosis.Verifier.FileProof.Loops.edgeCheck,
+      ``Gnosis.Verifier.FileProof.Loops.iterate,
+      ``Gnosis.Verifier.FileProof.Loops.inductionStep,
+      ``Gnosis.Verifier.FileProof.Loops.attach,
+      ``Gnosis.Verifier.FileProof.Loops.sound,
+      ``Gnosis.Verifier.FileProof.Loops.chain,
+      ``Gnosis.Verifier.FileProof.Loops.proof,
+      ``Gnosis.Verifier.FileProof.Loops.checkFact,
+      ``Gnosis.Verifier.FileProof.Loops.Checked.guarantee,
+      ``Gnosis.Verifier.FileProof.Loops.check,
+      ``Gnosis.Verifier.FileProof.Loops.shared,
+      ``Gnosis.Verifier.FileProof.Loops.Checked.paired,
+      ``Gnosis.Verifier.FileProof.Loops.Checked.replacement,
+      ``Gnosis.Verifier.FileProof.Loops.invoked,
+      ``Gnosis.Verifier.FileProof.Loops.Linked.guarantee,
+      ``Gnosis.Verifier.FileProof.Loops.link,
+      ``Gnosis.Verifier.FileProof.Devices.route,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.joinPath,
+      ``Gnosis.Verifier.ApiTheory.Product.checkLoop,
       ``Gnosis.Verifier.FileProof.Streams.Checked.paired,
       ``Gnosis.Verifier.FileProof.Heap.Checked.paired,
       ``Gnosis.Verifier.ApiTheory.Product.invocation,
@@ -3552,6 +3654,39 @@ open Lean Gnosis.Verifier.Stream.Copy in
         ``Gnosis.Compiler.HeapIR.play, ``Gnosis.Language.Effects.run,
         ``Gnosis.Language.executeWithFuel, ``Gnosis.Language.ML.parseProgram] do
       if deps.contains name then throwError "{root} depends on {name}"
+  let loopReplay <- collect ``Gnosis.Verifier.FileProof.Loops.check
+  for name in [``Gnosis.Prover.Reasoning.Ground.checkPacket, ``Logic.Reasoning.Higher.Wire.replay,
+      ``Gnosis.Compiler.Machine.IR.Pattern.slice, ``Gnosis.Compiler.Machine.IR.executeFrom,
+      ``Gnosis.Compiler.Machine.IR.decodeWith, ``Gnosis.Verifier.FileProof.Loops.inductionStep,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.live, ``Gnosis.Verifier.Stream.ProtocolLoop.poolSafety,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.flow, ``Gnosis.Verifier.Stream.File.includedOfReplay] do
+    unless loopReplay.contains name do throwError "loop file replay bypassed {name}"
+  let loopDevices <- collect ``Gnosis.Verifier.FileProof.Loops.link
+  for name in [``Gnosis.Verifier.ApiTheory.Product.checkLoop, ``Gnosis.Verifier.ApiTheory.Simulation.check,
+      ``Gnosis.Verifier.ApiTheory.Product.interleave, ``Gnosis.Verifier.ApiTheory.Product.projectPath] do
+    unless loopDevices.contains name do throwError "loop file API checks bypassed {name}"
+  for name in [``Gnosis.Verifier.Release.check, ``Gnosis.Verifier.FileProof.Export.loops,
+      ``Gnosis.Verifier.Stream.Executions.verify, ``Gnosis.Verifier.Stream.ProtocolLoop.check,
+      ``Gnosis.Prover.Reasoning.Ground.check, ``Gnosis.Prover.Reasoning.encode,
+      ``Gnosis.Compiler.compileProgram, ``Gnosis.Language.executeWithFuel, ``Gnosis.Language.ML.parseProgram] do
+    if loopReplay.contains name || loopDevices.contains name then
+      throwError "loop file checks depend on {name}"
+  let serviceReplay <- collect ``Gnosis.Verifier.FileProof.Loops.Checked.sameService
+  for name in [``Gnosis.Verifier.FileProof.Loops.Fact.transfer,
+      ``Gnosis.Verifier.FileProof.Loops.Fact.inhabited,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.recoverPrefix,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.continueWith,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.recorded,
+      ``Gnosis.Verifier.Stream.WindowAdapter.Attempts.insertion,
+      ``Gnosis.Verifier.Stream.ByteFlow.transfer, ``Gnosis.Prover.Reasoning.Ground.Established.combine] do
+    unless serviceReplay.contains name do throwError "standalone service proof bypassed {name}"
+  for name in [``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.inclusion,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Inclusion.fileFits,
+      ``Gnosis.Verifier.Stream.ProtocolLoop.Holds,
+      ``Gnosis.Verifier.Stream.Executions.verify,
+      ``Gnosis.Compiler.Machine.IR.checked, ``Gnosis.Compiler.compileProgram,
+      ``Gnosis.Language.executeWithFuel] do
+    if serviceReplay.contains name then throwError "standalone service proof depends on {name}"
   let deviceReplay <- collect ``Gnosis.Verifier.FileProof.Devices.check
   for name in [``Gnosis.Verifier.ApiTheory.Product.checkPath,
       ``Gnosis.Verifier.ApiTheory.External.accepts_iff,

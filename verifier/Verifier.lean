@@ -1,3 +1,6 @@
+import Verifier.LoopService
+import Verifier.LoopDevice
+import Verifier.FileLoop
 import Verifier.FileDevice
 import Verifier.SharedContext
 import Verifier.RegistryBytes

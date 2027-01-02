@@ -163,7 +163,7 @@ private theorem concat {x y z : String} {a b : Calls} (h : Path d x a y)
   | done => exact r
   | more edge _ ih => rw [List.append_assoc]; exact .more edge (ih r)
 
-theorem advance (ok : Holds p d) (check : closed d) {a b : StreamCall}
+theorem advance (live : Live d) (pool : PoolSafety d) (check : closed d) {a b : StreamCall}
     (args : arguments a) (free : a.op = .freeBuffer -> a.result = .unit)
     (past : Transfer limit pre dev) (reply : Pool.Reply dev a a.result)
     (matchCall : (event a).symbol = (event b).symbol /\ (event a).args = (event b).args)
@@ -219,14 +219,14 @@ theorem advance (ok : Holds p d) (check : closed d) {a b : StreamCall}
           rw [<- op]
           exact reply
         have stored : d.storage.isSome := by simp [Spec.storage,check.1.2]
-        have mem := ok.poolSafety.replies _ (Option.some_get stored).symm _ step earlier start
+        have mem := pool.replies _ (Option.some_get stored).symm _ step earlier start
           tail b more rfl limit dev (by rw [check.1.1.1,List.nil_append,<- prior]; exact past) _ answer
-        have alt := Covered.atCall (c := b) (rest := more) tail [] (ok.live.2.2 _ step) _ mem
+        have alt := Covered.atCall (c := b) (rest := more) tail [] (live.2.2 _ step) _ mem
         let .intro e (.intro hit (.intro src (.intro extra body))) := alt
         have chosen : Step d e.src e.calls e.dst := hit
         simp only [List.nil_append,same] at body
         rw [src,<- body] at chosen
-        let .intro final route := (ok.live.2.1 _ hit).2
+        let .intro final route := (live.2.1 _ hit).2
         refine .intro _ (.intro (concat start (.more chosen route)) (.intro (extra ++ final ++ d.after) ?_))
         simp only [prior,List.append_assoc]
 
@@ -259,7 +259,7 @@ theorem reconstruct (ok : Holds p d) (check : closed d)
       | cons b post =>
         let .intro signedArgs (.intro free (.intro prior (.intro past answer))) := legal pre a tail eq
         apply ih (pre ++ [a]) (by simp [eq])
-        exact advance ok check signedArgs free past answer (b := b) agree .done path rest
+        exact advance ok.live ok.poolSafety check signedArgs free past answer (b := b) agree .done path rest
           (List.nil_append _).symm
   let .intro body walk := ok.live.1
   exact recover [] cs rfl (.intro body (.intro walk (.intro _ rfl)))
@@ -276,11 +276,11 @@ theorem sameLayout {a b : Calls} (same : SameSchedule a b) (start : List (Option
   | append _ _ first last =>
     rw [List.filter_append,List.filter_append,List.foldl_append,List.foldl_append,first,last]
 
-theorem clear (ok : Holds p d) {cap : Nat} (windows : d.windows = some cap) (room : cap <= limit)
+theorem clear (pool : PoolSafety d) {cap : Nat} (windows : d.windows = some cap) (room : cap <= limit)
     (path : Path d d.start cs d.stop) (allowed : Transfer limit (d.before ++ cs ++ d.after) dev) :
     forall i, Gnosis.Libraries.Memory.lookup dev.heap i = none := by
   let .intro actual (.intro same (.intro _ valid)) :=
-    ok.poolSafety.supplied cap windows cs path limit room .zeros
+    pool.supplied cap windows cs path limit room .zeros
   let .intro t (.intro run _) := valid.1
   have clear := valid.2.1 t run
   have eq : layout dev.heap = layout t.heap := by
@@ -309,6 +309,47 @@ def Finished (ir entry : String) (argv : View) (limit : Nat) (calls : Calls)
     (fun t => t.follow (events calls)) = some (.done w)) /\
   Direct calls /\
   WindowAdapter.Attempts.run limit {} none attempts = some (calls.filter memory,state)
+
+/-- The modeled registry is empty at return. Its actual byte history
+agrees with the resource log, including partial writes and EOF. -/
+def Recorded (d : Spec) (limit : Nat) (calls body : Calls) (w : Word)
+    (state : WindowAdapter.Linked.State) :=
+  state.nodes = [] /\
+  (exists log, Api.Path (ByteFlow.Record limit) {} calls log /\
+    log.device.history = state.history /\
+    (forall i, Memory.lookup log.device.heap i = none) /\
+    forall link, d.link = some link -> calls.all link.allows /\
+      ((w = .w32 0 /\ ended link body /\ Statement.IO.received state.history = log.sent) \/
+       (w = .w32 1 /\ List.IsPrefix log.sent (Statement.IO.received state.history))))
+
+theorem recorded (pool : PoolSafety d) (copy : CompleteCopy d)
+    {cap : Nat} (windows : d.windows = some cap) (room : cap <= limit)
+    {pathCalls : Calls} (path : Path d d.start pathCalls d.stop)
+    (status : w = .w32 (d.status.code pathCalls).toBitVec)
+    (run : Transfer limit (d.before ++ pathCalls ++ d.after) dev)
+    {state : WindowAdapter.Linked.State} (hist : state.history = dev.history)
+    (rep : WindowAdapter.Represents (WindowAdapter.Linked.abstractState state) dev) :
+    Recorded d limit (d.before ++ pathCalls ++ d.after) pathCalls w state := by
+  have empty := clear pool windows room path run
+  have noNodes : state.nodes = [] := by
+    apply WindowAdapter.Linked.empty
+    intro i
+    cases h : (WindowAdapter.Linked.abstractState state).slots i with
+    | none => rfl
+    | some b =>
+      let .intro _ (.intro live _) := (rep.get h).live
+      rw [empty] at live
+      contradiction
+  let .intro log (.intro record same) := (ByteFlow.transfer ..).mp run
+  refine .intro noNodes (.intro log (.intro record (.intro (by rw [same,hist])
+    (.intro (by rw [same]; exact empty) ?_))))
+  intro link present
+  let .intro allowed flow := copy link present _ path
+  refine .intro allowed ?_
+  rw [hist,<- same,status]
+  rcases flow limit log record with good | bad
+  . exact .inl (.intro (by rw [good.1]; rfl) good.2)
+  . exact .inr (.intro (by rw [bad.1]; rfl) bad.2)
 
 /-- Every finite, completed interaction with the modeled service has
 a derivation in the checked protocol, with exactly this sequence of
@@ -339,27 +380,9 @@ theorem inclusion {ir name : String} {body : Stmt}
   let .intro pathCalls (.intro path (.intro eq status)) :=
     reconstruct ok check fits actual (responds finished.2.1 run)
   subst calls
-  have empty := clear ok windows room path run
-  have noNodes : state.nodes = [] := by
-    apply WindowAdapter.Linked.empty
-    intro i
-    cases h : (WindowAdapter.Linked.abstractState state).slots i with
-    | none => rfl
-    | some b =>
-      let .intro _ (.intro live _) := (rep.get h).live
-      rw [empty] at live
-      contradiction
-  let .intro log (.intro record same) := (ByteFlow.transfer ..).mp run
-  refine .intro noNodes (.intro pathCalls (.intro path (.intro rfl (.intro status
-    (.intro (ok.run _ _ fits path) (.intro log (.intro record (.intro (by rw [same,hist])
-      (.intro (by rw [same]; exact empty) ?_)))))))))
-  intro link present
-  let .intro allowed flow := ok.completeCopy link present _ path
-  refine .intro allowed ?_
-  rw [hist,<- same,status]
-  rcases flow limit log record with good | bad
-  . exact .inl (.intro (by rw [good.1]; rfl) good.2)
-  . exact .inr (.intro (by rw [bad.1]; rfl) bad.2)
+  let .intro empty log := recorded ok.poolSafety ok.completeCopy windows room path status run hist rep
+  exact .intro empty (.intro pathCalls (.intro path (.intro rfl (.intro status
+    (.intro (ok.run _ _ fits path) log)))))
 
 /-- On a conserving path the only additional service allowed by
 the descriptor policy is a direct offer of one byte. -/

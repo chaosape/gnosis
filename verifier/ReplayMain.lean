@@ -18,8 +18,9 @@ private def report : Except String String -> IO UInt32
   | .error m => do IO.eprintln s!"gnosis-replay: {m}"; return Limits.status m
 
 private def run (args : List String) (depth : Nat) (out : Option Ground.Output := none)
-    (fileProof : Bool := false) : IO UInt32 := do
+    (fileProof : Bool := false) (loopProof : Bool := false) : IO UInt32 := do
   if let "--memory" :: rest := args then
+    if loopProof then return 2
     let [impl,spec,binding,proof,ir] := rest | do
       IO.eprintln "usage: gnosis-replay --memory IMPL SPEC BIND PROOF IR"
       return 2
@@ -34,7 +35,7 @@ private def run (args : List String) (depth : Nat) (out : Option Ground.Output :
       if let some req := out then return <- report (a.certificate.output "memory" req)
       return <- report (.ok "accepted memory claims and exact emitted IR")
   let review :: impl :: proof :: ir :: opts := args | do
-    IO.eprintln "usage: gnosis-replay [--fuel N] [--file-proof | --section | --claim KEY | --proof KEY] REVIEW IMPL PROOF IR [--cli IMPL SPEC BIND PROOF] [--lemmas SPEC PROOF]..."
+    IO.eprintln "usage: gnosis-replay [--fuel N] [--file-proof [--loops] | --section | --claim KEY | --proof KEY] REVIEW IMPL PROOF IR [--cli IMPL SPEC BIND PROOF] [--lemmas SPEC PROOF]..."
     IO.eprintln "       gnosis-replay [--file-proof | --section | --claim KEY | --proof KEY] --memory IMPL SPEC BIND PROOF IR"
     return 2
   let (provider,rest) <- match opts with
@@ -47,12 +48,14 @@ private def run (args : List String) (depth : Nat) (out : Option Ground.Output :
   match Release.check (<- Limits.read review) (<- Limits.read impl) (<- Limits.read proof)
       (<- Limits.read ir) provider lib depth with
   | .ok r =>
+    if loopProof then return <- report (FileProof.Export.loops r depth)
     if fileProof then return <- report (FileProof.Export.executions r depth)
     if let some req := out then return <- report (r.evidence.exportExecutions req)
     report (.ok "accepted reviewed claims and exact emitted IR")
   | .error m => report (.error m)
 
 private def options (depth : Nat) : List String -> IO UInt32
+  | "--file-proof" :: "--loops" :: rest => run rest depth none true true
   | "--file-proof" :: rest => run rest depth none true
   | "--section" :: rest => run rest depth (some .sectionText)
   | "--claim" :: key :: rest => run rest depth (some (.expected key))

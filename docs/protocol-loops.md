@@ -13,6 +13,35 @@ An optional [device contract](logical-apis.md#check-every-finite-path-through-a-
 checks every finite path against the same output service, including
 the retry edges that a successful run never visits.
 
+## File invariants
+
+[Standalone replay](proof-sessions.md#replay-a-loop-from-ir) checks the
+decoded file without opening the implementation, binding or source
+proof. The source verifier looks up locals by name. Source invariant
+rows may be reordered. The exporter orders mutable locals by their
+declarations, newest first, and proposes the first unconditional jump
+target as the loop header. A certificate can supply another label.
+
+For example, the retry entry declares `phase` and then `running`. Its
+first row reads `[running = true, phase = i32 0]`. The
+[frame check](../verifier/Verifier/LoopFrame.lean) reads rows from
+right to left starting at slot 2. The entry reserves slots 0 and 1 for
+scratch and argument storage. Slot 2 must hold zero and slot 3 must
+hold true. Local names in the certificate are explanatory. Reading a
+slot whose value was neither claimed nor written in the current
+segment fails. The checker assumes no register contents at a visit.
+
+The [instruction check](../compiler/Compiler/IRSlice.lean) accepts
+concrete tests and service requests, literal scalar operations, and
+wrapping i32 counters shifted by constants. It follows branches and
+checks helper bodies against the same ordered calls. Helper contracts
+also describe resource footprints. They cannot make a mismatched
+instruction or missing service call pass. Unsupported arithmetic,
+unresolved tests, mismatched layouts and exhausted local fuel can
+reject valid files. The file result concerns `gnosis_main` and the
+selected protocol claims. Use release replay to establish the source
+relationship.
+
 ## Specify the protocol
 
 Keep a positive [execution claim](reasoning-programs.md) for a required

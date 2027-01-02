@@ -166,6 +166,7 @@ test: all test-streams test-heap buffers pairs $(PROTOCOL_CLIENTS)
 	sh prover/Tests/Interactive.sh
 	sh tests/integration/release.sh
 	sh tests/integration/file-proof.sh
+	sh tests/integration/loop-proof.sh
 	$(LINK_CHECK) build/copy build $(CC) $(LDFLAGS)
 	CLANG="$(CLANG)" sh tests/integration/link.sh
 	sh tests/integration/explicit-input.sh

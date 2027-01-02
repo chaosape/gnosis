@@ -148,6 +148,10 @@ theorem Linked.frame {steps : List Use} (links : Linked a steps) :
     rw [List.flatMap_cons,List.filter_append]
     exact (links.2.1.extend links.1).append (ih links.2.2)
 
+/-- A resource simulation needs the exact instantiated footprint of
+each call. Its implementation proof can be supplied separately. -/
+abbrev ChainCheck := (h : Handles) -> (steps : List Use) -> Except String (PLift (Linked h steps))
+
 def checkChain {p : Program} (rules : Rules p) :
     (h : Handles) -> (steps : List Use) -> Except String (PLift (Linked h steps))
   | _, [] => .ok (.up trivial)

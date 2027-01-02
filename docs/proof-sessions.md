@@ -266,7 +266,7 @@ including general loop invariants, need their existing evidence.
 ## Standalone file certificates
 
 Use `gnosis-file-check` to check a specific question. Does this decoded
-IR file satisfy the R claims in the supplied execution or memory section?
+IR file satisfy the R claims in the execution, memory or loop section?
 Give the checker an independently reviewed specification, the actual
 IR file and a certificate. Only the producer needs the application's
 original proof, implementation, bindings, source compiler, providers
@@ -316,12 +316,12 @@ theorems give the case meanings.
 
 Both require legal schedules and restoration of the modeled buffer
 registry. The checker covers only the selected section. In particular,
-it skips later loop, helper, scan and CLI obligations. It cannot tell
+a finite execution certificate skips loop, helper, scan and CLI proofs. It cannot tell
 whether a compiler produced this file, whether other inputs succeed,
 or whether a native runtime implements the model. Use release replay
 for source checking and exact file comparison.
 
-### Check a replacement
+### Check a replacement for a finite schedule
 
 Put `--compare OTHER_IR` before the mode. Both files must pass the
 same certificate. [Checked.replacement](../verifier/Verifier/FileReplacement.lean)
@@ -339,11 +339,90 @@ reuse one wc certificate across a declaration reorder and a changed
 branch structure. They also check cat and reject a false argument reply.
 
 Optional `--fuel N` comes first. The default and maximum are 10000.
-Each file has an 8 MiB limit. Each run has at most 10000 events.
+Each file has an 8 MiB limit. Each explicit tape has at most 10000 events.
 Signed ABI magnitudes have at most 10 digits for i32 and 19 for i64,
 and must fit their width. The existing R wire limits apply to each tree.
 Only exit status zero means acceptance. These limits do not give a
 bound on total checking time or memory use.
+
+### Replay a loop from IR
+
+A successful immediate write cannot tell you what happens when the
+device refuses the first byte. For a proof covering any finite number
+of retries, select the loops section. After `make tools retry` run
+
+    bin=.lake/build/bin
+    work=$(mktemp -d)
+    p=examples/retry/retry
+    "$bin/gnosis-workflow" --interface "$p.spec" "$p.bind" >"$work/review"
+    "$bin/gnosis-replay" --file-proof --loops "$work/review" "$p.impl" "$p.proof" build/retry.ll >"$work/retry.file"
+    "$bin/gnosis-file-check" --loops "$p.spec" build/retry.ll "$work/retry.file"
+
+The last command needs only those three files. It reads the loop
+definitions and claims from the execution specification. The
+[certificate](../verifier/Verifier/FileLoop.lean) contains a decoded
+loop label, rows of local values, optional resource and rank evidence,
+the R composition tree, named premises and one R tree for each goal.
+The label and rows are proposals. The checker validates them against
+the instructions. It also checks reply coverage, reachability, and the
+ownership, counter, byte and progress obligations declared in the spec.
+
+For each established loop atom, [the file theorem](../verifier/Verifier/LoopSimulation.lean)
+covers every argument count encoded as i32 and every finite path
+from the declared start to the exit. It includes the calls before and
+after the loop. Every interpreter budget follows a safe prefix or
+finishes. A sufficient budget exists for each path. Every completed
+run with compatible replies has those exact requests and status.
+A positive R claim guarantees at least one established atom with a
+complete path. An implication or disjunction can establish less than
+all the declared atoms. There is no assumption that retries eventually
+succeed.
+
+The checker uses `--fuel` for each local proof from entry to the label,
+from one visit to the next, or from the label to return. It checks
+each declared edge once. Induction composes these proofs for paths of
+arbitrary finite length. See [frame and control restrictions](protocol-loops.md#file-invariants).
+Failure to check a proposed invariant leaves the claim unproved.
+
+For a closed buffer protocol such as [copy](../examples/copy/copy.spec)
+there is a [converse theorem](../verifier/Verifier/LoopService.lean).
+Start with a completed file interaction, the modeled registry attempts
+and valid direct byte offers. The checker can recover a protocol path
+with exactly that history and return word. The modeled registry is
+empty on return. Successful copy requires EOF and every received byte
+accepted in order. On error, accepted bytes form a prefix. From a
+prefix between calls a legal continuation exists at the same registry.
+At least one run exists for each in-range argument view and sufficient
+capacity, even with arbitrary finite interruption counts. These claims
+use the [modeled services](byte-windows.md#prefixes-between-calls).
+They exclude native conformance, delivery to an external destination
+and progress under permanent blocking.
+
+The checker announces this extra result only if every declared atom
+passes `Inclusion.eligible`. This requires a window capacity, a byte
+conservation link, an empty initialization script, signed arguments
+on the edges and only deterministic buffer releases after the loop.
+
+### Compare different loop invariants
+
+The retry and countdown files have different guards and local state.
+Using the previous review, keep the original spec and supply a second
+certificate for the second file.
+
+    q=examples/retry/countdown
+    "$bin/gnosis-workflow" --build "$q.impl" "$p.spec" "$p.bind" "$q.proof" "$work/count.ll"
+    "$bin/gnosis-replay" --file-proof --loops "$work/review" "$q.impl" "$q.proof" "$work/count.ll" >"$work/count.file"
+    "$bin/gnosis-file-check" --compare "$work/count.ll" --using "$work/count.file" \
+      --loops "$p.spec" build/retry.ll "$work/retry.file"
+
+Without `--using`, both files must pass the first certificate.
+[Checked.replacement](../verifier/Verifier/LoopDevice.lean) requires the
+same ordered loop premises. The files may use different R derivations.
+Both must realize each established path with the same calls, replies
+and status. For eligible buffer protocols, `Checked.sameService` also
+proves that each completed modeled interaction of either file is one
+of the other, with the same interruptions and final registry state.
+No equality of running time or behavior outside the model follows.
 
 ### Check service paths against device theories
 
@@ -378,6 +457,12 @@ for the service schedule inside each case. With `--compare` the same
 path witnesses both implementations. A supplied device can be used in
 one established case and absent in another. The check covers the calls
 and answers of those cases. It gives no assurance about other answers,
-termination of retries or the behavior of a native device. Use
-[program and loop replay](logical-apis.md#check-a-program-against-a-device)
-for the separate loop obligations.
+termination of retries or the behavior of a native device.
+
+For all finite paths, repeat the last two commands with
+`--file-proof --loops` and `--loops` in place of `--file-proof` and
+`--executions`. [Loop device replay](../verifier/Verifier/LoopDevice.lean)
+checks every edge and both boundaries against the device models. Every
+supplied device must be invoked on a complete path through an established
+premise. Removing the refusal transition from the newline device now
+fails even when the immediate execution case still passes.

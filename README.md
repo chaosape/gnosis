@@ -17,8 +17,9 @@ GNU binutils.
 track the 30 review issues. Run `make tools` for the
 [interactive prover and release replay](docs/proof-sessions.md).
 [Standalone file certificates](docs/proof-sessions.md#standalone-file-certificates)
-let you check execution or memory claims using just the specification,
-decoded IR input and evidence. Native execution remains conditional.
+check execution, memory and [loop claims](docs/proof-sessions.md#replay-a-loop-from-ir)
+using just the specification, IR input and evidence. The loop proof
+covers arbitrary finite paths. Native execution remains conditional.
 The [request theory](libraries/devices/Request.spec) illustrates
 user-defined device transitions. [API bindings](docs/logical-apis.md#finite-api-bindings)
 check finite provider traces. The

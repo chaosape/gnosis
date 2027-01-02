@@ -23,8 +23,8 @@ inductive Established (t : Theory A) (rel : A -> D -> Prop) :
       Established t rel rest ctx ->
       Established t rel ((name,d) :: rest) ((name,.atom i) :: ctx)
 
-theorem Established.support {xs ctx} (ok : Established t rel xs ctx) {p : A -> Prop}
-    (lift : forall a d, rel a d -> p a) : Supported (t.meaning p) ctx := by
+theorem Established.supportAt {xs ctx} (ok : Established t rel xs ctx) {p : A -> Prop}
+    (lift : forall e, List.Mem e t.atoms -> forall d, rel e.2 d -> p e.2) : Supported (t.meaning p) ctx := by
   induction ok with
   | nil => exact fun _ h => nomatch h
   | @cons i name a d rest ctx _ hit fact _ ih =>
@@ -34,8 +34,12 @@ theorem Established.support {xs ctx} (ok : Established t rel xs ctx) {p : A -> P
       change t.meaning p i
       unfold Theory.meaning
       rw [hit]
-      exact lift a d fact
+      exact lift _ (List.mem_of_getElem? hit) d fact
     | tail _ h => exact ih _ h
+
+theorem Established.support {xs ctx} (ok : Established t rel xs ctx) {p : A -> Prop}
+    (lift : forall a d, rel a d -> p a) : Supported (t.meaning p) ctx :=
+  ok.supportAt (fun _ _ _ h => lift _ _ h)
 
 structure Receipt (t : Theory A) (rel : A -> D -> Prop) (pkt : Packet D) where
   ctx : Context
@@ -46,10 +50,10 @@ structure Receipt (t : Theory A) (rel : A -> D -> Prop) (pkt : Packet D) where
 
 /-- Discharge the entire R proof under the client's interpretation.
 One positive conclusion rules out success by empty implications alone. -/
-theorem Receipt.sound (r : Receipt t rel pkt) {p : A -> Prop}
-    (lift : forall a d, rel a d -> p a) :
+theorem Receipt.soundAt (r : Receipt t rel pkt) {p : A -> Prop}
+    (lift : forall e, List.Mem e t.atoms -> forall d, rel e.2 d -> p e.2) :
     Supported (t.meaning p) t.claims /\ exists e, List.Mem e t.atoms /\ p e.2 := by
-  have valid := r.trees.transfer (r.selected.support lift)
+  have valid := r.trees.transfer (r.selected.supportAt lift)
   refine .intro valid ?_
   let .intro e (.intro hit pos) := List.any_eq_true.mp r.positive
   let .intro n h := positive_witness pos (valid e hit)
@@ -58,6 +62,11 @@ theorem Receipt.sound (r : Receipt t rel pkt) {p : A -> Prop}
   . rename_i _ _ _ he
     exact .intro _ (.intro (List.mem_of_getElem? he) h)
   . contradiction
+
+theorem Receipt.sound (r : Receipt t rel pkt) {p : A -> Prop}
+    (lift : forall a d, rel a d -> p a) :
+    Supported (t.meaning p) t.claims /\ exists e, List.Mem e t.atoms /\ p e.2 :=
+  r.soundAt (fun _ _ _ h => lift _ _ h)
 
 abbrev Check (rel : A -> D -> Prop) := (a : A) -> (d : D) -> Except String (PLift (rel a d))
 

@@ -7,7 +7,7 @@ open Gnosis.Language Symbolic
 open Gnosis.Prover.Reasoning
 variable {p : Program} {d : Spec} {inv : Invariant} {site : LoopSite}
 
-private def fixedSafety (d : Spec) (inv : Invariant) (rules : Helpers.Rules p)
+private def fixedSafety (d : Spec) (inv : Invariant) (chain : Helpers.ChainCheck)
     (noView : d.windows = none) : Except String (PLift (PoolSafety d)) := do
   if !inv.views.isEmpty || !d.observations.isEmpty then throw "readable prefixes require windows"
   match h : d.pool with
@@ -24,7 +24,7 @@ private def fixedSafety (d : Spec) (inv : Invariant) (rules : Helpers.Rules p)
     throw "helper cases and heap layouts require buffers"
   | some cap =>
     let .up first <- Pool.check cap [] d.before (inv.heap d.start)
-    let .up all <- checkAll (frameEdge cap d inv rules) d.edges
+    let .up all <- checkAll (frameEdge cap d inv chain) d.edges
     let .up replies <- checkAll (fun e : Edge =>
       Pool.checkReplies (d.permitted e.src) (inv.heap e.src) e.calls) d.edges
     let .up before <- Pool.outputValid d.before
@@ -58,14 +58,14 @@ private def fixedSafety (d : Spec) (inv : Invariant) (rules : Helpers.Rules p)
           exact shape)
     throw "live buffers at return"
 
-def poolSafety (d : Spec) (inv : Invariant) (rules : Helpers.Rules p) :
+def poolSafety (d : Spec) (inv : Invariant) (chain : Helpers.ChainCheck) :
     Except String (PLift (PoolSafety d)) := do
   match hw : d.windows with
   | some cap =>
     if h : d.pool = none then
-      return <- checkWindows d inv rules cap hw h
+      return <- checkWindows d inv chain cap hw h
     throw "choose one buffer discipline"
-  | none => return <- fixedSafety d inv rules hw
+  | none => return <- fixedSafety d inv chain hw
 
 open Silent
 
@@ -157,12 +157,7 @@ def checkEdge (p : Program) (rules : Helpers.Rules p) (d : Spec) (inv : Invarian
     (rules.map Helpers.Rule.call)).mapError (fun msg => s!"edge {e.src} to {e.dst}: {msg}")
   return .up (.intro ok step)
 
-def check {t : Gnosis.Prover.Reasoning.Term} (cert : LoopRule.Proof t)
-    (typed : checkProgram p = .ok ()) (covered : Statement.covers p)
-    {name : String} {s : Stmt}
-    (entry : lookupFunction p p.entry = some (.mk p.entry [(name,.i32)] .i32 s))
-    (d : Spec) (selector : Option String) (inv : Invariant) (rules : Helpers.Rules p) :
-    Except String (PLift (Holds p d)) := do
+def checkInvariant (d : Spec) (inv : Invariant) : Except String Unit := do
   if d.capacity.isNone && !inv.ownership.isEmpty then
     throw "owns requires a buffer declaration"
   for (state,cs) in inv.states do
@@ -174,12 +169,21 @@ def check {t : Gnosis.Prover.Reasoning.Term} (cert : LoopRule.Proof t)
   for (_,offsets) in inv.offsets do
     for (key,_) in offsets do
       if !d.balances.any (fun b => b.lhs == key) then throw s!"offset for unknown balance {key}"
+  return ()
+
+def check {t : Gnosis.Prover.Reasoning.Term} (cert : LoopRule.Proof t)
+    (typed : checkProgram p = .ok ()) (covered : Statement.covers p)
+    {name : String} {s : Stmt}
+    (entry : lookupFunction p p.entry = some (.mk p.entry [(name,.i32)] .i32 s))
+    (d : Spec) (selector : Option String) (inv : Invariant) (rules : Helpers.Rules p) :
+    Except String (PLift (Holds p d)) := do
+  checkInvariant d inv
   let site <- selectLoop selector s
   let .up ready <- live d
   let .up stop <- (checkGuard (inv.atState d.stop) site.guard false).mapError
     (fun msg => s!"guard must be false at the final state: {msg}")
   let .up resources <- lifetime d inv
-  let .up pool <- poolSafety d inv rules
+  let .up pool <- poolSafety d inv (Helpers.checkChain rules)
   let .up equations <- balance d inv
   let .up bytes <- flow d inv
   let .up progress <- checkProgress d inv

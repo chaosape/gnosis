@@ -267,7 +267,7 @@ theorem Holds.conserves {p : Program} {d : Spec} (h : Holds p d) : Conserves d :
   . exact .inl (.intro good.1 good.2.2)
   . exact .inr bad
 
-private theorem joinPath {d : Spec} {x y z : String} {cs tail : Calls}
+theorem joinPath {d : Spec} {x y z : String} {cs tail : Calls}
     (first : Path d x cs y) (second : Path d y tail z) : Path d x (cs ++ tail) z := by
   induction first with
   | done => exact second
@@ -526,7 +526,7 @@ def FramedEdge (cap : Nat) (d : Spec) (inv : Invariant) (e : Edge) :=
   Pool.Follows cap (inv.heap e.src) e.calls (inv.heap e.dst) /\
   forall s, Statement.IO.layout s.heap = inv.heap e.src -> Available d e s
 
-def frameEdge (cap : Nat) (d : Spec) (inv : Invariant) (rules : Helpers.Rules p) (e : Edge) :
+def frameEdge (cap : Nat) (d : Spec) (inv : Invariant) (chain : Helpers.ChainCheck) (e : Edge) :
     Except String (PLift (FramedEdge cap d inv e)) := do
   match h : d.via e with
   | none =>
@@ -534,7 +534,7 @@ def frameEdge (cap : Nat) (d : Spec) (inv : Invariant) (rules : Helpers.Rules p)
     return .up (.intro ok (by intro s _ use hit; rw [h] at hit; contradiction))
   | some batch =>
     if script : e.calls = batch.script ++ batch.after then
-      let .up links <- Helpers.checkChain rules batch.inputs batch.steps
+      let .up links <- chain batch.inputs batch.steps
       if owns : batch.inputs.all (Pool.Fits (inv.heap e.src)) then
         if sizes : (batch.script.filter Resource.memory).all (Helpers.sized (inv.heap e.src)) then
           let mid := (batch.script.filter Resource.memory).foldl Statement.IO.updateLayout (inv.heap e.src)

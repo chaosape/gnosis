@@ -174,7 +174,7 @@ are separate from the older roadmap task IDs such as C05.
 | --- | --- | --- |
 | A | 1, 3, 5, 6, 23, 25, 28, 30 | Implemented for the closed Linux builds, reviewed snapshots and input formats above. Human approval remains external. |
 | B | 2, 4, 7, 16, 17, 18, 20, 29 | Implemented for declared schedules, compatible frames, success criteria and conditional file behavior. General interference and arbitrary environment behavior remain open. |
-| C | 11-15, 21, 22, 24 | In progress. Proof sessions, execution and memory file certificates and finite device theories work. Several program rules still inspect implementation structure. |
+| C | 11-15, 21, 22, 24 | In progress. Proof sessions, file certificates for executions, memory and loops, and finite device theories work. Several program rules still inspect implementation structure. |
 | D | 8-10, 19 | In progress. Integer and allocation models have checked results. Native binaries have reproducibility tests. The native refinement theorem remains open. |
 | E | 26, 27 | In progress. The common ML front end supports scalar patterns and typed memory calls. Heap cases reach decoded IR. General ML and native refinement remain open. |
 
@@ -212,6 +212,16 @@ commands. The important distinction is what each checker can confirm.
   establish a joint path through the supplied API models for each
   selected service schedule. The scope excludes source identity,
   other sections and native conformance.
+- [Standalone loop certificates](proof-sessions.md#replay-a-loop-from-ir)
+  discharge each edge, entry and exit on the file itself. They retain
+  the R induction proof, permitted replies, resource accounting and
+  declared progress obligations. Each linked device must occur on a
+  complete path. Two files can use different invariants under the same
+  spec and premise selection. [Checked.sameService](../verifier/Verifier/LoopService.lean)
+  proves both directions of completed interaction inclusion for eligible
+  buffer protocols. This includes the modeled registry and finite
+  interruptions. The native service implementation remains outside
+  the proof.
 - [Protocol proofs](protocol-loops.md#what-the-induction-checks) use
   named local bindings in any order. Guard expressions must be proved
   true at every step source and false at the exit, preserving every
@@ -257,8 +267,9 @@ For items 11-14, generalize the invariant and transition proofs beyond
 the supported reader and driver layouts. Keep progress, reply coverage
 and all existing negative tests. For item 15, extend the program link
 to SL definitions and shared operations. For 21, 22 and 24, extend
-standalone premise evidence to loop claims and replace
-diagnostic string matching with typed errors. Input limits still leave
+standalone evidence to reader and driver proofs beyond the supported
+finite-control protocols. Replace diagnostic string matching with typed
+errors. Input limits still leave
 the cost of elaboration and conversion open.
 
 ## D. Native refinement

@@ -35,8 +35,14 @@ establish common behavior of two decoded files on the stated cases.
 [Device replay](proof-sessions.md#check-service-paths-against-device-theories)
 checks the same calls against one or more finite APIs, including
 the stream part of mixed heap programs. [R and SL rewriting](proof-sessions.md#rewrite-using-equality)
-exports ordinary proof trees. Next generalize invariants to SL
-contexts and extend independent replay to loop obligations.
+exports ordinary proof trees. [Standalone loop proofs](proof-sessions.md#replay-a-loop-from-ir)
+check the induction composition and each transition on decoded IR.
+[Loop replacement](proof-sessions.md#compare-different-loop-invariants)
+allows different guards and local layouts. For eligible buffer protocols
+it preserves completed modeled interactions in both directions. Next
+generalize the reader and driver invariants to SL contexts, extend
+independent replay to those proofs and replace text-based diagnostics
+with typed errors.
 
 **D.** Close the native execution gap. [C02](#9-connect-compiler-and-runtime)
 now reaches an independent interpreter of the emitted LLVM subset.

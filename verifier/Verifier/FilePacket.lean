@@ -40,20 +40,25 @@ private def delivery : Parser (Prod String (List Tape)) := do
   if runs.any (fun r => r.length > Limits.depth) then throw "ABI event limit exceeded"
   return (key,runs)
 
+def readTree : Parser (List Nat) := do
+  let quoted <- nextToken
+  if !quoted.startsWith "\"" then throw "expected a quoted R tree"
+  let text := ((quoted.drop 1).dropEnd 1).toString
+  if let .error msg := Logic.Certificate.Input.checkBudget text then throw msg
+  let some tokens := Logic.Reasoning.Higher.Wire.readTokens text | throw "malformed R tree"
+  return tokens
+
+def readGoals : Parser (List (Prod String (List Nat))) :=
+  declarations "show" (do
+    let key <- identifier
+    expectWords "by replay"
+    return (key,<- readTree))
+
 def parsePacket (mode : String) := parseAll (do
   expect "file"
   expect mode
   let rows <- declarations "premise" delivery
-  let goals <- declarations "show" (do
-    let key <- identifier
-    expect "by"
-    expect "replay"
-    let quoted <- nextToken
-    if !quoted.startsWith "\"" then throw "expected a quoted R tree"
-    let text := ((quoted.drop 1).dropEnd 1).toString
-    if let .error msg := Logic.Certificate.Input.checkBudget text then throw msg
-    let some tokens := Logic.Reasoning.Higher.Wire.readTokens text | throw "malformed R tree"
-    return (key,tokens))
+  let goals <- readGoals
   expect "end"
   return (Ground.Packet.mk rows goals : Packet))
 
