@@ -1,3 +1,4 @@
+import Verifier.FileDevice
 import Verifier.SharedContext
 import Verifier.RegistryBytes
 import Verifier.RegistryLifetime

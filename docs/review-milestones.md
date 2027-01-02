@@ -207,8 +207,11 @@ commands. The important distinction is what each checker can confirm.
   It checks a transcript per selected input pattern or memory case,
   reconstructs each R goal and proves the claims under the resulting
   interpretation. [Replacement](../verifier/Verifier/FileReplacement.lean)
-  uses a common transcript and proof for two files. The scope excludes
-  source identity, other sections and native conformance.
+  uses a common transcript and proof for two files. Optional
+  [device checks](proof-sessions.md#check-service-paths-against-device-theories)
+  establish a joint path through the supplied API models for each
+  selected service schedule. The scope excludes source identity,
+  other sections and native conformance.
 - [Protocol proofs](protocol-loops.md#what-the-induction-checks) use
   named local bindings in any order. Guard expressions must be proved
   true at every step source and false at the exit, preserving every
@@ -254,7 +257,7 @@ For items 11-14, generalize the invariant and transition proofs beyond
 the supported reader and driver layouts. Keep progress, reply coverage
 and all existing negative tests. For item 15, extend the program link
 to SL definitions and shared operations. For 21, 22 and 24, extend
-standalone premise evidence to loop and API claims, and replace
+standalone premise evidence to loop claims and replace
 diagnostic string matching with typed errors. Input limits still leave
 the cost of elaboration and conversion open.
 

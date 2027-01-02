@@ -43,14 +43,18 @@ theorem shared {f ts} (l : Valid ir f ts) (r : Valid other f ts) : Shared ir oth
   rw [matchView.1,<- eq]
   exact .intro ok ok'
 
-theorem Checked.replacement (l : Checked spec ir cert) (r : Checked spec other cert) :
-    Ground.Supported (l.theory.meaning (Shared ir other)) l.theory.claims /\
-    exists e, List.Mem e l.theory.atoms /\ Shared ir other e.2 := by
+def Checked.paired (l : Checked spec ir cert) (r : Checked spec other cert) :
+    Ground.Receipt l.theory (fun a d => Valid ir a d /\ Valid other a d) l.packet := by
   have same : l.theory = r.theory := Except.ok.inj (l.expected.symm.trans r.expected)
   have pkt : l.packet = r.packet := Except.ok.inj (l.supplied.symm.trans r.supplied)
   have second : Ground.Receipt l.theory (Valid other) l.packet := by
     rw [same,pkt]; exact r.evidence
-  exact (l.evidence.combine second).sound (fun _ _ h => shared h.1 h.2)
+  exact l.evidence.combine second
+
+theorem Checked.replacement (l : Checked spec ir cert) (r : Checked spec other cert) :
+    Ground.Supported (l.theory.meaning (Shared ir other)) l.theory.claims /\
+    exists e, List.Mem e l.theory.atoms /\ Shared ir other e.2 := by
+  exact (l.paired r).sound (fun _ _ h => shared h.1 h.2)
 
 end Streams
 
@@ -94,15 +98,20 @@ theorem shared {m n limit c ts} (l : Valid m limit c ts) (r : Valid n limit c ts
   rw [<- history,<- final] at run'
   exact .intro xs (.intro log (.intro t (.intro i (.intro j (.intro run run')))))
 
-theorem Checked.replacement (l : Checked spec ir cert) (r : Checked spec other cert) :
-    let p := Shared l.module r.module l.contract.limit
-    Ground.Supported (l.contract.theory.meaning p) l.contract.theory.claims /\
-    exists e, List.Mem e l.contract.theory.atoms /\ p e.2 := by
+def Checked.paired (l : Checked spec ir cert) (r : Checked spec other cert) :
+    Ground.Receipt l.contract.theory (fun a d => Valid l.module l.contract.limit a d /\
+        Valid r.module l.contract.limit a d) l.packet := by
   have same : l.contract = r.contract := Except.ok.inj (l.expected.symm.trans r.expected)
   have pkt : l.packet = r.packet := Except.ok.inj (l.supplied.symm.trans r.supplied)
   have second : Ground.Receipt l.contract.theory (Valid r.module l.contract.limit) l.packet := by
     rw [same,pkt]; exact r.evidence
-  exact (l.evidence.combine second).sound (fun _ _ h => shared h.1 h.2)
+  exact l.evidence.combine second
+
+theorem Checked.replacement (l : Checked spec ir cert) (r : Checked spec other cert) :
+    let p := Shared l.module r.module l.contract.limit
+    Ground.Supported (l.contract.theory.meaning p) l.contract.theory.claims /\
+    exists e, List.Mem e l.contract.theory.atoms /\ p e.2 := by
+  exact (l.paired r).sound (fun _ _ h => shared h.1 h.2)
 
 end Heap
 end Gnosis.Verifier.FileProof

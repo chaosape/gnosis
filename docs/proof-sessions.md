@@ -239,8 +239,9 @@ including general loop invariants, need their existing evidence.
 Use `gnosis-file-check` to check a specific question. Does this decoded
 IR file satisfy the R claims in the supplied execution or memory section?
 Give the checker an independently reviewed specification, the actual
-IR file and a certificate. Only the producer needs the original proof,
-implementation, bindings, source compiler, providers or tactic scripts.
+IR file and a certificate. Only the producer needs the application's
+original proof, implementation, bindings, source compiler, providers
+or tactic scripts. Optional device checks have separate inputs below.
 
     make tools copy emit
     bin=.lake/build/bin
@@ -314,3 +315,40 @@ Signed ABI magnitudes have at most 10 digits for i32 and 19 for i64,
 and must fit their width. The existing R wire limits apply to each tree.
 Only exit status zero means acceptance. These limits do not give a
 bound on total checking time or memory use.
+
+### Check service paths against device theories
+
+Supply one or more `--api SPEC BIND PROOF` groups after the optional
+fuel and comparison flags. These are the devices' own specifications,
+bindings and proofs. The application inputs remain its spec, IR and
+file certificate. For example, after `make tools tallies` run
+
+    bin=.lake/build/bin
+    work=$(mktemp -d)
+    p=examples/tallies/tallies
+    b=libraries/devices/BufferSlot
+    n=libraries/devices/Newline
+    "$bin/gnosis-workflow" --interface "$p.spec" "$p.bind" >"$work/review"
+    "$bin/gnosis-replay" --file-proof "$work/review" "$p.impl" "$p.proof" build/tallies.ll >"$work/tallies.file"
+    "$bin/gnosis-file-check" --api "$b.spec" "$b.bind" "$b.proof" \
+      --api "$n.spec" "$n.bind" "$n.proof" \
+      --executions "$p.spec" build/tallies.ll "$work/tallies.file"
+
+The execution named immediate allocates a buffer, sends one newline,
+then frees the buffer. Each device starts in its declared initial state.
+A call advances its owner and preserves the other devices. The checker
+requires distinct namespaces, disjoint operation bindings, exactly one
+owner per service call and an established case using each device.
+Argument probes and the heap ABI have their own checks. A memory
+certificate uses the same device check for the service calls interleaved
+with its heap operations.
+
+[Linked.guarantee](../verifier/Verifier/FileDevice.lean) proves the R
+claims with a [joint device path](../verifier/Verifier/DevicePath.lean)
+for the service schedule inside each case. With `--compare` the same
+path witnesses both implementations. A supplied device can be used in
+one established case and absent in another. The check covers the calls
+and answers of those cases. It gives no assurance about other answers,
+termination of retries or the behavior of a native device. Use
+[program and loop replay](logical-apis.md#check-a-program-against-a-device)
+for the separate loop obligations.

@@ -110,6 +110,10 @@ Run from the root after `make tools`.
     "$wf" --api "$a.spec" "$a.bind" "$a.proof" --program \
       "$p.impl" "$p.spec" "$p.bind" "$p.proof" build/initial.ll
 
+For an execution or memory section alone, [standalone device replay](proof-sessions.md#check-service-paths-against-device-theories)
+checks the service paths against one or two independently supplied IR
+files without reading the application sources or proof script.
+
 For each fact selected by `establish`, the entire service schedule
 must follow a path from the device's initial state. Initial argument
 probes have a separate check against the immutable argument vector.
@@ -118,7 +122,7 @@ position in the path. For example, changing the indicator's refusal
 code to -2 still permits the indicator's own retry proof. It breaks the
 program link because the program's refusal case uses -1.
 
-[External.accepts_iff](../verifier/Verifier/ApiExecution.lean) proves
+[External.accepts_iff](../verifier/Verifier/ApiSchedules.lean) proves
 that the matcher accepts exactly the schedules with such a path. It
 works backwards from the last call and keeps every possible prior state.
 This handles nondeterminism even when the first matching edge reaches

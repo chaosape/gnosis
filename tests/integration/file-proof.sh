@@ -92,3 +92,46 @@ sed 's/returns 2/returns 3/' "$p.spec" >"$work/wrong.spec"
 expect 1 --executions "$work/wrong.spec" "$ir" "$cert"
 grep -q 'wrong return status' "$work/log"
 echo 'PASS standalone executions, exact pattern coverage, changed status and unspecified suffix rejection'
+
+# Link the service part of a checked file to the reviewed API theories.
+# An independently provable retry model can still disagree with this IR.
+a=libraries/devices/Indicator
+slot=libraries/devices/BufferSlot
+line=libraries/devices/Newline
+expect 0 --api "$a.spec" "$a.bind" "$a.proof" --executions "$p.spec" "$ir" "$cert"
+grep -q 'Checked service paths for Devices.Indicator' "$work/log"
+sed 's/= ~1 to/= ~2 to/' "$a.spec" >"$work/refusal.spec"
+expect 1 --api "$work/refusal.spec" "$a.bind" "$a.proof" --executions "$p.spec" "$ir" "$cert"
+grep -q 'no matching service path' "$work/log"
+expect 1 --api "$a.spec" "$a.bind" "$a.proof" --api "$slot.spec" "$slot.bind" "$slot.proof" \
+    --executions "$p.spec" "$ir" "$cert"
+grep -q 'each device needs an established execution' "$work/log"
+
+# The service paths in the two heap implementations are shared.
+sed 's/ 65 =/ 1 =/; /step accept/a\
+  step two : ready put 1 2 = 0 to ready' "$a.spec" >"$work/int.spec"
+sed 's/streamPutByte/streamPutInt/' "$a.bind" >"$work/int.bind"
+expect 0 --compare "$work/other.ll" --api "$work/int.spec" "$work/int.bind" "$a.proof" \
+    --memory examples/emit/emit.spec build/emit.ll "$work/emit.file"
+grep -q 'both decoded files' "$work/log"
+sed '/step two/d' "$work/int.spec" >"$work/one.spec"
+expect 1 --api "$work/one.spec" "$work/int.bind" "$a.proof" \
+    --memory examples/emit/emit.spec build/emit.ll "$work/emit.file"
+grep -q 'no matching service path' "$work/log"
+
+p=examples/tallies/tallies
+"$bin/gnosis-workflow" --interface "$p.spec" "$p.bind" >"$work/review"
+"$bin/gnosis-replay" --file-proof "$work/review" "$p.impl" "$p.proof" build/tallies.ll >"$work/tallies.file"
+joint() {
+    expect "$1" --api "$2.spec" "$2.bind" "$2.proof" --api "$3.spec" "$3.bind" "$3.proof" \
+        --executions "$p.spec" build/tallies.ll "$work/tallies.file"
+}
+joint 0 "$line" "$slot"
+joint 0 "$slot" "$line"
+joint 1 "$line" "$line"
+grep -q 'duplicate API namespace' "$work/log"
+joint 1 "$line" "$a"
+grep -q 'overlapping API operation bindings' "$work/log"
+expect 1 --api "$slot.spec" "$slot.bind" "$slot.proof" --executions "$p.spec" build/tallies.ll "$work/tallies.file"
+grep -q 'each service call must belong to exactly one API' "$work/log"
+echo 'PASS file and device paths, shared heap transcript, exact replies, active and disjoint operation bindings'

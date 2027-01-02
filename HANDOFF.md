@@ -47,8 +47,9 @@ actual reviewed inputs and implementation to check those facts.
 For the decoded file alone, export `gnosis-replay --file-proof` and
 [check the certificate](docs/proof-sessions.md#standalone-file-certificates)
 with `gnosis-file-check`. Use the independently reviewed spec. Only
-the selected execution or memory section is covered. Loop and API
-premises still need separate proofs. Interactive R and SL
+the selected execution or memory section is covered. Add
+[`--api` groups](docs/proof-sessions.md#check-service-paths-against-device-theories)
+for the device paths. Loop premises still need separate proofs. Interactive R and SL
 [rewriting](docs/proof-sessions.md#rewrite-using-equality) produces
 trees for the existing logic checker.
 Use [views](examples/views/) for straight-line memory calls in common ML.

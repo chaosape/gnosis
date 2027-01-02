@@ -1,3 +1,4 @@
+import Verifier.FileDevice
 import Verifier.FileReplacement
 import Verifier.FileExport
 import Verifier.HeapBuild
@@ -1161,6 +1162,12 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Verifier.ApiTheory.loopFile
 #print axioms Gnosis.Verifier.ApiTheory.certifyLoops
 #print axioms Gnosis.Verifier.ApiTheory.checkProgramLink
+#print axioms Gnosis.Verifier.FileProof.Streams.Checked.paired
+#print axioms Gnosis.Verifier.FileProof.Heap.Checked.paired
+#print axioms Gnosis.Verifier.ApiTheory.Product.invocation
+#print axioms Gnosis.Verifier.ApiTheory.Product.checkPath
+#print axioms Gnosis.Verifier.FileProof.Devices.Linked.guarantee
+#print axioms Gnosis.Verifier.FileProof.Devices.check
 #print axioms Gnosis.Verifier.FileProof.Streams.consume
 #print axioms Gnosis.Verifier.Stream.File.includedOfReplay
 #print axioms Gnosis.Verifier.FileProof.Streams.fact
@@ -2665,6 +2672,12 @@ open Lean in
       ``Gnosis.Verifier.ApiTheory.loopFile,
       ``Gnosis.Verifier.ApiTheory.certifyLoops,
       ``Gnosis.Verifier.ApiTheory.checkProgramLink,
+      ``Gnosis.Verifier.FileProof.Streams.Checked.paired,
+      ``Gnosis.Verifier.FileProof.Heap.Checked.paired,
+      ``Gnosis.Verifier.ApiTheory.Product.invocation,
+      ``Gnosis.Verifier.ApiTheory.Product.checkPath,
+      ``Gnosis.Verifier.FileProof.Devices.Linked.guarantee,
+      ``Gnosis.Verifier.FileProof.Devices.check,
       ``Gnosis.Verifier.FileProof.Streams.consume,
       ``Gnosis.Verifier.Stream.File.includedOfReplay,
       ``Gnosis.Verifier.FileProof.Streams.fact,
@@ -3539,6 +3552,16 @@ open Lean Gnosis.Verifier.Stream.Copy in
         ``Gnosis.Compiler.HeapIR.play, ``Gnosis.Language.Effects.run,
         ``Gnosis.Language.executeWithFuel, ``Gnosis.Language.ML.parseProgram] do
       if deps.contains name then throwError "{root} depends on {name}"
+  let deviceReplay <- collect ``Gnosis.Verifier.FileProof.Devices.check
+  for name in [``Gnosis.Verifier.ApiTheory.Product.checkPath,
+      ``Gnosis.Verifier.ApiTheory.External.accepts_iff,
+      ``Gnosis.Verifier.ApiTheory.Product.interleave] do
+    unless deviceReplay.contains name do throwError "file API checks bypassed {name}"
+  for name in [``Gnosis.Verifier.ApiTheory.Product.check, ``Gnosis.Verifier.Release.check,
+      ``Gnosis.Verifier.FileProof.Export.executions, ``Gnosis.Verifier.FileProof.Export.memory,
+      ``Gnosis.Compiler.compileProgram, ``Gnosis.Language.executeWithFuel,
+      ``Gnosis.Language.ML.parseProgram] do
+    if deviceReplay.contains name then throwError "file API checks depend on {name}"
   let heap <- collect ``Gnosis.Compiler.HeapIR.validate
   for name in [``Gnosis.Compiler.Machine.IR.execute, ``Gnosis.Compiler.HeapIR.respond,
       ``Gnosis.Compiler.HeapIR.operation, ``Gnosis.Libraries.Memory.Allocator.perform] do

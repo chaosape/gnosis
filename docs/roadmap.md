@@ -32,9 +32,11 @@ carry ordered premise names and direct R trees. Replay reestablishes
 the premises for the submitted program. [File certificates](proof-sessions.md#standalone-file-certificates)
 also carry checked evidence for those premises. One certificate can
 establish common behavior of two decoded files on the stated cases.
-[R and SL rewriting](proof-sessions.md#rewrite-using-equality) exports
-ordinary proof trees. Next generalize invariants to SL contexts and
-extend independent replay to loop and API obligations.
+[Device replay](proof-sessions.md#check-service-paths-against-device-theories)
+checks the same calls against one or more finite APIs, including
+the stream part of mixed heap programs. [R and SL rewriting](proof-sessions.md#rewrite-using-equality)
+exports ordinary proof trees. Next generalize invariants to SL
+contexts and extend independent replay to loop obligations.
 
 **D.** Close the native execution gap. [C02](#9-connect-compiler-and-runtime)
 now reaches an independent interpreter of the emitted LLVM subset.
