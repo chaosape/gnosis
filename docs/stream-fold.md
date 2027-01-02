@@ -124,6 +124,17 @@ of reachability, not a bound on induction.
    The output model accepts the whole request on success and any
    strict prefix on failure. It preserves request order.
 
+## Driver replay
+
+[Driver replay](proof-sessions.md#check-a-complete-scan-driver) uses
+the actual R conclusions for stdin, the fold and CLI exits in a single
+argument coverage proof. [Claims.operands](../verifier/Verifier/DriverCoverage.lean)
+also gives a frame rule through allocation and cleanup for every
+matching visit list. The limit must allow the buffer, failures must
+use canonical replies on attempted inputs, and the caller's frame
+must be compatible at entry and fresh for the allocation keys.
+The descriptor and buffer proofs use the same service calls.
+
 ## Limits
 
 - The grammar generates obligations for a finite stream fold with

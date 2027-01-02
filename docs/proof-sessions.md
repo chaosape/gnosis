@@ -212,6 +212,76 @@ These limits do not bound total memory, conversion time, or proof size
 after elaboration. Separate wire depth and token limits apply to
 encoded claims and proof files.
 
+### Check a complete scan driver
+
+For a reader with a leaf CLI, a stdin path, a nonempty operand fold
+and CLI exits, use the reviewed source and its emitted file together.
+From the Gnosis root with the utilities built, run
+
+    make tools
+    u=../gnosis-linux-utilities
+    p=$u/wc/wc
+    .lake/build/bin/gnosis-replay --driver \
+      "$u/review/wc.json" "$p.impl" "$p.proof" "$u/build/wc.ll" \
+      --cli libraries/cli/Cli.impl libraries/cli/Cli.spec libraries/cli/Cli.bind libraries/cli/Cli.proof \
+      --lemmas libraries/reasoning/Flow.spec libraries/reasoning/Flow.proof
+
+[Driver.guarantee](../verifier/Verifier/ReleaseDriver.lean) connects
+the reviewed spec and binding, the ML program and the exact emitted
+file. For **every** immutable vector of NUL-free byte strings in the
+signed argument bounds, there is at least one modeled interaction on
+both sides. With sufficient capacity it has a joint SL service path
+ending without a live buffer. The argument count plus one must be
+below 2^31 and each word length plus two below 2^63. This existence
+claim rules out an uncovered invocation. It cannot establish safety
+on other schedules by itself.
+
+[The driver claims](../verifier/Verifier/DriverCoverage.lean) also
+quantify over the schedules specified for each branch.
+
+- For an admitted invocation with no operands, the stdin path runs
+  the reader under every active flag set, declared output choice,
+  legal partition of less than 2^63 bytes and terminal read outcome.
+  The buffer and output model uses EOF or error -1. The trace includes
+  the same argument replies as the parser. Other required path atoms
+  retain their own domains, including allocation refusal for wc.
+- For a nonempty admitted operand list, the [ordered fold](stream-fold.md)
+  covers every matching list of visits and footer replies. Argv can
+  contain repeated operands. The resource frame survives the attempted
+  prefix even when an output error stops the fold.
+- For a display request, a wrong operand count or a rejected option,
+  the exit contract specifies the message and status under the
+  supplied output replies. [Position tracking](../verifier/Verifier/OptionPosition.lean)
+  counts words consumed by flags and values. Moving within a cluster
+  keeps the same argument index.
+
+The proof uses [required facts](../prover/Prover/RequiredFacts.lean)
+from the actual R conclusions. A conjunction requires both sides.
+A disjunction requires only facts shared by both alternatives. The
+selector skips implications. This is a sufficient syntactic test.
+A proof of refusal alone can pass ordinary replay even if a read was
+also established as an unused premise. Driver replay requires a live
+zero-operand reader in the conclusion, an operand policy and an exit
+policy. It prints the selected names. For wc these are `counted`,
+`records` and `early`.
+
+Put `--compare OTHER_IMPL OTHER_PROOF OTHER_IR` immediately after
+`--driver` to replay a second release against the same review and
+libraries. Both implementations must declare the same command,
+including the help text. [Replacement](../verifier/Verifier/DriverReplacement.lean)
+establishes the claims with a common sequence of service calls and
+status for the same inputs and replies. Each file can have its own
+initial parser probes. The sets of permitted buffer and output
+outcomes agree under the service assumptions. A rejected option
+must have the same position and option key in both executions.
+
+This check uses the source verification and compiler proofs. It
+requires the existing supported driver layouts and finite service
+schedules. It gives no guarantee of physical delivery, fairness,
+native conformance or termination against a service that never replies.
+For independent file replay with narrower argument coverage, see
+[argument-dependent scans](#check-argument-dependent-scans).
+
 ## Export an application proof section
 
 A proof section has two parts. The `establish` list selects premises

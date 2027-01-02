@@ -173,7 +173,7 @@ theorem leaf {depth : Nat} {tail : Stmt} (fresh : Not (name = "cli_start"))
       exact .intro reads (.intro valid (enterAt fresh start arg
         (.seq (run _) (Exit.returns checked h.1 h.2.1 _ err q h.2.2))))
   let .intro f reject := bad
-  let .intro o (.intro ws (.intro tr (.intro reads (.intro valid run)))) :=
+  let .intro o (.intro ws (.intro _ (.intro tr (.intro reads (.intro valid run))))) :=
     rejectLoop (p := p) (base := base) l v (.ofSize (14 + (options c).length + depth)) size reject start (k := 0) rfl blank
   refine .inr (.intro _ (.intro _ (.intro (.rejected terminal reject o) ?_)))
   intro err q

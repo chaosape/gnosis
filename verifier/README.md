@@ -116,6 +116,12 @@ to SL service paths and cleanup under compatible linear frames.
 See [scan replay](../docs/proof-sessions.md#replay-a-buffered-reader-from-ir)
 for the command and its limits.
 
+[ReleaseDriver](Verifier/ReleaseDriver.lean) joins the source-backed
+reader, operand and CLI exit claims. [DriverReplacement](Verifier/DriverReplacement.lean)
+checks common behavior through the emitted files, including malformed
+arguments. See [driver replay](../docs/proof-sessions.md#check-a-complete-scan-driver)
+for coverage and assumptions.
+
 [StreamWorkflow](Verifier/StreamWorkflow.lean) checks ML-style stream
 programs against [multiple named contracts](../docs/stream-copy.md#multiple-bindings)
 in one submission. Each binding requires its own proof. Multiple contracts

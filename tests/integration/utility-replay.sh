@@ -40,6 +40,29 @@ reader_file() {
     replay --file-proof --scan "$client/review/wc.json" "$1" "${3:-$p.proof}" "$2"
 }
 wc_ir=$client/build/wc.ll
+replay --driver "$client/review/wc.json" "$p.impl" "$p.proof" "$wc_ir" >"$work/driver"
+grep -q 'stdin: counted, nonempty operands: records, CLI exits: early' "$work/driver"
+# A proof may establish both premises but use just refusal. The weaker
+# contract still has a proof. It cannot discharge the driver guarantee.
+sed 's/ensures stdin : (refused and counted)/ensures stdin : refused/' "$p.spec" >"$work/refused.spec"
+sed 's/show stdin by pair refused counted/show stdin by refused/' "$p.proof" >"$work/refused.proof"
+"$bin/gnosis-workflow" --interface "$work/refused.spec" "$p.bind" >"$work/refused.json"
+replay "$work/refused.json" "$p.impl" "$work/refused.proof" "$wc_ir"
+if replay --driver "$work/refused.json" "$p.impl" "$work/refused.proof" "$wc_ir" >"$work/log" 2>&1; then
+    exit 1
+fi
+grep -q 'stdin reader: no matching atom required by the R conclusions' "$work/log"
+# Listing the reader under just one alternative does not require it.
+sed 's/ensures stdin : (refused and counted)/ensures stdin : (refused or counted)/' \
+    "$p.spec" >"$work/optional.spec"
+sed 's/show stdin by pair refused counted/show stdin by left refused/' "$p.proof" >"$work/optional.proof"
+"$bin/gnosis-workflow" --interface "$work/optional.spec" "$p.bind" >"$work/optional.json"
+replay "$work/optional.json" "$p.impl" "$work/optional.proof" "$wc_ir"
+if replay --driver "$work/optional.json" "$p.impl" "$work/optional.proof" "$wc_ir" >"$work/log" 2>&1; then
+    exit 1
+fi
+grep -q 'stdin reader: no matching atom required by the R conclusions' "$work/log"
+echo 'PASS driver coverage requires a live reader in the reviewed R conclusions'
 reader_file "$p.impl" "$wc_ir" >"$work/wc.scan"
 check_scan() {
     "$bin/gnosis-file-check" --scan "$p.spec" "$1" "$2"
@@ -145,9 +168,31 @@ build_layout "$work/layout.impl" >"$work/log"
     "$client/build/wc.ll" "$work/wc.file"
 replay "$client/review/wc.json" "$work/layout.impl" "$p.proof" "$work/layout.ll"
 compare_scan "$work/layout.impl"
-"$bin/gnosis-file-check" --compare "$work/layout.ll" --using "$work/layout.scan" \
+replay --driver --compare "$work/layout.impl" "$p.proof" "$work/layout.ll" \
+    "$client/review/wc.json" "$p.impl" "$p.proof" "$wc_ir" >"$work/pair"
+grep -q 'Both releases agree on admitted stdin and operand schedules' "$work/pair"
+grep -q "Rejected argument diagnostics agree at the same offending position" "$work/pair"
+# Add a redundant immutable argument read to the other file. Its
+# initial probes differ even though the service outcomes still agree.
+awk '!added && /call i64 @gnosis_arg_byte/ {
+    print "  %t50000 = call i64 @gnosis_arg_byte(i32 1, i64 0)"
+    added = 1
+} { print } END { if (!added) exit 1 }' "$work/layout.ll" >"$work/probes.ll"
+"$bin/gnosis-file-check" --compare "$work/probes.ll" --using "$work/layout.scan" \
     --scan-cli "$p.spec" "$wc_ir" "$work/wc.scan" --argv -lwc --words -- - >"$work/mixed"
 grep -q 'Compared buffer and output outcomes' "$work/mixed"
+if replay --driver --compare "$work/layout.impl" "$p.proof" "$work/probes.ll" \
+        "$client/review/wc.json" "$p.impl" "$p.proof" "$wc_ir" >"$work/log" 2>&1; then exit 1; fi
+grep -q 'emitted file differs' "$work/log"
+echo 'PASS driver replacement checks exact emission, file comparison permits different probes'
+# The help text belongs to the implementation but is observable at exit.
+sed 's/Count lines, words and bytes[.]/Another display message./' "$p.impl" >"$work/help.impl"
+build_layout "$work/help.impl" >"$work/log"
+replay --driver "$client/review/wc.json" "$work/help.impl" "$p.proof" "$work/layout.ll"
+if replay --driver --compare "$work/help.impl" "$p.proof" "$work/layout.ll" \
+        "$client/review/wc.json" "$p.impl" "$p.proof" "$wc_ir" >"$work/log" 2>&1; then exit 1; fi
+grep -q 'driver command mismatch' "$work/log"
+echo 'PASS separately verified releases with different help text cannot share a driver claim'
 sed 's/val words : i64 ref = ref 0/val words : i64 ref = ref 1/' "$work/layout.impl" >"$work/bad.impl"
 if build_layout "$work/bad.impl" >"$work/log" 2>&1; then exit 1; fi
 grep -q 'initial values' "$work/log"

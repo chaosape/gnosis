@@ -195,6 +195,13 @@ commands. The important distinction is what each checker can confirm.
   in a separate process. [Receipt.artifact and Receipt.transfers](../verifier/Verifier/Release.lean)
   connect the exact file to the compiler and conditional file theorem.
   This still depends on the workflow libraries and supplied providers.
+- [Driver replay](proof-sessions.md#check-a-complete-scan-driver)
+  joins the required R conclusions for a leaf command. Each argument
+  vector within the bounds has a modeled source and file interaction
+  ending without a live buffer. The branch claims cover all declared
+  schedules. Comparing two implementations with the same reviewed
+  interface and command preserves the common service rows, including
+  diagnostics for the same rejected argument. This uses source proofs.
 - [Application exports](proof-sessions.md#export-an-application-proof-section)
   carry all execution or memory goals as R trees with their selected
   premise names. The standalone checker verifies each conditional
@@ -280,8 +287,8 @@ For items 11-14, generalize the invariant and transition proofs beyond
 the supported reader and driver layouts. Keep progress, reply coverage
 and all existing negative tests. For item 15, extend the program link
 to SL definitions and shared operations. For 21, 22 and 24, extend
-standalone evidence to all admitted command lines, repeated operands
-and the copy driver. Replace diagnostic string matching with typed
+standalone evidence to arbitrary command lines, repeated operands
+and the copy driver without source replay. Replace diagnostic string matching with typed
 errors. Input limits still leave
 the cost of elaboration and conversion open.
 

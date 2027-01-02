@@ -48,10 +48,15 @@ buffer operation with explicit freshness at allocation.
 [CLI scan replay](proof-sessions.md#check-argument-dependent-scans)
 checks concrete vectors for each flag set and operand domain, or a
 specified invocation. Two files can use different initial argument
-probes and still agree on modeled outcomes. Next prove the parser for
-arbitrary admitted vectors and repeated operand folds on decoded IR, generalize driver
-invariants to predicates over SL contexts and replace text-based
-diagnostics with typed errors.
+probes and still agree on modeled outcomes.
+[Reviewed driver replay](proof-sessions.md#check-a-complete-scan-driver)
+joins the R conclusions for stdin, ordered operands and early exits.
+It covers every in-range argument vector through the checked compiler
+and emitted IR. Two releases can share this guarantee, including
+diagnostics at the same offending argument. Independent file replay
+still needs parser and repeated operand induction without source or
+compiler input. Generalize driver invariants to predicates over SL
+contexts and replace text-based checker diagnostics with typed errors.
 
 **D.** Close the native execution gap. [C02](#9-connect-compiler-and-runtime)
 now reaches an independent interpreter of the emitted LLVM subset.

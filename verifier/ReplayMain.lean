@@ -1,3 +1,4 @@
+import Verifier.DriverReplacement
 import Verifier.ReaderExport
 import Verifier.FileExport
 import Verifier.HeapBuild
@@ -19,13 +20,13 @@ private def report : Except String String -> IO UInt32
   | .error m => do IO.eprintln s!"gnosis-replay: {m}"; return Limits.status m
 
 private inductive Mode where
-  | source | executions | loops | scan
+  | source | executions | loops | scan | driver
   deriving BEq
 
 private def run (args : List String) (depth : Nat) (out : Option Ground.Output := none)
-    (mode : Mode := .source) : IO UInt32 := do
+    (mode : Mode := .source) (compare : Option (Prod String (Prod String String)) := none) : IO UInt32 := do
   if let "--memory" :: rest := args then
-    if mode == .loops || mode == .scan then return 2
+    if mode == .loops || mode == .scan || mode == .driver then return 2
     let [impl,spec,binding,proof,ir] := rest | do
       IO.eprintln "usage: gnosis-replay --memory IMPL SPEC BIND PROOF IR"
       return 2
@@ -40,7 +41,7 @@ private def run (args : List String) (depth : Nat) (out : Option Ground.Output :
       if let some req := out then return <- report (a.certificate.output "memory" req)
       return <- report (.ok "accepted memory claims and exact emitted IR")
   let review :: impl :: proof :: ir :: opts := args | do
-    IO.eprintln "usage: gnosis-replay [--fuel N] [--file-proof [--loops | --scan] | --section | --claim KEY | --proof KEY] REVIEW IMPL PROOF IR [--cli IMPL SPEC BIND PROOF] [--lemmas SPEC PROOF]..."
+    IO.eprintln "usage: gnosis-replay [--fuel N] [--driver [--compare IMPL PROOF IR] | --file-proof [--loops | --scan] | --section | --claim KEY | --proof KEY] REVIEW IMPL PROOF IR [--cli IMPL SPEC BIND PROOF] [--lemmas SPEC PROOF]..."
     IO.eprintln "       gnosis-replay [--file-proof | --section | --claim KEY | --proof KEY] --memory IMPL SPEC BIND PROOF IR"
     return 2
   let (provider,rest) <- match opts with
@@ -50,9 +51,17 @@ private def run (args : List String) (depth : Nat) (out : Option Ground.Output :
       pure (some files,more)
     | _ => pure (none,opts)
   let lib <- libraries [] rest
-  match Release.check (<- Limits.read review) (<- Limits.read impl) (<- Limits.read proof)
+  let reviewed <- Limits.read review
+  match Release.check reviewed (<- Limits.read impl) (<- Limits.read proof)
       (<- Limits.read ir) provider lib depth with
   | .ok r =>
+    if mode == .driver then
+      if let some (alt,evidence,file) := compare then
+        match Release.check reviewed (<- Limits.read alt) (<- Limits.read evidence)
+            (<- Limits.read file) provider lib depth with
+        | .error m => return <- report (.error m)
+        | .ok s => return <- report (Release.Driver.compare r s)
+      return <- report (Release.Driver.report r)
     if mode == .scan then return <- report (FileProof.Export.scan r depth)
     if mode == .loops then return <- report (FileProof.Export.loops r depth)
     if mode == .executions then return <- report (FileProof.Export.executions r depth)
@@ -61,6 +70,9 @@ private def run (args : List String) (depth : Nat) (out : Option Ground.Output :
   | .error m => report (.error m)
 
 private def options (depth : Nat) : List String -> IO UInt32
+  | "--driver" :: "--compare" :: impl :: proof :: ir :: rest =>
+    run rest depth none .driver (some (impl,proof,ir))
+  | "--driver" :: rest => run rest depth none .driver
   | "--file-proof" :: "--loops" :: rest => run rest depth none .loops
   | "--file-proof" :: "--scan" :: rest => run rest depth none .scan
   | "--file-proof" :: rest => run rest depth none .executions

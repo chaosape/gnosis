@@ -153,6 +153,10 @@ grep -q "R checked entry path claim result" "$tmp/paths"
 .lake/build/bin/gnosis-file-check --scan-cli "$tmp/client.spec" "$tmp/client.ll" "$tmp/client.scan"
 .lake/build/bin/gnosis-file-check --scan-cli "$tmp/client.spec" "$tmp/client.ll" "$tmp/client.scan" \
     --argv -pp --pairs
+if .lake/build/bin/gnosis-replay --driver "$tmp/client.json" "$tmp/client.impl" \
+        "$tmp/client.proof" "$tmp/client.ll" --cli libraries/cli/Cli.impl libraries/cli/Cli.spec \
+        libraries/cli/Cli.bind libraries/cli/Cli.proof >"$tmp/log" 2>&1; then exit 1; fi
+grep -q 'driver needs a nonempty operand fold' "$tmp/log"
 echo 'PASS direct IR scan proof for a binary reader without example scripts'
 reject_path() {
     sed "$1" "$tmp/client.spec" >"$tmp/incorrect.spec"

@@ -58,7 +58,12 @@ Preserve the supplied R invariant, nonvacuous scan premise, linear
 frames and cleanup. [CLI replay](docs/proof-sessions.md#check-argument-dependent-scans)
 checks all flag sets on concrete representatives or a requested vector
 with the same certificate. Read [Commands.replacement](verifier/Verifier/ReaderReplacement.lean).
-Next generalize to arbitrary admitted arguments and repeated operands. Add
+[Driver replay](docs/proof-sessions.md#check-a-complete-scan-driver)
+already covers all in-range arguments and repeated operands with ML
+and compiler proofs. Read [Driver.guarantee](verifier/Verifier/ReleaseDriver.lean)
+and [replacement](verifier/Verifier/DriverReplacement.lean). Preserve
+the same diagnostic position and keep the refusal-only regression.
+Next bring parser and operand induction to independent file replay. Add
 [`--api` groups](docs/proof-sessions.md#check-service-paths-against-device-theories)
 for the device paths. For eligible copy protocols, the file theorem
 also covers completed interactions and continuations in the modeled

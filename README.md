@@ -22,8 +22,11 @@ and [scan claims](docs/proof-sessions.md#replay-a-buffered-reader-from-ir)
 using just the specification, IR input and evidence. The loop proof
 covers arbitrary finite paths. The scan proof checks a buffered reader
 across all legal short reads for the empty invocation and
-[selected argument vectors](docs/proof-sessions.md#check-argument-dependent-scans). Native
-execution remains conditional.
+[selected argument vectors](docs/proof-sessions.md#check-argument-dependent-scans).
+[Reviewed driver replay](docs/proof-sessions.md#check-a-complete-scan-driver)
+uses the ML source and exact emitted file together to cover every
+in-range argument vector, repeated operands and early exits for eligible
+readers. Native execution remains conditional.
 The [request theory](libraries/devices/Request.spec) illustrates
 user-defined device transitions. [API bindings](docs/logical-apis.md#finite-api-bindings)
 check finite provider traces. The

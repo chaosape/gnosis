@@ -4,6 +4,7 @@ import Prover.LinearSyntax
 import Prover.Contracts
 import Prover.Apply
 import Prover.Ground
+import Prover.RequiredFacts
 import Prover.GroundPair
 import Prover.LoopRule
 import Prover.Portable

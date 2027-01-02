@@ -227,7 +227,10 @@ structure GuaranteeUsing (run : EntryCase -> Prop) (c : Command) (k : Policy) : 
   parsed : forall argv r z, Sized argv -> Parsed (options c) argv.words [] r ->
     finish c r = some z -> ExecutesUsing run c k argv (firstOperand argv r) z
   rejected : forall argv f, Sized argv -> Rejected (options c) argv.words [] f ->
-    exists o : Offense argv (options c) f, ExecutesUsing run c k argv o.cursor.index (refuse f o.key)
+    exists o : Offense argv (options c) f,
+      StopsAt (options c) argv.words [] 0 o.cursor.index /\
+      (forall j, Key (options c) f.item j -> o.key = j) /\
+      ExecutesUsing run c k argv o.cursor.index (refuse f o.key)
 
 abbrev Guarantee (p : Program) := GuaranteeUsing (EntryCase.Realized p)
 
@@ -243,10 +246,10 @@ theorem sound {li ls lb lp : String} (lib : Verified li ls lb lp)
     exact Paths.realized typed scope e.actual reached.valid
       (reached.resume _ _ _ (returns checked h.1 h.2.1 _ err q h.2.2))
   intro argv f size bad
-  let .intro o (.intro ws (.intro tr (.intro reads (.intro valid path)))) :=
+  let .intro o (.intro ws (.intro atIndex (.intro tr (.intro reads (.intro valid path))))) :=
     rejectLoop (off := 0) (k := 0) (p := p) (base := caller e.name argv.words.length)
       e.layout lib (temps (options c)) size bad (.mk (Nat.zero_add _) rfl) rfl blank
-  refine .intro o ?_
+  refine .intro o (.intro atIndex (.intro (fun _ => Key.unique e.layout o.matchesKey) ?_))
   intro err q
   have h := rejectedFacts (g := caller e.name argv.words.length) e.layout tr o err q
   refine .intro ?_ (fun _ => Message.services _ _ _ _ _ _)
@@ -289,16 +292,21 @@ theorem accepted {args : List Arg} (leaf : c.children = []) (parse : Parsed (opt
   rename_i limit
   exact .leaf leaf parse ordinary (by omega) (by cases eq : c.unlimited <;> simp_all)
 
-theorem Guarantee.total (proof : Guarantee p c k) (leaf : c.children = []) (size : Sized argv) :
+theorem GuaranteeUsing.total {run : EntryCase -> Prop} (proof : GuaranteeUsing run c k) (leaf : c.children = []) (size : Sized argv) :
     (exists r, Invocation c argv.words ([],r)) \/
-    (exists i z, Executes p c k argv i z) := by
+    (exists i z, ExecutesUsing run c k argv i z) := by
   rcases outcomes (options c) argv.words with ok | bad
   . let .intro r parse := ok
     cases h : finish c r with
     | none => exact .inl (.intro _ (accepted leaf parse h))
     | some z => exact .inr (.intro _ (.intro z (proof.parsed _ _ _ size parse h)))
   let .intro f rejected := bad
-  let .intro o run := proof.rejected argv f size rejected
+  let .intro o (.intro _ (.intro _ run)) := proof.rejected argv f size rejected
   exact .inr (.intro _ (.intro _ run))
+
+theorem Guarantee.total (proof : Guarantee p c k) (leaf : c.children = []) (size : Sized argv) :
+    (exists r, Invocation c argv.words ([],r)) \/
+    (exists i z, Executes p c k argv i z) :=
+  GuaranteeUsing.total proof leaf size
 
 end Gnosis.Verifier.Cli.OptionCode.Exit

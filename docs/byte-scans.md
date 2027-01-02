@@ -196,6 +196,12 @@ deciding general R theorems.
 
 ## Composing the driver
 
+Use [reviewed driver replay](proof-sessions.md#check-a-complete-scan-driver)
+for all in-range argument vectors, including early exits and arbitrary
+nonempty operand lists. It requires the implementation, proof and
+checked compiler result. Independent file replay has the narrower
+[argument coverage](#argument-dependent-paths) described above.
+
 The loop theorem assumes the required entry state and a valid buffer.
 The [Gnosis parsing proof](linked-proofs.md) establishes the cursor
 and option slots for all successful leaf invocations in range.

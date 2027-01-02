@@ -1,3 +1,4 @@
+import Verifier.DriverReplacement
 import Verifier.ReaderReplacement
 import Verifier.ReaderExport
 import Verifier.LoopService
@@ -679,6 +680,9 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Prover.Reasoning.Ground.Established.support
 #print axioms Gnosis.Prover.Reasoning.Ground.Receipt.sound
 #print axioms Gnosis.Prover.Reasoning.Ground.checkPacket
+#print axioms Gnosis.Prover.Reasoning.Ground.demanded
+#print axioms Gnosis.Prover.Reasoning.Ground.Required.holds
+#print axioms Gnosis.Prover.Reasoning.Ground.requireFact
 #print axioms Gnosis.Prover.Reasoning.Ground.Receipt.extend
 #print axioms Gnosis.Prover.Reasoning.Ground.Established.combine
 #print axioms Gnosis.Prover.Reasoning.Ground.Receipt.combine
@@ -1190,6 +1194,25 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Verifier.ApiTheory.loopFile
 #print axioms Gnosis.Verifier.ApiTheory.certifyLoops
 #print axioms Gnosis.Verifier.ApiTheory.checkProgramLink
+#print axioms Gnosis.Verifier.Cli.OptionCode.StopsAt.unique
+#print axioms Gnosis.Verifier.Cli.OptionCode.Key.unique
+#print axioms Gnosis.Verifier.Cli.OptionCode.Exit.GuaranteeUsing.total
+#print axioms Gnosis.Verifier.Release.Driver.paired
+#print axioms Gnosis.Verifier.Stream.Scan.Driver.select
+#print axioms Gnosis.Verifier.Stream.Scan.Driver.Selection.matchesEmpty
+#print axioms Gnosis.Verifier.Stream.Scan.Driver.Selection.reads
+#print axioms Gnosis.Verifier.Stream.Scan.Driver.attemptedCanonical
+#print axioms Gnosis.Verifier.Stream.Scan.Driver.Claims.stdin
+#print axioms Gnosis.Verifier.Stream.Scan.Driver.Claims.operands
+#print axioms Gnosis.Verifier.Stream.Scan.Driver.Claims.total
+#print axioms Gnosis.Verifier.Release.Driver.inspect
+#print axioms Gnosis.Verifier.Release.Driver.check
+#print axioms Gnosis.Verifier.Release.Driver.Checked.interaction
+#print axioms Gnosis.Verifier.Release.Driver.guarantee
+#print axioms Gnosis.Verifier.Release.Driver.sameRow
+#print axioms Gnosis.Verifier.Release.Driver.Checked.aligned
+#print axioms Gnosis.Verifier.Release.Driver.replacement
+#print axioms Gnosis.Verifier.Release.Driver.compare
 #print axioms Gnosis.Verifier.FileProof.Reader.servicePath
 #print axioms Gnosis.Verifier.FileProof.Reader.selectedReader
 #print axioms Gnosis.Verifier.FileProof.Reader.collect
@@ -2320,6 +2343,9 @@ open Lean in
       ``Gnosis.Prover.Reasoning.Ground.Established.support,
       ``Gnosis.Prover.Reasoning.Ground.Receipt.sound,
       ``Gnosis.Prover.Reasoning.Ground.checkPacket,
+      ``Gnosis.Prover.Reasoning.Ground.demanded,
+      ``Gnosis.Prover.Reasoning.Ground.Required.holds,
+      ``Gnosis.Prover.Reasoning.Ground.requireFact,
       ``Gnosis.Prover.Reasoning.Ground.Receipt.extend,
       ``Gnosis.Prover.Reasoning.Ground.Established.combine,
       ``Gnosis.Prover.Reasoning.Ground.Receipt.combine,
@@ -2832,6 +2858,25 @@ open Lean in
       ``Gnosis.Verifier.ApiTheory.loopFile,
       ``Gnosis.Verifier.ApiTheory.certifyLoops,
       ``Gnosis.Verifier.ApiTheory.checkProgramLink,
+      ``Gnosis.Verifier.Cli.OptionCode.StopsAt.unique,
+      ``Gnosis.Verifier.Cli.OptionCode.Key.unique,
+      ``Gnosis.Verifier.Cli.OptionCode.Exit.GuaranteeUsing.total,
+      ``Gnosis.Verifier.Release.Driver.paired,
+      ``Gnosis.Verifier.Stream.Scan.Driver.select,
+      ``Gnosis.Verifier.Stream.Scan.Driver.Selection.matchesEmpty,
+      ``Gnosis.Verifier.Stream.Scan.Driver.Selection.reads,
+      ``Gnosis.Verifier.Stream.Scan.Driver.attemptedCanonical,
+      ``Gnosis.Verifier.Stream.Scan.Driver.Claims.stdin,
+      ``Gnosis.Verifier.Stream.Scan.Driver.Claims.operands,
+      ``Gnosis.Verifier.Stream.Scan.Driver.Claims.total,
+      ``Gnosis.Verifier.Release.Driver.inspect,
+      ``Gnosis.Verifier.Release.Driver.check,
+      ``Gnosis.Verifier.Release.Driver.Checked.interaction,
+      ``Gnosis.Verifier.Release.Driver.guarantee,
+      ``Gnosis.Verifier.Release.Driver.sameRow,
+      ``Gnosis.Verifier.Release.Driver.Checked.aligned,
+      ``Gnosis.Verifier.Release.Driver.replacement,
+      ``Gnosis.Verifier.Release.Driver.compare,
       ``Gnosis.Verifier.FileProof.Reader.servicePath,
       ``Gnosis.Verifier.FileProof.Reader.selectedReader,
       ``Gnosis.Verifier.FileProof.Reader.collect,
@@ -3499,6 +3544,14 @@ open Lean Gnosis.Verifier.Stream.Copy in
   unless checkedCopy.contains ``Gnosis.Verifier.Cli.OptionCode.projects do
     throwError "missing selector projection check"
   logInfo "Checked R link proofs, symbolic argument parsing and copy driver dependencies."
+  let pairDriver <- collect ``Gnosis.Verifier.Release.Driver.replacement
+  for name in [``Gnosis.Verifier.Release.Driver.sameRow, ``Gnosis.Verifier.Release.Driver.Checked.aligned,
+      ``Gnosis.Verifier.Cli.OptionCode.StopsAt.unique, ``Gnosis.Verifier.Cli.OptionCode.Exit.GuaranteeUsing.total,
+      ``Gnosis.Verifier.Stream.Scan.Driver.Claims.total, ``Gnosis.Verifier.Cli.Grammar.reviewed_iff] do
+    unless pairDriver.contains name do throwError "driver comparison skipped {name}"
+  let rejected <- collect ``Gnosis.Verifier.Cli.OptionCode.Exit.sound
+  for name in [``Gnosis.Verifier.Cli.OptionCode.Key.unique, ``Gnosis.Verifier.Cli.OptionCode.rejectLoop] do
+    unless rejected.contains name do throwError "rejected argument lost location or key {name}"
   let driver <- collect ``Gnosis.Verifier.CliCopy.Invocation.allOperands
   for name in [``Gnosis.Verifier.Cli.Grammar.reviewed_iff, ``Gnosis.Verifier.Cli.Grammar.agreement,
       ``Gnosis.Verifier.Cli.Driver.selection, ``Gnosis.Libraries.InputView.exact,
@@ -3820,6 +3873,21 @@ open Lean Gnosis.Verifier.Stream.Copy in
         ``Gnosis.Compiler.HeapIR.play, ``Gnosis.Language.Effects.run,
         ``Gnosis.Language.executeWithFuel, ``Gnosis.Language.ML.parseProgram] do
       if deps.contains name then throwError "{root} depends on {name}"
+  let driver <- collect ``Gnosis.Verifier.Release.Driver.inspect
+  for name in [``Gnosis.Prover.Reasoning.Ground.Required.holds, ``Gnosis.Prover.Reasoning.Ground.demanded,
+      ``Gnosis.Verifier.Stream.Scan.Driver.select, ``Gnosis.Verifier.Stream.Scan.Emitted.filePaths,
+      ``Gnosis.Verifier.Stream.Scan.Emitted.fileFold, ``Gnosis.Verifier.Stream.Scan.Emitted.fileExits,
+      ``Gnosis.Verifier.Stream.File.transfer] do
+    unless driver.contains name do throwError "driver skipped {name}"
+  let covered <- collect ``Gnosis.Verifier.Release.Driver.guarantee
+  for name in [``Gnosis.Verifier.Stream.Scan.Driver.Claims.total,
+      ``Gnosis.Verifier.Stream.Scan.Driver.Claims.operands, ``Gnosis.Verifier.Stream.Scan.Driver.Claims.stdin,
+      ``Gnosis.Verifier.Stream.Symbolic.Resource.Accounted.framed,
+      ``Gnosis.Verifier.Stream.Statement.IO.framePath] do
+    unless covered.contains name do throwError "driver guarantee bypassed {name}"
+  for name in [``Gnosis.Verifier.FileProof.Reader.checkCommands, ``Gnosis.Verifier.FileProof.Export.scan,
+      ``Gnosis.Verifier.FileProof.Reader.examples, ``Gnosis.Verifier.FileProof.Reader.checkCoverage] do
+    if driver.contains name || covered.contains name then throwError "driver coverage depends on {name}"
   let commands <- collect ``Gnosis.Verifier.FileProof.Reader.checkCommands
   for name in [``Gnosis.Verifier.FileProof.Reader.checkCoverage,
       ``Gnosis.Verifier.FileProof.Reader.collect, ``Gnosis.Verifier.FileProof.Reader.interaction,
