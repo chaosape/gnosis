@@ -1,13 +1,53 @@
 # Runtime
 
-`make linux-runtime` produces `build/libgnosis-linux.a` for the
-[Linux stream program](../docs/stream-copy.md). The single-threaded
-[stream ABI](streams.h) uses fresh buffer tokens and validates the
-readable range at each write. Run `make test-streams` to exercise
-allocation, bounds, stale tokens, partial reads and interruptions. The read and write
-interceptors under `testing/` are linked only into fault tests.
+The runtime links a compiled application to Linux services. Use it
+after [compilation](../compiler/README.md) or a [checked build](../verifier/README.md).
+It consumes a native object with a C calling convention. It has no
+parser for Gnosis source, proof certificates or LLVM text.
+
+## Choose the interface
+
+| Header | Entry or service | Input and result |
+| --- | --- | --- |
+| [streams.h](streams.h) | `gnosis_main` | Argument count as i32, process status as i32. Read argument bytes using the service calls |
+| [heap.h](heap.h) | `gnosis_heap_main` | A signed i64 argument and i64 result. The separate launcher prints the result to stderr, preserving program stdout |
+| [gnosis.h](gnosis.h) | Core allocation, RNG and output services | C functions with the types in the header |
+| [Runtime.lean](Runtime.lean) | Models and header generators | Lean declarations used to check ABI tables and generate adapter code |
+
+## Run a stream program
+
+From the repository root on x86-64 Linux, build a module, prepare the
+entry object, then link the runtime archive after the object.
+
+```sh
+make linux-tools
+work=$(mktemp -d)
+p=examples/initial/initial
+export CLANG="$(command -v clang || printf '%s/bin/clang' "$(lean --print-prefix)")"
+.lake/build/bin/gnosis-workflow --build "$p.impl" "$p.spec" "$p.bind" "$p.proof" "$work/initial.ll"
+sh compiler/linux-entry.sh "$work/initial.ll" "$work/initial.o"
+cc "$work/initial.o" build/libgnosis-linux.a -o "$work/initial"
+"$work/initial" Alice
+```
+
+Expect one byte, `A`, with no newline and exit status zero. With no
+argument this program returns 1. The runtime supplies `main` and the
+application supplies `gnosis_main`. [Entry preparation](../compiler/linux-entry.sh)
+keeps other definitions private to the object. For a reusable build
+recipe see [the top-level Makefile](../Makefile).
+
+Use `make linux-runtime` to build only the archive. `make test-streams`
+exercises bounds, stale tokens, partial reads and interruptions. The
+interceptors under [testing](testing/) are linked only into fault tests.
+These tests exercise the host implementation. The formal guarantees
+of the emitted file end at the modeled services.
 
 ## Heap interface
+
+Run `make views` and then `build/views 0`. The heap launcher takes
+one decimal integer. This example overwrites the low bytes with 1 and
+2 and prints 513 on stderr. Invalid arguments produce status 2.
+See [the launcher](platforms/posix/heap-main.c) and [example source](../examples/views/views.impl).
 
 The separate [heap ABI](heap.h) serves unary i64 functions and uses
 [checked heap lowering](../docs/memory.md#checked-heap-lowering).
@@ -74,13 +114,15 @@ conformance as an assumption. The [native test](testing/argument_view.c)
 exercises empty input, signed extremes, repeated selection, high bytes
 and duplication of stdin without closing the original.
 
-After changing the adapter, rebuild the library and regenerate its
-source from the project root. `make check` compares the source again
-even if the Lean build is cached.
+After changing the adapter, compare the rendered header with the one
+the launcher includes. Review changes before replacing the header.
+`make check` also compares the source when the Lean build is cached.
 
 ```sh
 lake build GnosisRuntime
-lake env lean --run runtime/PrintArguments.lean > runtime/platforms/posix/argument_view.h
+work=$(mktemp -d)
+lake env lean --run runtime/PrintArguments.lean > "$work/argument_view.h"
+diff -u runtime/platforms/posix/argument_view.h "$work/argument_view.h"
 ```
 
 ## Native behavior and assumptions
@@ -111,26 +153,13 @@ return 0 on success and -1 on error. Both retry EINTR and advance past
 accepted bytes on short writes. Integer output uses signed decimal.
 These services support [buffered scans](../docs/byte-scans.md).
 
-Runtime for logical APIs covering memory management,
-streams, files, sockets, threads, synchronization and heterogeneous devices.
-Contracts and abstract operational models will be defined inside the logic. Native,
-simulated, deterministic testing, recording/replay, remote and lower-level-API
-implementations may share a contract when their conformance evidence justifies it.
-
-Implementations must be classified as verified, isolated/enforced or explicitly
-assumed conformant. Specifications alone do not establish runtime correctness.
-See the [logical API design](../docs/logical-apis.md).
-
 The [service ABI](gnosis.h) supports heap allocation, RNG and stdout.
 The [native adapter](platforms/posix/services.c) uses malloc, free,
 `/dev/urandom` and writes to descriptor 1. Its conformance and that of
 the stream adapter remain assumptions.
 
-As implementations arrive, use `common/` for shared runtime machinery,
-`platforms/` for operating-system backends and `testing/` for simulated or
-deterministic implementations. Introduce each directory when it has content.
-Logical API specifications and bindings belong in `libraries/`; concrete
-runtime implementations and their refinement evidence belong here.
+For proposed APIs and the evidence needed to trust a provider, see the
+[logical API design](../docs/logical-apis.md).
 
 ## Buffer adapter
 

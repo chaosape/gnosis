@@ -1,5 +1,75 @@
 # Gnosis roadmap
 
+## Next priority for V08 and C06
+
+**Open. Prove that every permitted service reply is covered.** For each
+in-range invocation with enough capacity, the reviewed scan driver has
+at least one modeled interaction that releases its buffer. It also
+follows the required R claims for their declared replies. A proof of
+those claims can still leave other replies unspecified. In a temporary
+weaker contract, two versions of wc passed comparison while disagreeing
+on the exit status of `wc -l` after allocation failure. The checked-in
+contract caught the change. See the [system review](system-review.md)
+for the exact assumptions, reproduction and other open cases.
+
+The target is a statement a utility user can review. Start the decoded
+file on any allowed argument vector in the stated initial service state.
+Every reachable request must be legal. Every reply the environment may
+give must preserve the contract on the resulting prefix. Every return
+must have the required status, ordered observations and resource state.
+Show that allowed starts exist. State when progress requires replies,
+finite input or other bounds. No schedule supplied by the proof may
+silently narrow the environment.
+
+Work in this order. All four steps are open.
+
+1. **Share one service contract.** Define legal requests and replies
+   independently of both the client and its proof. Start with scalar
+   output and reports. For a fixed typed call, prove that a step exists
+   exactly when [the handle check](../verifier/Verifier/ServiceSchedule.lean)
+   for the current view succeeds and [OutputTrace.Good](../verifier/Verifier/OutputTrace.lean)
+   holds. Prove that it preserves handles and admits exactly the allowed
+   observations, including partial output on failure. Keep the call
+   alongside the observation since distinct operations can emit the same
+   bytes. Retain the
+   [one-call counterexamples](system-review.md#different-service-domains).
+   Extend to argument probes, view changes, ownership, buffers and
+   ordered effects. Prove the projections used by both checkers.
+2. **Close the first missing reply.** At a reachable allocation request,
+   derive success and refusal obligations whenever both are legal.
+   Start from [Pool.Replies](../verifier/Verifier/PoolReplies.lean),
+   which checks response coverage after each prefix in a protocol pool.
+   Lift the argument to the driver and its actual service state. A
+   complete claim must cover both outcomes, even if
+   the proof supplies only successful schedules. Keep partial claims
+   useful and label their scope. The [weakened wc contract](system-review.md#replacement-experiment)
+   must fail a claim of full coverage. Then cover short transfers, EOF,
+   errors, output prefixes, close and every exit. Keep application
+   policies and proofs in Gnosis R and SL. Use Lean for the reusable
+   coverage rule and its connection to execution.
+3. **Prove the converse for whole drivers.** Start from actual decoded
+   execution, using [C06](#9-connect-compiler-and-runtime) as the
+   precedent. Derive the reviewed cases and invariants for every prefix
+   and return. Check each outgoing request before composing the file
+   with the service. Otherwise the service can hide an illegal request
+   by admitting no transition.
+   Discharge the service assumptions for both wc and cat. Connect
+   cleanup to the registry for that same history. Show when a finite
+   response policy suffices for termination.
+4. **Check replacement against the user guarantee.** Under the same
+   initial states and environment, show that every observable behavior
+   of a replacement satisfies the client's contract. Require both
+   inclusions for an equivalence claim. Check status, ordered accepted
+   bytes, diagnostics, ownership and the stated progress conditions.
+   Expose the exact quantifiers in review and replay output.
+
+Do this before extending standalone scan replay or adding utility
+features. Preserve existing A and B checks. Native refinement in D and
+general language work in E remain separate obligations. The sections
+below record existing results and dependencies.
+
+## Milestone status
+
 **Review milestones A through E.** The [review index](review-milestones.md#review-index)
 maps all 30 issues to the five groups. Their letters are independent
 of older task IDs below.
@@ -51,9 +121,10 @@ specified invocation. Two files can use different initial argument
 probes and still agree on modeled outcomes.
 [Reviewed driver replay](proof-sessions.md#check-a-complete-scan-driver)
 joins the R conclusions for stdin, ordered operands and early exits.
-It covers every in-range argument vector through the checked compiler
-and emitted IR. Two releases can share this guarantee, including
-diagnostics at the same offending argument. Independent file replay
+Each in-range argument vector has a modeled interaction through the
+checked compiler and emitted IR given sufficient capacity. Two releases
+can share the declared cases, including the offending argument index.
+Independent file replay
 still needs parser and repeated operand induction without source or
 compiler input. Generalize driver invariants to predicates over SL
 contexts and replace text-based checker diagnostics with typed errors.
@@ -354,6 +425,8 @@ of fixed scripts under `buffers` and universal supply coverage under
    error handling and conditional leaks outside the script examples.
    Preserve the operand induction checks for wrong descriptors,
    skipped operands, incorrect totals and continuing after output failure.
+   [Reply coverage](#next-priority-for-v08-and-c06) remains open even
+   when these checks and release comparison succeed.
    Keep [C02](#9-connect-compiler-and-runtime) separate from source safety.
 
 ## Checked foundations and application milestones
@@ -616,7 +689,8 @@ predicate binder is part of the syntax R can describe. See the
 [definition boundary](two-level-logic.md#definitions-in-one-specification)
 for `o` and `prop`. The surface language and parser can wait.
 
-Resume the active task above. The table records the dependency order. Each linked plan is ordered.
+Resume [V08 and C06](#next-priority-for-v08-and-c06). The table records
+dependency order. Each linked plan is ordered.
 Use just the current task and the reference files it names. Avoid
 reading the historical proof archive or entire audit file to start.
 
@@ -634,9 +708,9 @@ reading the historical proof archive or entire audit file to start.
 | 4b | [Q09-Q10](roadmap-quantified.md#q09-establish-correspondence-and-demonstrate-reuse) after Q08 | Q09, internal binder proofs and Q10 core transfers checked | Connect source elaboration and certificate export to R queries |
 | 5 | [L01-L07, M01-M05, I01-I05](#5-deliver-proof-checking-and-the-interactive-prover) | R19 replay, quantified SL token and file replay, interactive R and SL sessions | Finish file audits, context automation and loop premise export |
 | 6 | [E01-E07](#6-define-execution-and-prove-a-termination-example) | Open | Operational adequacy and termination for every permitted choice |
-| 7 | [V01-V08](#7-connect-language-libraries-and-verifier) | Stream write certificates, prefix safety and conditional progress checked | Check imported calls and generalize loop proofs |
+| 7 | [V01-V08](#7-connect-language-libraries-and-verifier) | [Driver claims and one interaction per sized argv](../verifier/Verifier/ReleaseDriver.lean) checked with sufficient capacity | Prove coverage of every legal service reply and check imported calls |
 | 8 | [S01-S09](#8-deliver-the-audited-source-workflow) | Multiple bindings and a separately checked writer | Preserve the link guarantee across more imported signatures and persistent evidence |
-| 9 | [C01-C10](#9-connect-compiler-and-runtime) | [C06 modeled buffer traces and prefixes](../verifier/Verifier/NamedTarget.lean) checked | Relate the subset to LLVM and prove native runtime conformance |
+| 9 | [C01-C10](#9-connect-compiler-and-runtime) | [C06 modeled buffer traces and prefixes](../verifier/Verifier/NamedTarget.lean) checked | Extend inclusion to whole drivers, then connect to LLVM and native services |
 | Builds | [B01-B04](#makefile-builds) alongside 8-9 | GNU Make builds the single-program example | Build and check independent modules with parallel, incremental and clean builds |
 | APIs | [A0-A7](#future-logical-api-and-concurrency-program) alongside 6-9 | First synchronous fragment checked | One checked theory and refinement boundary per service |
 
@@ -1317,8 +1391,9 @@ source guarantee and the linked runtime implements the declared calls.
    that every legal finite prefix between calls has a completion from
    the same live list, preserving the input and interruption history.
    An in-flight syscall, divergence and delivery are outside this result.
-   Next extend the converse to descriptor and argument services and
-   separately compiled modules. Prove the native
+   Extend the converse to [whole drivers](#next-priority-for-v08-and-c06)
+   with descriptor and argument services, then separately compiled modules.
+   Prove the native
    implementation refines the modeled service before lifting inclusion
    to Linux. Track callback, cancellation and cleanup behavior for
    asynchronous extensions.

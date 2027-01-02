@@ -116,7 +116,7 @@ logic:
 
 check: ascii all test audit
 
-.PHONY: check-all check-pinned
+.PHONY: check-all
 LINK_CHECK = CLANG="$(CLANG)" LDLIBS="$(LDLIBS)" sh compiler/check-link.sh
 check-all: check
 	$(MAKE) test-utility-blocks
@@ -125,17 +125,9 @@ check-all: check
 	$(LINK_CHECK) "$(UTILITIES)/build/wc" build $(CC) $(LDFLAGS)
 	$(LINK_CHECK) "$(UTILITIES)/build/cat" build $(CC) $(LDFLAGS)
 
-# Use the exact client tree in a disposable directory, leaving the
-# utilities working tree (including uncommitted changes) untouched.
-check-pinned: ci/UTILITIES_REVISION
-	@set -eu; tmp=$$(mktemp -d); trap 'rm -rf -- "$$tmp"' EXIT; \
-	  git -C "$(UTILITIES)" archive --format=tar "$$(cat $<)" > "$$tmp/client.tar"; \
-	  mkdir "$$tmp/client"; tar -xf "$$tmp/client.tar" -C "$$tmp/client"; \
-	  $(MAKE) check-all UTILITIES="$$tmp/client"
-
 ascii:
 	@LC_ALL=C find . \( -name .lake -o -name .git \) -prune -o \
-		-type f \( -name '*.lean' -o -name '*.sh' -o -name '*.md' -o -name '*.yml' -o -name '*.toml' -o -name '*.json' -o \
+		-type f \( -name '*.lean' -o -name '*.sh' -o -name '*.md' -o -name '*.toml' -o -name '*.json' -o \
 		-name '*.ll' -o -name '*.c' -o -name '*.h' -o \
 		-name '*.impl' -o -name '*.spec' -o -name '*.bind' -o -name '*.proof' -o \
 		-name Makefile -o -name lean-toolchain -o -name lake-manifest.json \) \

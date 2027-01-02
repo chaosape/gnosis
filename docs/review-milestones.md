@@ -19,6 +19,13 @@ to the quantifiers and policies in their specifications. The proof
 ends at the file interpreter. Native execution remains conditional on
 the toolchain, launcher, runtime, OS and environment.
 
+The [system review](system-review.md) traces these quantifiers through
+the scan driver, copy session and release comparison. It reproduces a
+case where a reduced contract permits the wrong exit status and shows
+why the scan and finite service models need an explicit bridge.
+The next [V08 and C06 work](roadmap.md#next-priority-for-v08-and-c06)
+addresses these gaps before further standalone replay work.
+
 ## A. Build and review
 
 - The [shared name check](../language/Language/NativeNames.lean)
@@ -47,12 +54,7 @@ the toolchain, launcher, runtime, OS and environment.
 - Run `make check-all` with the utilities alongside the toolkit, or set
   `UTILITIES=/path/to/gnosis-linux-utilities`. It runs the toolkit tests
   and axiom audits, the cross-repository block checks, and the utilities'
-  proof and native suites. Use `make check-pinned` to test the exact
-  client revision in [UTILITIES_REVISION](../ci/UTILITIES_REVISION).
-  It reads the local Git object into a temporary directory and leaves the
-  client working tree untouched. Each repository includes an inactive
-  CI template at `ci/verify.yml`. The host toolchain and generated
-  binaries are outside the source pin.
+  proof and native suites.
 
 ## B. Legal executions and file behavior
 
@@ -283,9 +285,10 @@ commands. The important distinction is what each checker can confirm.
   established call moves its owner in order and preserves every other
   device state. Native behavior remains an external assumption.
 
-For items 11-14, generalize the invariant and transition proofs beyond
-the supported reader and driver layouts. Keep progress, reply coverage
-and all existing negative tests. For item 15, extend the program link
+For items 11-14, first prove coverage of legal replies from each
+reachable request, then generalize the invariant and transition proofs
+beyond the supported layouts. Keep the existing conditional progress
+results and negative tests. For item 15, extend the program link
 to SL definitions and shared operations. For 21, 22 and 24, extend
 standalone evidence to arbitrary command lines, repeated operands
 and the copy driver without source replay. Replace diagnostic string matching with typed

@@ -1,5 +1,8 @@
 import Verifier.StreamFold
 
+/-! One iteration of the operand loop. A visit fixes the path, input and
+service replies. The edge proof relates its symbolic record to the actual
+loop body and the state handed to the next iteration. -/
 namespace Gnosis.Verifier.Stream.Scan.Fold
 open Gnosis.Language
 open Symbolic (Term World Keys Every Replies Charge)

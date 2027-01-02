@@ -2,14 +2,20 @@
 
 ## Current plan
 
-Start with the [review index](docs/review-milestones.md#review-index).
-The current work is C through E. Preserve the A and B regression gates.
-Run `make check-all` from this directory with the utilities checkout
-alongside it. The linked path, fold and exit claims now reach the file
-interpreter. Keep application claims and their proofs in Gnosis.
-Leave reviewed utility inputs unchanged unless a human approves them.
+**Start with [V08 and C06](docs/roadmap.md#next-priority-for-v08-and-c06).**
+Read the [system review](docs/system-review.md) and reproduce the
+allocation refusal case. The first proof should connect scalar output
+and reports to the handle rules for the current argument view. The
+unrestricted implication from `ServiceTrace.Complete` to `Schedule.Legal`
+is false. Preserve the distinct roles of argument probes and handles.
+Keep application claims and their proofs in Gnosis. Leave reviewed
+utility inputs unchanged unless a human approves them.
 
-**Continue [C05-C06](docs/roadmap.md#9-connect-compiler-and-runtime).**
+Preserve the A and B gates in the [review index](docs/review-milestones.md#review-index).
+Run `make check-all` from this directory with the utilities checkout
+alongside it.
+
+**Runtime dependencies for [C05-C06](docs/roadmap.md#9-connect-compiler-and-runtime).**
 Run `make copy test-streams`. Read
 [the file execution guarantee](docs/byte-windows.md#starting-from-the-file).
 The program proof is in Gnosis. Lean checks the general bridge to file
@@ -23,8 +29,8 @@ also rules out orphan registry headers in the model.
 the R execution claims and the emitted file. Keep both interpretations
 of the claims, especially for implications.
 [Unlink](verifier/Verifier/Unlink.lean) executes the same instruction list
-used to emit the runtime free function. Next connect the emitted C and
-its pointer lifetimes to this model.
+used to emit the runtime free function. Native refinement still needs
+the connection from emitted C and its pointer lifetimes to this model.
 [IntegerModel](compiler/Compiler/IntegerModel.lean)
 checks scalar arithmetic. LLVM and native conformance remain open.
 
@@ -34,7 +40,8 @@ R or SL certificates. [Retry and countdown](docs/protocol-loops.md#two-programs-
 share one contract. The same wc proof now accepts reordered reader
 declarations and nested branches in the read dispatch. An optional
 [R invariant](docs/byte-scans.md#supplying-a-reader-invariant) covers
-the reader flags. Next generalize the surrounding loop check. For
+the reader flags. Generalizing the surrounding loop check comes after
+reply coverage. For
 [device bindings](docs/logical-apis.md#finite-api-bindings), distinguish
 finite provider simulation from external conformance. The
 [program link](docs/logical-apis.md#check-a-program-against-a-device)
@@ -63,7 +70,8 @@ already covers all in-range arguments and repeated operands with ML
 and compiler proofs. Read [Driver.guarantee](verifier/Verifier/ReleaseDriver.lean)
 and [replacement](verifier/Verifier/DriverReplacement.lean). Preserve
 the same diagnostic position and keep the refusal-only regression.
-Next bring parser and operand induction to independent file replay. Add
+After whole-driver inclusion, bring parser and operand induction to
+independent file replay. Add
 [`--api` groups](docs/proof-sessions.md#check-service-paths-against-device-theories)
 for the device paths. For eligible copy protocols, the file theorem
 also covers completed interactions and continuations in the modeled

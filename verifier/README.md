@@ -1,5 +1,124 @@
 # Verifier
 
+Start with the property the program must satisfy. Check which arguments,
+initial resources, service replies, failures and returns the specification
+includes. A proof checks the stated claims. An omitted refusal, read error
+or partial write may leave a real behavior unspecified.
+
+## Choose a tool
+
+| Command | Input language | What success means |
+| --- | --- | --- |
+| `gnosis-workflow` | [ML](../language/README.md), specifications, typed bindings and proofs, or standalone R and API theories | The selected source obligations checked. Build modes can also emit IR |
+| `gnosis-replay` | Review JSON, ML, proof and exact IR, or four memory files and IR | The supported source checks replay and the supplied IR matches the checked emission |
+| `gnosis-file-check` | Specification, decoded LLVM subset and exported evidence | The selected section checks against that IR independently of the source implementation |
+| `gnosis-verify` | [Scripted core invocation](../language/README.md#run-a-scripted-core-program), status and optional stdout | The individual run agrees with its expected result and cleanup |
+
+Run commands from the repository root. `make tools` builds the tools.
+All four accept `--help`. For a single logical sequent use the
+[Prover](../prover/README.md).
+
+## Verify a program
+
+[Initial](../examples/initial/) writes the first byte of its last argument.
+Its `.spec` defines three families of runs. A missing byte returns 1.
+For the listed inputs starting with A, service acceptance returns 0
+and refusal returns 2. The `.bind` attaches both conclusions to the
+same entry. The `.impl` supplies the code. The `.proof` establishes
+the three program facts and pairs two of them in R.
+
+```sh
+make tools
+bin=.lake/build/bin
+p=examples/initial/initial
+work=$(mktemp -d)
+"$bin/gnosis-workflow" --interface "$p.spec" "$p.bind" > "$work/review.json"
+"$bin/gnosis-workflow" --prove "$p.impl" "$p.spec" "$p.bind" "$p.proof" \
+  --against "$work/review.json"
+"$bin/gnosis-workflow" --build "$p.impl" "$p.spec" "$p.bind" "$p.proof" \
+  "$work/initial.ll" --against "$work/review.json"
+"$bin/gnosis-replay" "$work/review.json" "$p.impl" "$p.proof" "$work/initial.ll"
+"$bin/gnosis-replay" --file-proof "$work/review.json" "$p.impl" "$p.proof" \
+  "$work/initial.ll" > "$work/initial.cert"
+"$bin/gnosis-file-check" --executions "$p.spec" "$work/initial.ll" "$work/initial.cert"
+```
+
+The last command prints `output = (accepted and refused)` and
+`empty = missing`. Check that these names refer to the intended
+cases. The example generates a fresh snapshot to illustrate the
+format. In a release, compare against an independently approved
+snapshot and review the imported files. Regenerating the baseline
+during a build defeats that check.
+
+## Accepted specifications and proofs
+
+Each grammar has a separate parser. A namespace groups related declarations.
+Use `bind CLAIM = FUNCTION : ARG -> RESULT` for an execution claim.
+Multiple claims can select one function. Memory, scans, writers and
+devices have their own binding constraints. A proof must discharge
+the named conclusions of the corresponding specification.
+
+| Contract family | Language and example | How to check |
+| --- | --- | --- |
+| R theory | [Definitions and theorem schemas](../libraries/reasoning/Flow.spec), [named proof terms](../libraries/reasoning/Flow.proof) | `--reason SPEC PROOF` |
+| Entry executions | [Argument patterns, scheduled calls and status](../docs/reasoning-programs.md#write-an-execution-claim) with `establish` and `show` | `--prove` or `--build` |
+| Protocol loops | [States, transitions, reply policy and loop induction](../docs/protocol-loops.md) | `make retry` or `make copy` |
+| Reusable helper contracts | [Caller frames and abstract buffer handles](../docs/helper-contracts.md) | `make frames` |
+| Buffer entry | [Resource invariants and partial correctness](../docs/buffer-workflow.md) | `make buffers` |
+| Scan | [Counter definitions, read partitions, optional paths and operand induction](../docs/byte-scans.md) | `make pairs` |
+| Copy | [Session predicates, linear judgments and byte accounting](../docs/stream-copy.md) | `--prove` or `--build`, with imports if needed |
+| Heap | [Input cases, byte operations, results and cleanup](../docs/memory.md#checking-source-memory-functions) | `--memory IMPL SPEC BIND PROOF` with optional `--emit FILE.ll` or `--check FILE.ll` |
+| Devices | [States, labeled steps, invariants and paths](../libraries/README.md#check-a-device-model) | `--api SPEC PROOF` or a bound provider check |
+
+### Imports and exports
+
+- For a program with a command declaration add `--cli IMPL SPEC BIND PROOF`.
+  The executable declaration lives in ML. Its reviewed invocation policy
+  belongs in the specification. See [Gnosis.Cli](../libraries/cli/README.md).
+- Supply R libraries in dependency order with repeated `--lemmas SPEC PROOF`
+  before `--against`. Copy interfaces can take repeated `--import FILE`
+  after the review option. A [separate writer](../docs/stream-copy.md#imported-writer)
+  uses `--writer` with its own files.
+- Use [direct R export](../docs/reasoning-programs.md#define-and-reuse-lemmas)
+  for a standalone R theorem. A program proof can also export a
+  [section](../docs/proof-sessions.md#export-an-application-proof-section).
+  Its program premises still require checking.
+- For [portable evidence](../docs/proof-sessions.md#standalone-file-certificates),
+  match the exported family to `--executions`, `--loops`, `--memory`,
+  `--scan` or `--scan-cli`. The last mode takes optional `--argv`.
+  [Driver replay](../docs/proof-sessions.md#check-a-complete-scan-driver)
+  needs source and a review snapshot. Its existence guarantee for every
+  bounded argument vector leaves undeclared replies open.
+- `--replay-streams IMPL INPUTS REPLIES` runs finite
+  [stream fixtures](Verifier/StreamReplay.lean). The first text file
+  starts with `scenarios NAME capacity N` and named cases. The second
+  starts with `replies NAME` and gives read chunks and write replies
+  for the same cases in order. These are execution tests. A program
+  proof uses the reviewed contract and its own proof grammar.
+
+### Failure and scope
+
+Only zero signals acceptance for a check. Diagnostic statuses include
+1 for rejection, 2 for usage or unsupported input and 3 for recognized
+budget errors. Classification still uses message text. Run
+`gnosis-workflow --limits` or `gnosis-replay --limits` for budgets.
+Replay accepts a leading `--fuel N` within the entry bound where supported.
+A timeout gives no theorem about nontermination.
+
+[The system review](../docs/system-review.md) explains why source replay,
+checked file behavior and a deployed binary have different guarantees.
+
+## Implementation guide
+
+[WorkflowMain](WorkflowMain.lean) dispatches to
+[workflow commands](Verifier/Workflow/). [CommandLine](Verifier/CommandLine.lean)
+shares input handling with [release replay](ReplayMain.lean) and
+[file replay](FileCheckMain.lean). Proof rules and transfer theorems
+live in the library. Keep application properties in Gnosis and give
+new general rules explicit correctness proofs.
+
+### Protocols and service paths
+
 [Independent loop replay](../docs/proof-sessions.md#replay-a-loop-from-ir)
 checks protocol premises on decoded IR. The
 [file theorem](Verifier/FileLoop.lean) covers finite paths and R claims.
@@ -40,6 +159,8 @@ from every completed modeled file execution under the
 [buffer and byte service conditions](../docs/byte-windows.md#starting-from-the-file).
 The build also establishes the existence of completed modeled runs.
 
+### Entry and resource safety
+
 [EntrySafety](Verifier/EntrySafety.lean) proves the [whole-entry
 guarantee](../docs/entry-safety.md) from compositional safety evidence
 at every depth. [Safety tests](Tests/Safety.lean) cover both outcomes
@@ -68,6 +189,9 @@ runs to the two compiler models. Run `make buffers` from the root.
 request, consumed calls and safe resumption for interrupted executions.
 [CliPolicy](Verifier/CliPolicy.lean) relates the reviewed argument
 policy to reference parsing for all byte vectors.
+
+### Source claims and statement agreement
+
 [ReasoningProof](Verifier/ReasoningProof.lean) reads definitions and
 theorems. The [shared prover](../prover/Prover/Reasoning.lean)
 elaborates evidence for R replay. [ExecutionWorkflow](Verifier/ExecutionWorkflow.lean)
@@ -101,6 +225,8 @@ selector, modeled suffix change and copy session on the source and targets.
 script covers arbitrary filenames of a fixed count after `--`.
 See [checking a selector](../libraries/cli/README.md#checking-a-selector).
 
+### Readers and command drivers
+
 [ScanWorkflow](Verifier/ScanWorkflow.lean) checks the
 [buffered scan contract](../docs/byte-scans.md) and case evidence
 against an ML reader loop. The checked theorem covers per-input
@@ -121,6 +247,8 @@ reader, operand and CLI exit claims. [DriverReplacement](Verifier/DriverReplacem
 checks common behavior through the emitted files, including malformed
 arguments. See [driver replay](../docs/proof-sessions.md#check-a-complete-scan-driver)
 for coverage and assumptions.
+
+### Copy contracts and separate compilation
 
 [StreamWorkflow](Verifier/StreamWorkflow.lean) checks ML-style stream
 programs against [multiple named contracts](../docs/stream-copy.md#multiple-bindings)
@@ -197,6 +325,8 @@ the path without the interpreter's evaluators. The separate agreement
 proof connects that path to execution. See the [proof boundary](../docs/stream-copy.md#proof-boundary).
 [StreamReplay](Verifier/StreamReplay.lean) handles finite test fixtures
 through a separate command.
+
+### Embedding and scripted replay
 
 [ApiEmbedding](Verifier/ApiEmbedding.lean) gives positive API families
 a direct interpretation in higher-order R. [ProgramEmbedding](Verifier/ProgramEmbedding.lean)

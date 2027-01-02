@@ -1,6 +1,9 @@
 import Verifier.FoldEntry
 import Verifier.DescriptorTrace
 
+/-! Project an ordered list of operand visits onto descriptors and buffer
+transfers. Display calls can be silent on those projections while still
+producing output. FoldAccess accounts for them on the same history. -/
 namespace Gnosis.Verifier.Stream.Scan.Fold
 open Gnosis.Language Gnosis.Libraries
 open Symbolic.Resource (Segment memory Accounted)

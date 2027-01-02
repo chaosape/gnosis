@@ -28,7 +28,7 @@ calculus is to let authors state, prove and replay such claims in Gnosis.
 | Intuitionistic reasoning logic | Quantify over syntax, contexts, evidence, configurations and runs | Generated-data induction and finite recursive theories use explicit realizations. [Higher-order R](higher-reasoning.md) separately checks typed binders, generic names, mutual induction and coinduction. [Shared tensor](propositional-bridge.md) uses positive relations in higher-order R |
 | Operational theories | Define Language and API steps in the specification logic | [Initial API theory](api-adequacy.md), trace adequacy and passive framing checked. [SL statement evaluation](statement-execution.md) covers all pure operators and checks linked buffer transfers |
 | Lean | Check both calculi and the correspondence between them | Existing specification reference, proof heights and abstract transition experiments. Propositional and quantified correspondence are checked |
-| Prover | Construct proofs interactively and check submitted evidence independently | Logic checks propositional, first-order and [quantified SL files](indexed-replay.md#quantified-files) and higher-order R files. Interactive construction is in progress |
+| Prover | Construct proofs interactively and export evidence | [Sessions](proof-sessions.md) produce R and quantified SL certificates. Logic checks these and the two JSON formats independently |
 
 The linear checker can validate a particular sequent directly. To reason
 about that judgment, represent its syntax and proof conditions inside
@@ -40,7 +40,8 @@ linear evidence or a proved correspondence for that goal.
 
 ## Repository layout
 
-The established component names describe their responsibilities:
+The [component manuals](../README.md#components) give the accepted
+languages and commands. The root Makefile coordinates these directories.
 
 ```text
 gnosis/
@@ -54,6 +55,7 @@ gnosis/
   compiler/       # compilation and preservation proofs
   runtime/        # concrete services and refinement evidence
   libraries/      # reusable theories, data structures and logical APIs
+  examples/       # small complete programs with checked contracts
   tests/integration/  # checks spanning components
   docs/
   Makefile
@@ -61,16 +63,40 @@ gnosis/
   lean-toolchain
 ```
 
-The Lean entry module is `logic/Logic.lean`. Use `import Logic` or a narrower
-`Logic.*` import. The Lean executable is `logic-check`, built with the
-logic library. Its checked certificate machinery remains here while the
-interactive prover and specification parser are deferred.
+### Source dependencies
 
-Group future libraries by purpose: `foundation`, `collections`, `memory`,
-`io` and `concurrency`. Within `io`, separate streams, files and sockets as
-their implementations grow. Keep each library's specifications, bindings,
-implementations and proofs together. A library may omit roles it does not
-need. See [library layout](../libraries/README.md).
+The [Lake package](../lakefile.toml) gives each library a public root.
+Start with that root to find an interface. Import a narrower module
+when proving a theorem whose dependencies matter. For example, the
+proof checker can use derivations without importing a program compiler.
+
+| Lean root | Other components imported directly by its modules | Owns |
+| --- | --- | --- |
+| [Logic](../logic/Logic.lean) | None | Judgments, models, metatheory and certificate checking |
+| [Prover](../prover/Prover.lean) | Logic | Proof construction, replay and application proof terms |
+| [Libraries](../libraries/Libraries.lean) | Logic | Reusable SL theories and models |
+| [Language](../language/Language.lean) | Logic, Libraries | Typed AST, parsers, operational semantics and interpretation |
+| [Runtime](../runtime/Runtime.lean) | Language | ABI descriptions, models and adapter generators |
+| [Compiler](../compiler/Compiler.lean) | Language, Runtime | Translation and the decoded IR model |
+| [Verifier](../verifier/Verifier.lean) | All six above | Contract elaboration, evidence checks and proofs connecting models |
+
+The last row is where proofs about different components meet. A source
+tool reads files and reports a judgment. A reusable theorem should use
+the parsed inputs and checked evidence without depending on file paths,
+console output or a particular utility. For example, follow a reviewed
+driver from [release checking](../verifier/Verifier/Release.lean) through
+[the theorem](../verifier/Verifier/ReleaseDriver.lean) to
+[the file behavior it promises](../verifier/Verifier/FileBehavior.lean).
+
+The [workflow dispatcher](../verifier/WorkflowMain.lean) selects a
+command. Its [handlers](../verifier/Verifier/Workflow/) isolate I/O for
+proof libraries, review snapshots, streams, commands, linked writers,
+memory and devices. [Shared options](../verifier/Verifier/CommandLine.lean)
+keep fuel, device and proof-library input consistent across tools.
+
+Keep a library's specifications, bindings, implementations and proofs
+together by purpose. A library can omit roles it does not need.
+See [library examples](../libraries/README.md).
 
 The first runtime services live in `runtime/platforms/posix/` and
 `runtime/testing/`. They provide memory, RNG and stream calls and
@@ -83,15 +109,12 @@ lives in the separate `gnosis-linux-utilities` repository. The existing
 logic fixtures remain under `logic/Examples/`. The logical kernel must not
 depend on standard libraries, platform services or the programming language.
 
-The rename changes module paths and commands, including `make logic` and
-`lake exe logic-check`. It does not change inference rules, proof obligations,
-or the current completion boundary. The pinned Lean toolchain is unchanged.
-
 ## Gnosis source files and review
 
-Gnosis will use four source file types. Humans audit what the program must
-do and which functions carry those obligations. AI agents can change how
-the program works and how its correctness is proved without human review.
+Gnosis uses four source roles. Humans audit what the program must do
+and which functions carry those obligations. The [program grammars](../verifier/README.md#accepted-specifications-and-proofs)
+support different contract families. An interactive [single goal](../prover/README.md#accepted-languages)
+uses a separate grammar even though the file suffix is shared.
 
 | File | Contents | Review policy |
 | --- | --- | --- |
@@ -161,10 +184,11 @@ postcondition that constrains only a return value can leave an unwanted
 write to a second stream unconstrained. The [stream example](logical-apis.md#first-instances-streams-and-standard-io)
 shows how to make the permitted events explicit.
 
-The four roles and their review policy are settled. The current
-[stream workflow](stream-copy.md) resolves explicit imports and checks
-multiple bindings. General file syntax and a mechanism for recording
-an audit remain open.
+The [stream workflow](stream-copy.md) resolves explicit imports and
+checks multiple bindings. [Review snapshots](stream-copy.md#reviewed-interfaces)
+record the resolved inputs and support exact comparison. The human
+approval decision remains external. Source grammars cover the supported
+contract families. General theorem generation for new bindings remains open.
 
 ### Module boundary
 

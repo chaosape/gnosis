@@ -1,5 +1,8 @@
 import Verifier.FoldEffects
 
+/-! Join argument probes and output with the descriptor and buffer paths
+of the operand fold. Each label is read from the argument at the current
+cursor. Calls remain in program order, including on an early stop. -/
 namespace Gnosis.Verifier.Stream.Scan.Fold
 open Gnosis.Language Gnosis.Libraries
 open Gnosis.Libraries.Arguments (View)

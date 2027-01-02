@@ -1,3 +1,5 @@
+-- Reference calculi, models and certificate transformations. Import a
+-- narrower module in proofs that must stay independent of later results.
 import Logic.Metatheory.Distribution
 import Logic.Metatheory.Completeness
 import Logic.Metatheory.Exactness
@@ -31,6 +33,8 @@ import Logic.Inductive.Mutual.Certificate.Semantics
 import Logic.Nominal.Certificate.Apply
 import Logic.Nominal.Certificate.Semantics
 import Logic.Nominal.Certificate.PlanSemantics
+
+-- Higher-order terms, shared nominal worlds and their proof certificates.
 import Logic.HigherOrder.Examples
 import Logic.HigherOrder.NormalizationSoundness
 import Logic.HigherOrder.BetaEtaSoundness
@@ -100,6 +104,8 @@ import Logic.HigherOrder.Nominal.PredicateWorld.Equivariance
 import Logic.HigherOrder.Nominal.PredicateWorld.Separation
 import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Examples
 import Logic.HigherOrder.Nominal.PredicateWorld.Binding.CompositionExamples
+
+-- Quantified SL, derived induction and executable cut elimination.
 import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.Examples
 import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.CutExamples
 import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.GenericExamples
@@ -161,6 +167,8 @@ import Logic.Certificate.CutElimination.Height
 import Logic.HigherOrder.Nominal.PredicateWorld.Binding.Quantified.ContextBundle
 import Logic.Metatheory.TransitionFrame
 import Logic.Metatheory.TransitionExamples
+
+-- Reasoning logic R and admission of definitions over generated data.
 import Logic.Reasoning.Syntax
 import Logic.Reasoning.Renaming
 import Logic.Reasoning.Substitution
@@ -213,6 +221,8 @@ import Logic.Reasoning.Specification.Propositional.EvidenceLaws
 import Logic.Reasoning.Specification.Propositional.EvidenceSelection
 import Logic.Reasoning.Specification.Propositional.ProofCheck.Bounds
 import Logic.Reasoning.Specification.Propositional.LiftPredicate
+
+-- Binders in R, internal SL judgments and adequacy against the reference rules.
 import Logic.Reasoning.BinderTrial.Models
 import Logic.Reasoning.BinderTrial.Operations
 import Logic.Reasoning.BinderTrial.FixedPoints

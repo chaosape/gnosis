@@ -1,14 +1,60 @@
 # Libraries
 
-This directory holds reusable theories and logical APIs.
+Use these modules to share definitions, checked lemmas and logical APIs.
+Import the sources that define the interface. Include implementation
+and proof files only for the roles the selected workflow requires.
 
-[Flow](reasoning/Flow.spec) supplies [checked Gnosis proofs](reasoning/Flow.proof)
-for composing implications, combining consequences and handling
-alternatives. See [R libraries](../docs/reasoning-programs.md).
+## Accepted languages
 
-[Gnosis.Cli](cli/README.md) supports command trees, generated help,
-named operands and a shared ML option loop. Linux `cat` and `wc` use
-the library and check its decision function during their builds.
+| Library | Files and consumer |
+| --- | --- |
+| [Flow](reasoning/) | R theorem schemas in `.spec` and proof terms in `.proof`. Load with `--lemmas` |
+| [Gnosis.Cli](cli/README.md) | Command declarations in application ML. Supply the four library files with `--cli` |
+| [Streams](streams/) | Copy predicates in [History.spec](streams/History.spec) and a separately [bound writer](streams/Writer.bind). Use `--import` and `--writer` as appropriate |
+| [Devices](devices/) | Finite labeled transitions, invariants and paths. Bind to external operations or a provider model |
+| [Lean library](Libraries.lean) | Import `Libraries` or a specific `Libraries.*` module for SL definitions and adequacy proofs |
+
+## Check an R library
+
+Run from the repository root. The `sequence` theorem composes two
+implications. Its proof depends only on its stated hypotheses.
+
+```sh
+make tools
+bin=.lake/build/bin
+p=libraries/reasoning/Flow
+work=$(mktemp -d)
+"$bin/gnosis-workflow" --reason "$p.spec" "$p.proof"
+"$bin/gnosis-workflow" --r-claim "$p.spec" sequence > "$work/claim"
+"$bin/gnosis-workflow" --r-proof "$p.spec" "$p.proof" sequence > "$work/cert"
+"$bin/logic-check" --reasoning "$work/claim" "$work/cert"
+```
+
+[Import the theorem](../docs/reasoning-programs.md#define-and-reuse-lemmas)
+by its qualified name. Supply earlier libraries first. A proof term
+can refer to local hypotheses and previously checked results.
+
+## Check a device model
+
+[Request.spec](devices/Request.spec) describes submission, polling and
+collection. The [binding](devices/Request.bind) maps provider states and
+operations to the abstract model. Two concrete states can represent one
+abstract state.
+
+```sh
+wf=.lake/build/bin/gnosis-workflow
+d=libraries/devices
+"$wf" --api "$d/Request.spec" "$d/Request.proof"
+"$wf" --api "$d/Request.spec" "$d/Request.bind" "$d/Request.proof" \
+  --provider "$d/Poller.spec" "$d/Poller.proof"
+"$wf" --api "$d/Newline.spec" "$d/Newline.bind" "$d/Newline.proof"
+```
+
+The provider check proves inclusion of finite modeled traces. The last
+command checks an external operation signature. It leaves conformance
+of the concrete service open. See [finite bindings](../docs/logical-apis.md#finite-api-bindings).
+
+## Library implementation
 
 [Libraries.Api](Libraries/Api/) defines positive recursive clauses,
 proves their agreement with SL, links independent families and checks
@@ -53,38 +99,10 @@ the shared path in R.
 Run `lake build GnosisLibraries` from the repository root.
 `make check` runs `Tests/Regression.lean`, `Tests/Memory.lean` and `Tests/Axioms.lean`.
 
-## Organization
-
-Group libraries by purpose and introduce directories when they have content:
-
-| Planned directory | Contents |
-| --- | --- |
-| `foundation/` | Basic mathematical theories and contracts for integers, floats, bytes and strings |
-| `collections/` | Lists, sets and other reusable data structures |
-| `memory/` | Allocation, deallocation, references and ownership specifications |
-| `io/streams/` | Generic streams, including standard input, output and error |
-| `io/files/` | File operations and their logical models |
-| `io/sockets/` | Socket operations and their logical models |
-| `concurrency/` | Threads, synchronization and ownership transfer |
-
-Keep related source roles together. For example, a future list library could
-contain `list.spec`, `list.bind`, `list.impl` and `list.proof`. These names are
-illustrative; no source parser or library implementation is supplied here.
-
-- `.spec` defines mathematical concepts, contracts and permitted behavior.
-- `.bind` relates language types and function signatures to those specifications.
-- `.impl` supplies executable code where the library needs it.
-- `.proof` establishes the required properties.
-
-A theory may need only specifications and proofs. Several implementations may
-share a specification when their bindings and proofs justify the relationship.
-Humans audit specifications, bindings and their effective dependencies. Agents
-may revise implementations and proofs subject to the planned verification gate.
-
 ## Boundaries
 
 The `logic/` component defines valid reasoning and proves its metatheory.
-Libraries use that logic; they do not extend its trusted kernel with API axioms.
+Libraries use the existing logic without adding API axioms.
 Existing Lean models, metatheorems and regression examples remain in `logic/`.
 
 The `language/` component owns the programming language's syntax, types and

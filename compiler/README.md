@@ -1,5 +1,53 @@
 # Compiler
 
+Use `gnosis-compile` for type checking and LLVM IR emission. Use
+[the verifier](../verifier/README.md) to require proof of a contract
+before publishing IR. Both tools leave native linking to a separate step.
+
+## Accepted languages
+
+| Input | Command | Output |
+| --- | --- | --- |
+| [Typed ML or core S-expression](../language/README.md) implementation | `gnosis-compile IMPL OUTPUT.ll` | One textual LLVM module |
+| ML using a command declaration | `gnosis-compile IMPL OUTPUT.ll --cli libraries/cli/Cli.impl` | IR with the CLI provider resolved |
+| Four program files | `gnosis-workflow --build IMPL SPEC BIND PROOF OUTPUT.ll` | IR after the selected program proof checks |
+| Four files using the heap API | `gnosis-workflow --memory IMPL SPEC BIND PROOF --emit OUTPUT.ll` | IR for the [heap ABI](../runtime/README.md#heap-interface) |
+
+The ordinary entry `gnosis_main` must take one i32 and return i32.
+The compiler can emit a named function with a different entry, as in
+the scripted core examples. That alone does not provide a Linux entry.
+[Validate](Compiler/LLVM.lean) checks the accepted program fragment.
+The [file interpreter](#decoded-file-execution) decodes the supported
+IR subset. It has no general LLVM frontend.
+
+## Emit a module
+
+Run from the repository root. Use separate input and output paths.
+
+```sh
+lake build gnosis-compile
+work=$(mktemp -d)
+ccgn=.lake/build/bin/gnosis-compile
+"$ccgn" examples/initial/initial.impl "$work/initial.ll"
+"$ccgn" examples/pairs/pairs.impl "$work/pairs.ll" --cli libraries/cli/Cli.impl
+grep 'define .*@gnosis_main(' "$work/initial.ll"
+```
+
+[Publication](Compiler/Publish.lean) checks a temporary file with Clang
+before replacing the destination. Set `CLANG` to the executable path
+to override the default. A successful compile does not check a
+specification. Follow the [runtime example](../runtime/README.md#run-a-stream-program)
+to produce a Linux executable.
+
+For a caller and a separately compiled writer, use the
+[example Makefile](../tests/integration/stream-client/Makefile).
+`--emit-caller` and `--emit-writer` take the writer's interface.
+`--check-link` compares both emitted files to the reviewed linked source.
+This specific interface has a proof of agreement. Arbitrary object files
+and general separate compilation remain outside it.
+
+## What is checked
+
 [IntegerModel](Compiler/IntegerModel.lean) proves that the decoded
 scalar evaluator agrees with arithmetic on unbounded magnitudes,
 including two's complement interpretation and modular overflow. The
@@ -17,21 +65,6 @@ Run `make check-all` to [rebuild and compare](check-link.sh) both
 utilities from the IR, local objects and runtime archive. This checks
 reproducibility with the host toolchain. See the [native proof
 boundary](../docs/review-milestones.md#d-native-refinement).
-
-For Linux applications, [the stream workflow](../docs/stream-copy.md)
-uses one typed ML-style entry point and a static runtime archive.
-The compiler checks the bootstrap entry signature and emits direct
-calls for the stream operations declared in Language.
-
-`gnosis-compile IMPLEMENTATION OUTPUT` requires an explicit source.
-It checks types and emits textual LLVM IR. Use `gnosis-workflow --build`
-to require checked contract evidence before emission.
-
-Both commands compile the temporary IR with Clang before publishing it.
-Set CLANG to the compiler executable or use the Clang bundled with Lean.
-An error leaves the previous artifact in place. Parameters use numeric
-slots and primed function names use LLVM quoting. This catches malformed
-modules without establishing preservation of source behavior.
 
 Legacy bytesDrop uses the smaller of the requested count and the byte
 length before advancing the pointer. A negative count is a source fault
