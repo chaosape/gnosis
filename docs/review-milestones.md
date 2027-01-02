@@ -174,7 +174,7 @@ are separate from the older roadmap task IDs such as C05.
 | --- | --- | --- |
 | A | 1, 3, 5, 6, 23, 25, 28, 30 | Implemented for the closed Linux builds, reviewed snapshots and input formats above. Human approval remains external. |
 | B | 2, 4, 7, 16, 17, 18, 20, 29 | Implemented for declared schedules, compatible frames, success criteria and conditional file behavior. General interference and arbitrary environment behavior remain open. |
-| C | 11-15, 21, 22, 24 | In progress. General proof sessions, application replay and finite device theories work. Several program rules still inspect implementation structure. |
+| C | 11-15, 21, 22, 24 | In progress. Proof sessions, execution and memory file certificates and finite device theories work. Several program rules still inspect implementation structure. |
 | D | 8-10, 19 | In progress. Integer and allocation models have checked results. Native binaries have reproducibility tests. The native refinement theorem remains open. |
 | E | 26, 27 | In progress. The common ML front end supports scalar patterns and typed memory calls. Heap cases reach decoded IR. General ML and native refinement remain open. |
 
@@ -187,7 +187,9 @@ commands. The important distinction is what each checker can confirm.
   against a separate claim. `logic-check` can check that evidence
   without the tactics. This includes typed higher-order terms, shared
   generic names, predicate substitution, and mutual induction
-  obligations. These sessions do not automatically extend the program
+  obligations. [Goal rewriting](proof-sessions.md#rewrite-using-equality)
+  replays equality under binders. SL preserves every unselected
+  occurrence. These sessions do not automatically extend the program
   specification parser or establish new program verification rules.
 - `gnosis-replay` checks supported releases including both utilities
   in a separate process. [Receipt.artifact and Receipt.transfers](../verifier/Verifier/Release.lean)
@@ -199,6 +201,14 @@ commands. The important distinction is what each checker can confirm.
   conclusion. Program replay checks the actual premises again, including
   the exact IR. The utility tests replace complete execution sections
   with the exported evidence and recheck both releases.
+- [File certificates](proof-sessions.md#standalone-file-certificates)
+  discharge the execution or memory premises directly on decoded IR.
+  `gnosis-file-check` needs only the spec, file and certificate.
+  It checks a transcript per selected input pattern or memory case,
+  reconstructs each R goal and proves the claims under the resulting
+  interpretation. [Replacement](../verifier/Verifier/FileReplacement.lean)
+  uses a common transcript and proof for two files. The scope excludes
+  source identity, other sections and native conformance.
 - [Protocol proofs](protocol-loops.md#what-the-induction-checks) use
   named local bindings in any order. Guard expressions must be proved
   true at every step source and false at the exit, preserving every
@@ -243,9 +253,10 @@ commands. The important distinction is what each checker can confirm.
 For items 11-14, generalize the invariant and transition proofs beyond
 the supported reader and driver layouts. Keep progress, reply coverage
 and all existing negative tests. For item 15, extend the program link
-to SL definitions and shared operations. For 21, 22 and 24, export standalone evidence for
-the referenced application premises, and support replayable rewriting and
-typed diagnostics with deterministic resource limits.
+to SL definitions and shared operations. For 21, 22 and 24, extend
+standalone premise evidence to loop and API claims, and replace
+diagnostic string matching with typed errors. Input limits still leave
+the cost of elaboration and conversion open.
 
 ## D. Native refinement
 

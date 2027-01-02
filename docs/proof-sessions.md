@@ -100,11 +100,48 @@ An induction claim elaborates to the consequent of the selected law.
 Applying that law creates the family of invariant obligations. The
 session cannot finish after checking just one slot.
 
-The [tactics](../prover/Prover/Tactics.lean) implement a subset of
-the checker rules. General equality rewriting, arbitrary context
-predicates in program specifications and automatic conversion between
-R and SL remain open. Some internal fixed point forms display raw
-trees. Review the separately supplied claim in its original notation.
+## Rewrite using equality
+
+In R, `rewrite H` replaces occurrences of the left side of H in the
+goal with its right side. `rewriteBack H` goes the other way. For example,
+put this claim on one line.
+
+    r free [obj obj] [] ((eq obj v0 v1) -> ((rel obj 7 v1) -> (rel obj 7 v0)))
+
+    intro equal
+    intro known
+    rewrite equal
+    exact known
+
+The [tactic](../prover/Prover/Rewrite.lean) matches typed syntax and
+shifts the pattern under binders. Bound variables stay bound. It
+builds a replacement proof, deriving symmetry when needed. To select
+particular occurrences, give a formula as a third argument. In this
+formula v0 marks the positions to replace. Each variable from the
+goal is one index higher. The checker must recover the original goal
+when it fills the positions with the old term. `beta` and `eta` also
+close goals matching the corresponding R equality rules.
+
+In SL, use a position and always give this formula explicitly.
+
+    sl free [(var 0) (var 0)] [(p v1) (= v0 v1) q] ((p v0) ** q)
+
+    rewrite 1 ((p v0) ** q)
+    split [0]
+    id
+    id
+
+[Linear rewriting](../prover/Prover/LinearRewrite.lean) moves the
+equality at position 1 to the pure prefix by exchange. The new goal is
+`((p v1) ** q)` with both remaining resources in their original order.
+Use `rewriteBack` for the opposite direction. `convert` checks a
+beta/eta equality. With resources left it asks for a proof of one
+from exactly those resources. Neither tactic adds a kernel rule.
+
+Arbitrary context predicates in program specifications and automatic
+conversion between R and SL remain open. Some internal fixed point
+forms display raw trees. Review the separately supplied claim in its
+original notation.
 
 ## Replay a checked program
 
@@ -132,7 +169,7 @@ additional coverage from this result.
 
 [Protocol induction](protocol-loops.md#two-programs-under-one-contract)
 also exports the R composition with `--loop-claim` and `--loop-proof`.
-The application premises still need the program verifier. Exporting
+Loop premises still need the program verifier. Exporting
 a complete application as a single logic-check tree remains open.
 
 Use `--limits` to inspect the workflow or replay defaults.
@@ -196,3 +233,84 @@ changed operation, return value or environment. The package contains
 premise references. Replaying the program facts still requires the
 verifier and the appropriate provider inputs. The other sections,
 including general loop invariants, need their existing evidence.
+
+## Standalone file certificates
+
+Use `gnosis-file-check` to check a specific question. Does this decoded
+IR file satisfy the R claims in the supplied execution or memory section?
+Give the checker an independently reviewed specification, the actual
+IR file and a certificate. Only the producer needs the original proof,
+implementation, bindings, source compiler, providers or tactic scripts.
+
+    make tools copy emit
+    bin=.lake/build/bin
+    work=$(mktemp -d)
+    p=examples/copy/copy
+    "$bin/gnosis-workflow" --interface "$p.spec" "$p.bind" >"$work/review"
+    "$bin/gnosis-replay" --file-proof "$work/review" "$p.impl" "$p.proof" build/copy.ll >"$work/copy.file"
+    "$bin/gnosis-file-check" --executions "$p.spec" build/copy.ll "$work/copy.file"
+
+    p=examples/emit/emit
+    "$bin/gnosis-replay" --file-proof --memory "$p.impl" "$p.spec" "$p.bind" "$p.proof" build/emit.ll >"$work/emit.file"
+    "$bin/gnosis-file-check" --memory "$p.spec" build/emit.ll "$work/emit.file"
+
+The [packet](../verifier/Verifier/FilePacket.lean) starts with
+`file executions` or `file memory`. Each `premise` names a definition
+and supplies a list of runs. Each run lists the external calls, argument
+widths, values and answers in order. The `show` lines carry the direct
+R trees in specification order. The checker reconstructs the expected
+formulas and slot numbers from the specification. It rejects a missing
+run, wrong reply or extra goal. A certificate can prove a disjunction
+by establishing one side. Read the printed conclusions and their
+definitions to see which guarantees follow.
+
+[Ground.Receipt.sound](../prover/Prover/Premises.lean) discharges the
+premises of every R claim. It also requires a positive claim and gives
+a witness to at least one actual case. The two `Checked.guarantee`
+theorems give the case meanings.
+
+- [Executions](../verifier/Verifier/FileExecution.lean) selects the
+  executions block after the header and optional CLI declaration.
+  A premise needs one run per input pattern. Every matching argument
+  vector gives the same replies to the recorded argument reads.
+  A read of an unspecified suffix fails. With the declared service
+  answers, every fuel budget follows a safe prefix and sufficiently
+  large budgets finish. A completed run that answers the same requests
+  identically after the same history has those calls and status.
+- [Memory](../verifier/Verifier/FileHeap.lean) checks one run per
+  selected input, starting with an empty heap. The heap model computes
+  allocation identities, loads, stores and frees. Every result must
+  agree with the supplied transcript. The result includes a joint
+  linear heap and service path, the specified return value, consumption
+  of all replies, and cleanup of allocations, buffers and acquired inputs.
+
+Both require legal schedules and restoration of the modeled buffer
+registry. The checker covers only the selected section. In particular,
+it skips later loop, helper, scan and CLI obligations. It cannot tell
+whether a compiler produced this file, whether other inputs succeed,
+or whether a native runtime implements the model. Use release replay
+for source checking and exact file comparison.
+
+### Check a replacement
+
+Put `--compare OTHER_IR` before the mode. Both files must pass the
+same certificate. [Checked.replacement](../verifier/Verifier/FileReplacement.lean)
+pairs the evidence for each selected premise before deriving the R
+claims. This prevents two files from relying on different alternatives
+of a disjunction. Stream runs share argument reads, calls and status.
+Memory runs share the ABI transcript, effect log, final state and result.
+The files may use different internal instructions and take different
+numbers of steps. A correct implementation using a different transcript
+can need fresh evidence. No equivalence on unlisted inputs follows.
+
+The [file tests](../tests/integration/file-proof.sh) reverse a comparison
+and its operands. The [utility tests](../tests/integration/utility-replay.sh)
+reuse one wc certificate across a declaration reorder and a changed
+branch structure. They also check cat and reject a false argument reply.
+
+Optional `--fuel N` comes first. The default and maximum are 10000.
+Each file has an 8 MiB limit. Each run has at most 10000 events.
+Signed ABI magnitudes have at most 10 digits for i32 and 19 for i64,
+and must fit their width. The existing R wire limits apply to each tree.
+Only exit status zero means acceptance. These limits do not give a
+bound on total checking time or memory use.

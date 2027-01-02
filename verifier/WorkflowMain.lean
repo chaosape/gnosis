@@ -36,16 +36,9 @@ private def reportContracts {impl spec mapping proof : String} {deps : List Stri
 
 open Gnosis.Prover.Reasoning
 
-private def conclusion (names : List String) : Form -> String
-  | .atom n => names[n]?.getD s!"slot{n}"
-  | .bottom => "bottom"
-  | .both a b => "(" ++ conclusion names a ++ " and " ++ conclusion names b ++ ")"
-  | .either a b => "(" ++ conclusion names a ++ " or " ++ conclusion names b ++ ")"
-  | .arrow a b => "(" ++ conclusion names a ++ " -> " ++ conclusion names b ++ ")"
-
 private def reportTheory {A : Type} (kind : String) (t : Ground.Theory A) : IO Unit := do
   for (name,goal) in t.claims do
-    IO.println s!"  R checked {kind} {name} = {conclusion (t.atoms.map Prod.fst) goal}"
+    IO.println s!"  R checked {kind} {name} = {Ground.conclusion (t.atoms.map Prod.fst) goal}"
 
 private def reportExits (t : Stream.Exits.Contract) : IO Unit := do
   reportTheory "CLI exit claim" t

@@ -34,6 +34,60 @@ reflexivity' reasoning
 prove higher 'r free [] [] (all (name -> obj) (all name (eq obj (app name v1 v0) (app name v1 v0))))' 'intro
 intro
 reflexivity' reasoning
+prove replace 'r free [obj obj] [] ((eq obj v0 v1) -> ((rel obj 7 v1) -> (rel obj 7 v0)))' 'intro equal
+intro known
+rewrite equal
+exact known' reasoning
+prove back 'r free [obj obj] [(eq obj v0 v1) (rel obj 5 v0)] (rel obj 5 v1)' 'rewriteBack h0
+exact h1' reasoning
+prove selected 'r free [obj obj] [(eq obj v0 v1) (eq obj v1 v0)] (eq obj v0 v0)' 'rewrite h0 (eq obj v0 v1)
+exact h1' reasoning
+prove under 'r free [obj obj] [(eq obj v0 v1)] (all obj (nabla (eq (obj -> obj) (lam v3) (lam v4))))' 'rewrite h0
+intro
+intro
+reflexivity' reasoning
+prove function 'r free [(obj -> obj) (obj -> obj)] [(eq (obj -> obj) v0 v1)] (all obj (eq obj (app obj v1 v0) (app obj v2 v0)))' 'rewrite h0
+intro
+reflexivity' reasoning
+prove beta 'r free [obj] [] (eq obj (app obj (lam v0) v0) v0)' 'beta' reasoning
+prove eta 'r free [(obj -> obj)] [] (eq (obj -> obj) (lam (app obj v1 v0)) v0)' 'eta' reasoning
+# A local binder at the same index and type is not the free variable.
+echo 'r free [obj obj] [(eq obj v0 v1)] (all obj (eq obj v0 v0))' >"$work/shadow.spec"
+echo 'rewrite h0' >"$work/bad"
+expect_failure "$itp" "$work/shadow.spec" "$work/bad"
+grep -q 'did not change' "$work/log"
+for step in 'rewrite h0 (eq obj v0 v0)' 'rewrite h0 (rel name 5 v0)' 'rewrite h1'; do
+    echo "$step" >"$work/bad"
+    expect_failure "$itp" "$work/back.spec" "$work/bad"
+    grep -Eq 'reconstruct|ill-typed rewrite|requires an equality' "$work/log"
+done
+expect_failure "$bin/logic-check" --reasoning "$work/back.claim" "$work/replace.cert"
+echo 'PASS replayed R replacement, scoped matching, explicit occurrence choice, beta and eta'
+prove slRewrite 'sl free [(var 0) (var 0)] [(p v1) (= v0 v1) q] ((p v0) ** q)' 'rewrite 1 ((p v0) ** q)
+split [0]
+id
+id' quantified
+prove slBack 'sl free [(var 0) (var 0) (pred [0])] [(= v0 v1) (all 0 (P0 v1))] (all 0 (P0 v2))' 'rewriteBack 0 (all 0 (P0 v1))
+id' quantified
+prove slConvert 'sl free [(var 0)] [] (= (app (lam 0 v0) v0) v0)' 'convert' quantified
+prove slUnit 'sl free [(var 0)] [one] (= v0 v0)' 'convert
+cases 0
+one' quantified
+echo 'sl free [(var 0)] [p] (= v0 v0)' >"$work/linearConvert.spec"
+printf 'convert\none\n' >"$work/bad"
+expect_failure "$itp" "$work/linearConvert.spec" "$work/bad"
+grep -q 'checker rejected' "$work/log"
+echo 'sl free [(var 0) (var 0)] [] (= v0 v1)' >"$work/linearConvert.spec"
+echo convert >"$work/bad"
+expect_failure "$itp" "$work/linearConvert.spec" "$work/bad"
+grep -q 'not beta/eta convertible' "$work/log"
+printf 'rewrite 0 ((p v0) ** q)\n' >"$work/bad"
+expect_failure "$itp" "$work/slRewrite.spec" "$work/bad"
+grep -q 'requires an equality occurrence' "$work/log"
+printf 'rewrite 1 (p v0)\n' >"$work/bad"
+expect_failure "$itp" "$work/slRewrite.spec" "$work/bad"
+grep -q 'does not reconstruct' "$work/log"
+echo 'PASS SL equality instance replay, exact exchange and resource-preserving conversion'
 prove named 'r free [] [] ((p -> q) -> (p -> q))' 'intro rule
 intro premise
 apply rule

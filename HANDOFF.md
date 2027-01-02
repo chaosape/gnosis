@@ -44,6 +44,13 @@ Use [application proof exports](docs/proof-sessions.md#export-an-application-pro
 to replay the R part of a memory or execution claim. The generated
 section names the selected premises. Program replay still needs the
 actual reviewed inputs and implementation to check those facts.
+For the decoded file alone, export `gnosis-replay --file-proof` and
+[check the certificate](docs/proof-sessions.md#standalone-file-certificates)
+with `gnosis-file-check`. Use the independently reviewed spec. Only
+the selected execution or memory section is covered. Loop and API
+premises still need separate proofs. Interactive R and SL
+[rewriting](docs/proof-sessions.md#rewrite-using-equality) produces
+trees for the existing logic checker.
 Use [views](examples/views/) for straight-line memory calls in common ML.
 [Emit](examples/emit/) checks a loop under a [mixed schedule](docs/memory.md#mixing-memory-and-streams)
 with a heap counter and stream replies. Run `make test-heap` to build

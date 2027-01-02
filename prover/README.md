@@ -21,8 +21,9 @@ closed R derivations to facts discharged by evidence-producing checks.
 | [Higher-order R](../docs/higher-reasoning.md) | `logic-check --reasoning` checks typed evidence, induction and coinduction, and references to earlier theorems |
 | [Quantified files](../docs/indexed-replay.md#quantified-files) | `logic-check --quantified` replays claims with finite signature prefixes |
 | [R theories](../libraries/reasoning/) | `gnosis-workflow --reason` checks definitions and proofs. `--r-claim` and `--r-proof` export independent checker inputs |
-| [Interactive construction](ProveMain.lean) | R and SL goals, scripted and interactive tactics, undo, saved sessions and checked export |
+| [Interactive construction](ProveMain.lean) | R and SL goals, [equality rewriting](../docs/proof-sessions.md#rewrite-using-equality), undo, saved sessions and checked export |
 | [Application sections](../docs/proof-sessions.md#export-an-application-proof-section) | Export ordered premise names and all direct R trees, then verify the selected program facts again on import |
+| [File evidence](../docs/proof-sessions.md#standalone-file-certificates) | Check each selected premise and R tree against independently supplied specification and IR inputs. Compare two files on common evidence |
 | Joint generated-data R replay | Planned |
 
 The existing typed checkers and proofs live in [Logic](../logic/).

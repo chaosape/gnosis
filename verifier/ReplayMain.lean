@@ -1,3 +1,4 @@
+import Verifier.FileExport
 import Verifier.HeapBuild
 import Verifier.Release
 
@@ -16,7 +17,8 @@ private def report : Except String String -> IO UInt32
   | .ok text => do IO.println text; return 0
   | .error m => do IO.eprintln s!"gnosis-replay: {m}"; return Limits.status m
 
-private def run (args : List String) (depth : Nat) (out : Option Ground.Output := none) : IO UInt32 := do
+private def run (args : List String) (depth : Nat) (out : Option Ground.Output := none)
+    (fileProof : Bool := false) : IO UInt32 := do
   if let "--memory" :: rest := args then
     let [impl,spec,binding,proof,ir] := rest | do
       IO.eprintln "usage: gnosis-replay --memory IMPL SPEC BIND PROOF IR"
@@ -28,11 +30,12 @@ private def run (args : List String) (depth : Nat) (out : Option Ground.Output :
         (<- Limits.read binding) (<- Limits.read proof) (some (<- Limits.read ir)) with
     | .error m => return <- report (.error m)
     | .ok (.mk _ a) =>
+      if fileProof then return <- report (FileProof.Export.memory a)
       if let some req := out then return <- report (a.certificate.output "memory" req)
       return <- report (.ok "accepted memory claims and exact emitted IR")
   let review :: impl :: proof :: ir :: opts := args | do
-    IO.eprintln "usage: gnosis-replay [--fuel N] [--section | --claim KEY | --proof KEY] REVIEW IMPL PROOF IR [--cli IMPL SPEC BIND PROOF] [--lemmas SPEC PROOF]..."
-    IO.eprintln "       gnosis-replay [--section | --claim KEY | --proof KEY] --memory IMPL SPEC BIND PROOF IR"
+    IO.eprintln "usage: gnosis-replay [--fuel N] [--file-proof | --section | --claim KEY | --proof KEY] REVIEW IMPL PROOF IR [--cli IMPL SPEC BIND PROOF] [--lemmas SPEC PROOF]..."
+    IO.eprintln "       gnosis-replay [--file-proof | --section | --claim KEY | --proof KEY] --memory IMPL SPEC BIND PROOF IR"
     return 2
   let (provider,rest) <- match opts with
     | "--cli" :: i :: s :: b :: p :: more => do
@@ -44,11 +47,13 @@ private def run (args : List String) (depth : Nat) (out : Option Ground.Output :
   match Release.check (<- Limits.read review) (<- Limits.read impl) (<- Limits.read proof)
       (<- Limits.read ir) provider lib depth with
   | .ok r =>
+    if fileProof then return <- report (FileProof.Export.executions r depth)
     if let some req := out then return <- report (r.evidence.exportExecutions req)
     report (.ok "accepted reviewed claims and exact emitted IR")
   | .error m => report (.error m)
 
 private def options (depth : Nat) : List String -> IO UInt32
+  | "--file-proof" :: rest => run rest depth none true
   | "--section" :: rest => run rest depth (some .sectionText)
   | "--claim" :: key :: rest => run rest depth (some (.expected key))
   | "--proof" :: key :: rest => run rest depth (some (.evidence key))

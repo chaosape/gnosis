@@ -1,5 +1,5 @@
-import Prover.ReasoningSyntax
-import Prover.Binders
+import Prover.Rewrite
+import Prover.LinearRewrite
 
 /-! These tactics propose ordinary proof trees. Work.refine checks each
 finished subtree and the root against the original independent claim. -/
@@ -37,6 +37,12 @@ def tactic (c : Claim) (hs : List String) (cmd : List Arg) : Result Step := do
   | [.atom "left"], .disj a b => return unary (ask a) (node 5 [formula a,formula b])
   | [.atom "right"], .disj a b => return unary (ask b) (node 6 [formula a,formula b])
   | [.atom "reflexivity"], .eq x _ => return leaf (tree (.same _ x))
+  | [.atom "beta"], .eq (.app (.lam t) x) _ => return leaf (tree (.beta _ _ t x))
+  | [.atom "eta"], .eq (a := .arr s a) _ f => return leaf (tree (.eta s a f))
+  | [.atom "rewrite",h], _ => Rewrite.tactic c (<- hyp h) false none
+  | [.atom "rewriteBack",h], _ => Rewrite.tactic c (<- hyp h) true none
+  | [.atom "rewrite",h,d], _ => Rewrite.tactic c (<- hyp h) false (some d)
+  | [.atom "rewriteBack",h,d], _ => Rewrite.tactic c (<- hyp h) true (some d)
   | [.atom "witness",a], .ex s b =>
     let x <- need (getTerm c.scope s (<- expr a)) "ill-typed witness"
     return unary (ask (Formula.openAt x b)) (node 12 [ty s,formula b,term x])
@@ -84,6 +90,9 @@ def tactic (e : File.Expected) (cmd : List Arg) : Result Step := do
   let g := vec xs
   match cmd,c with
   | [.atom "id"], _ => return leaf (pair (num 1) c)
+  | [.atom "convert"], _ => conversion e
+  | [.atom "rewrite",i,d], _ => rewriteAt e (<- i.nat) d false
+  | [.atom "rewriteBack",i,d], _ => rewriteAt e (<- i.nat) d true
   | [.atom "one"], _ => return leaf (num 0)
   | [.atom "top"], _ => return leaf (pair (num 14) g)
   | [.atom "intro"], .pair (.num 3) (.pair a b) =>

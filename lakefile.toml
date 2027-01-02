@@ -83,3 +83,9 @@ name = "gnosis-replay"
 root = "ReplayMain"
 srcDir = "verifier"
 leanOptions = { autoImplicit = false, warningAsError = true }
+
+[[lean_exe]]
+name = "gnosis-file-check"
+root = "FileCheckMain"
+srcDir = "verifier"
+leanOptions = { autoImplicit = false, warningAsError = true }

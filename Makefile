@@ -9,7 +9,7 @@ all: logic tools linux-runtime
 
 tools:
 	$(LAKE) build GnosisLibraries GnosisRuntime GnosisLanguage GnosisVerifier GnosisCompiler Prover \
-		gnosis-compile gnosis-workflow gnosis-run gnosis-verify gnosis-prove gnosis-replay
+		gnosis-compile gnosis-workflow gnosis-run gnosis-verify gnosis-prove gnosis-replay gnosis-file-check
 
 # Linux applications provide gnosis_main in their compiled object. Archive
 # extraction keeps this entry point out of programs with their own main.
@@ -165,6 +165,7 @@ test: all test-streams test-heap buffers pairs $(PROTOCOL_CLIENTS)
 	sh logic/Tests/CLI.sh
 	sh prover/Tests/Interactive.sh
 	sh tests/integration/release.sh
+	sh tests/integration/file-proof.sh
 	$(LINK_CHECK) build/copy build $(CC) $(LDFLAGS)
 	CLANG="$(CLANG)" sh tests/integration/link.sh
 	sh tests/integration/explicit-input.sh

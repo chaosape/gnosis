@@ -12,6 +12,13 @@ structure Theory (A : Type) where
   atoms : List (Prod String A)
   claims : Context
 
+def conclusion (names : List String) : Form -> String
+  | .atom n => names[n]?.getD s!"slot{n}"
+  | .bottom => "bottom"
+  | .both a b => "(" ++ conclusion names a ++ " and " ++ conclusion names b ++ ")"
+  | .either a b => "(" ++ conclusion names a ++ " or " ++ conclusion names b ++ ")"
+  | .arrow a b => "(" ++ conclusion names a ++ " -> " ++ conclusion names b ++ ")"
+
 structure Outline where
   selected : List String
   proof : Submission

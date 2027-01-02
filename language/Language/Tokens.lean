@@ -5,35 +5,41 @@ namespace Gnosis.Language.Tokens
 
 private def wordChar (c : Char) := c.isAlphanum || c == '_' || c == '\''
 
-private partial def lex (input : List Char) (depth : Nat := 0) :
+-- Long execution certificates can contain many short tokens. Accumulate
+-- in reverse order so no stack frame waits for a later token. Every
+-- recursive step consumes at least one input character.
+private def scan (fuel : Nat) (input : List Char) (depth : Nat) (acc : List String) :
     Except String (List String) := do
+  let n+1 := fuel | throw "lexer step limit exceeded"
   match input with
   | [] =>
     if depth != 0 then throw "unterminated comment"
-    return []
-  | '(' :: '*' :: rest => lex rest (depth + 1)
+    return acc.reverse
+  | '(' :: '*' :: rest => scan n rest (depth + 1) acc
   | '*' :: ')' :: rest =>
     if depth == 0 then throw "unexpected comment terminator"
-    lex rest (depth - 1)
+    scan n rest (depth - 1) acc
   | c :: rest =>
-    if depth > 0 || c.isWhitespace then return <- lex rest depth
+    if depth > 0 || c.isWhitespace then return <- scan n rest depth acc
     if c == '"' then
       let chars := rest.takeWhile (fun x => x != '"')
       if chars.any (fun x => x.toNat < 32 || x.toNat > 126 || x == '\\') then
         throw "expected printable ASCII without escapes"
       let '"' :: tail := rest.drop chars.length | throw "unterminated string literal"
-      return ("\"" ++ String.ofList chars ++ "\"") :: (<- lex tail)
+      return <- scan n tail 0 (("\"" ++ String.ofList chars ++ "\"") :: acc)
     if c == '#' && rest.head? == some '"' then
       let '"' :: x :: '"' :: tail := rest | throw "expected one character"
       if x.toNat < 32 || x.toNat > 126 || x == '\\' || x == '"' then
         throw "expected printable ASCII character"
-      return toString x.toNat :: (<- lex tail)
+      return <- scan n tail 0 (toString x.toNat :: acc)
     if wordChar c then
       let word := input.takeWhile wordChar
-      return String.ofList word :: (<- lex (input.drop word.length))
-    if c == ':' && rest.head? == some '=' then return ":=" :: (<- lex rest.tail)
+      return <- scan n (input.drop word.length) 0 (String.ofList word :: acc)
+    if c == ':' && rest.head? == some '=' then return <- scan n rest.tail 0 (":=" :: acc)
     if !".():;!+=-~<>[],{}|*".toList.contains c then throw s!"unexpected character {c}"
-    return String.singleton c :: (<- lex rest)
+    scan n rest 0 (String.singleton c :: acc)
+
+private def lex (input : List Char) := scan (input.length + 1) input 0 []
 
 abbrev Parser := StateT (List String) (Except String)
 

@@ -29,8 +29,12 @@ nested branches also preserves the wc proof. A [supplied invariant](byte-scans.m
 can now express which control flags are allowed before each read.
 [Execution and memory exports](proof-sessions.md#export-an-application-proof-section)
 carry ordered premise names and direct R trees. Replay reestablishes
-the premises for the submitted program. Next generalize invariants to
-SL contexts and export standalone evidence for the premises themselves.
+the premises for the submitted program. [File certificates](proof-sessions.md#standalone-file-certificates)
+also carry checked evidence for those premises. One certificate can
+establish common behavior of two decoded files on the stated cases.
+[R and SL rewriting](proof-sessions.md#rewrite-using-equality) exports
+ordinary proof trees. Next generalize invariants to SL contexts and
+extend independent replay to loop and API obligations.
 
 **D.** Close the native execution gap. [C02](#9-connect-compiler-and-runtime)
 now reaches an independent interpreter of the emitted LLVM subset.
@@ -606,7 +610,7 @@ reading the historical proof archive or entire audit file to start.
 | 3c | [T10-T14](roadmap-tensor.md#t10-build-the-internal-proof-library) after T09 | Checked | Closed R proofs for arbitrary splits, with and without the original bound |
 | 4a | [Q01-Q08](roadmap-quantified.md#q01-fix-the-target-and-representation) after T14 | All 37 tags checked in R | Retain malformed-index regressions. Height inversion and binding transport are separate |
 | 4b | [Q09-Q10](roadmap-quantified.md#q09-establish-correspondence-and-demonstrate-reuse) after Q08 | Q09, internal binder proofs and Q10 core transfers checked | Connect source elaboration and certificate export to R queries |
-| 5 | [L01-L07, M01-M05, I01-I05](#5-deliver-proof-checking-and-the-interactive-prover) | R19 replay, quantified SL token and file replay, interactive R and SL sessions | Finish file audits, general rewriting and application certificate export |
+| 5 | [L01-L07, M01-M05, I01-I05](#5-deliver-proof-checking-and-the-interactive-prover) | R19 replay, quantified SL token and file replay, interactive R and SL sessions | Finish file audits, context automation and loop premise export |
 | 6 | [E01-E07](#6-define-execution-and-prove-a-termination-example) | Open | Operational adequacy and termination for every permitted choice |
 | 7 | [V01-V08](#7-connect-language-libraries-and-verifier) | Stream write certificates, prefix safety and conditional progress checked | Check imported calls and generalize loop proofs |
 | 8 | [S01-S09](#8-deliver-the-audited-source-workflow) | Multiple bindings and a separately checked writer | Preserve the link guarantee across more imported signatures and persistent evidence |
@@ -894,9 +898,9 @@ Restrict each bridge to the fragment with proved correspondence.
 
 Use [gnosis-prove](proof-sessions.md) for both levels. I01, I02 and
 I05 have working examples, including explicit sharing and certificate
-import. I03 supports instantiation and fresh binders. I04 supports cases
-and induction. Rewriting, generalization and context automation remain
-open. The [Prover plan](../prover/README.md)
+import. I03 supports instantiation, fresh binders and replayable
+goal rewriting in R and SL. I04 supports cases and induction.
+Generalization and context automation remain open. The [Prover plan](../prover/README.md)
 describes the user workflow.
 
 1. **I01.** Show goals, scoped declarations, assumptions, mode and holes.

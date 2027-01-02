@@ -41,3 +41,5 @@ import Verifier.StreamReplay
 import Verifier.ApiTrace
 import Verifier.ExecutionWorkflow
 import Verifier.HeapBuild
+import Verifier.FileExport
+import Verifier.FileReplacement

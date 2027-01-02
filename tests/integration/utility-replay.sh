@@ -11,6 +11,8 @@ replay() {
 }
 for app in wc cat; do
     p=$client/$app/$app
+    replay --file-proof "$client/review/$app.json" "$p.impl" "$p.proof" "$client/build/$app.ll" >"$work/$app.file"
+    "$bin/gnosis-file-check" --executions "$p.spec" "$client/build/$app.ll" "$work/$app.file"
     replay "$client/review/$app.json" "$p.impl" "$p.proof" "$client/build/$app.ll"
     # Replace just the execution section. Every selected execution must
     # still be established from reviewed inputs and the actual program.
@@ -28,6 +30,11 @@ for app in wc cat; do
     grep -q 'unknown claim' "$work/log"
     if replay "$client/review/$app.json" "$p.impl" "$p.proof" "$client/build/$app.o" >"$work/log" 2>&1; then exit 1; fi
 done
+sed 's/gnosis_arg_byte \[i32 1, i64 2\] = i64 ~1/gnosis_arg_byte [i32 1, i64 2] = i64 0/' \
+    "$work/cat.file" >"$work/wrong.file"
+if "$bin/gnosis-file-check" --executions "$client/cat/cat.spec" "$client/build/cat.ll" \
+        "$work/wrong.file" >"$work/log" 2>&1; then exit 1; fi
+grep -q 'tape disagrees' "$work/log"
 p=$client/wc/wc
 sed 's/reading/scanning/g' "$p.impl" >"$work/changed.impl"
 sed 's/reading/scanning/g' "$p.bind" >"$work/changed.bind"
@@ -62,6 +69,8 @@ build_layout() {
         --lemmas libraries/reasoning/Flow.spec libraries/reasoning/Flow.proof --against "$client/review/wc.json"
 }
 build_layout "$work/layout.impl" >"$work/log"
+"$bin/gnosis-file-check" --compare "$work/layout.ll" --executions "$p.spec" \
+    "$client/build/wc.ll" "$work/wc.file"
 replay "$client/review/wc.json" "$work/layout.impl" "$p.proof" "$work/layout.ll"
 sed 's/val words : i64 ref = ref 0/val words : i64 ref = ref 1/' "$work/layout.impl" >"$work/bad.impl"
 if build_layout "$work/bad.impl" >"$work/log" 2>&1; then exit 1; fi
@@ -77,6 +86,8 @@ sed '/reading := !remaining > 0;/c\
                   );
       /readError := !remaining < 0;/d' "$p.impl" >"$work/branch.impl"
 build_layout "$work/branch.impl" >"$work/log"
+"$bin/gnosis-file-check" --compare "$work/layout.ll" --executions "$p.spec" \
+    "$client/build/wc.ll" "$work/wc.file"
 replay "$client/review/wc.json" "$work/branch.impl" "$p.proof" "$work/layout.ll"
 for variant in 's/reading := false/reading := true/' 's/readError := true/readError := false/' \
     's/if !remaining > 0 then ()/if !remaining > 0 then reading := false/'; do

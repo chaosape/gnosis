@@ -1,3 +1,5 @@
+import Verifier.FileReplacement
+import Verifier.FileExport
 import Verifier.HeapBuild
 import Verifier.SharedContext
 import Verifier.RegistryBytes
@@ -667,6 +669,11 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Prover.Reasoning.LoopRule.apply
 #print axioms Gnosis.Prover.Reasoning.LoopRule.check
 #print axioms Gnosis.Prover.Reasoning.Replayed.portable
+#print axioms Gnosis.Prover.Reasoning.Ground.Established.support
+#print axioms Gnosis.Prover.Reasoning.Ground.Receipt.sound
+#print axioms Gnosis.Prover.Reasoning.Ground.checkPacket
+#print axioms Gnosis.Prover.Reasoning.Ground.Established.combine
+#print axioms Gnosis.Prover.Reasoning.Ground.Receipt.combine
 #print axioms Gnosis.Prover.Reasoning.Ground.Trees.transfer
 #print axioms Gnosis.Prover.Reasoning.Ground.Trees.exactClaims
 #print axioms Gnosis.Prover.Reasoning.Ground.Item.standalone
@@ -902,6 +909,7 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Compiler.Machine.Named.Flat.checked
 #print axioms Gnosis.Compiler.Machine.Named.Flat.safeEntry
 #print axioms Gnosis.Compiler.Machine.IR.validated
+#print axioms Gnosis.Compiler.Machine.IR.Extends.toBelow
 #print axioms Gnosis.Compiler.HeapIR.Prefix.tracks
 #print axioms Gnosis.Compiler.HeapIR.Prefix.resources
 #print axioms Gnosis.Compiler.HeapIR.Prefix.before
@@ -1153,6 +1161,21 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Verifier.ApiTheory.loopFile
 #print axioms Gnosis.Verifier.ApiTheory.certifyLoops
 #print axioms Gnosis.Verifier.ApiTheory.checkProgramLink
+#print axioms Gnosis.Verifier.FileProof.Streams.consume
+#print axioms Gnosis.Verifier.Stream.File.includedOfReplay
+#print axioms Gnosis.Verifier.FileProof.Streams.fact
+#print axioms Gnosis.Verifier.FileProof.Streams.checkRow
+#print axioms Gnosis.Verifier.FileProof.Streams.Checked.guarantee
+#print axioms Gnosis.Verifier.FileProof.Streams.check
+#print axioms Gnosis.Verifier.FileProof.Heap.consume
+#print axioms Gnosis.Verifier.FileProof.Heap.fact
+#print axioms Gnosis.Verifier.FileProof.Heap.Checked.guarantee
+#print axioms Gnosis.Verifier.FileProof.Heap.check
+#print axioms Gnosis.Verifier.FileProof.Streams.shared
+#print axioms Gnosis.Verifier.FileProof.Streams.Checked.replacement
+#print axioms Gnosis.Verifier.FileProof.Heap.sameHeap
+#print axioms Gnosis.Verifier.FileProof.Heap.shared
+#print axioms Gnosis.Verifier.FileProof.Heap.Checked.replacement
 #print axioms Gnosis.Verifier.Release.Evidence.exportExecutions
 #print axioms Gnosis.Verifier.MemoryWorkflow.Build.Holds.agreement
 #print axioms Gnosis.Verifier.MemoryWorkflow.Build.checkCase
@@ -2149,6 +2172,11 @@ open Lean in
       ``Gnosis.Verifier.Stream.ProtocolLoop.Certified.composition,
       ``Gnosis.Prover.Reasoning.LoopRule.apply,
       ``Gnosis.Prover.Reasoning.Replayed.portable,
+      ``Gnosis.Prover.Reasoning.Ground.Established.support,
+      ``Gnosis.Prover.Reasoning.Ground.Receipt.sound,
+      ``Gnosis.Prover.Reasoning.Ground.checkPacket,
+      ``Gnosis.Prover.Reasoning.Ground.Established.combine,
+      ``Gnosis.Prover.Reasoning.Ground.Receipt.combine,
       ``Gnosis.Prover.Reasoning.Ground.Trees.transfer,
       ``Gnosis.Prover.Reasoning.Ground.Trees.exactClaims,
       ``Gnosis.Prover.Reasoning.Ground.Item.standalone,
@@ -2385,6 +2413,7 @@ open Lean in
       ``Gnosis.Compiler.Machine.Named.Flat.checked,
       ``Gnosis.Compiler.Machine.Named.Flat.safeEntry,
       ``Gnosis.Compiler.Machine.IR.validated,
+      ``Gnosis.Compiler.Machine.IR.Extends.toBelow,
       ``Gnosis.Compiler.HeapIR.Prefix.tracks,
       ``Gnosis.Compiler.HeapIR.Prefix.resources,
       ``Gnosis.Compiler.HeapIR.Prefix.before,
@@ -2636,6 +2665,21 @@ open Lean in
       ``Gnosis.Verifier.ApiTheory.loopFile,
       ``Gnosis.Verifier.ApiTheory.certifyLoops,
       ``Gnosis.Verifier.ApiTheory.checkProgramLink,
+      ``Gnosis.Verifier.FileProof.Streams.consume,
+      ``Gnosis.Verifier.Stream.File.includedOfReplay,
+      ``Gnosis.Verifier.FileProof.Streams.fact,
+      ``Gnosis.Verifier.FileProof.Streams.checkRow,
+      ``Gnosis.Verifier.FileProof.Streams.Checked.guarantee,
+      ``Gnosis.Verifier.FileProof.Streams.check,
+      ``Gnosis.Verifier.FileProof.Heap.consume,
+      ``Gnosis.Verifier.FileProof.Heap.fact,
+      ``Gnosis.Verifier.FileProof.Heap.Checked.guarantee,
+      ``Gnosis.Verifier.FileProof.Heap.check,
+      ``Gnosis.Verifier.FileProof.Streams.shared,
+      ``Gnosis.Verifier.FileProof.Streams.Checked.replacement,
+      ``Gnosis.Verifier.FileProof.Heap.sameHeap,
+      ``Gnosis.Verifier.FileProof.Heap.shared,
+      ``Gnosis.Verifier.FileProof.Heap.Checked.replacement,
       ``Gnosis.Verifier.Release.Evidence.exportExecutions,
       ``Gnosis.Verifier.MemoryWorkflow.Build.Holds.agreement,
       ``Gnosis.Verifier.MemoryWorkflow.Build.checkCase,
@@ -3482,6 +3526,19 @@ open Lean Gnosis.Verifier.Stream.Copy in
       ``Gnosis.Compiler.Machine.Named.sound, ``Gnosis.Compiler.Machine.Named.arguments_fit,
       ``Gnosis.Compiler.Machine.Named.text_valid, ``Gnosis.Compiler.Machine.Named.Image.execution] do
     unless safe.contains name do throwError "target safety bypasses {name}"
+  for root in [``Gnosis.Verifier.FileProof.Streams.check, ``Gnosis.Verifier.FileProof.Heap.check] do
+    let deps <- collect root
+    for name in [``Gnosis.Prover.Reasoning.Ground.checkPacket, ``Logic.Reasoning.Higher.Wire.replay,
+        ``Gnosis.Compiler.Machine.IR.execute, ``Gnosis.Compiler.Machine.IR.decodeWith,
+        ``Gnosis.Verifier.Stream.Schedule.checkRestored] do
+      unless deps.contains name do throwError "{root} bypassed {name}"
+    for name in [``Gnosis.Verifier.Release.check, ``Gnosis.Verifier.FileProof.Export.executions,
+        ``Gnosis.Verifier.FileProof.Export.memory, ``Gnosis.Verifier.MemoryWorkflow.Build.build,
+        ``Gnosis.Prover.Reasoning.Ground.check, ``Gnosis.Prover.Reasoning.encode,
+        ``Gnosis.Compiler.compileProgram, ``Gnosis.Compiler.HeapIR.compile,
+        ``Gnosis.Compiler.HeapIR.play, ``Gnosis.Language.Effects.run,
+        ``Gnosis.Language.executeWithFuel, ``Gnosis.Language.ML.parseProgram] do
+      if deps.contains name then throwError "{root} depends on {name}"
   let heap <- collect ``Gnosis.Compiler.HeapIR.validate
   for name in [``Gnosis.Compiler.Machine.IR.execute, ``Gnosis.Compiler.HeapIR.respond,
       ``Gnosis.Compiler.HeapIR.operation, ``Gnosis.Libraries.Memory.Allocator.perform] do
