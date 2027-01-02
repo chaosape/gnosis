@@ -147,20 +147,11 @@ private def row (n : Names) (bs : List UInt8) : Parser Row := do
   let both <- delta n
   return .mk bs both both
 
-def parseEvidence (c : Contract) (text : String) (symbols : List String := []) := parseAll (do
-  let h <- header
-  if h.ns != c.ns || h.imports != [scanModule] then throw "proof namespace or imports differ"
-  discard LinkProof.block
-  discard (EntryCase.proofSection symbols)
-  expect "proof"
-  expect c.key
-  let n := c.spec.names
-  let assertion <- if <- accept "invariant" then
-    ReasoningProof.formula [n.active, "readError"]
-    else pure standard
+def parseCases (s : Spec) : Parser Table := do
+  let n := s.names
   expectWords "show counts by induction input case empty =>"
   let base <- delta n
-  if base != Counts.start c.spec.initial then throw "base case does not establish initial state"
+  if base != Counts.start s.initial then throw "base case does not establish initial state"
   expectWords "case step =>"
   let mut rows := []
   let mut used := []
@@ -173,7 +164,22 @@ def parseEvidence (c : Contract) (text : String) (symbols : List String := []) :
     let bs := ((List.range 256).map UInt8.ofNat).filter (fun b => !used.contains b)
     if bs.isEmpty then throw "unreachable default case"
     rows := (<- row n bs) :: rows
-  expectWords "end end"
+  expect "end"
+  return rows
+
+def parseEvidence (c : Contract) (text : String) (symbols : List String := []) := parseAll (do
+  let h <- header
+  if h.ns != c.ns || h.imports != [scanModule] then throw "proof namespace or imports differ"
+  discard LinkProof.block
+  discard (EntryCase.proofSection symbols)
+  expect "proof"
+  expect c.key
+  let n := c.spec.names
+  let assertion <- if <- accept "invariant" then
+    ReasoningProof.formula [n.active, "readError"]
+    else pure standard
+  let rows <- parseCases c.spec
+  expect "end"
   return (assertion, rows, <- Paths.outline c.paths, <- Fold.parseProof n c.fold, <- Exits.parseProof c.exits)) text
 
 def parseProof (c : Contract) (text : String) (symbols : List String := []) :=

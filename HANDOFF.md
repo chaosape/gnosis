@@ -50,7 +50,12 @@ with `gnosis-file-check`. Use the independently reviewed spec. Only
 the selected section is covered. Use
 [`--file-proof --loops` and `--loops`](docs/proof-sessions.md#replay-a-loop-from-ir)
 to check arbitrary finite paths. Use `--compare OTHER_IR --using OTHER_CERT`
-for different frame invariants under one loop specification. Add
+for different frame invariants under one loop specification.
+[Scan replay](docs/proof-sessions.md#replay-a-buffered-reader-from-ir)
+uses `--file-proof --scan` and `--scan` for the empty argument paths.
+Start at [Reader.Checked.guarantee](verifier/Verifier/FileReader.lean).
+Preserve the supplied R invariant, nonvacuous scan premise, linear
+frames and cleanup. Extend argument and operand coverage next. Add
 [`--api` groups](docs/proof-sessions.md#check-service-paths-against-device-theories)
 for the device paths. For eligible copy protocols, the file theorem
 also covers completed interactions and continuations in the modeled

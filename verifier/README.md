@@ -106,6 +106,13 @@ See [checking a selector](../libraries/cli/README.md#checking-a-selector).
 against an ML reader loop. The checked theorem covers per-input
 counters under explicit entry and read-service assumptions.
 
+[FileReader](Verifier/FileReader.lean) independently checks a reader's
+empty argument paths using the supplied IR, spec and induction evidence.
+[ReaderServices](Verifier/ReaderServices.lean) connects the same calls
+to SL service paths and cleanup under compatible linear frames.
+See [scan replay](../docs/proof-sessions.md#replay-a-buffered-reader-from-ir)
+for the command and its limits.
+
 [StreamWorkflow](Verifier/StreamWorkflow.lean) checks ML-style stream
 programs against [multiple named contracts](../docs/stream-copy.md#multiple-bindings)
 in one submission. Each binding requires its own proof. Multiple contracts

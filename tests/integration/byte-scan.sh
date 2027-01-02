@@ -142,6 +142,15 @@ prove_paths() {
 }
 prove_paths "$tmp/client.spec" >"$tmp/paths"
 grep -q "R checked entry path claim result" "$tmp/paths"
+"$wf" --interface "$tmp/client.spec" "$tmp/scan.bind" >"$tmp/client.json"
+"$wf" --build "$tmp/client.impl" "$tmp/client.spec" "$tmp/scan.bind" "$tmp/client.proof" "$tmp/client.ll" \
+    --cli libraries/cli/Cli.impl libraries/cli/Cli.spec libraries/cli/Cli.bind libraries/cli/Cli.proof \
+    --against "$tmp/client.json" >"$tmp/build"
+.lake/build/bin/gnosis-replay --file-proof --scan "$tmp/client.json" "$tmp/client.impl" \
+    "$tmp/client.proof" "$tmp/client.ll" --cli libraries/cli/Cli.impl libraries/cli/Cli.spec \
+    libraries/cli/Cli.bind libraries/cli/Cli.proof >"$tmp/client.scan"
+.lake/build/bin/gnosis-file-check --scan "$tmp/client.spec" "$tmp/client.ll" "$tmp/client.scan"
+echo 'PASS direct IR scan proof for a binary reader without example scripts'
 reject_path() {
     sed "$1" "$tmp/client.spec" >"$tmp/incorrect.spec"
     if prove_paths "$tmp/incorrect.spec" >"$tmp/log" 2>&1; then

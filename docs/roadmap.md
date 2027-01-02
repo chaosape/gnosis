@@ -39,10 +39,15 @@ exports ordinary proof trees. [Standalone loop proofs](proof-sessions.md#replay-
 check the induction composition and each transition on decoded IR.
 [Loop replacement](proof-sessions.md#compare-different-loop-invariants)
 allows different guards and local layouts. For eligible buffer protocols
-it preserves completed modeled interactions in both directions. Next
-generalize the reader and driver invariants to SL contexts, extend
-independent replay to those proofs and replace text-based diagnostics
-with typed errors.
+it preserves completed modeled interactions in both directions.
+[Standalone scan proofs](proof-sessions.md#replay-a-buffered-reader-from-ir)
+now check supplied control invariants and nested byte and read induction
+on decoded IR. Empty argument paths reach the declared calls and return.
+[Linear frames](byte-scans.md#checking-a-decoded-file) survive every
+buffer operation with explicit freshness at allocation. Next check
+option parsing and operand folds directly on the file, generalize driver
+invariants to predicates over SL contexts and replace text-based
+diagnostics with typed errors.
 
 **D.** Close the native execution gap. [C02](#9-connect-compiler-and-runtime)
 now reaches an independent interpreter of the emitted LLVM subset.

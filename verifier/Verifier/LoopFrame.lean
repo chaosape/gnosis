@@ -10,9 +10,9 @@ open IR.Pattern
 open Blocks.Frames (Bank view)
 
 def environment (argc : Nat) (counts : Counts) : Env :=
-  fun key => match key.toList with
+  { narrow := fun key => match key.toList with
     | [] => (Int32.ofNat argc).toBitVec
-    | _ :: rest => (Int32.ofNat (counts (String.ofList rest))).toBitVec
+    | _ :: rest => (Int32.ofNat (counts (String.ofList rest))).toBitVec }
 
 def key (k : String) := String.ofList ('#' :: k.toList)
 
@@ -94,7 +94,7 @@ def checkVisit (m : IR.Module) (site : Site) (gas : Nat) (cells : Slots)
     Except String (PLift (forall argc counts b n k, Aligned site.fn.layout (environment argc counts) cells b ->
       n + (gas+1) <= k -> Revisit m site target argc (advance counts extra) n
         (IR.executeFrom m k site.fn.layout b code) cs)) := do
-  let part <- slice m gas site.fn.layout (some site.label) cells empty code cs
+  let part <- slice m gas unrestricted site.fn.layout (some site.label) cells empty code (cs.map Request.fixed)
   if done : part.rest = [] then
     match hit : part.out with
     | .finish _ => throw "returned before loop label"
@@ -109,10 +109,11 @@ def checkVisit (m : IR.Module) (site : Site) (gas : Nat) (cells : Slots)
             (by intro _ _ h; contradiction) (by omega)
           rw [hit] at finish
           let .intro l (.intro ls (.intro u (.intro k' (.intro cut (.intro pos
-            (.intro slots (.intro enough endAt))))))) := finish
+            (.intro slots (.intro _ (.intro enough endAt)))))))) := finish
           cases Option.some.inj cut
           cases Option.some.inj (site.found.symm.trans pos)
-          have same : cs = part.used := by simpa only [done,List.append_nil] using part.split
+          have same : cs = part.used.map (Request.event (environment argc counts)) := by
+            exact (Request.literal (environment argc counts) (cs)).symm.trans (congrArg _ (by simpa only [done,List.append_nil] using part.split))
           refine .intro u (.intro k' (.intro (valid _ _ _ _ slots) (.intro enough ?_)))
           change (IR.segment m (IR.executeFrom m j) _ _ _ _).follow cs = _
           exact (congrArg _ same).trans (path.trans (congrArg some endAt)))

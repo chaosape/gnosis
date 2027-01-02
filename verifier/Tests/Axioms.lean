@@ -1,3 +1,4 @@
+import Verifier.ReaderExport
 import Verifier.LoopService
 import Verifier.LoopDevice
 import Verifier.FileDevice
@@ -914,6 +915,16 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Compiler.Machine.Named.Flat.checked
 #print axioms Gnosis.Compiler.Machine.Named.Flat.safeEntry
 #print axioms Gnosis.Compiler.Machine.IR.validated
+#print axioms Gnosis.Compiler.Machine.IR.Pattern.Request.literal
+#print axioms Gnosis.Compiler.Machine.IR.Pattern.argumentsAt
+#print axioms Gnosis.Compiler.Machine.IR.Pattern.Preserved.trans
+#print axioms Gnosis.Compiler.Machine.IR.Pattern.Arrives.store
+#print axioms Gnosis.Compiler.Machine.IR.Pattern.label
+#print axioms Gnosis.Compiler.Machine.IR.Pattern.Matches.aligned
+#print axioms Gnosis.Compiler.Machine.IR.Pattern.Matches.possible
+#print axioms Gnosis.Compiler.Machine.IR.Pattern.covers
+#print axioms Gnosis.Compiler.Machine.IR.Pattern.Region.Pass.trans
+#print axioms Gnosis.Compiler.Machine.IR.Pattern.Region.check
 #print axioms Gnosis.Compiler.Machine.IR.Pattern.Models.putAt
 #print axioms Gnosis.Compiler.Machine.IR.Pattern.Aligned.storeAt
 #print axioms Gnosis.Compiler.Machine.IR.Pattern.Models.writeAt
@@ -1177,6 +1188,52 @@ import Verifier.StreamReplay
 #print axioms Gnosis.Verifier.ApiTheory.loopFile
 #print axioms Gnosis.Verifier.ApiTheory.certifyLoops
 #print axioms Gnosis.Verifier.ApiTheory.checkProgramLink
+#print axioms Gnosis.Verifier.FileProof.Reader.checkDispatch
+#print axioms Gnosis.Verifier.FileProof.Reader.checkState
+#print axioms Gnosis.Verifier.FileProof.Reader.selectedJob
+#print axioms Gnosis.Verifier.FileProof.Reader.live
+#print axioms Gnosis.Verifier.Stream.Statement.IO.Step.keys
+#print axioms Gnosis.Verifier.Stream.Statement.IO.Step.compatible
+#print axioms Gnosis.Verifier.Stream.Statement.IO.framePath
+#print axioms Gnosis.Verifier.Stream.Statement.IO.frameTransfers
+#print axioms Gnosis.Verifier.Stream.Scan.Reads.stable
+#print axioms Gnosis.Verifier.Stream.Symbolic.Resource.Accounted.framed
+#print axioms Gnosis.Verifier.FileProof.Reader.possible
+#print axioms Gnosis.Verifier.FileProof.Reader.addZero
+#print axioms Gnosis.Verifier.FileProof.Reader.plus
+#print axioms Gnosis.Verifier.FileProof.Reader.subOne
+#print axioms Gnosis.Verifier.FileProof.Reader.checkByte
+#print axioms Gnosis.Verifier.FileProof.Reader.beginCheck
+#print axioms Gnosis.Verifier.FileProof.Reader.againCheck
+#print axioms Gnosis.Verifier.FileProof.Reader.stopCheck
+#print axioms Gnosis.Verifier.FileProof.Reader.casesFor
+#print axioms Gnosis.Verifier.FileProof.Reader.checkSteps
+#print axioms Gnosis.Verifier.FileProof.Reader.Steps.chunkPass
+#print axioms Gnosis.Verifier.FileProof.Reader.Steps.readPass
+#print axioms Gnosis.Verifier.FileProof.Reader.Steps.correct
+#print axioms Gnosis.Verifier.FileProof.Reader.Correct.inhabited
+#print axioms Gnosis.Verifier.FileProof.Reader.startCheck
+#print axioms Gnosis.Verifier.FileProof.Reader.restore
+#print axioms Gnosis.Verifier.FileProof.Reader.Starts.read
+#print axioms Gnosis.Verifier.FileProof.Reader.Starts.framed
+#print axioms Gnosis.Verifier.FileProof.Reader.encode
+#print axioms Gnosis.Verifier.FileProof.Reader.encodeArgs
+#print axioms Gnosis.Verifier.FileProof.Reader.encodeTrace
+#print axioms Gnosis.Verifier.FileProof.Reader.checkReturn
+#print axioms Gnosis.Verifier.FileProof.Reader.checkExit
+#print axioms Gnosis.Verifier.FileProof.Reader.checkDirect
+#print axioms Gnosis.Verifier.FileProof.Reader.completed
+#print axioms Gnosis.Verifier.FileProof.Reader.valid
+#print axioms Gnosis.Verifier.FileProof.Reader.services
+#print axioms Gnosis.Verifier.FileProof.Reader.checkJob
+#print axioms Gnosis.Verifier.FileProof.Reader.fact
+#print axioms Gnosis.Verifier.FileProof.Reader.checkFact
+#print axioms Gnosis.Verifier.FileProof.Reader.parse
+#print axioms Gnosis.Verifier.FileProof.Reader.Checked.guarantee
+#print axioms Gnosis.Verifier.FileProof.Reader.Checked.paired
+#print axioms Gnosis.Verifier.FileProof.Reader.Checked.replacement
+#print axioms Gnosis.Verifier.FileProof.Reader.check
+#print axioms Gnosis.Verifier.FileProof.Export.scan
 #print axioms Gnosis.Verifier.FileProof.Loops.Fact.compatible
 #print axioms Gnosis.Verifier.FileProof.Loops.Fact.recover
 #print axioms Gnosis.Verifier.FileProof.Loops.Fact.included
@@ -2474,6 +2531,16 @@ open Lean in
       ``Gnosis.Compiler.Machine.Named.Flat.checked,
       ``Gnosis.Compiler.Machine.Named.Flat.safeEntry,
       ``Gnosis.Compiler.Machine.IR.validated,
+      ``Gnosis.Compiler.Machine.IR.Pattern.Request.literal,
+      ``Gnosis.Compiler.Machine.IR.Pattern.argumentsAt,
+      ``Gnosis.Compiler.Machine.IR.Pattern.Preserved.trans,
+      ``Gnosis.Compiler.Machine.IR.Pattern.Arrives.store,
+      ``Gnosis.Compiler.Machine.IR.Pattern.label,
+      ``Gnosis.Compiler.Machine.IR.Pattern.Matches.aligned,
+      ``Gnosis.Compiler.Machine.IR.Pattern.Matches.possible,
+      ``Gnosis.Compiler.Machine.IR.Pattern.covers,
+      ``Gnosis.Compiler.Machine.IR.Pattern.Region.Pass.trans,
+      ``Gnosis.Compiler.Machine.IR.Pattern.Region.check,
       ``Gnosis.Compiler.Machine.IR.Pattern.Models.putAt,
       ``Gnosis.Compiler.Machine.IR.Pattern.Aligned.storeAt,
       ``Gnosis.Compiler.Machine.IR.Pattern.Models.writeAt,
@@ -2737,6 +2804,52 @@ open Lean in
       ``Gnosis.Verifier.ApiTheory.loopFile,
       ``Gnosis.Verifier.ApiTheory.certifyLoops,
       ``Gnosis.Verifier.ApiTheory.checkProgramLink,
+      ``Gnosis.Verifier.FileProof.Reader.checkDispatch,
+      ``Gnosis.Verifier.FileProof.Reader.checkState,
+      ``Gnosis.Verifier.FileProof.Reader.selectedJob,
+      ``Gnosis.Verifier.FileProof.Reader.live,
+      ``Gnosis.Verifier.Stream.Statement.IO.Step.keys,
+      ``Gnosis.Verifier.Stream.Statement.IO.Step.compatible,
+      ``Gnosis.Verifier.Stream.Statement.IO.framePath,
+      ``Gnosis.Verifier.Stream.Statement.IO.frameTransfers,
+      ``Gnosis.Verifier.Stream.Scan.Reads.stable,
+      ``Gnosis.Verifier.Stream.Symbolic.Resource.Accounted.framed,
+      ``Gnosis.Verifier.FileProof.Reader.possible,
+      ``Gnosis.Verifier.FileProof.Reader.addZero,
+      ``Gnosis.Verifier.FileProof.Reader.plus,
+      ``Gnosis.Verifier.FileProof.Reader.subOne,
+      ``Gnosis.Verifier.FileProof.Reader.checkByte,
+      ``Gnosis.Verifier.FileProof.Reader.beginCheck,
+      ``Gnosis.Verifier.FileProof.Reader.againCheck,
+      ``Gnosis.Verifier.FileProof.Reader.stopCheck,
+      ``Gnosis.Verifier.FileProof.Reader.casesFor,
+      ``Gnosis.Verifier.FileProof.Reader.checkSteps,
+      ``Gnosis.Verifier.FileProof.Reader.Steps.chunkPass,
+      ``Gnosis.Verifier.FileProof.Reader.Steps.readPass,
+      ``Gnosis.Verifier.FileProof.Reader.Steps.correct,
+      ``Gnosis.Verifier.FileProof.Reader.Correct.inhabited,
+      ``Gnosis.Verifier.FileProof.Reader.startCheck,
+      ``Gnosis.Verifier.FileProof.Reader.restore,
+      ``Gnosis.Verifier.FileProof.Reader.Starts.read,
+      ``Gnosis.Verifier.FileProof.Reader.Starts.framed,
+      ``Gnosis.Verifier.FileProof.Reader.encode,
+      ``Gnosis.Verifier.FileProof.Reader.encodeArgs,
+      ``Gnosis.Verifier.FileProof.Reader.encodeTrace,
+      ``Gnosis.Verifier.FileProof.Reader.checkReturn,
+      ``Gnosis.Verifier.FileProof.Reader.checkExit,
+      ``Gnosis.Verifier.FileProof.Reader.checkDirect,
+      ``Gnosis.Verifier.FileProof.Reader.completed,
+      ``Gnosis.Verifier.FileProof.Reader.valid,
+      ``Gnosis.Verifier.FileProof.Reader.services,
+      ``Gnosis.Verifier.FileProof.Reader.checkJob,
+      ``Gnosis.Verifier.FileProof.Reader.fact,
+      ``Gnosis.Verifier.FileProof.Reader.checkFact,
+      ``Gnosis.Verifier.FileProof.Reader.parse,
+      ``Gnosis.Verifier.FileProof.Reader.Checked.guarantee,
+      ``Gnosis.Verifier.FileProof.Reader.Checked.paired,
+      ``Gnosis.Verifier.FileProof.Reader.Checked.replacement,
+      ``Gnosis.Verifier.FileProof.Reader.check,
+      ``Gnosis.Verifier.FileProof.Export.scan,
       ``Gnosis.Verifier.FileProof.Loops.Fact.compatible,
       ``Gnosis.Verifier.FileProof.Loops.Fact.recover,
       ``Gnosis.Verifier.FileProof.Loops.Fact.included,
@@ -3654,6 +3767,24 @@ open Lean Gnosis.Verifier.Stream.Copy in
         ``Gnosis.Compiler.HeapIR.play, ``Gnosis.Language.Effects.run,
         ``Gnosis.Language.executeWithFuel, ``Gnosis.Language.ML.parseProgram] do
       if deps.contains name then throwError "{root} depends on {name}"
+  let readerReplay <- collect ``Gnosis.Verifier.FileProof.Reader.check
+  for name in [``Gnosis.Prover.Reasoning.Ground.checkPacket, ``Logic.Reasoning.Higher.Wire.replay,
+      ``Gnosis.Compiler.Machine.IR.Pattern.slice, ``Gnosis.Compiler.Machine.IR.decodeWith,
+      ``Gnosis.Compiler.Machine.IR.Pattern.Region.check, ``Gnosis.Verifier.FileProof.Reader.Steps.correct,
+      ``Gnosis.Verifier.FileProof.Reader.completed, ``Gnosis.Verifier.Stream.File.includedOfReplay,
+      ``Gnosis.Verifier.Stream.Symbolic.Resource.check, ``Gnosis.Verifier.Stream.ServiceTrace.complete,
+      ``Gnosis.Verifier.Stream.Statement.IO.framePath, ``Gnosis.Verifier.Stream.Statement.IO.Step.replace] do
+    unless readerReplay.contains name do throwError "scan file replay bypassed {name}"
+  for name in [``Gnosis.Verifier.Release.check, ``Gnosis.Verifier.FileProof.Export.scan,
+      ``Gnosis.Verifier.Stream.Scan.verify, ``Gnosis.Verifier.Stream.Scan.scan_correct,
+      ``Gnosis.Prover.Reasoning.Ground.check, ``Gnosis.Prover.Reasoning.encode,
+      ``Gnosis.Compiler.Machine.IR.checked, ``Gnosis.Compiler.compileProgram,
+      ``Gnosis.Language.executeWithFuel, ``Gnosis.Language.ML.parseProgram] do
+    if readerReplay.contains name then throwError "scan file replay depends on {name}"
+  let readerFrame <- collect ``Gnosis.Verifier.FileProof.Reader.Starts.framed
+  for name in [``Gnosis.Verifier.Stream.Statement.IO.frameTransfers,
+      ``Gnosis.Verifier.Stream.Statement.IO.Step.replace, ``Gnosis.Verifier.Stream.Scan.Reads.replay] do
+    unless readerFrame.contains name do throwError "scan frame bypassed {name}"
   let loopReplay <- collect ``Gnosis.Verifier.FileProof.Loops.check
   for name in [``Gnosis.Prover.Reasoning.Ground.checkPacket, ``Logic.Reasoning.Higher.Wire.replay,
       ``Gnosis.Compiler.Machine.IR.Pattern.slice, ``Gnosis.Compiler.Machine.IR.executeFrom,

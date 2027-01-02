@@ -42,6 +42,66 @@ The generic induction over reads is written in Lean. The submitted
 case evidence is checked against both source and specification. The
 four-file language exposes a restricted proof rule here.
 
+## Checking a decoded file
+
+[Reader.Checked.guarantee](../verifier/Verifier/FileReader.lean)
+checks the `paths` claims with an empty argument vector and all flags
+absent. For each selected family and choice of output replies, take
+any finite input shorter than 2^63 bytes, any legal partition into
+positive reads and either terminal outcome. The declared row determines
+the whole expected sequence of calls, replies and return status.
+[File.Included](../verifier/Verifier/FileBehavior.lean) gives a safe
+prefix at every fuel budget, completion with enough fuel for these
+replies and agreement of every compatible completed run. Compatibility
+requires equal replies to identical requests after the same history.
+Allocation refusal can follow its own direct path. At least one selected
+premise must execute the reader on every outcome. The R proof still
+determines which combination of premises the specification promises.
+
+The [standalone command](proof-sessions.md#replay-a-buffered-reader-from-ir)
+checks the following obligations.
+
+1. [Entry](../verifier/Verifier/ReaderEntry.lean) starts at
+   `gnosis_main` with argument count zero. It reaches the read label
+   after the declared allocation with the initial counters and flags.
+2. [Local steps](../verifier/Verifier/ReaderSteps.lean) check a symbolic
+   positive result, zero and an arbitrary negative value from every
+   state allowed by the supplied R invariant. The initial state must
+   satisfy it and a positive read must preserve it. At the byte
+   loop they check the supplied case for every byte and both values
+   of the incoming classifier flag. The count values and offset remain
+   symbolic. Every slot outside the declared write set is preserved.
+3. [Nested induction](../verifier/Verifier/ReaderRun.lean) composes
+   the byte steps for one chunk and then the chunks for one schedule.
+   The classifier bit carries across chunk boundaries. A canonical
+   schedule exists for each input and outcome. The checker fuel bounds
+   a local proof step. It places no bound on the number of iterations.
+4. [Exit](../verifier/Verifier/ReaderExit.lean) restores the caller's
+   untouched slots, checks the continuation at both final flag values
+   and compares the actual symbolic requests and result against the
+   specification. [Path replay](../verifier/Verifier/ReaderPaths.lean)
+   checks the selected families and the direct R trees are replayed
+   under this interpretation. An early return must justify its own
+   complete trace from entry.
+5. [Service replay](../verifier/Verifier/ReaderServices.lean) connects
+   those same calls to the argument, buffer and output models. Start
+   with an empty buffer heap, first successful handle 1 and a limit
+   at least the capacity. For EOF or read failure -1 a compatible
+   service path exists. Every such path has the specified received
+   bytes, ends without a live buffer and satisfies the modeled output
+   outcomes. Output acceptance gives no guarantee of external delivery.
+
+The [frame theorem](../verifier/Verifier/TransferFrame.lean) applies
+to arbitrary finite transfer paths. A caller can carry any linear
+context compatible at entry and disjoint from the extent and byte
+keys created by successful allocations. Reads, observations and writes
+preserve the multiset of keys. Release drops keys. At each step the
+proof gives the exact resource replacement under every permutation
+of the framed contexts. This result concerns the buffer projection.
+General predicates relating the driver's locals to the entire SL
+context, arbitrary command lines and native service refinement remain
+open.
+
 ## Interface
 
 The four-file commands are `gnosis-workflow --prove IMPL SPEC BIND PROOF`

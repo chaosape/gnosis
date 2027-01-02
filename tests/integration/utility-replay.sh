@@ -36,6 +36,54 @@ if "$bin/gnosis-file-check" --executions "$client/cat/cat.spec" "$client/build/c
         "$work/wrong.file" >"$work/log" 2>&1; then exit 1; fi
 grep -q 'tape disagrees' "$work/log"
 p=$client/wc/wc
+reader_file() {
+    replay --file-proof --scan "$client/review/wc.json" "$1" "${3:-$p.proof}" "$2"
+}
+wc_ir=$client/build/wc.ll
+reader_file "$p.impl" "$wc_ir" >"$work/wc.scan"
+check_scan() {
+    "$bin/gnosis-file-check" --scan "$p.spec" "$1" "$2"
+}
+check_scan "$wc_ir" "$work/wc.scan"
+reject_scan() {
+    if check_scan "$1" "$2" >"$work/log" 2>&1; then
+        echo "unexpected acceptance of $1 and $2" >&2
+        exit 1
+    fi
+}
+# None of the example tapes exercise carriage return. Every byte case
+# is required for the induction, even on a one-byte final read.
+sed '/icmp eq i64 .* 13$/s/, 13$/, 14/' "$wc_ir" >"$work/cr.ll"
+"$bin/gnosis-file-check" --executions "$p.spec" "$work/cr.ll" "$work/wc.file"
+reject_scan "$work/cr.ll" "$work/wc.scan"
+grep -q 'byte 13' "$work/log"
+sed 's/@gnosis_stream_put_int(i32 1,/@gnosis_stream_put_int(i32 2,/' "$wc_ir" >"$work/output.ll"
+reject_scan "$work/output.ll" "$work/wc.scan"
+sed 's/when \[10\] => if gap then add \[lines, bytes\]/when [10] => if gap then add [bytes]/' \
+    "$work/wc.scan" >"$work/step.scan"
+reject_scan "$wc_ir" "$work/step.scan"
+grep -q 'case for byte 10' "$work/log"
+sed 's/slots \[[0-9]*, [0-9]*,/slots [0, 0,/' "$work/wc.scan" >"$work/alias.scan"
+reject_scan "$wc_ir" "$work/alias.scan"
+grep -q 'aliased reader slots' "$work/log"
+sed 's/by replay .*/by replay "0"/' "$work/wc.scan" >"$work/tree.scan"
+reject_scan "$wc_ir" "$work/tree.scan"
+# Even a matching spec and file cannot omit the release. Also reject
+# a packet with two names for the refusal path and no successful read.
+sed 's/^    \[bufferFree 1\]$/    []/' "$p.spec" >"$work/leak.spec"
+sed '/call void @gnosis_buffer_free(/d' "$wc_ir" >"$work/leak.ll"
+if "$bin/gnosis-file-check" --scan "$work/leak.spec" "$work/leak.ll" "$work/wc.scan" >"$work/log" 2>&1; then exit 1; fi
+grep -q 'live buffer on return' "$work/log"
+sed '/^  def counted =/,/^    returns if /c\
+  def counted = operands any [bufferNew 65536 = ~1, reportError 0] returns 1' "$p.spec" >"$work/idle.spec"
+if "$bin/gnosis-file-check" --scan "$work/idle.spec" "$wc_ir" "$work/wc.scan" >"$work/log" 2>&1; then exit 1; fi
+grep -q 'no established premise reads input' "$work/log"
+echo 'PASS standalone scan induction rejects byte, output, table, slot and R errors, leaks and refusal-only claims'
+compare_scan() {
+    reader_file "$1" "$work/layout.ll" "${2:-$p.proof}" >"$work/layout.scan"
+    "$bin/gnosis-file-check" --compare "$work/layout.ll" --using "$work/layout.scan" \
+        --scan "$p.spec" "$wc_ir" "$work/wc.scan"
+}
 sed 's/reading/scanning/g' "$p.impl" >"$work/changed.impl"
 sed 's/reading/scanning/g' "$p.bind" >"$work/changed.bind"
 "$bin/gnosis-workflow" --interface "$p.spec" "$work/changed.bind" >"$work/changed.json"
@@ -72,6 +120,7 @@ build_layout "$work/layout.impl" >"$work/log"
 "$bin/gnosis-file-check" --compare "$work/layout.ll" --executions "$p.spec" \
     "$client/build/wc.ll" "$work/wc.file"
 replay "$client/review/wc.json" "$work/layout.impl" "$p.proof" "$work/layout.ll"
+compare_scan "$work/layout.impl"
 sed 's/val words : i64 ref = ref 0/val words : i64 ref = ref 1/' "$work/layout.impl" >"$work/bad.impl"
 if build_layout "$work/bad.impl" >"$work/log" 2>&1; then exit 1; fi
 grep -q 'initial values' "$work/log"
@@ -89,6 +138,7 @@ build_layout "$work/branch.impl" >"$work/log"
 "$bin/gnosis-file-check" --compare "$work/layout.ll" --executions "$p.spec" \
     "$client/build/wc.ll" "$work/wc.file"
 replay "$client/review/wc.json" "$work/branch.impl" "$p.proof" "$work/layout.ll"
+compare_scan "$work/branch.impl"
 for variant in 's/reading := false/reading := true/' 's/readError := true/readError := false/' \
     's/if !remaining > 0 then ()/if !remaining > 0 then reading := false/'; do
     sed "$variant" "$work/branch.impl" >"$work/bad.impl"
@@ -105,6 +155,14 @@ sed '/^proof tally$/a\
   invariant reading' "$p.proof" >"$work/guard.proof"
 build_layout "$work/overwrite.impl" "$work/guard.proof" >"$work/log"
 replay "$client/review/wc.json" "$work/overwrite.impl" "$work/guard.proof" "$work/layout.ll"
+compare_scan "$work/overwrite.impl" "$work/guard.proof"
+# An invariant excluding the initial state is vacuous. The default
+# invariant would also exclude an intermediate state of this reader.
+sed 's/^  invariant running$/  invariant (running and readError)/' "$work/layout.scan" >"$work/never.scan"
+reject_scan "$work/layout.ll" "$work/never.scan"
+grep -q 'reader invariant failed at entry' "$work/log"
+sed 's/^  invariant running$/  invariant (readError -> bottom)/' "$work/layout.scan" >"$work/strict.scan"
+reject_scan "$work/layout.ll" "$work/strict.scan"
 if build_layout "$work/overwrite.impl" >"$work/log" 2>&1; then exit 1; fi
 grep -q 'reader invariant failed on a positive read' "$work/log"
 sed 's/invariant reading/invariant (reading and readError)/' "$work/guard.proof" >"$work/unreachable.proof"

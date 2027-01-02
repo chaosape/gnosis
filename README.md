@@ -17,9 +17,12 @@ GNU binutils.
 track the 30 review issues. Run `make tools` for the
 [interactive prover and release replay](docs/proof-sessions.md).
 [Standalone file certificates](docs/proof-sessions.md#standalone-file-certificates)
-check execution, memory and [loop claims](docs/proof-sessions.md#replay-a-loop-from-ir)
+check execution, memory, [loop](docs/proof-sessions.md#replay-a-loop-from-ir)
+and [scan claims](docs/proof-sessions.md#replay-a-buffered-reader-from-ir)
 using just the specification, IR input and evidence. The loop proof
-covers arbitrary finite paths. Native execution remains conditional.
+covers arbitrary finite paths. The scan proof checks a buffered reader
+and its empty argument paths across all legal short reads. Native
+execution remains conditional.
 The [request theory](libraries/devices/Request.spec) illustrates
 user-defined device transitions. [API bindings](docs/logical-apis.md#finite-api-bindings)
 check finite provider traces. The
@@ -125,7 +128,7 @@ external delivery still require separate evidence.
 
 The second utility, `wc`, uses the [buffered scan rule](docs/byte-scans.md)
 to prove newline, word and byte counts across arbitrary read boundaries.
-The entry proof covers implicit stdin and one dash for every admitted
+The source entry proof covers implicit stdin and one dash for every admitted
 flag combination, including read and output failures. Allocation
 refusal covers every admitted operand list. The [ordered fold](docs/stream-fold.md)
 checks every nonempty suffix in range, including file errors, repeated

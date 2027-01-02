@@ -1,4 +1,5 @@
 import Compiler.IRSlice
+import Compiler.IRRegion
 import Compiler.IntegerModel
 import Compiler.IRSafety
 import Compiler.IRAgreement

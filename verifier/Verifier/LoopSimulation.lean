@@ -63,8 +63,8 @@ def startCheck (m : IR.Module) (site : Site) (gas : Nat) (d : Spec) (inv : Invar
 
 def exitCheck (m : IR.Module) (site : Site) (gas : Nat) (d : Spec) (inv : Invariant) :
     Except String (PLift (Exits m site d inv gas)) := do
-  let part <- slice m gas site.fn.layout (some site.label) (abstractSlots (layout inv d.stop))
-    empty site.code (events d.after)
+  let part <- slice m gas unrestricted site.fn.layout (some site.label) (abstractSlots (layout inv d.stop))
+    empty site.code ((events d.after).map Request.fixed)
   if done : part.rest = [] then
     match h : part.out with
     | .visit _ => throw "loop does not exit from final state"
@@ -78,7 +78,8 @@ def exitCheck (m : IR.Module) (site : Site) (gas : Nat) (d : Spec) (inv : Invari
             let .intro t (.intro path endAt) := part.sound _ b (fun _ => none) 0 j frame
               (by intro _ _ h; contradiction) (by omega)
             rw [h,status] at endAt
-            have same : events d.after = part.used := by simpa only [done,List.append_nil] using part.split
+            have same : events d.after = part.used.map (Request.event (environment argc counts)) := by
+              exact (Request.literal (environment argc counts) (events d.after)).symm.trans (congrArg _ (by simpa only [done,List.append_nil] using part.split))
             rw [same]
             exact path.trans (congrArg some endAt))
       throw "wrong loop status expression"

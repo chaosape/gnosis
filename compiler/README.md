@@ -230,6 +230,13 @@ proves that each use has a unique earlier definition in its segment.
 This is a sufficient local discipline for this generator. General LLVM
 has a [dominance requirement](https://llvm.org/docs/LangRef.html#well-formedness).
 
+[IRRegion](Compiler/IRRegion.lean) proves execution from one label to
+another with a partial frame, symbolic service requests and a write
+set. A checked region preserves every unlisted slot and leaves enough
+fuel for an arbitrary continuation. Regions compose at a shared label.
+[Reader induction](../docs/byte-scans.md#checking-a-decoded-file) uses
+these facts directly on a decoded module.
+
 [IRProjection](Compiler/IRProjection.lean) separately constructs instruction
 data from the selected module. Validation compares the entire decoded
 module with this projection. Signed and unsigned 32-bit values share a

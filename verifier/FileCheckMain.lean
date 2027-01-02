@@ -1,3 +1,4 @@
+import Verifier.FileReader
 import Verifier.LoopService
 import Verifier.FileReplacement
 
@@ -31,9 +32,20 @@ private def link {A D : Type} {t : Ground.Theory A} {rel : A -> D -> Prop} {pkt 
 
 private def run (mode spec ir cert : String) (fuel : Nat) (other alternate : Option String) (ds : List Device) :
     Except String String := do
-  if alternate.isSome && (other.isNone || mode != "--loops") then
-    throw "--using requires --compare with --loops"
+  if alternate.isSome && (other.isNone || (mode != "--loops" && mode != "--scan")) then
+    throw "--using requires --compare with --loops or --scan"
   let (label,goals) <- match mode with
+    | "--scan" => do
+      if !ds.isEmpty then throw "scan replay does not support --api"
+      let c <- FileProof.Reader.check spec ir cert fuel
+      if let some file := other then
+        let r <- FileProof.Reader.check spec file (alternate.getD cert) fuel
+        if eq : c.packet.claims.premises = r.packet.claims.premises then
+          have _ := c.replacement r eq
+        else throw "scan premise mismatch"
+      pure ("scan",describe c.plan.theory ++
+        "\nEmpty argument list, all flags absent. Every finite read partition below 2^63 bytes and every declared output choice." ++
+        "\nChecked framed buffer cleanup and output requests for the modeled services with EOF or error -1.")
     | "--loops" => do
       let c <- Loops.check spec ir cert fuel
       let mut note := "\nLoop paths have no length bound. Service replies and progress depend on the protocol."
@@ -107,7 +119,7 @@ def main (args : List String) : IO UInt32 := do
         return Limits.status m
       | .ok data => pure data
     let [mode,spec,ir,cert] := paths | do
-      IO.eprintln "usage: gnosis-file-check [--fuel N] [--compare OTHER_IR [--using LOOP_CERT]] [--api SPEC BIND PROOF]... (--executions | --loops | --memory) SPEC IR CERT"
+      IO.eprintln "usage: gnosis-file-check [--fuel N] [--compare OTHER_IR [--using OTHER_CERT]] [--api SPEC BIND PROOF]... (--executions | --loops | --scan | --memory) SPEC IR CERT"
       return 2
     match run mode (<- Limits.read spec) (<- Limits.read ir) (<- Limits.read cert) fuel other alternate ds with
     | .ok msg => IO.println msg; return 0

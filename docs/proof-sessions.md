@@ -266,7 +266,7 @@ including general loop invariants, need their existing evidence.
 ## Standalone file certificates
 
 Use `gnosis-file-check` to check a specific question. Does this decoded
-IR file satisfy the R claims in the execution, memory or loop section?
+IR file satisfy the selected execution, memory, loop or scan claims?
 Give the checker an independently reviewed specification, the actual
 IR file and a certificate. Only the producer needs the application's
 original proof, implementation, bindings, source compiler, providers
@@ -284,7 +284,7 @@ or tactic scripts. Optional device checks have separate inputs below.
     "$bin/gnosis-replay" --file-proof --memory "$p.impl" "$p.spec" "$p.bind" "$p.proof" build/emit.ll >"$work/emit.file"
     "$bin/gnosis-file-check" --memory "$p.spec" build/emit.ll "$work/emit.file"
 
-The [packet](../verifier/Verifier/FilePacket.lean) starts with
+The finite [packet](../verifier/Verifier/FilePacket.lean) starts with
 `file executions` or `file memory`. Each `premise` names a definition
 and supplies a list of runs. Each run lists the external calls, argument
 widths, values and answers in order. The `show` lines carry the direct
@@ -320,6 +320,60 @@ a finite execution certificate skips loop, helper, scan and CLI proofs. It canno
 whether a compiler produced this file, whether other inputs succeed,
 or whether a native runtime implements the model. Use release replay
 for source checking and exact file comparison.
+
+### Replay a buffered reader from IR
+
+Use this mode to check the empty argument case of the scan specification's
+`paths` section. The file must implement the counters at every read
+boundary, the calls after the last read and the declared exit status.
+For example, from the Gnosis root, with a built utilities checkout, run
+
+    make tools
+    bin=.lake/build/bin
+    work=$(mktemp -d)
+    u=../gnosis-linux-utilities
+    p=$u/wc/wc
+    "$bin/gnosis-replay" --file-proof --scan "$u/review/wc.json" \
+      "$p.impl" "$p.proof" "$u/build/wc.ll" \
+      --cli libraries/cli/Cli.impl libraries/cli/Cli.spec libraries/cli/Cli.bind libraries/cli/Cli.proof \
+      --lemmas libraries/reasoning/Flow.spec libraries/reasoning/Flow.proof >"$work/wc.scan"
+    "$bin/gnosis-file-check" --scan "$p.spec" "$u/build/wc.ll" "$work/wc.scan"
+
+For wc the conclusion is `stdin = (refused and counted)`. With no
+arguments and no flags this includes all three counts. Each permitted
+chunking of any input shorter than 2^63 bytes must give the specified
+result. The checker enumerates the declared Boolean output choices,
+including simultaneous failures. It checks both EOF and negative read
+results. The [service guarantee](byte-scans.md#checking-a-decoded-file)
+covers EOF and the modeled error code -1 with enough buffer capacity.
+
+The [producer](../verifier/Verifier/ReaderExport.lean) uses the reviewed
+source to suggest locations. The [checker](../verifier/Verifier/FileReader.lean)
+reads the `file scan` key, three labels (read, byte loop, exit), and
+thirteen stack slot indices. The slots name the descriptor, handle,
+capacity, running bit, failure bit, three counters, classifier bit,
+current buffer, unread count, byte offset and current byte, in order.
+They must be distinct and in bounds. The rest contains the R control
+invariant, induction cases, selected premise names and direct R trees.
+The invariant always uses `running` and `readError`. The name of the
+source guard comes from the binding and may vary.
+Replay checks the invariant at entry, on every positive transition
+and at both exits for every allowed incoming error bit. Labels and slots are hints. A byte case has to agree with both
+the specification and the instructions. No lookup of ML source,
+review snapshot or compiler output is needed during standalone checking.
+
+Use `--compare OTHER_IR --using OTHER_CERT` before `--scan` to compare
+two layouts with the same specification and ordered premises. Omit
+`--using` to reuse the first certificate. The [integration tests](../tests/integration/utility-replay.sh)
+reverse all six reader declarations and also try a nested read dispatch.
+A file that classifies byte 14 in place of byte 13 passes the example
+runs and fails the induction. The [second scanner](../tests/integration/byte-scan.sh)
+uses a two-byte buffer, counts overlapping matches and has no example runs.
+
+This mode does not establish CLI parsing, nonempty argument behavior,
+the operand fold, arbitrary user control invariants or native behavior.
+Use source replay for the broader driver proofs. The `--api` option
+is unavailable in scan mode.
 
 ### Check a replacement for a finite schedule
 

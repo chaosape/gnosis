@@ -174,7 +174,7 @@ are separate from the older roadmap task IDs such as C05.
 | --- | --- | --- |
 | A | 1, 3, 5, 6, 23, 25, 28, 30 | Implemented for the closed Linux builds, reviewed snapshots and input formats above. Human approval remains external. |
 | B | 2, 4, 7, 16, 17, 18, 20, 29 | Implemented for declared schedules, compatible frames, success criteria and conditional file behavior. General interference and arbitrary environment behavior remain open. |
-| C | 11-15, 21, 22, 24 | In progress. Proof sessions, file certificates for executions, memory and loops, and finite device theories work. Several program rules still inspect implementation structure. |
+| C | 11-15, 21, 22, 24 | In progress. Proof sessions, file certificates for executions, memory, loops and empty argument scans, and finite device theories work. Several program rules still inspect implementation structure. |
 | D | 8-10, 19 | In progress. Integer and allocation models have checked results. Native binaries have reproducibility tests. The native refinement theorem remains open. |
 | E | 26, 27 | In progress. The common ML front end supports scalar patterns and typed memory calls. Heap cases reach decoded IR. General ML and native refinement remain open. |
 
@@ -231,6 +231,15 @@ commands. The important distinction is what each checker can confirm.
   the R composition to `logic-check`. This is a propositional R
   implication over premises justified by the verifier. Arbitrary
   user-defined R predicates over SL execution contexts remain open.
+- [Scan file proofs](byte-scans.md#checking-a-decoded-file) check
+  every byte and previous class and compose arbitrary short reads.
+  The empty argument case covers refusal, EOF, failure, output replies,
+  cleanup and return as specified by the selected premises. At least
+  one premise must exercise the reader for both terminal outcomes
+  and all declared choices. [TransferFrame](../verifier/Verifier/TransferFrame.lean)
+  proves a general frame rule through buffer lifetimes. It checks
+  initial compatibility and freshness of new allocation keys.
+  A proof of resource accounting still needs the stated service model.
 - [Frame exchange](../verifier/Verifier/FrameExchange.lean) justifies
   reordering live bindings in block summaries. It preserves the exact
   local values, calls and returned frame order under the chosen swaps.
@@ -267,8 +276,8 @@ For items 11-14, generalize the invariant and transition proofs beyond
 the supported reader and driver layouts. Keep progress, reply coverage
 and all existing negative tests. For item 15, extend the program link
 to SL definitions and shared operations. For 21, 22 and 24, extend
-standalone evidence to reader and driver proofs beyond the supported
-finite-control protocols. Replace diagnostic string matching with typed
+standalone evidence to nonempty command lines, repeated operands
+and the copy driver. Replace diagnostic string matching with typed
 errors. Input limits still leave
 the cost of elaboration and conversion open.
 
