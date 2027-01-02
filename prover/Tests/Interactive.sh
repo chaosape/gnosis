@@ -88,6 +88,34 @@ printf 'rewrite 1 (p v0)\n' >"$work/bad"
 expect_failure "$itp" "$work/slRewrite.spec" "$work/bad"
 grep -q 'does not reconstruct' "$work/log"
 echo 'PASS SL equality instance replay, exact exchange and resource-preserving conversion'
+prove bothCases 'r free [] [] ((p and q) -> (q and p))' 'intro case0
+cases case0
+split
+exact case2
+exact case1' reasoning
+prove hidden 'r free [obj] [(ex obj ((rel obj 1 v0) and (rel obj 2 v1)))] (rel obj 2 v0)' 'cases h0
+cases case0
+exact case2' reasoning
+prove underName 'r free [obj] [(nabla (rel obj 2 v1))] (rel obj 2 v0)' 'cases h0
+exact case0' reasoning
+prove stronger 'r free [obj] [(all obj (rel obj 7 v0))] (rel obj 7 v0)' 'generalize obj v0
+exact h0' reasoning
+prove generalizeUnder 'r free [(obj -> obj) obj] [] (all obj (eq obj (app obj v1 v2) (app obj v1 v2)))' 'generalize obj (app obj v0 v1)
+intro
+intro
+reflexivity' reasoning
+echo 'r free [obj] [(ex obj (rel obj 1 v0))] (rel obj 1 v0)' >"$work/escape.spec"
+printf 'cases h0\nexact case0\n' >"$work/bad"
+expect_failure "$itp" "$work/escape.spec" "$work/bad"
+grep -q 'hypothesis differs' "$work/log"
+echo 'r free [obj] [(rel obj 7 v0)] (rel obj 7 v0)' >"$work/specific.spec"
+printf 'generalize obj v0\nintro\nexact h0\n' >"$work/bad"
+expect_failure "$itp" "$work/specific.spec" "$work/bad"
+grep -q 'hypothesis differs' "$work/log"
+echo 'generalize obj v0' >"$work/bad"
+expect_failure "$itp" "$work/shadow.spec" "$work/bad"
+grep -q 'absent from the goal' "$work/log"
+echo 'PASS R inversion, eigenvariable scope and replay of generalized goals'
 prove named 'r free [] [] ((p -> q) -> (p -> q))' 'intro rule
 intro premise
 apply rule

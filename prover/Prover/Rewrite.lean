@@ -66,4 +66,15 @@ def tactic (c : Claim) (h : Formula c.scope) (back : Bool) (motive : Option Arg)
   if back then step c.goal ask y x (.hyp (.eq x y)) motive
   else step c.goal ask x y (flip x y) motive
 
+/-- The new universal is a stronger goal. Opening it with the selected
+term must recover the original goal in the unchanged assumptions. -/
+def generalizeGoal (c : Claim) (kind x : Arg) : Result Step := do
+  let s <- need (getTy (<- sort kind)) "invalid generalization sort"
+  let t <- need (getTerm c.scope s (<- expr x)) "ill-typed generalization term"
+  let body := (Pattern.mk t (.head s) (Ren.weaken s)).abstractFormula c.goal
+  require (decide (Formula.openAt t body = c.goal)) "generalization changed the original goal"
+  require (!decide (body = Formula.up s c.goal)) "generalization term absent from the goal"
+  let child := Goal.reasoning (.mk c.mode c.scope c.assumptions (.all s body))
+  return unary child (node 11 [ty s,formula body,term t])
+
 end Prover.R.Rewrite

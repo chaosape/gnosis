@@ -91,8 +91,9 @@ be contracted. Test a shared nominal history when binders are supported.
 - For linear goals, offer introduction, explicit splitting, exchange,
   instantiation, rewriting and use of saved lemmas. Expose the resulting
   subgoals and check fresh-name and promotion conditions.
-- For reasoning goals, offer case analysis, inversion, induction over
-  data and proof evidence, and application of general lemmas.
+- For reasoning goals, [generalize terms and analyze hypotheses](../docs/proof-sessions.md#generalize-and-analyze-r-goals).
+  Apply induction over admitted blocks. The interactive generalized
+  merge proof and automation for context relations remain open.
 - Support saving incomplete sessions, undo and replay. Export complete
   evidence for batch checking. Tactics, search and AI suggestions have
   no authority to mark an obligation proved.

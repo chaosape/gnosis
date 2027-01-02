@@ -46,11 +46,30 @@ def tactic (c : Claim) (hs : List String) (cmd : List Arg) : Result Step := do
   | [.atom "witness",a], .ex s b =>
     let x <- need (getTerm c.scope s (<- expr a)) "ill-typed witness"
     return unary (ask (Formula.openAt x b)) (node 12 [ty s,formula b,term x])
+  | [.atom "generalize",s,x], _ => Rewrite.generalizeGoal c s x
   | [.atom "cases",h], _ =>
-    let .disj a b <- hyp h | throw "expected a disjunction"
-    let p := tree (.hyp (.disj a b))
-    return binary (mk (a :: c.assumptions) c.goal) (mk (b :: c.assumptions) c.goal)
-      fun l r => node 7 [formula a,formula b,g,p,l] r
+    let fact <- hyp h
+    let p := tree (.hyp fact)
+    match fact with
+    | .disj a b =>
+      return binary (mk (a :: c.assumptions) c.goal) (mk (b :: c.assumptions) c.goal)
+        fun l r => node 7 [formula a,formula b,g,p,l] r
+    | .conj a b =>
+      -- Close over the two new hypotheses and apply both projections.
+      let ab := formula (Formula.imp a c.goal)
+      let l := tree (.first a b (.hyp (.conj a b)))
+      let r := tree (.second a b (.hyp (.conj a b)))
+      return unary (mk (a :: b :: c.assumptions) c.goal) fun u =>
+        let body := node 8 [formula b,ab] (node 8 [formula a,g] u)
+        node 9 [formula a,g,node 9 [formula b,ab,body] r] l
+    | .ex s body =>
+      let next := Goal.reasoning (.mk c.mode _ (body :: raise s c.assumptions) (Formula.up s c.goal))
+      return unary next (node 13 [ty s,formula body,g,p])
+    | .nabla body =>
+      let next := Goal.reasoning (.mk c.mode _ (body :: assumeFresh [] c.assumptions)
+        (Formula.up .name c.goal))
+      return unary next (node 15 [num 0,formula body,g,p])
+    | _ => throw "cases requires a conjunction, disjunction, existential or generic hypothesis"
   | [.atom "apply",h], _ =>
     let .imp a b <- hyp h | throw "expected an implication"
     require (decide (b = c.goal)) "conclusion differs from the goal"

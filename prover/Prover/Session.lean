@@ -151,13 +151,14 @@ def advance (s : State) (cmd : List Arg) (lib : Evidence := []) : Result State :
       require name.isNone "linear resources use occurrence indices"
       return labels child
     | .reasoning c =>
-      if c.assumptions.length == hs.length + 1 then
-        let fresh := ((List.range (hs.length + 1)).map (fun i => s!"case{i}")).find? (fun k => !hs.contains k)
-        let x := name.getD (fresh.getD "case")
+      let n := c.assumptions.length - hs.length
+      if let some x := name then
+        require (n == 1) "only an implication introduces a hypothesis name"
         require (!hs.contains x) s!"duplicate hypothesis {x}"
         return x :: hs
-      require name.isNone "only an implication introduces a hypothesis name"
-      return hs
+      let names := (List.range (hs.length + n)).map (fun i => s!"case{i}")
+      let fresh := (names.filter (fun k => !hs.contains k)).take n
+      return fresh ++ hs
   return .mk (<- s.work.refine step) (children ++ more)
 
 structure Session where

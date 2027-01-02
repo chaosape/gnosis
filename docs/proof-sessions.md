@@ -100,6 +100,35 @@ An induction claim elaborates to the consequent of the selected law.
 Applying that law creates the family of invariant obligations. The
 session cannot finish after checking just one slot.
 
+## Generalize and analyze R goals
+
+`generalize SORT TERM` asks for a universal proof. It replaces
+matching occurrences in the goal with a new bound variable and leaves
+all hypotheses unchanged. For this example the assumption is already
+general enough.
+
+    r free [obj] [(all obj (rel obj 7 v0))] (rel obj 7 v0)
+
+    generalize obj v0
+    exact h0
+
+The exported tree specializes the universal proof to the original term.
+A hypothesis about just one object cannot discharge the stronger goal.
+The tactic rejects a term that does not occur in the goal.
+
+`cases H` on a disjunction creates two branches. On a conjunction
+it introduces both components in one branch, using the first available
+names case0, case1 and so on. An existential introduces a scoped witness
+and the body. A generic hypothesis introduces a fresh name and the body.
+In either case the original goal and hypotheses shift under the binder.
+For example, the second component below refers to the outside variable.
+
+    r free [obj] [(ex obj ((rel obj 1 v0) and (rel obj 2 v1)))] (rel obj 2 v0)
+
+    cases h0
+    cases case0
+    exact case2
+
 ## Rewrite using equality
 
 In R, `rewrite H` replaces occurrences of the left side of H in the

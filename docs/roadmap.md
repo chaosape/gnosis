@@ -901,8 +901,10 @@ Restrict each bridge to the fragment with proved correspondence.
 Use [gnosis-prove](proof-sessions.md) for both levels. I01, I02 and
 I05 have working examples, including explicit sharing and certificate
 import. I03 supports instantiation, fresh binders and replayable
-goal rewriting in R and SL. I04 supports cases and induction.
-Generalization and context automation remain open. The [Prover plan](../prover/README.md)
+goal rewriting in R and SL. I04 supports induction,
+[term generalization and cases](proof-sessions.md#generalize-and-analyze-r-goals)
+on conjunctions, disjunctions, existentials and generic hypotheses.
+The interactive T11 proof and context automation remain open. The [Prover plan](../prover/README.md)
 describes the user workflow.
 
 1. **I01.** Show goals, scoped declarations, assumptions, mode and holes.
